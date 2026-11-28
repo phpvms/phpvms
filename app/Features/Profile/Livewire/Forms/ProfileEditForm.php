@@ -7,6 +7,7 @@ namespace App\Features\Profile\Livewire\Forms;
 use App\Features\Profile\Actions\UpdateProfile;
 use App\Http\Data\ProfileEditData;
 use App\Models\User;
+use Illuminate\Validation\ValidationException;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Livewire\Form;
 
@@ -83,7 +84,16 @@ class ProfileEditForm extends Form
             $payload['password'] = $this->password;
         }
 
-        $updated = app(UpdateProfile::class)->handle($user, $payload, $this->avatar, $this->fields);
+        try {
+            $updated = app(UpdateProfile::class)->handle($user, $payload, $this->avatar, $this->fields);
+        } catch (ValidationException $validationException) {
+            // The action reports bare keys; the form's errors live under `form.*`.
+            $prefix = $this->getPropertyName().'.';
+
+            throw ValidationException::withMessages(
+                collect($validationException->errors())->mapWithKeys(fn (array $messages, string $key): array => [$prefix.$key => $messages])->all()
+            );
+        }
 
         $this->reset('password', 'password_confirmation', 'avatar');
 

@@ -9,10 +9,11 @@ use App\Models\User;
 use App\Models\UserField;
 use App\Models\UserFieldValue;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rules\Password;
+use Illuminate\Validation\ValidationException;
 use Intervention\Image\ImageManager;
 
 /**
@@ -102,16 +103,14 @@ final readonly class UpdateProfile
 
     private function storeAvatar(User $user, UploadedFile $avatar): void
     {
-        // The `avatar` accessor wraps the stored path in a File model, so read the
-        // raw path. Avatars are written under public/uploads, not a Storage disk,
-        // so delete from there; the controller used to delete nothing.
-        $previous = $user->getRawOriginal('avatar');
-        if (is_string($previous) && $previous !== '') {
-            File::delete(public_path('uploads/'.$previous));
-        }
+        // Avatars live on the public_files disk, where the `avatar` accessor's File
+        // model builds their URL. The accessor wraps the path, so read the raw one.
+        $disk = Storage::disk(config('filesystems.public_files'));
 
-        $file_name = $user->ident.'.'.$avatar->getClientOriginalExtension();
-        $path = 'avatars/'.$file_name;
+        $previous = $user->getRawOriginal('avatar');
+
+        $extension = $avatar->getClientOriginalExtension();
+        $path = 'avatars/'.$user->ident.'.'.$extension;
 
         // Create the avatar, resizing it and keeping the aspect ratio.
         // https://stackoverflow.com/a/26892028
@@ -124,8 +123,19 @@ final readonly class UpdateProfile
         });
 
         $canvas->insert($image);
-        Log::info('Uploading avatar into folder '.public_path('uploads/avatars'));
-        $canvas->save(public_path('uploads/avatars/'.$file_name));
+        Log::info('Uploading avatar to '.$path);
+        $written = $disk->put($path, (string) $canvas->encode(strtolower($extension)));
+        if (!$written) {
+            throw ValidationException::withMessages(['avatar' => 'The avatar could not be saved.']);
+        }
+
+        // Best-effort: buckets with ACLs disabled reject a visibility on write.
+        rescue(fn () => $disk->setVisibility($path, 'public'), report: false);
+
+        // Same extension means the same path, so only delete a different old file.
+        if (is_string($previous) && $previous !== '' && $previous !== $path) {
+            $disk->delete($previous);
+        }
 
         $user->setAttribute('avatar', $path);
     }
