@@ -212,3 +212,22 @@ it('starts from the saved custom field values', function (): void {
         ->assertSet('form.fields.field_'.$type->slug, 'A320')
         ->assertSet('form.fields.field_'.$hub->slug, 'KJFK');
 });
+
+it('keeps the previous avatar when the disk write fails', function (): void {
+    $disk = Storage::fake(config('filesystems.public_files'));
+    $previous = 'avatars/'.$this->pilot->ident.'.jpg';
+    $disk->put($previous, 'old');
+    $this->pilot->forceFill(['avatar' => $previous])->save();
+
+    $failing = Mockery::mock($disk)->makePartial();
+    $failing->shouldReceive('put')->andReturn(false);
+    Storage::set(config('filesystems.public_files'), $failing);
+
+    Livewire::test(ProfileEdit::class)
+        ->set('form.avatar', UploadedFile::fake()->image('me.png', 200, 200))
+        ->call('save')
+        ->assertHasErrors(['form.avatar']);
+
+    expect($this->pilot->refresh()->getRawOriginal('avatar'))->toBe($previous)
+        ->and($disk->exists($previous))->toBeTrue();
+})->skip(!extension_loaded('gd'), 'GD is not available');

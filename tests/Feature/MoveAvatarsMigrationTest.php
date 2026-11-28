@@ -46,3 +46,13 @@ it('keeps an avatar already on the disk and is safe to run again', function (): 
     expect($this->disk->get($path))->toBe('current')
         ->and(File::exists($this->legacy))->toBeFalse();
 });
+
+it('overwrites a partial temp file left by an interrupted run', function (): void {
+    $this->disk->put('avatars/.VMS0001.png.tmp', 'leg');
+
+    moveAvatarsMigration()->up();
+
+    expect($this->disk->get('avatars/VMS0001.png'))->toBe('legacy')
+        ->and($this->disk->exists('avatars/.VMS0001.png.tmp'))->toBeFalse()
+        ->and(File::exists($this->legacy))->toBeFalse();
+});

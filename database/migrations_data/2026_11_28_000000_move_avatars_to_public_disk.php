@@ -29,17 +29,23 @@ return new class() extends Migration
             $path = 'avatars/'.$file->getFilename();
 
             if (!$disk->exists($path)) {
+                // Write to a temp path first so an interrupted copy never leaves a partial
+                // file at the final path, where exists() would treat it as done.
+                $tmp = 'avatars/.'.$file->getFilename().'.tmp';
                 $stream = fopen($file->getPathname(), 'rb');
-                $written = $disk->writeStream($path, $stream, ['visibility' => 'public']);
+                $written = $disk->writeStream($tmp, $stream);
                 if (is_resource($stream)) {
                     fclose($stream);
                 }
 
-                if (!$written) {
+                if (!$written || !$disk->move($tmp, $path)) {
+                    rescue(fn () => $disk->delete($tmp), report: false);
                     $failed[] = $file->getFilename();
 
                     continue;
                 }
+
+                rescue(fn () => $disk->setVisibility($path, 'public'), report: false);
             }
 
             File::delete($file->getPathname());

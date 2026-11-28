@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rules\Password;
+use Illuminate\Validation\ValidationException;
 use Intervention\Image\ImageManager;
 
 /**
@@ -107,9 +108,6 @@ final readonly class UpdateProfile
         $disk = Storage::disk(config('filesystems.public_files'));
 
         $previous = $user->getRawOriginal('avatar');
-        if (is_string($previous) && $previous !== '') {
-            $disk->delete($previous);
-        }
 
         $extension = $avatar->getClientOriginalExtension();
         $path = 'avatars/'.$user->ident.'.'.$extension;
@@ -126,7 +124,18 @@ final readonly class UpdateProfile
 
         $canvas->insert($image);
         Log::info('Uploading avatar to '.$path);
-        $disk->put($path, (string) $canvas->encode(strtolower($extension)), 'public');
+        $written = $disk->put($path, (string) $canvas->encode(strtolower($extension)));
+        if (!$written) {
+            throw ValidationException::withMessages(['avatar' => 'The avatar could not be saved.']);
+        }
+
+        // Best-effort: buckets with ACLs disabled reject a visibility on write.
+        rescue(fn () => $disk->setVisibility($path, 'public'), report: false);
+
+        // Same extension means the same path, so only delete a different old file.
+        if (is_string($previous) && $previous !== '' && $previous !== $path) {
+            $disk->delete($previous);
+        }
 
         $user->setAttribute('avatar', $path);
     }
