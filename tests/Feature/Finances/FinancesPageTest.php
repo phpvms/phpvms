@@ -54,6 +54,12 @@ it('switches books and keeps the choice in the URL', function (): void {
     $this->get(Finances::getUrl().'?book=pilots')->assertOk();
 });
 
+it('wires the book switcher to the book constants', function (): void {
+    livewire(Finances::class)
+        ->assertSeeHtml('wire:click="setBook(\''.Finances::BOOK_AIRLINE.'\')"')
+        ->assertSeeHtml('wire:click="setBook(\''.Finances::BOOK_PILOTS.'\')"');
+});
+
 it('falls back to the airline book for an unknown book value', function (): void {
     livewire(Finances::class)
         ->call('setBook', 'nonsense')
