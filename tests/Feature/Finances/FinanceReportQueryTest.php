@@ -1,0 +1,139 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Models\Airline;
+use App\Models\Journal;
+use App\Models\User;
+use App\Queries\FinanceReportQuery;
+use Carbon\Carbon;
+use Database\Factories\JournalTransactionsFactory;
+
+function financeTx(Journal $journal, array $attributes = []): void
+{
+    JournalTransactionsFactory::new()->create($attributes + [
+        'journal_id' => $journal->id,
+        'credit'     => 0,
+        'debit'      => 0,
+        'currency'   => 'USD',
+        'post_date'  => now()->toDateString(),
+    ]);
+}
+
+it('bounds the period on post_date, not created_at', function (): void {
+    $airline = Airline::factory()->create();
+    // recalculated row: created today, posted last year
+    financeTx($airline->journal, ['credit' => 1000, 'post_date' => now()->subYear()->toDateString(), 'created_at' => now()]);
+    financeTx($airline->journal, ['credit' => 500, 'debit' => 200]);
+
+    $totals = new FinanceReportQuery(now()->startOfMonth(), now())->totals();
+
+    expect($totals['USD'])->toMatchArray(['credits' => 500, 'debits' => 200, 'net' => 300, 'count' => 1]);
+});
+
+it('includes rows on the first and last day of the period', function (): void {
+    $airline = Airline::factory()->create();
+    financeTx($airline->journal, ['credit' => 100, 'post_date' => '2026-03-01']);
+    financeTx($airline->journal, ['credit' => 10, 'post_date' => '2026-03-31']);
+    financeTx($airline->journal, ['credit' => 1, 'post_date' => '2026-02-28']);
+    financeTx($airline->journal, ['credit' => 1, 'post_date' => '2026-04-01']);
+
+    $totals = new FinanceReportQuery(Carbon::parse('2026-03-01'), Carbon::parse('2026-03-31 23:59:59'))->totals();
+
+    expect($totals['USD'])->toMatchArray(['credits' => 110, 'count' => 2]);
+});
+
+it('counts every airline when none is selected, and only the picked ones otherwise', function (): void {
+    $first = Airline::factory()->create();
+    $second = Airline::factory()->create();
+    financeTx($first->journal, ['credit' => 100]);
+    financeTx($second->journal, ['credit' => 40]);
+
+    expect(new FinanceReportQuery(now()->startOfMonth(), now())->totals()['USD']['credits'])->toBe(140)
+        ->and(new FinanceReportQuery(now()->startOfMonth(), now(), [$second->id])->totals()['USD']['credits'])->toBe(40);
+});
+
+it('ignores user (pilot) journal rows', function (): void {
+    $airline = Airline::factory()->create();
+    $user = User::factory()->create();
+    financeTx($airline->journal, ['credit' => 100]);
+    financeTx($user->journal, ['credit' => 999]);
+
+    expect(new FinanceReportQuery(now()->startOfMonth(), now())->totals()['USD']['credits'])->toBe(100);
+});
+
+it('keeps currencies apart with the base currency first', function (): void {
+    $usd = Airline::factory()->create();
+    $eur = Airline::factory()->create();
+    $eur->journal->update(['currency' => 'EUR']);
+    financeTx($eur->journal, ['credit' => 700, 'currency' => 'EUR']);
+    financeTx($usd->journal, ['credit' => 1000]);
+
+    $totals = new FinanceReportQuery(now()->startOfMonth(), now())->totals();
+
+    expect(array_keys($totals))->toBe([setting('units.currency'), 'EUR'])
+        ->and($totals['USD']['credits'])->toBe(1000)
+        ->and($totals['EUR']['credits'])->toBe(700);
+});
+
+it('returns an empty array when there are no rows', function (): void {
+    expect(new FinanceReportQuery(now()->startOfMonth(), now())->totals())->toBe([]);
+});
+
+it('builds the previous period of equal length', function (): void {
+    $previous = new FinanceReportQuery(Carbon::parse('2026-03-01'), Carbon::parse('2026-03-31'), [3])->previousPeriod();
+
+    expect($previous->start->toDateString())->toBe('2026-01-29')
+        ->and($previous->end->toDateString())->toBe('2026-02-28')
+        ->and($previous->airlineIds)->toBe([3]);
+});
+
+it('sums the cached balance of the selected airlines per currency', function (): void {
+    $first = Airline::factory()->create();
+    $second = Airline::factory()->create();
+    $third = Airline::factory()->create();
+    $third->journal->update(['currency' => 'EUR']);
+
+    $first->journal->update(['balance' => 1000]);
+    $second->journal->update(['balance' => 250]);
+    $third->journal->update(['balance' => 77]);
+    User::factory()->create()->journal->update(['balance' => 5000]);
+
+    expect(new FinanceReportQuery(now()->startOfMonth(), now())->balances())->toBe(['USD' => 1250, 'EUR' => 77])
+        ->and(new FinanceReportQuery(now()->startOfMonth(), now(), [$second->id])->balances())->toBe(['USD' => 250]);
+});
+
+it('picks day, week or month buckets from the range length', function (): void {
+    $start = Carbon::parse('2026-01-01');
+
+    expect(new FinanceReportQuery($start, $start->copy()->addDays(30))->bucket())->toBe('day')
+        ->and(new FinanceReportQuery($start, $start->copy()->addDays(31))->bucket())->toBe('week')
+        ->and(new FinanceReportQuery($start, $start->copy()->addDays(119))->bucket())->toBe('week')
+        ->and(new FinanceReportQuery($start, $start->copy()->addDays(120))->bucket())->toBe('month');
+});
+
+it('returns a credits and debits series per bucket for one currency', function (): void {
+    $airline = Airline::factory()->create();
+    financeTx($airline->journal, ['credit' => 100, 'post_date' => '2026-03-01']);
+    financeTx($airline->journal, ['credit' => 50, 'debit' => 20, 'post_date' => '2026-03-03']);
+    financeTx($airline->journal, ['credit' => 999, 'currency' => 'EUR', 'post_date' => '2026-03-03']);
+
+    $series = new FinanceReportQuery(Carbon::parse('2026-03-01'), Carbon::parse('2026-03-04'))->series('USD');
+
+    expect($series['labels'])->toBe(['Mar 1', 'Mar 2', 'Mar 3', 'Mar 4'])
+        ->and($series['credits'])->toBe([100, 0, 50, 0])
+        ->and($series['debits'])->toBe([0, 0, 20, 0]);
+});
+
+it('builds week and month series with readable labels', function (): void {
+    $airline = Airline::factory()->create();
+    financeTx($airline->journal, ['credit' => 100, 'post_date' => '2026-03-10']);
+
+    $weeks = new FinanceReportQuery(Carbon::parse('2026-03-01'), Carbon::parse('2026-04-15'))->series('USD');
+    $months = new FinanceReportQuery(Carbon::parse('2026-01-01'), Carbon::parse('2026-06-30'))->series('USD');
+
+    expect($weeks['credits'])->toContain(100)
+        ->and(array_sum($weeks['credits']))->toBe(100)
+        ->and($months['labels'])->toBe(['Jan 2026', 'Feb 2026', 'Mar 2026', 'Apr 2026', 'May 2026', 'Jun 2026'])
+        ->and($months['credits'])->toBe([0, 0, 100, 0, 0, 0]);
+});
