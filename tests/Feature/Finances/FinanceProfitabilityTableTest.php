@@ -11,12 +11,15 @@ use Database\Seeders\RolesPermissionsSeeder;
 
 use function Pest\Livewire\livewire;
 
+/**
+ * Zero is stored as NULL, the shape JournalService::post() writes for the missing side.
+ */
 function profitPirepTx(Pirep $pirep, int $credit, int $debit): void
 {
     JournalTransactionsFactory::new()->create([
         'journal_id'     => Airline::find($pirep->airline_id)->journal->id,
-        'credit'         => $credit,
-        'debit'          => $debit,
+        'credit'         => $credit ?: null,
+        'debit'          => $debit ?: null,
         'currency'       => 'USD',
         'post_date'      => '2026-03-10',
         'ref_model_type' => Pirep::class,
@@ -72,7 +75,7 @@ it('ignores rows not tied to a PIREP', function (): void {
     JournalTransactionsFactory::new()->create([
         'journal_id' => $airline->journal->id,
         'credit'     => 99900,
-        'debit'      => 0,
+        'debit'      => null,
         'currency'   => 'USD',
         'post_date'  => '2026-03-10',
     ]);

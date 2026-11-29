@@ -16,12 +16,15 @@ use Livewire\Livewire;
 
 use function Pest\Livewire\livewire;
 
+/**
+ * Zero is stored as NULL, the shape JournalService::post() writes for the missing side.
+ */
 function pilotTx(User $user, int $credit, int $debit, string $date = '2026-03-10', ?Pirep $pirep = null): void
 {
     JournalTransactionsFactory::new()->create([
         'journal_id'     => $user->journal->id,
-        'credit'         => $credit,
-        'debit'          => $debit,
+        'credit'         => $credit ?: null,
+        'debit'          => $debit ?: null,
         'currency'       => 'USD',
         'post_date'      => $date,
         'ref_model_type' => $pirep instanceof Pirep ? Pirep::class : null,
@@ -126,6 +129,15 @@ it('lists pilots with no movement after those with movement', function (): void 
 
     livewire(PilotBooksTable::class, pilotFilters())
         ->assertCanSeeTableRecords([$busy, $idle], inOrder: true);
+});
+
+it('lists a pilot who was only charged with those with movement', function (): void {
+    $idle = User::factory()->create();
+    $charged = User::factory()->create();
+    pilotTx($charged, 0, 2500);
+
+    livewire(PilotBooksTable::class, pilotFilters())
+        ->assertCanSeeTableRecords([$charged, $idle], inOrder: true);
 });
 
 it('finds a pilot by name', function (): void {

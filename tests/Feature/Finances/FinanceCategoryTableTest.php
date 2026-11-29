@@ -17,8 +17,8 @@ function categoryTx(Airline $airline, array $attributes = []): void
 {
     JournalTransactionsFactory::new()->create($attributes + [
         'journal_id' => $airline->journal->id,
-        'credit'     => 0,
-        'debit'      => 0,
+        'credit'     => null,
+        'debit'      => null,
         'currency'   => 'USD',
         'post_date'  => '2026-03-10',
     ]);

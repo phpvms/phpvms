@@ -13,11 +13,14 @@ function breakdownQuery(): FinanceReportQuery
     return new FinanceReportQuery(now()->startOfMonth(), now());
 }
 
+/**
+ * Zero is stored as NULL, the shape JournalService::post() writes for the missing side.
+ */
 function financePirepTx(Pirep $pirep, int $credit, int $debit): void
 {
     financeTx(Airline::find($pirep->airline_id)->journal, [
-        'credit'         => $credit,
-        'debit'          => $debit,
+        'credit'         => $credit ?: null,
+        'debit'          => $debit ?: null,
         'ref_model_type' => Pirep::class,
         'ref_model_id'   => $pirep->id,
     ]);
@@ -40,6 +43,18 @@ it('rolls rows up by category and currency, largest net first', function (): voi
         ->and((int) $rows[1]->getAttribute('sum_credits'))->toBe(1500)
         ->and((int) $rows[1]->getAttribute('sum_debits'))->toBe(0)
         ->and($rows[2]->getAttribute('currency'))->toBe('EUR');
+});
+
+it('sorts one-sided categories by absolute net', function (): void {
+    $airline = Airline::factory()->create();
+    financeTx($airline->journal, ['credit' => 1500, 'tags' => 'fare']);
+    financeTx($airline->journal, ['debit' => 2000, 'tags' => 'fuel']);
+    financeTx($airline->journal, ['credit' => 3000, 'tags' => 'additional-sales']);
+    financeTx($airline->journal, ['debit' => 500, 'tags' => 'airport']);
+
+    $rows = breakdownQuery()->categoriesQuery()->get();
+
+    expect($rows->pluck('category')->all())->toBe(['ancillary', 'fuel', 'fares', 'airport_fees']);
 });
 
 it('lists the groups inside one category', function (): void {

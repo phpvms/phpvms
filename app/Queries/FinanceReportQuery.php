@@ -210,7 +210,7 @@ final readonly class FinanceReportQuery
             ->selectRaw('COALESCE(SUM(journal_transactions.debit), 0) as sum_debits')
             ->groupByRaw($case)
             ->groupBy('journal_transactions.currency')
-            ->orderByRaw('ABS(SUM(journal_transactions.credit) - SUM(journal_transactions.debit)) desc');
+            ->orderByRaw('ABS(COALESCE(SUM(journal_transactions.credit), 0) - COALESCE(SUM(journal_transactions.debit), 0)) desc');
     }
 
     /**
@@ -228,7 +228,7 @@ final readonly class FinanceReportQuery
             ->selectRaw('COALESCE(SUM(journal_transactions.debit), 0) as sum_debits')
             ->whereRaw($this->categoryCase().' = ?', [$category->value])
             ->groupBy('journal_transactions.transaction_group', 'journal_transactions.currency')
-            ->orderByRaw('ABS(SUM(journal_transactions.credit) - SUM(journal_transactions.debit)) desc');
+            ->orderByRaw('ABS(COALESCE(SUM(journal_transactions.credit), 0) - COALESCE(SUM(journal_transactions.debit), 0)) desc');
     }
 
     /**

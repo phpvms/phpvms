@@ -21,8 +21,8 @@ function trendTx(Journal $journal, array $attributes = []): void
 {
     JournalTransactionsFactory::new()->create($attributes + [
         'journal_id' => $journal->id,
-        'credit'     => 0,
-        'debit'      => 0,
+        'credit'     => null,
+        'debit'      => null,
         'currency'   => 'USD',
         'post_date'  => now()->toDateString(),
     ]);
