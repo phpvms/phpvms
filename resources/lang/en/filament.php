@@ -641,6 +641,7 @@ return [
         'margin'                      => 'Margin',
         'balance'                     => 'Balance',
         'current_balance'             => 'Current balance',
+        'no_account_in_currency'      => 'No :currency account',
         'delta_up'                    => '▲ :percent% vs previous period',
         'delta_points_up'             => '▲ :points pts vs previous period',
         'delta_points_down'           => '▼ :points pts vs previous period',

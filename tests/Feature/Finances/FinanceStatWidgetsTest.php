@@ -130,6 +130,36 @@ it('shows zeros when there are no transactions', function (): void {
     livewire(BalanceStatWidget::class, statFilters())->assertSee('$0.00');
 });
 
+/**
+ * After a VA changes currency its old rows stay in the old currency while
+ * every account moves on, so the picker can offer a currency no account
+ * holds. $0.00 would read as "the account is empty"; say there is none.
+ */
+it('says no account holds the picked currency instead of showing a zero balance', function (): void {
+    statTx($this->airline->journal, ['credit' => 70000]);
+    statTx($this->airline->journal, ['credit' => 5000, 'currency' => 'EUR']);
+
+    $filters = statFilters();
+    $filters['pageFilters']['currency'] = 'EUR';
+
+    livewire(BalanceStatWidget::class, $filters)
+        ->assertSee('—')
+        ->assertSee('No EUR account')
+        ->assertDontSee('€0.00')
+        ->assertDontSee('Current balance');
+});
+
+it('shows the real balance when an account holds the picked currency', function (): void {
+    statTx($this->airline->journal, ['credit' => 70000]);
+
+    $filters = statFilters();
+    $filters['pageFilters']['currency'] = 'USD';
+
+    livewire(BalanceStatWidget::class, $filters)
+        ->assertSee('$700.00')
+        ->assertSee('Current balance');
+});
+
 it('shows the current balance regardless of period', function (): void {
     statTx($this->airline->journal, ['credit' => 70000, 'post_date' => now()->subYears(2)->toDateString()]);
 
