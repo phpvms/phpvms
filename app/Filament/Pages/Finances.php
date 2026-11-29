@@ -69,6 +69,17 @@ class Finances extends BaseReportPage
         return __('common.finances');
     }
 
+    /**
+     * Hooks the header's reserved strip for the banner book tabs in theme.css.
+     *
+     * @return array<string>
+     */
+    #[Override]
+    public function getPageClasses(): array
+    {
+        return [...parent::getPageClasses(), 'fi-finances-page'];
+    }
+
     public function setBook(string $book): void
     {
         $this->book = $book;

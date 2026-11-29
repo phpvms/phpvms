@@ -54,10 +54,21 @@ it('switches books and keeps the choice in the URL', function (): void {
     $this->get(Finances::getUrl().'?book=pilots')->assertOk();
 });
 
-it('wires the book switcher to the book constants', function (): void {
-    livewire(Finances::class)
-        ->assertSeeHtml('wire:click="setBook(\''.Finances::BOOK_AIRLINE.'\')"')
-        ->assertSeeHtml('wire:click="setBook(\''.Finances::BOOK_PILOTS.'\')"');
+it('switches books with the admin banner tabs', function (): void {
+    $this->get(Finances::getUrl(['book' => Finances::BOOK_PILOTS]))
+        ->assertOk()
+        ->assertSee('class="banner-tabs"', escape: false)
+        ->assertSee('href="'.e(Finances::getUrl(['book' => Finances::BOOK_AIRLINE])).'"', escape: false)
+        ->assertSee('id="t-'.Finances::BOOK_PILOTS.'"', escape: false)
+        ->assertSeeInOrder(['id="t-'.Finances::BOOK_PILOTS.'"', 'aria-selected="true"'], escape: false)
+        ->assertSee(['Airline books', 'Pilot books'])
+        ->assertDontSee("Pilots' books");
+});
+
+it('reserves the banner tab strip under the page header', function (): void {
+    $this->get(Finances::getUrl())
+        ->assertOk()
+        ->assertSee('fi-finances-page', escape: false);
 });
 
 it('falls back to the airline book for an unknown book value', function (): void {

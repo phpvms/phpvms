@@ -1252,6 +1252,22 @@
   padding-bottom: 52px;
 }
 
+/* Finances: the book switcher is the same banner folder-tab strip
+ * (<x-admin.banner-tabs>), so the header reserves it like the PIREP record. */
+.fi-finances-page .fi-page-header-main-ctn {
+  gap: 0;
+}
+
+.fi-finances-page .fi-header {
+  padding-bottom: 52px;
+}
+
+/* Finance money cells (Filament columns via HasFinanceMoneyColumns, and the
+ * category lines modal): tabular figures so amounts line up. */
+.fi-finance-money {
+  @apply tabular-nums;
+}
+
 .fi-pirep-record .fi-page-main {
   padding: 0 var(--page-gutter);
   background-color: var(--surface);
@@ -3915,12 +3931,6 @@ html[data-density="comfortable"] .fi-page-content {
 .rate {
   @apply font-mono tabular-nums text-[13.5px];
   font-weight: 550;
-}
-
-/* Finance money cells (Filament columns via HasFinanceMoneyColumns, and the
- * category lines modal): tabular figures so amounts line up. */
-.fi-finance-money {
-  @apply tabular-nums;
 }
 
 .rate--good {

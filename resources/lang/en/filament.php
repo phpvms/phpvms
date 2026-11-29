@@ -635,7 +635,7 @@ return [
     'finances' => [
         'books' => [
             'airline' => 'Airline books',
-            'pilots'  => "Pilots' books",
+            'pilots'  => 'Pilot books',
         ],
         'pilot_side'                  => "Pilot's account",
         'margin'                      => 'Margin',
@@ -661,7 +661,7 @@ return [
         'flights'                     => 'Flights',
         'net_per_flight'              => 'Net per flight',
         'group'                       => 'Group',
-        'pilots_heading'              => "Pilots' books",
+        'pilots_heading'              => 'Pilot books',
         'pilot'                       => 'Pilot',
         'home_airline'                => 'Home airline',
         'pilot_balance_whole_account' => 'Balance (whole account)',
