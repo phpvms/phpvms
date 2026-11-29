@@ -97,7 +97,7 @@ class FinanceTransactionsTable extends TableWidget
 
                 TextColumn::make('currency')
                     ->label(__('filament.finances.currency'))
-                    ->visible(fn (): bool => $this->report()->hasMultipleCurrencies()),
+                    ->visible(fn (): bool => $this->hasMultipleCurrencies()),
 
                 TextColumn::make('source')
                     ->label(__('filament.finances.source'))

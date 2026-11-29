@@ -84,14 +84,6 @@ final readonly class FinanceReportQuery
     }
 
     /**
-     * Whether the period holds money in more than one currency.
-     */
-    public function hasMultipleCurrencies(): bool
-    {
-        return count($this->totals()) > 1;
-    }
-
-    /**
      * The period of equal length that ends the day before this one starts.
      */
     public function previousPeriod(): self

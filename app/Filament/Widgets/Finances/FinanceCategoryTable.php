@@ -35,13 +35,6 @@ class FinanceCategoryTable extends TableWidget
 
     protected int|string|array $columnSpan = 'full';
 
-    /**
-     * Per-currency totals for the share-of-costs column, built once a request.
-     *
-     * @var array<string, array{credits: int, debits: int, net: int, count: int}>|null
-     */
-    private ?array $currencyTotals = null;
-
     #[Override]
     public static function canView(): bool
     {
@@ -90,7 +83,7 @@ class FinanceCategoryTable extends TableWidget
 
                 TextColumn::make('currency')
                     ->label(__('filament.finances.currency'))
-                    ->visible(fn (): bool => $this->report()->hasMultipleCurrencies()),
+                    ->visible(fn (): bool => $this->hasMultipleCurrencies()),
 
                 $this->moneyColumn('sum_credits')
                     ->label(__('common.credit'))
@@ -149,20 +142,12 @@ class FinanceCategoryTable extends TableWidget
     }
 
     /**
-     * @return array<string, array{credits: int, debits: int, net: int, count: int}>
-     */
-    private function totals(): array
-    {
-        return $this->currencyTotals ??= $this->report()->totals();
-    }
-
-    /**
      * The row's debits as a percentage of every debit in the same currency;
      * a dash when that currency has none.
      */
     private function shareOfCosts(JournalTransaction $record): string
     {
-        $total = $this->totals()[$record->currency]['debits'] ?? 0;
+        $total = $this->reportTotals()[$record->currency]['debits'] ?? 0;
 
         if ($total === 0) {
             return '—';

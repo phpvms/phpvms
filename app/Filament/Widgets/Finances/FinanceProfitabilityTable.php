@@ -90,7 +90,7 @@ class FinanceProfitabilityTable extends TableWidget
 
                 TextColumn::make('currency')
                     ->label(__('filament.finances.currency'))
-                    ->visible(fn (): bool => $this->report()->hasMultipleCurrencies()),
+                    ->visible(fn (): bool => $this->hasMultipleCurrencies()),
 
                 TextColumn::make('flights')
                     ->label(__('filament.finances.flights'))
