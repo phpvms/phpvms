@@ -7,7 +7,9 @@ use App\Models\Airline;
 use App\Models\JournalTransaction;
 use Database\Factories\JournalTransactionsFactory;
 use Database\Seeders\RolesPermissionsSeeder;
+use Filament\Actions\Action;
 use Filament\Actions\Testing\TestAction;
+use Filament\Support\Enums\Width;
 use Filament\Tables\Table;
 use Livewire\Features\SupportTesting\Testable;
 
@@ -105,6 +107,28 @@ it('opens the category drawer when a row is clicked', function (): void {
     expect($table->getRecordAction($row))->toBe(FinanceCategoryTable::DETAILS);
 });
 
+it('offers the drawer as one arrow button, not a one-item menu', function (): void {
+    categoryTx($this->airline, ['debit' => 10000, 'tags' => 'fuel']);
+
+    [, $table] = categoryTableRow('fuel');
+
+    $actions = $table->getRecordActions();
+
+    expect($actions)->toHaveCount(1)
+        ->and($actions[0])->toBeInstanceOf(Action::class)
+        ->and($actions[0]->getName())->toBe(FinanceCategoryTable::DETAILS)
+        ->and($actions[0]->isIconButton())->toBeTrue();
+});
+
+it('opens the drawer wide enough for the lines table', function (): void {
+    categoryTx($this->airline, ['debit' => 10000, 'tags' => 'fuel']);
+
+    [, $table] = categoryTableRow('fuel');
+
+    expect($table->getAction(FinanceCategoryTable::DETAILS)->getModalWidth())
+        ->toBe(Width::TwoExtraLarge);
+});
+
 it('drops the old row filter and lines actions', function (string $actionName): void {
     categoryTx($this->airline, ['debit' => 10000, 'tags' => 'fuel']);
 
@@ -138,7 +162,8 @@ it('shows the category totals and its lines in the branded drawer, in the row cu
             'Show in transactions',
             'Close',
         ])
-        ->assertMountedActionModalDontSee(['Airport: LFPG', 'Fuel: Jet A']);
+        ->assertMountedActionModalDontSee(['Airport: LFPG', 'Fuel: Jet A'])
+        ->assertMountedActionModalSeeHtml('class="finance-drawer-totals"');
 
     expect($table->getAction(FinanceCategoryTable::DETAILS)->getExtraModalWindowAttributeBag()->get('class'))
         ->toContain('drawer-branded');

@@ -1269,6 +1269,32 @@
   @apply tabular-nums;
 }
 
+/* P&L category drawer totals: a ruled register (mono key left, amount right),
+ * one row per figure, so long amounts never fight for a narrow column. */
+.finance-drawer-totals {
+  @apply mb-4 border-y border-(--line-soft);
+}
+
+.finance-drawer-totals > div {
+  @apply flex items-baseline justify-between gap-4 border-b border-(--line-soft) py-2.5;
+}
+
+.finance-drawer-totals > div:last-child {
+  @apply border-b-0;
+}
+
+.finance-drawer-totals dt {
+  @apply font-mono text-[10.5px] font-semibold uppercase tracking-[0.12em] text-(--ink-3);
+}
+
+.finance-drawer-totals dd {
+  @apply text-[15px] font-semibold text-(--ink);
+}
+
+.finance-drawer-totals__net dd {
+  @apply text-[18px];
+}
+
 .fi-pirep-record .fi-page-main {
   padding: 0 var(--page-gutter);
   background-color: var(--surface);

@@ -10,20 +10,20 @@
              $lines (Collection of rows with transaction_group, sum_credits, sum_debits).
 --}}
 @php($net = $credits - $debits)
-<div class="overview [grid-template-columns:repeat(3,minmax(0,1fr))]" aria-label="{{ $category->getLabel() }}">
-    <div class="overview__cell">
-        <span class="overview__label">{{ __('common.credit') }}</span>
-        <span class="overview__value fi-finance-money">{{ money($credits, $currency)->format() }}</span>
+<dl class="finance-drawer-totals" aria-label="{{ $category->getLabel() }}">
+    <div>
+        <dt>{{ __('common.credit') }}</dt>
+        <dd class="fi-finance-money">{{ money($credits, $currency)->format() }}</dd>
     </div>
-    <div class="overview__cell">
-        <span class="overview__label">{{ __('common.debit') }}</span>
-        <span class="overview__value fi-finance-money">{{ money($debits, $currency)->format() }}</span>
+    <div>
+        <dt>{{ __('common.debit') }}</dt>
+        <dd class="fi-finance-money">{{ money($debits, $currency)->format() }}</dd>
     </div>
-    <div class="overview__cell">
-        <span class="overview__label">{{ __('common.net') }}</span>
-        <span class="overview__value fi-finance-money {{ $net >= 0 ? 'text-ok' : 'text-bad' }}">{{ money($net, $currency)->format() }}</span>
+    <div class="finance-drawer-totals__net">
+        <dt>{{ __('common.net') }}</dt>
+        <dd class="fi-finance-money {{ $net >= 0 ? 'text-ok' : 'text-bad' }}">{{ money($net, $currency)->format() }}</dd>
     </div>
-</div>
+</dl>
 
 <div class="table-wrap">
     <table class="tbl">

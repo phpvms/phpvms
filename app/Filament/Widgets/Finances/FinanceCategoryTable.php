@@ -13,8 +13,8 @@ use App\Filament\Pages\Finances;
 use App\Models\JournalTransaction;
 use Filafly\Icons\Phosphor\Enums\Phosphor;
 use Filament\Actions\Action;
-use Filament\Actions\ActionGroup;
 use Filament\Schemas\Components\View;
+use Filament\Support\Enums\Width;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Filament\Widgets\TableWidget;
@@ -112,10 +112,10 @@ class FinanceCategoryTable extends TableWidget
                     ->alignEnd()
                     ->state(fn (JournalTransaction $record): string => $this->shareOfCosts($record)),
             ])
+            // One onward arrow, not a one-item menu: the row click opens the
+            // same drawer, the arrow keeps it discoverable and keyboard reachable.
             ->recordActions([
-                ActionGroup::make([
-                    $this->detailsAction(),
-                ]),
+                $this->detailsAction()->iconButton()->color('gray'),
             ]);
     }
 
@@ -129,7 +129,7 @@ class FinanceCategoryTable extends TableWidget
         return Drawer::configure(
             Action::make(self::DETAILS)
                 ->label(__('filament-actions::view.single.label'))
-                ->icon(Phosphor::EyeLight)
+                ->icon(Phosphor::CaretRightLight)
                 ->modalHeading(fn (JournalTransaction $record): string => FinanceCategory::fromRow((string) $record->getAttribute('category'))->getLabel())
                 ->modalDescription(fn (JournalTransaction $record): string => __('filament.finances.category_drawer_description', [
                     'start'    => $this->filterStartDate()->format('j M Y'),
@@ -143,6 +143,8 @@ class FinanceCategoryTable extends TableWidget
                 View::make('filament.widgets.finances.category-drawer')
                     ->viewData(fn (JournalTransaction $record): array => $this->drawerData($record)),
             ],
+            // Wide enough for the five-column lines table without scrolling.
+            Width::TwoExtraLarge,
         );
     }
 
