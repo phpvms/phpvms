@@ -14,7 +14,7 @@ use Filament\Facades\Filament;
 use MDDev\DynamicDashboard\Contracts\DynamicWidget;
 
 /**
- * @return list<class-string<DynamicWidget>>
+ * @return list<class-string<RevenueStatWidget|CostsStatWidget|NetStatWidget|BalanceStatWidget|FinanceTrendChart>>
  */
 function dashboardFinanceWidgets(): array
 {
@@ -34,7 +34,7 @@ beforeEach(function (): void {
 
 it('offers the finance cards and chart to the dashboard', function (): void {
     foreach (dashboardFinanceWidgets() as $widget) {
-        expect(is_subclass_of($widget, DynamicWidget::class))->toBeTrue()
+        expect($widget)->toImplement(DynamicWidget::class)
             ->and($widget::availableForDashboard())->toContain(Dashboard::class);
     }
 });
