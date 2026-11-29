@@ -21,8 +21,9 @@ use UnitEnum;
  * header, and the page skeleton.
  *
  * Filter state lives in the query string so a report can be linked or
- * bookmarked, and is mirrored into one session key shared by every report page
- * so the selection carries over when moving between them.
+ * bookmarked, and is mirrored into the session under {@see filterSessionKey()}:
+ * the Reports hub pages share one key so the selection carries over between
+ * them, while pages outside the hub (Finances) override it to keep their own.
  */
 abstract class BaseReportPage extends Page
 {
