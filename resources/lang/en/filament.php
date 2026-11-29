@@ -637,6 +637,7 @@ return [
             'airline' => 'Airline books',
             'pilots'  => "Pilots' books",
         ],
+        'pilot_side'                  => "Pilot's account",
         'margin'                      => 'Margin',
         'balance'                     => 'Balance',
         'current_balance'             => 'Current balance',
