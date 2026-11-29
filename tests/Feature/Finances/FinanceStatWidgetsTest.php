@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Filament\Pages\Dashboard;
 use App\Filament\Widgets\Finances\BalanceStatWidget;
 use App\Filament\Widgets\Finances\CostsStatWidget;
 use App\Filament\Widgets\Finances\MarginStatWidget;
@@ -68,6 +69,28 @@ it('shows a dash instead of a delta when the previous period is empty', function
     livewire(RevenueStatWidget::class, statFilters())
         ->assertDontSee('vs previous period')
         ->assertSee('—');
+});
+
+it('compares margin with the previous period in points', function (): void {
+    statTx($this->airline->journal, ['credit' => 100000, 'debit' => 40000]);
+    statTx($this->airline->journal, ['credit' => 100000, 'debit' => 80000, 'post_date' => now()->subDays(12)->toDateString()]);
+
+    livewire(MarginStatWidget::class, statFilters())->assertSee('60%')->assertSee('▲ 40 pts vs previous period');
+});
+
+it('shows a dash for the margin change when the previous period had no revenue', function (): void {
+    statTx($this->airline->journal, ['credit' => 100000, 'debit' => 40000]);
+
+    livewire(MarginStatWidget::class, statFilters())->assertSee('60%')->assertDontSee('pts');
+});
+
+it('offers the revenue, costs, net and balance cards to the dashboard but not margin', function (): void {
+    foreach ([RevenueStatWidget::class, CostsStatWidget::class, NetStatWidget::class, BalanceStatWidget::class] as $widget) {
+        expect($widget::availableForDashboard())->toContain(Dashboard::class)
+            ->and($widget::canView())->toBeTrue();
+    }
+
+    expect(MarginStatWidget::availableForDashboard())->not->toContain(Dashboard::class);
 });
 
 it('shows a dash for margin when there is no revenue', function (): void {

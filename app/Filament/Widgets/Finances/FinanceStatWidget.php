@@ -24,19 +24,6 @@ abstract class FinanceStatWidget extends DashboardStatWidget
         return Finances::canAccess();
     }
 
-    /**
-     * Not offered on the Dashboard: these cards only make sense with the
-     * Finances page's own period picker. An empty list would mean "every
-     * dashboard", so the list names the Finances page instead.
-     *
-     * @return list<class-string>
-     */
-    #[Override]
-    public static function availableForDashboard(): array
-    {
-        return [Finances::class];
-    }
-
     protected function report(): FinanceReportQuery
     {
         return new FinanceReportQuery(
@@ -80,6 +67,21 @@ abstract class FinanceStatWidget extends DashboardStatWidget
 
         return __($current >= $previous ? 'filament.finances.delta_up' : 'filament.finances.delta_down', [
             'percent' => $percent,
+        ]);
+    }
+
+    /**
+     * Change in a ratio against the previous period, in percentage points; a
+     * dash when either period has no ratio to compare.
+     */
+    protected function deltaPointsNote(?int $current, ?int $previous): string
+    {
+        if ($current === null || $previous === null) {
+            return '—';
+        }
+
+        return __($current >= $previous ? 'filament.finances.delta_points_up' : 'filament.finances.delta_points_down', [
+            'points' => abs($current - $previous),
         ]);
     }
 

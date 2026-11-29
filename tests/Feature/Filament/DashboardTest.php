@@ -7,6 +7,10 @@ use App\Filament\Widgets\ActivityCalendarWidget;
 use App\Filament\Widgets\BlockHoursStatWidget;
 use App\Filament\Widgets\DistanceFlownChart;
 use App\Filament\Widgets\DistanceStatWidget;
+use App\Filament\Widgets\Finances\BalanceStatWidget;
+use App\Filament\Widgets\Finances\CostsStatWidget;
+use App\Filament\Widgets\Finances\NetStatWidget;
+use App\Filament\Widgets\Finances\RevenueStatWidget;
 use App\Filament\Widgets\HoursFlownChart;
 use App\Filament\Widgets\LandingRateChart;
 use App\Filament\Widgets\PilotsFlyingStatWidget;
@@ -64,10 +68,20 @@ function defaultWidgetTypes(): array
     ];
 }
 
-/** Registered widgets that the default layout deliberately leaves off. */
+/**
+ * Registered widgets that the default layout deliberately leaves off. The
+ * finance stat cards are offered but not placed by default.
+ */
 function addableWidgetTypes(): array
 {
-    return [AccountWidget::class, DistanceFlownChart::class];
+    return [
+        AccountWidget::class,
+        DistanceFlownChart::class,
+        RevenueStatWidget::class,
+        CostsStatWidget::class,
+        NetStatWidget::class,
+        BalanceStatWidget::class,
+    ];
 }
 
 test('admin dashboard renders the welcome heading and the new widgets', function (): void {
