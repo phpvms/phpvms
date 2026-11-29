@@ -1014,8 +1014,9 @@
 
 /* Banners with no folder-tab strip under them: the subheading drops to its
  * own row under the title, and the band gets more bottom padding so the
- * title does not sit on the sheet's edge. */
-.fi-page:not(.fi-pirep-record)
+ * title does not sit on the sheet's edge. Pages that draw their own strip
+ * with <x-admin.banner-tabs> reserve it themselves and are left out. */
+.fi-page:not(.fi-pirep-record, .fi-finances-page)
   .fi-page-header-main-ctn:not(
     :has(
       .fi-page-content
