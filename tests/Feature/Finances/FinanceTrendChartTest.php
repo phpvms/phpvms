@@ -78,6 +78,18 @@ it('notes other currencies without adding them in', function (): void {
         ->and($payload['note'])->toBe('+ 1 other currency');
 });
 
+it('converts with the currency subunit, not a fixed 100', function (): void {
+    setting_save('units.currency', 'JPY');
+    trendTx($this->airline->journal, ['credit' => 5000, 'debit' => 1200, 'currency' => 'JPY', 'post_date' => '2026-03-10']);
+
+    $payload = trendPayload('2026-03-01', '2026-06-30');
+
+    expect($payload['currency'])->toBe('JPY')
+        ->and($payload['revenue'])->toBe([5000, 0, 0, 0])
+        ->and($payload['costs'])->toBe([1200, 0, 0, 0])
+        ->and($payload['net'])->toBe([3800, 0, 0, 0]);
+});
+
 it('sends empty series when there are no rows', function (): void {
     $payload = trendPayload('2026-03-01', '2026-06-30');
 
