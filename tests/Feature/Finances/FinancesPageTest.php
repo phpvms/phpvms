@@ -8,9 +8,11 @@ use App\Filament\Widgets\Finances\CostsStatWidget;
 use App\Filament\Widgets\Finances\MarginStatWidget;
 use App\Filament\Widgets\Finances\NetStatWidget;
 use App\Filament\Widgets\Finances\RevenueStatWidget;
+use App\Models\Airline;
 use App\Models\User;
 use Database\Seeders\RolesPermissionsSeeder;
 use Illuminate\Testing\TestResponse;
+use Livewire\Livewire;
 
 use function Pest\Livewire\livewire;
 
@@ -111,4 +113,76 @@ it('shows the stat strip on the airline book only', function (): void {
     foreach ($stats as $widget) {
         expect(financePageRenders($pilots, $widget))->toBeFalse();
     }
+});
+
+it('hides the currency picker when the books hold one currency', function (): void {
+    financeTx(Airline::factory()->create()->journal, ['credit' => 1000]);
+
+    $this->get(Finances::getUrl())
+        ->assertOk()
+        ->assertDontSee('setCurrency(', escape: false);
+});
+
+it('shows the currency picker when the books hold several currencies', function (): void {
+    $journal = Airline::factory()->create()->journal;
+    financeTx($journal, ['credit' => 1000]);
+    financeTx($journal, ['credit' => 700, 'currency' => 'EUR']);
+    financeTx($journal, ['credit' => 300, 'currency' => 'GBP']);
+
+    $response = $this->get(Finances::getUrl())
+        ->assertOk()
+        ->assertSeeInOrder(["setCurrency('USD')", "setCurrency('EUR')", "setCurrency('GBP')"], escape: false)
+        ->assertSee('· USD');
+
+    expect((string) $response->getContent())
+        ->toMatch('/aria-pressed="true"\s+wire:click="setCurrency\(\'USD\'\)"/')
+        ->toMatch('/aria-pressed="false"\s+wire:click="setCurrency\(\'EUR\'\)"/');
+});
+
+it('starts on the VA currency and hands the picked one to the widgets', function (): void {
+    $journal = Airline::factory()->create()->journal;
+    financeTx($journal, ['credit' => 700, 'currency' => 'EUR']);
+    financeTx($journal, ['credit' => 1000]);
+
+    livewire(Finances::class)
+        ->assertSet('filters.currency', 'USD')
+        ->call('setCurrency', 'EUR')
+        ->assertSet('currency', 'EUR')
+        ->assertSet('filters.currency', 'EUR');
+});
+
+it('falls back to the VA currency for a currency the books do not hold', function (): void {
+    $journal = Airline::factory()->create()->journal;
+    financeTx($journal, ['credit' => 700, 'currency' => 'EUR']);
+    financeTx($journal, ['credit' => 1000]);
+
+    Livewire::withQueryParams(['currency' => 'XYZ'])
+        ->test(Finances::class)
+        ->assertSet('filters.currency', 'USD');
+});
+
+it('falls back to the only currency held when the VA currency has no rows', function (): void {
+    financeTx(Airline::factory()->create()->journal, ['credit' => 700, 'currency' => 'EUR']);
+
+    livewire(Finances::class)->assertSet('filters.currency', 'EUR');
+});
+
+it('offers the pilot journal currencies on the pilots book', function (): void {
+    User::factory()->create();
+    User::factory()->create()->journal->update(['currency' => 'EUR']);
+
+    $this->get(Finances::getUrl(['book' => Finances::BOOK_PILOTS]))
+        ->assertOk()
+        ->assertSee("setCurrency('EUR')", escape: false);
+});
+
+it('keeps the picked currency on the book tabs', function (): void {
+    $journal = Airline::factory()->create()->journal;
+    financeTx($journal, ['credit' => 700, 'currency' => 'EUR']);
+    financeTx($journal, ['credit' => 1000]);
+
+    $this->get(Finances::getUrl(['currency' => 'EUR']))
+        ->assertOk()
+        ->assertSee('href="'.e(Finances::getUrl(['book' => Finances::BOOK_PILOTS, 'currency' => 'EUR'])).'"', escape: false)
+        ->assertSee('· EUR');
 });

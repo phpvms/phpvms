@@ -17,6 +17,8 @@ use App\Filament\Widgets\Finances\MarginStatWidget;
 use App\Filament\Widgets\Finances\NetStatWidget;
 use App\Filament\Widgets\Finances\PilotBooksTable;
 use App\Filament\Widgets\Finances\RevenueStatWidget;
+use App\Queries\FinanceReportQuery;
+use App\Queries\PilotFinanceQuery;
 use BackedEnum;
 use Filafly\Icons\Phosphor\Enums\Phosphor;
 use Filament\Schemas\Components\Component;
@@ -30,6 +32,10 @@ use UnitEnum;
  * Finances on the Reports layout: the shared period + airline filters in the
  * header, a book switcher (airline books / pilots' books) under it, and the
  * widgets of the active book below.
+ *
+ * Every widget shows one currency, handed over as `currency` in the filter
+ * set. Money is never converted: when the books hold several currencies the
+ * header offers a currency picker, which starts on the VA currency.
  *
  * It keeps its own session key and defaults to year to date, so browsing the
  * reports does not change what the books show.
@@ -56,6 +62,22 @@ class Finances extends BaseReportPage
      */
     #[Url]
     public string $book = self::BOOK_AIRLINE;
+
+    /**
+     * The picked currency. Null, or one the books do not hold, falls back as
+     * {@see resolveCurrency()} describes.
+     */
+    #[Url]
+    public ?string $currency = null;
+
+    /**
+     * The currencies on offer, keyed by the scope they were listed for. Private,
+     * so Livewire never persists it: it lives for one request (no static or
+     * container state under Octane).
+     *
+     * @var array{scope: string, currencies: list<string>}|null
+     */
+    private ?array $currencyOptions = null;
 
     #[Override]
     public static function getNavigationLabel(): string
@@ -85,6 +107,61 @@ class Finances extends BaseReportPage
         $this->book = $book;
 
         $this->refreshFilters();
+    }
+
+    public function setCurrency(string $code): void
+    {
+        $this->currency = $code;
+
+        $this->refreshFilters();
+    }
+
+    /**
+     * The currencies the open book holds, the VA currency first and the rest
+     * alphabetically: the airline book's rows in the period and airlines, or
+     * the currencies of the pilots' journals.
+     *
+     * @return list<string>
+     */
+    public function getCurrencyOptions(): array
+    {
+        [$start, $end] = $this->resolveRange();
+        $scope = serialize([$this->book, $start->toDateString(), $end->toDateString(), $this->airlines]);
+
+        if ($this->currencyOptions === null || $this->currencyOptions['scope'] !== $scope) {
+            $currencies = $this->book === self::BOOK_PILOTS
+                ? new PilotFinanceQuery($start, $end, $this->airlines)->currencies()
+                : new FinanceReportQuery($start, $end, $this->airlines)->currencies();
+
+            $this->currencyOptions = ['scope' => $scope, 'currencies' => $currencies];
+        }
+
+        return $this->currencyOptions['currencies'];
+    }
+
+    /**
+     * The currency the widgets show: the picked one if the books hold it, else
+     * the VA currency if they do, else the first they hold. With no money at
+     * all, the VA currency.
+     */
+    public function resolveCurrency(): string
+    {
+        $options = $this->getCurrencyOptions();
+        $vaCurrency = (string) setting('units.currency');
+
+        return match (true) {
+            $this->currency !== null && in_array($this->currency, $options, true) => $this->currency,
+            $options === [] || in_array($vaCurrency, $options, true)              => $vaCurrency,
+            default                                                               => $options[0],
+        };
+    }
+
+    /**
+     * Only worth a picker when there is a choice to make.
+     */
+    public function hasCurrencyPicker(): bool
+    {
+        return count($this->getCurrencyOptions()) > 1;
     }
 
     /**
@@ -161,5 +238,7 @@ class Finances extends BaseReportPage
         }
 
         parent::refreshFilters();
+
+        $this->filters['currency'] = $this->resolveCurrency();
     }
 }
