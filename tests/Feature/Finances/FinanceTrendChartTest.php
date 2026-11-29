@@ -7,6 +7,7 @@ use App\Filament\Widgets\Finances\FinanceCategoryTable;
 use App\Filament\Widgets\Finances\FinanceProfitabilityTable;
 use App\Filament\Widgets\Finances\FinanceTransactionsTable;
 use App\Filament\Widgets\Finances\FinanceTrendChart;
+use App\Filament\Widgets\Finances\PilotBooksTable;
 use App\Models\Airline;
 use App\Models\Journal;
 use Database\Factories\JournalTransactionsFactory;
@@ -91,5 +92,5 @@ it('is listed on the airline book only', function (): void {
 
     $page->call('setBook', Finances::BOOK_PILOTS);
 
-    expect($page->instance()->getWidgets())->toBe([]);
+    expect($page->instance()->getWidgets())->toBe([PilotBooksTable::class]);
 });

@@ -15,6 +15,7 @@ use App\Filament\Widgets\Finances\FinanceTransactionsTable;
 use App\Filament\Widgets\Finances\FinanceTrendChart;
 use App\Filament\Widgets\Finances\MarginStatWidget;
 use App\Filament\Widgets\Finances\NetStatWidget;
+use App\Filament\Widgets\Finances\PilotBooksTable;
 use App\Filament\Widgets\Finances\RevenueStatWidget;
 use BackedEnum;
 use Filafly\Icons\Phosphor\Enums\Phosphor;
@@ -76,15 +77,14 @@ class Finances extends BaseReportPage
     }
 
     /**
-     * The widgets under the stat strip for the open book. The pilots book is
-     * empty until its table lands.
+     * The widgets under the stat strip for the open book.
      *
      * @return array<int, class-string<Widget>>
      */
     public function getWidgets(): array
     {
         if ($this->book !== self::BOOK_AIRLINE) {
-            return [];
+            return [PilotBooksTable::class];
         }
 
         return [

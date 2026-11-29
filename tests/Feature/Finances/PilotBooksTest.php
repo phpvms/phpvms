@@ -1,0 +1,148 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Filament\Pages\Finances;
+use App\Filament\Widgets\Finances\FinanceTrendChart;
+use App\Filament\Widgets\Finances\PilotBooksTable;
+use App\Models\Airline;
+use App\Models\Pirep;
+use App\Models\User;
+use Database\Factories\JournalTransactionsFactory;
+use Database\Seeders\RolesPermissionsSeeder;
+
+use function Pest\Livewire\livewire;
+
+function pilotTx(User $user, int $credit, int $debit, string $date = '2026-03-10', ?Pirep $pirep = null): void
+{
+    JournalTransactionsFactory::new()->create([
+        'journal_id'     => $user->journal->id,
+        'credit'         => $credit,
+        'debit'          => $debit,
+        'currency'       => 'USD',
+        'post_date'      => $date,
+        'ref_model_type' => $pirep instanceof Pirep ? Pirep::class : null,
+        'ref_model_id'   => $pirep?->id,
+    ]);
+}
+
+/**
+ * @param  array<int, int>      $airlines
+ * @return array<string, mixed>
+ */
+function pilotFilters(array $airlines = []): array
+{
+    return ['pageFilters' => ['start_date' => '2026-03-01', 'end_date' => '2026-03-31', 'airlines' => $airlines]];
+}
+
+beforeEach(function (): void {
+    $this->seed(RolesPermissionsSeeder::class);
+    $this->actingAs(createAdminUser());
+});
+
+it('lists every pilot with a journal, whatever their home airline', function (): void {
+    $a = User::factory()->create(['airline_id' => Airline::factory()->create()->id]);
+    $b = User::factory()->create(['airline_id' => Airline::factory()->create()->id]);
+
+    livewire(PilotBooksTable::class, pilotFilters())
+        ->assertCanSeeTableRecords([$a, $b]);
+});
+
+it('counts all movements in the period with no airline picked', function (): void {
+    $pilot = User::factory()->create();
+    pilotTx($pilot, 10000, 0, pirep: Pirep::factory()->create(['user_id' => $pilot->id]));
+    pilotTx($pilot, 0, 2500);
+    pilotTx($pilot, 99900, 0, '2026-04-02');
+
+    $record = livewire(PilotBooksTable::class, pilotFilters())
+        ->assertSee('$100.00')
+        ->assertSee('$25.00')
+        ->assertSee('$75.00')
+        ->instance()->getTableRecords()->firstWhere('id', $pilot->id);
+
+    expect((int) $record->period_credits)->toBe(10000)
+        ->and((int) $record->period_debits)->toBe(2500);
+});
+
+it('counts only PIREP pay for the picked airlines', function (): void {
+    $airlineA = Airline::factory()->create();
+    $airlineB = Airline::factory()->create();
+    $pilot = User::factory()->create();
+
+    pilotTx($pilot, 10000, 0, pirep: Pirep::factory()->create(['user_id' => $pilot->id, 'airline_id' => $airlineA->id]));
+    pilotTx($pilot, 5000, 0, pirep: Pirep::factory()->create(['user_id' => $pilot->id, 'airline_id' => $airlineB->id]));
+    pilotTx($pilot, 0, 2500);
+
+    $record = livewire(PilotBooksTable::class, pilotFilters([$airlineA->id]))
+        ->instance()->getTableRecords()->firstWhere('id', $pilot->id);
+
+    expect((int) $record->period_credits)->toBe(10000)
+        ->and((int) $record->period_debits)->toBe(0);
+});
+
+it('keeps the whole-account balance when an airline is picked', function (): void {
+    $airlineA = Airline::factory()->create();
+    $pilot = User::factory()->create();
+    pilotTx($pilot, 10000, 0, pirep: Pirep::factory()->create(['user_id' => $pilot->id, 'airline_id' => $airlineA->id]));
+    pilotTx($pilot, 5000, 0, '2026-01-05');
+
+    $record = livewire(PilotBooksTable::class, pilotFilters([$airlineA->id]))
+        ->instance()->getTableRecords()->firstWhere('id', $pilot->id);
+
+    expect((int) $record->balance)->toBe(15000);
+});
+
+it('lists pilots with no movement after those with movement', function (): void {
+    $idle = User::factory()->create();
+    $busy = User::factory()->create();
+    pilotTx($busy, 100, 0);
+
+    livewire(PilotBooksTable::class, pilotFilters())
+        ->assertCanSeeTableRecords([$busy, $idle], inOrder: true);
+});
+
+it('finds a pilot by name', function (): void {
+    $found = User::factory()->create(['name' => 'Zebulon Quimby']);
+    $other = User::factory()->create(['name' => 'Ada Lovelace']);
+
+    livewire(PilotBooksTable::class, pilotFilters())
+        ->searchTable('Zebulon')
+        ->assertCanSeeTableRecords([$found])
+        ->assertCanNotSeeTableRecords([$other]);
+});
+
+it('renders empty when no pilot has a journal row in range and shows balances only', function (): void {
+    $pilot = User::factory()->create();
+    pilotTx($pilot, 7000, 0, '2025-01-05');
+
+    $record = livewire(PilotBooksTable::class, pilotFilters())
+        ->assertSee('$70.00')
+        ->instance()->getTableRecords()->firstWhere('id', $pilot->id);
+
+    expect((int) $record->period_credits)->toBe(0)
+        ->and((int) $record->period_debits)->toBe(0);
+});
+
+it('shows the pilot table on the pilots book only', function (): void {
+    $this->get(Finances::getUrl().'?book=pilots')
+        ->assertSeeLivewire(PilotBooksTable::class)
+        ->assertDontSeeLivewire(FinanceTrendChart::class);
+
+    $this->get(Finances::getUrl())
+        ->assertDontSeeLivewire(PilotBooksTable::class);
+});
+
+it('sorts by net and by the period columns', function (): void {
+    $low = User::factory()->create();
+    $high = User::factory()->create();
+    pilotTx($low, 1000, 900);
+    pilotTx($high, 5000, 0);
+
+    livewire(PilotBooksTable::class, pilotFilters())
+        ->sortTable('period_net', 'desc')
+        ->assertCanSeeTableRecords([$high, $low], inOrder: true)
+        ->sortTable('period_debits', 'desc')
+        ->assertCanSeeTableRecords([$low, $high], inOrder: true)
+        ->sortTable('balance', 'asc')
+        ->assertCanSeeTableRecords([$low, $high], inOrder: true);
+});
