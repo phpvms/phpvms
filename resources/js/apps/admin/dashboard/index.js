@@ -665,12 +665,146 @@ function renderCalendar(el, data) {
     .text(`0 — ${data.max || 0} events/hr`);
 }
 
+/**
+ * Revenue vs costs: paired bars per bucket plus a net line.
+ * { labels, revenue, costs, net, legend: {revenue, costs, net}, currency, note }
+ */
+function renderFinance(el, data) {
+  const labels = data.labels ?? [];
+  const revenue = data.revenue ?? [];
+  const costs = data.costs ?? [];
+  const net = data.net ?? [];
+  const everyValue = [...revenue, ...costs, ...net];
+  if (!labels.length || everyValue.every((v) => !v)) return noData(el);
+
+  const legendText = data.legend ?? {};
+  const money = (v) =>
+    Number(v).toLocaleString(undefined, { style: "currency", currency: data.currency || "USD" });
+
+  const margin = { top: 28, right: 8, bottom: 24, left: 52 };
+  const size = chartSize(el);
+  const width = size.width - margin.left - margin.right;
+  const height = size.height - margin.top - margin.bottom;
+  const s = svg(el, size.width, size.height);
+  const g = s.append("g").attr("transform", `translate(${margin.left},${margin.top})`);
+  const plot = chartContainer(s, g, width, height);
+
+  const revenueColor = resolveColor("var(--ok)");
+  const costsColor = resolveColor("var(--bad)");
+
+  const x = d3.scaleBand().domain(labels).range([0, width]).padding(0.25);
+  const inner = d3.scaleBand().domain(["revenue", "costs"]).range([0, x.bandwidth()]).padding(0.1);
+  const min = Math.min(0, ...net);
+  const max = Math.max(0, ...revenue, ...costs) || 1;
+  const y = d3.scaleLinear().domain([min, max]).range([height, 0]).nice();
+
+  g.append("g")
+    .call(d3.axisLeft(y).ticks(4).tickSizeOuter(0))
+    .call((a) => a.selectAll("text").call(axisText))
+    .call((a) => a.select(".domain").remove())
+    .attr("color", "currentColor")
+    .attr("opacity", 0.6);
+
+  const bars = (key, values, color) =>
+    plot
+      .selectAll(`rect.finance-bar-${key}`)
+      .data(values)
+      .join("rect")
+      .attr("class", `finance-bar finance-bar-${key}`)
+      .attr("x", (_, i) => x(labels[i]) + inner(key))
+      .attr("y", (v) => Math.min(y(v), y(0)))
+      .attr("width", inner.bandwidth())
+      .attr("height", (v) => Math.abs(y(v) - y(0)))
+      .attr("rx", 2)
+      .attr("fill", color)
+      .append("title")
+      .text((v, i) => `${labels[i]} · ${legendText[key] ?? key}: ${money(v)}`);
+
+  bars("revenue", revenue, revenueColor);
+  bars("costs", costs, costsColor);
+
+  const centre = (_, i) => x(labels[i]) + x.bandwidth() / 2;
+  plot
+    .append("path")
+    .attr("class", "finance-net")
+    .datum(net)
+    .attr("d", d3.line().x(centre).y(y))
+    .attr("fill", "none")
+    .attr("stroke", "currentColor")
+    .attr("stroke-width", 1.5);
+
+  plot
+    .selectAll("circle.finance-net-marker")
+    .data(net)
+    .join("circle")
+    .attr("class", "finance-net-marker")
+    .attr("cx", centre)
+    .attr("cy", y)
+    .attr("r", 2.5)
+    .attr("fill", "currentColor")
+    .append("title")
+    .text((v, i) => `${labels[i]} · ${legendText.net ?? "net"}: ${money(v)}`);
+
+  g.append("g")
+    .attr("transform", `translate(0,${y(0)})`)
+    .call(
+      d3
+        .axisBottom(x)
+        .tickSizeOuter(0)
+        .tickFormat(() => ""),
+    )
+    .call((a) => a.select(".domain").attr("opacity", 0.4))
+    .attr("color", "currentColor");
+
+  g.append("g")
+    .attr("transform", `translate(0,${height})`)
+    .call(d3.axisBottom(x).ticks(Math.min(labels.length, 12)).tickSizeOuter(0))
+    .call((a) => a.selectAll("text").call(axisText))
+    .call((a) => a.select(".domain").remove())
+    .attr("color", "currentColor")
+    .attr("opacity", 0.6);
+
+  const legend = s
+    .append("g")
+    .attr("class", "finance-legend")
+    .attr("transform", `translate(${margin.left},10)`);
+  let offset = 0;
+  [
+    ["revenue", revenueColor],
+    ["costs", costsColor],
+    ["net", "currentColor"],
+  ].forEach(([key, color]) => {
+    const item = legend.append("g").attr("transform", `translate(${offset},0)`);
+    item
+      .append("rect")
+      .attr("y", -4)
+      .attr("width", 8)
+      .attr("height", 8)
+      .attr("rx", 2)
+      .attr("fill", color);
+    const label = legendText[key] ?? key;
+    item.append("text").attr("x", 12).attr("y", 3).call(axisText, 10).text(label);
+    offset += 12 + label.length * 6 + 16;
+  });
+
+  if (data.note) {
+    s.append("text")
+      .attr("x", size.width - margin.right)
+      .attr("y", 13)
+      .attr("text-anchor", "end")
+      .call(axisText, 10)
+      .attr("opacity", 0.6)
+      .text(data.note);
+  }
+}
+
 const RENDERERS = {
   bar: renderBar,
   line: renderLine,
   doughnut: renderDoughnut,
   hbar: renderHBar,
   calendar: renderCalendar,
+  finance: renderFinance,
 };
 
 let uid = 0;

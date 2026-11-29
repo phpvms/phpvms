@@ -9,6 +9,7 @@ use App\Filament\Widgets\DistanceFlownChart;
 use App\Filament\Widgets\DistanceStatWidget;
 use App\Filament\Widgets\Finances\BalanceStatWidget;
 use App\Filament\Widgets\Finances\CostsStatWidget;
+use App\Filament\Widgets\Finances\FinanceTrendChart;
 use App\Filament\Widgets\Finances\NetStatWidget;
 use App\Filament\Widgets\Finances\RevenueStatWidget;
 use App\Filament\Widgets\HoursFlownChart;
@@ -81,6 +82,7 @@ function addableWidgetTypes(): array
         CostsStatWidget::class,
         NetStatWidget::class,
         BalanceStatWidget::class,
+        FinanceTrendChart::class,
     ];
 }
 

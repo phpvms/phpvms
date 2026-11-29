@@ -1,0 +1,92 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Filament\Pages\Finances;
+use App\Filament\Widgets\Finances\FinanceTrendChart;
+use App\Models\Airline;
+use App\Models\Journal;
+use Database\Factories\JournalTransactionsFactory;
+use Database\Seeders\RolesPermissionsSeeder;
+
+use function Pest\Livewire\livewire;
+
+/**
+ * @param array<string, mixed> $attributes
+ */
+function trendTx(Journal $journal, array $attributes = []): void
+{
+    JournalTransactionsFactory::new()->create($attributes + [
+        'journal_id' => $journal->id,
+        'credit'     => 0,
+        'debit'      => 0,
+        'currency'   => 'USD',
+        'post_date'  => now()->toDateString(),
+    ]);
+}
+
+/**
+ * @return array<string, mixed>
+ */
+function trendPayload(string $start, string $end): array
+{
+    $component = livewire(FinanceTrendChart::class, ['pageFilters' => [
+        'start_date' => $start,
+        'end_date'   => $end,
+        'airlines'   => [],
+    ]]);
+
+    return json_decode((string) $component->instance()->render()->getData()['json'], true);
+}
+
+beforeEach(function (): void {
+    $this->seed(RolesPermissionsSeeder::class);
+    $this->actingAs(createAdminUser());
+    $this->airline = Airline::factory()->create();
+});
+
+it('hands the chart a base-currency payload in major units', function (): void {
+    trendTx($this->airline->journal, ['credit' => 100050, 'debit' => 40025, 'post_date' => '2026-03-10']);
+    trendTx($this->airline->journal, ['credit' => 20000, 'post_date' => '2026-04-05']);
+
+    $payload = trendPayload('2026-03-01', '2026-06-30');
+
+    expect($payload)->toMatchArray([
+        'labels'   => ['Mar 2026', 'Apr 2026', 'May 2026', 'Jun 2026'],
+        'revenue'  => [1000.5, 200, 0, 0],
+        'costs'    => [400.25, 0, 0, 0],
+        'net'      => [600.25, 200, 0, 0],
+        'currency' => 'USD',
+        'note'     => null,
+        'legend'   => ['revenue' => 'Revenue', 'costs' => 'Expenses', 'net' => 'Net'],
+    ]);
+});
+
+it('notes other currencies without adding them in', function (): void {
+    trendTx($this->airline->journal, ['credit' => 10000, 'post_date' => '2026-03-10']);
+    trendTx($this->airline->journal, ['credit' => 99999, 'currency' => 'EUR', 'post_date' => '2026-03-10']);
+
+    $payload = trendPayload('2026-03-01', '2026-06-30');
+
+    expect($payload['revenue'])->toBe([100, 0, 0, 0])
+        ->and($payload['note'])->toBe('+ 1 other currency');
+});
+
+it('sends empty series when there are no rows', function (): void {
+    $payload = trendPayload('2026-03-01', '2026-06-30');
+
+    expect($payload['revenue'])->each->toBe(0)
+        ->and($payload['costs'])->each->toBe(0)
+        ->and($payload['net'])->each->toBe(0)
+        ->and($payload['note'])->toBeNull();
+});
+
+it('is listed on the airline book only', function (): void {
+    $page = livewire(Finances::class);
+
+    expect($page->instance()->getWidgets())->toBe([FinanceTrendChart::class]);
+
+    $page->call('setBook', Finances::BOOK_PILOTS);
+
+    expect($page->instance()->getWidgets())->toBe([]);
+});

@@ -88,6 +88,53 @@ it("fits bar charts inside the resized widget", () => {
   expect(renderedChart.style.height).toBe("100%");
 });
 
+function financeChart(payload) {
+  const chart = document.createElement("div");
+  chart.dataset.dashboardChart = "finance";
+  chart.dataset.chartPayload = JSON.stringify(payload);
+  document.body.appendChild(chart);
+
+  return chart;
+}
+
+const financePayload = {
+  labels: ["Jan", "Feb", "Mar"],
+  revenue: [100, 200, 150],
+  costs: [40, 250, 50],
+  net: [60, -50, 100],
+  legend: { revenue: "Revenue", costs: "Expenses", net: "Net" },
+  currency: "USD",
+  note: null,
+};
+
+it("draws revenue and costs side by side with a net line", () => {
+  const chart = financeChart(financePayload);
+
+  bootstrap();
+
+  expect(chart.querySelectorAll("rect.finance-bar")).toHaveLength(6);
+  expect(chart.querySelectorAll("path.finance-net")).toHaveLength(1);
+
+  const legend = chart.querySelector(".finance-legend").textContent;
+  expect(legend).toContain("Revenue");
+  expect(legend).toContain("Expenses");
+  expect(legend).toContain("Net");
+});
+
+it("shows the no-data state when every finance value is zero", () => {
+  const chart = financeChart({
+    ...financePayload,
+    revenue: [0, 0, 0],
+    costs: [0, 0, 0],
+    net: [0, 0, 0],
+  });
+
+  bootstrap();
+
+  expect(chart.querySelectorAll("rect.finance-bar")).toHaveLength(0);
+  expect(chart.textContent).toContain("No data");
+});
+
 it("serializes the package GridStack positions", () => {
   const canvas = document.createElement("div");
   const grid = document.createElement("div");

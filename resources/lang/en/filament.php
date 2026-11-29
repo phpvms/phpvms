@@ -645,6 +645,7 @@ return [
         'delta_points_down' => '▼ :points pts vs previous period',
         'delta_down'        => '▼ :percent% vs previous period',
         'other_currencies'  => '+ :count other currency|+ :count other currencies',
+        'trend_heading'     => 'Revenue vs costs',
         'category'          => [
             'fares'           => 'Fares',
             'ancillary'       => 'Ancillary sales',

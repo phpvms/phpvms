@@ -9,6 +9,7 @@ use App\Filament\Concerns\AuthorizesAccess;
 use App\Filament\Pages\Reports\BaseReportPage;
 use App\Filament\Widgets\Finances\BalanceStatWidget;
 use App\Filament\Widgets\Finances\CostsStatWidget;
+use App\Filament\Widgets\Finances\FinanceTrendChart;
 use App\Filament\Widgets\Finances\MarginStatWidget;
 use App\Filament\Widgets\Finances\NetStatWidget;
 use App\Filament\Widgets\Finances\RevenueStatWidget;
@@ -72,14 +73,20 @@ class Finances extends BaseReportPage
     }
 
     /**
-     * The widgets under the stat strip for the open book. Both books are empty
-     * until their tables and charts land.
+     * The widgets under the stat strip for the open book. The pilots book is
+     * empty until its table lands.
      *
      * @return array<int, class-string<Widget>>
      */
     public function getWidgets(): array
     {
-        return [];
+        if ($this->book !== self::BOOK_AIRLINE) {
+            return [];
+        }
+
+        return [
+            FinanceTrendChart::class,
+        ];
     }
 
     /**

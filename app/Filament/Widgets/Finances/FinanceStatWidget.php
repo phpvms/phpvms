@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Widgets\Finances;
 
+use App\Filament\Concerns\NotesOtherCurrencies;
 use App\Filament\Pages\Finances;
 use App\Filament\Widgets\DashboardStatWidget;
 use App\Queries\FinanceReportQuery;
@@ -16,6 +17,8 @@ use Override;
  */
 abstract class FinanceStatWidget extends DashboardStatWidget
 {
+    use NotesOtherCurrencies;
+
     protected int|string|array $columnSpan = 1;
 
     #[Override]
@@ -31,26 +34,6 @@ abstract class FinanceStatWidget extends DashboardStatWidget
             $this->filterEndDate(),
             $this->filterAirlines(),
         );
-    }
-
-    protected function baseCurrency(): string
-    {
-        return (string) setting('units.currency');
-    }
-
-    /**
-     * "+ N other currencies" when the keyed breakdown holds more than the base
-     * currency, so the card never silently hides money.
-     *
-     * @param array<string, mixed> $byCurrency
-     */
-    protected function otherCurrenciesNote(array $byCurrency): ?string
-    {
-        $others = count(array_diff_key($byCurrency, [$this->baseCurrency() => true]));
-
-        return $others > 0
-            ? trans_choice('filament.finances.other_currencies', $others, ['count' => $others])
-            : null;
     }
 
     /**
