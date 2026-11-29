@@ -42,7 +42,6 @@ class PilotBooksTable extends TableWidget
         return $table
             ->query($report->query())
             ->heading(__('filament.finances.pilots_heading'))
-            ->defaultKeySort(false)
             ->paginated([25, 50, 100])
             ->defaultPaginationPageOption(25)
             ->columns([

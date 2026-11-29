@@ -123,6 +123,17 @@ it('ranks aircraft by net', function (): void {
         ->and((int) $rows[1]->getAttribute('net'))->toBe(-300);
 });
 
+it('breaks ties on the group keys so paged rows keep their place', function (): void {
+    $query = breakdownQuery();
+    $routeKeys = '"pireps"."dpt_airport_id" asc, "pireps"."arr_airport_id" asc, "journal_transactions"."currency" asc';
+
+    expect($query->categoriesQuery()->toSql())->toEndWith('END, "journal_transactions"."currency" asc')
+        ->and($query->groupsQuery(FinanceCategory::Fuel)->toSql())->toEndWith('desc, "journal_transactions"."transaction_group" asc, "journal_transactions"."currency" asc')
+        ->and($query->profitabilityQuery('route')->toSql())->toEndWith("desc, {$routeKeys}")
+        ->and($query->profitabilityQuery('aircraft')->toSql())->toEndWith('desc, "aircraft"."id" asc, "aircraft"."registration" asc, "journal_transactions"."currency" asc')
+        ->and($query->orderProfitabilityBy($query->profitabilityQuery('route'), 'route', 'flights', 'desc')->toSql())->toEndWith("order by \"flights\" desc, {$routeKeys}");
+});
+
 it('rejects an unknown profitability dimension', function (): void {
     breakdownQuery()->profitabilityQuery('pilot');
 })->throws(InvalidArgumentException::class);

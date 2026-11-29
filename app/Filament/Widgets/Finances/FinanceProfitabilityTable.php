@@ -93,7 +93,7 @@ class FinanceProfitabilityTable extends TableWidget
                 TextColumn::make('flights')
                     ->label(__('filament.finances.flights'))
                     ->alignEnd()
-                    ->sortable(query: fn (Builder $query, string $direction): Builder => $query->reorder()->orderBy('flights', $direction)),
+                    ->sortable(query: fn (Builder $query, string $direction): Builder => $this->report()->orderProfitabilityBy($query, $this->dimension, 'flights', $direction)),
 
                 TextColumn::make('sum_credits')
                     ->label(__('common.revenue'))
@@ -108,7 +108,7 @@ class FinanceProfitabilityTable extends TableWidget
                 TextColumn::make('net')
                     ->label(__('common.net'))
                     ->alignEnd()
-                    ->sortable(query: fn (Builder $query, string $direction): Builder => $query->reorder()->orderBy('net', $direction))
+                    ->sortable(query: fn (Builder $query, string $direction): Builder => $this->report()->orderProfitabilityBy($query, $this->dimension, 'net', $direction))
                     ->formatStateUsing(fn (int|string|null $state, JournalTransaction $record): string => money((int) $state, $record->currency)->format())
                     ->color(fn (int|string|null $state): string => (int) $state >= 0 ? 'success' : 'danger'),
 

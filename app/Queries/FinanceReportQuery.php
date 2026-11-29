@@ -196,7 +196,7 @@ final readonly class FinanceReportQuery
 
     /**
      * Rows rolled up per finance category and currency, largest absolute net
-     * first. Returned as a builder (aliased `category`, `currency`,
+     * first (ties by category, then currency). Returned as a builder (aliased `category`, `currency`,
      * `sum_credits`, `sum_debits`) so table widgets can use it directly.
      *
      * @return Builder<JournalTransaction>
@@ -213,12 +213,14 @@ final readonly class FinanceReportQuery
             ->selectRaw('COALESCE(SUM(journal_transactions.debit), 0) as sum_debits')
             ->groupByRaw($case)
             ->groupBy('journal_transactions.currency')
-            ->orderByRaw('ABS(COALESCE(SUM(journal_transactions.credit), 0) - COALESCE(SUM(journal_transactions.debit), 0)) desc');
+            ->orderByRaw('ABS(COALESCE(SUM(journal_transactions.credit), 0) - COALESCE(SUM(journal_transactions.debit), 0)) desc')
+            ->orderByRaw($case)
+            ->orderBy('journal_transactions.currency');
     }
 
     /**
      * The same aggregates as {@see categoriesQuery()} per `transaction_group`
-     * inside one category.
+     * inside one category, ties broken by group then currency.
      *
      * @return Builder<JournalTransaction>
      */
@@ -231,7 +233,9 @@ final readonly class FinanceReportQuery
             ->selectRaw('COALESCE(SUM(journal_transactions.debit), 0) as sum_debits')
             ->whereRaw($this->categoryCase().' = ?', [$category->value])
             ->groupBy('journal_transactions.transaction_group', 'journal_transactions.currency')
-            ->orderByRaw('ABS(COALESCE(SUM(journal_transactions.credit), 0) - COALESCE(SUM(journal_transactions.debit), 0)) desc');
+            ->orderByRaw('ABS(COALESCE(SUM(journal_transactions.credit), 0) - COALESCE(SUM(journal_transactions.debit), 0)) desc')
+            ->orderBy('journal_transactions.transaction_group')
+            ->orderBy('journal_transactions.currency');
     }
 
     /**
@@ -252,7 +256,8 @@ final readonly class FinanceReportQuery
     }
 
     /**
-     * PIREP-sourced rows ranked by net per route or per aircraft.
+     * PIREP-sourced rows ranked by net per route or per aircraft, ties broken
+     * by the group keys so paged rows keep their place.
      *
      * @param  string                      $dimension 'route' or 'aircraft'
      * @return Builder<JournalTransaction>
@@ -261,29 +266,34 @@ final readonly class FinanceReportQuery
      */
     public function profitabilityQuery(string $dimension): Builder
     {
+        $keys = $this->profitabilityKeys($dimension);
+
         $query = $this->baseQuery()
             ->select([])
             ->where('journal_transactions.ref_model_type', Pirep::class)
-            ->join('pireps', 'pireps.id', '=', 'journal_transactions.ref_model_id');
-
-        $keys = match ($dimension) {
-            'route'    => ['pireps.dpt_airport_id', 'pireps.arr_airport_id'],
-            'aircraft' => ['aircraft.id', 'aircraft.registration'],
-            default    => throw new InvalidArgumentException("Unknown profitability dimension [{$dimension}]."),
-        };
-
-        if ($dimension === 'aircraft') {
-            $query->join('aircraft', 'aircraft.id', '=', 'pireps.aircraft_id');
-        }
-
-        return $query
-            ->addSelect([...$keys, 'journal_transactions.currency'])
+            ->join('pireps', 'pireps.id', '=', 'journal_transactions.ref_model_id')
+            ->when($dimension === 'aircraft', fn (Builder $query) => $query->join('aircraft', 'aircraft.id', '=', 'pireps.aircraft_id'))
+            ->addSelect($keys)
             ->selectRaw('COUNT(DISTINCT pireps.id) as flights')
             ->selectRaw('COALESCE(SUM(journal_transactions.credit), 0) as sum_credits')
             ->selectRaw('COALESCE(SUM(journal_transactions.debit), 0) as sum_debits')
             ->selectRaw('COALESCE(SUM(journal_transactions.credit), 0) - COALESCE(SUM(journal_transactions.debit), 0) as net')
-            ->groupBy([...$keys, 'journal_transactions.currency'])
+            ->groupBy($keys)
             ->orderByRaw('COALESCE(SUM(journal_transactions.credit), 0) - COALESCE(SUM(journal_transactions.debit), 0) desc');
+
+        return $this->orderByKeys($query, $keys);
+    }
+
+    /**
+     * Re-sort a {@see profitabilityQuery()} by one of its aggregate aliases
+     * (`flights` or `net`), keeping the group keys as tiebreakers.
+     *
+     * @param  Builder<JournalTransaction> $query
+     * @return Builder<JournalTransaction>
+     */
+    public function orderProfitabilityBy(Builder $query, string $dimension, string $alias, string $direction): Builder
+    {
+        return $this->orderByKeys($query->reorder()->orderBy($alias, $direction), $this->profitabilityKeys($dimension));
     }
 
     /**
@@ -317,6 +327,39 @@ final readonly class FinanceReportQuery
         }
 
         return new self(now(), now())->baseCurrencyFirst($summary);
+    }
+
+    /**
+     * The GROUP BY columns of a profitability dimension, currency last.
+     *
+     * @return list<string>
+     *
+     * @throws InvalidArgumentException For an unknown dimension.
+     */
+    private function profitabilityKeys(string $dimension): array
+    {
+        return [
+            ...match ($dimension) {
+                'route'    => ['pireps.dpt_airport_id', 'pireps.arr_airport_id'],
+                'aircraft' => ['aircraft.id', 'aircraft.registration'],
+                default    => throw new InvalidArgumentException("Unknown profitability dimension [{$dimension}]."),
+            },
+            'journal_transactions.currency',
+        ];
+    }
+
+    /**
+     * @param  Builder<JournalTransaction> $query
+     * @param  list<string>                $keys
+     * @return Builder<JournalTransaction>
+     */
+    private function orderByKeys(Builder $query, array $keys): Builder
+    {
+        foreach ($keys as $key) {
+            $query->orderBy($key);
+        }
+
+        return $query;
     }
 
     private function categoryCase(): string

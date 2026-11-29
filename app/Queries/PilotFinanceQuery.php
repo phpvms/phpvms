@@ -48,7 +48,8 @@ final readonly class PilotFinanceQuery
             ->selectSub($this->periodSubquery('COALESCE(SUM(journal_transactions.debit), 0)'), 'period_debits')
             ->with('airline')
             ->orderBy($this->periodSubquery('CASE WHEN COALESCE(SUM(COALESCE(journal_transactions.credit, 0) + COALESCE(journal_transactions.debit, 0)), 0) > 0 THEN 1 ELSE 0 END'), 'desc')
-            ->orderByDesc('period_credits');
+            ->orderByDesc('period_credits')
+            ->orderBy('users.id');
     }
 
     /**

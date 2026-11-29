@@ -140,6 +140,20 @@ it('lists a pilot who was only charged with those with movement', function (): v
         ->assertCanSeeTableRecords([$charged, $idle], inOrder: true);
 });
 
+it('breaks ties on the pilot id, in the sort direction', function (): void {
+    $first = User::factory()->create();
+    $second = User::factory()->create();
+    pilotTx($first, 1000, 0);
+    pilotTx($second, 1000, 0);
+
+    livewire(PilotBooksTable::class, pilotFilters())
+        ->assertCanSeeTableRecords([$first, $second], inOrder: true)
+        ->sortTable('period_credits', 'desc')
+        ->assertCanSeeTableRecords([$second, $first], inOrder: true)
+        ->sortTable('period_credits', 'asc')
+        ->assertCanSeeTableRecords([$first, $second], inOrder: true);
+});
+
 it('finds a pilot by name', function (): void {
     $found = User::factory()->create(['name' => 'Zebulon Quimby']);
     $other = User::factory()->create(['name' => 'Ada Lovelace']);

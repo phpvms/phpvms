@@ -70,6 +70,27 @@ it('sorts losers first when net is sorted ascending', function (): void {
         ->assertCanSeeTableRecords(['route|LFPG|EDDF|USD', 'route|KJFK|EGLL|USD'], inOrder: true);
 });
 
+it('pages routes with an equal net in route order', function (string $sort): void {
+    $routes = ['LFPG', 'KJFK', 'EGLL', 'EDDF', 'CYYZ', 'RJTT', 'OMDB', 'YSSY', 'KLAX', 'LEMD', 'LIRF'];
+    foreach ($routes as $dpt) {
+        profitPirepTx(Pirep::factory()->create(['dpt_airport_id' => $dpt, 'arr_airport_id' => 'ZZZZ']), 5000, 1000);
+    }
+
+    $keys = collect($routes)->sort()->values()->map(fn (string $dpt): string => "route|{$dpt}|ZZZZ|USD");
+
+    $component = livewire(FinanceProfitabilityTable::class, profitFilters());
+    if ($sort !== 'default') {
+        $component->sortTable($sort, 'desc');
+    }
+
+    $component
+        ->assertCanSeeTableRecords($keys->take(10)->all(), inOrder: true)
+        ->assertCanNotSeeTableRecords($keys->skip(10)->all())
+        ->call('gotoPage', 2, 'page')
+        ->assertCanSeeTableRecords($keys->skip(10)->all())
+        ->assertCanNotSeeTableRecords($keys->take(10)->all());
+})->with(['default', 'net', 'flights']);
+
 it('ignores rows not tied to a PIREP', function (): void {
     $airline = Airline::factory()->create();
     JournalTransactionsFactory::new()->create([
