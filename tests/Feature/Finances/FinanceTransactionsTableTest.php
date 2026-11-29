@@ -164,6 +164,23 @@ it('exports per-row currency without converting', function (): void {
         ->and($byMemo['Euros'][7])->toBe('EUR');
 });
 
+it('shows the currency column on mixed-currency ledgers', function (): void {
+    ledgerTx($this->airline, ['credit' => 100, 'currency' => 'USD', 'memo' => 'Dollars']);
+    ledgerTx($this->airline, ['credit' => 100, 'currency' => 'CAD', 'memo' => 'Loonies']);
+
+    livewire(FinanceTransactionsTable::class, ledgerFilters())
+        ->assertTableColumnVisible('currency')
+        ->assertSee('USD')
+        ->assertSee('CAD');
+});
+
+it('hides the currency column with a single currency', function (): void {
+    ledgerTx($this->airline, ['credit' => 100]);
+
+    livewire(FinanceTransactionsTable::class, ledgerFilters())
+        ->assertTableColumnHidden('currency');
+});
+
 it('renders empty when there are no transactions', function (): void {
     livewire(FinanceTransactionsTable::class, ledgerFilters())
         ->assertCountTableRecords(0)

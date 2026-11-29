@@ -89,7 +89,7 @@ class FinanceCategoryTable extends TableWidget
 
                 TextColumn::make('currency')
                     ->label(__('filament.finances.currency'))
-                    ->visible(fn (): bool => count($this->totals()) > 1),
+                    ->visible(fn (): bool => $this->report()->hasMultipleCurrencies()),
 
                 TextColumn::make('sum_credits')
                     ->label(__('common.credit'))

@@ -93,6 +93,10 @@ class FinanceTransactionsTable extends TableWidget
                     ->alignEnd()
                     ->formatStateUsing(fn (?int $state, JournalTransaction $record): string => $this->formatAmount($state, $record)),
 
+                TextColumn::make('currency')
+                    ->label(__('filament.finances.currency'))
+                    ->visible(fn (): bool => $this->report()->hasMultipleCurrencies()),
+
                 TextColumn::make('source')
                     ->label(__('filament.finances.source'))
                     ->state(fn (JournalTransaction $record): string => $this->sourceLabel($record))
@@ -164,6 +168,15 @@ class FinanceTransactionsTable extends TableWidget
             $this->filterEndDate(),
             $this->filterAirlines(),
         )->transactionsQuery()->selectRaw($this->categoryCase().' as category');
+    }
+
+    private function report(): FinanceReportQuery
+    {
+        return new FinanceReportQuery(
+            $this->filterStartDate(),
+            $this->filterEndDate(),
+            $this->filterAirlines(),
+        );
     }
 
     private function categoryCase(): string
