@@ -1,6 +1,8 @@
 {{--
     Lines (transaction groups) of one finance category, shown in the "Lines"
-    row-action modal of the category table. Each line narrows the ledger.
+    row-action modal of the category table. Each named line narrows the
+    ledger; the ungrouped line is plain text, since dispatching a null group
+    would clear the ledger's group filter instead of narrowing it.
 
     Expects: $category (FinanceCategory), $currency (string),
              $lines (Collection of rows with transaction_group, sum_credits, sum_debits).
@@ -20,11 +22,15 @@
                 @php($net = (int) $line->sum_credits - (int) $line->sum_debits)
                 <tr>
                     <td>
-                        <button
-                            type="button"
-                            class="chip chip--plain"
-                            wire:click="filterToGroup(@js($category->value), @js($line->transaction_group))"
-                        >{{ $line->transaction_group ?? '—' }}</button>
+                        @if ($line->transaction_group === null)
+                            —
+                        @else
+                            <button
+                                type="button"
+                                class="chip chip--plain"
+                                wire:click="filterToGroup(@js($category->value), @js($line->transaction_group))"
+                            >{{ $line->transaction_group }}</button>
+                        @endif
                     </td>
                     <td class="r fi-finance-money">{{ money((int) $line->sum_credits, $currency)->format() }}</td>
                     <td class="r fi-finance-money">{{ money((int) $line->sum_debits, $currency)->format() }}</td>

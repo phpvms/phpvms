@@ -88,6 +88,16 @@ it('shows the groups of a category in the lines modal', function (): void {
         ->assertDispatched('finance-filter', category: 'airport_fees', group: 'Airport: KJFK');
 });
 
+it('shows a line without a group as plain text, not a ledger filter', function (): void {
+    categoryTx($this->airline, ['debit' => 10000, 'tags' => 'airport', 'transaction_group' => null]);
+    categoryTx($this->airline, ['debit' => 5000, 'tags' => 'airport', 'transaction_group' => 'Airport: EGLL']);
+
+    livewire(FinanceCategoryTable::class, categoryFilters())
+        ->mountAction(TestAction::make('lines')->table('airport_fees|USD'))
+        ->assertMountedActionModalSeeHtml("filterToGroup('airport_fees', 'Airport: EGLL')")
+        ->assertMountedActionModalDontSeeHtml("filterToGroup('airport_fees', null)");
+});
+
 it('renders empty when there are no transactions', function (): void {
     livewire(FinanceCategoryTable::class, categoryFilters())
         ->assertSuccessful();
