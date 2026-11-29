@@ -4,15 +4,18 @@ declare(strict_types=1);
 
 namespace App\Queries;
 
+use App\Enums\FinanceCategory;
 use App\Enums\JournalType;
 use App\Models\Airline;
 use App\Models\Journal;
 use App\Models\JournalTransaction;
+use App\Models\Pirep;
 use Carbon\Carbon;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Flowframe\Trend\Trend;
 use Illuminate\Database\Eloquent\Builder;
+use InvalidArgumentException;
 
 /**
  * Single source of every airline-books number on the admin Finances page.
@@ -178,6 +181,136 @@ final readonly class FinanceReportQuery
             'credits' => array_column($buckets, 'credit'),
             'debits'  => array_column($buckets, 'debit'),
         ];
+    }
+
+    /**
+     * Rows rolled up per finance category and currency, largest absolute net
+     * first. Returned as a builder (aliased `category`, `currency`,
+     * `sum_credits`, `sum_debits`) so table widgets can use it directly.
+     *
+     * @return Builder<JournalTransaction>
+     */
+    public function categoriesQuery(): Builder
+    {
+        $case = $this->categoryCase();
+
+        return $this->baseQuery()
+            ->select([])
+            ->selectRaw("{$case} as category")
+            ->addSelect('journal_transactions.currency')
+            ->selectRaw('COALESCE(SUM(journal_transactions.credit), 0) as sum_credits')
+            ->selectRaw('COALESCE(SUM(journal_transactions.debit), 0) as sum_debits')
+            ->groupByRaw($case)
+            ->groupBy('journal_transactions.currency')
+            ->orderByRaw('ABS(SUM(journal_transactions.credit) - SUM(journal_transactions.debit)) desc');
+    }
+
+    /**
+     * The same aggregates as {@see categoriesQuery()} per `transaction_group`
+     * inside one category.
+     *
+     * @return Builder<JournalTransaction>
+     */
+    public function groupsQuery(FinanceCategory $category): Builder
+    {
+        return $this->baseQuery()
+            ->select([])
+            ->addSelect('journal_transactions.transaction_group', 'journal_transactions.currency')
+            ->selectRaw('COALESCE(SUM(journal_transactions.credit), 0) as sum_credits')
+            ->selectRaw('COALESCE(SUM(journal_transactions.debit), 0) as sum_debits')
+            ->whereRaw($this->categoryCase().' = ?', [$category->value])
+            ->groupBy('journal_transactions.transaction_group', 'journal_transactions.currency')
+            ->orderByRaw('ABS(SUM(journal_transactions.credit) - SUM(journal_transactions.debit)) desc');
+    }
+
+    /**
+     * Ledger rows, newest first, optionally narrowed to a category, a
+     * transaction group and/or a source model type.
+     *
+     * @return Builder<JournalTransaction>
+     */
+    public function transactionsQuery(?FinanceCategory $category = null, ?string $group = null, ?string $refType = null): Builder
+    {
+        return $this->baseQuery()
+            ->with('journal.morphed')
+            ->when($category instanceof FinanceCategory, fn (Builder $query) => $query->whereRaw($this->categoryCase().' = ?', [$category?->value]))
+            ->when($group !== null, fn (Builder $query) => $query->where('journal_transactions.transaction_group', $group))
+            ->when($refType !== null, fn (Builder $query) => $query->where('journal_transactions.ref_model_type', $refType))
+            ->orderByDesc('journal_transactions.post_date')
+            ->orderByDesc('journal_transactions.id');
+    }
+
+    /**
+     * PIREP-sourced rows ranked by net per route or per aircraft.
+     *
+     * @param  'route'|'aircraft'          $dimension
+     * @return Builder<JournalTransaction>
+     *
+     * @throws InvalidArgumentException For any other dimension.
+     */
+    public function profitabilityQuery(string $dimension): Builder
+    {
+        $query = $this->baseQuery()
+            ->select([])
+            ->where('journal_transactions.ref_model_type', Pirep::class)
+            ->join('pireps', 'pireps.id', '=', 'journal_transactions.ref_model_id');
+
+        $keys = match ($dimension) {
+            'route'    => ['pireps.dpt_airport_id', 'pireps.arr_airport_id'],
+            'aircraft' => ['aircraft.id', 'aircraft.registration'],
+            default    => throw new InvalidArgumentException("Unknown profitability dimension [{$dimension}]."),
+        };
+
+        if ($dimension === 'aircraft') {
+            $query->join('aircraft', 'aircraft.id', '=', 'pireps.aircraft_id');
+        }
+
+        return $query
+            ->addSelect([...$keys, 'journal_transactions.currency'])
+            ->selectRaw('COUNT(DISTINCT pireps.id) as flights')
+            ->selectRaw('COALESCE(SUM(journal_transactions.credit), 0) as sum_credits')
+            ->selectRaw('COALESCE(SUM(journal_transactions.debit), 0) as sum_debits')
+            ->selectRaw('COALESCE(SUM(journal_transactions.credit), 0) - COALESCE(SUM(journal_transactions.debit), 0) as net')
+            ->groupBy([...$keys, 'journal_transactions.currency'])
+            ->orderByRaw('COALESCE(SUM(journal_transactions.credit), 0) - COALESCE(SUM(journal_transactions.debit), 0) desc');
+    }
+
+    /**
+     * Airline-journal totals for one PIREP per currency (base currency
+     * first). Not bound to the period or the airline selection.
+     *
+     * @return array<string, array{credits: int, debits: int, net: int}>
+     */
+    public static function pirepSummary(Pirep $pirep): array
+    {
+        $rows = JournalTransaction::query()
+            ->toBase()
+            ->join('journals', 'journals.id', '=', 'journal_transactions.journal_id')
+            ->where('journals.type', JournalType::AIRLINE)
+            ->where('journals.morphed_type', Airline::class)
+            ->where('journal_transactions.ref_model_type', Pirep::class)
+            ->where('journal_transactions.ref_model_id', $pirep->id)
+            ->groupBy('journal_transactions.currency')
+            ->select('journal_transactions.currency')
+            ->selectRaw('COALESCE(SUM(journal_transactions.credit), 0) as credits')
+            ->selectRaw('COALESCE(SUM(journal_transactions.debit), 0) as debits')
+            ->get();
+
+        $summary = [];
+        foreach ($rows as $row) {
+            $summary[(string) $row->currency] = [
+                'credits' => (int) $row->credits,
+                'debits'  => (int) $row->debits,
+                'net'     => (int) $row->credits - (int) $row->debits,
+            ];
+        }
+
+        return new self(now(), now())->baseCurrencyFirst($summary);
+    }
+
+    private function categoryCase(): string
+    {
+        return FinanceCategory::sqlCase('journal_transactions.tags', 'journal_transactions.transaction_group');
     }
 
     private function lengthInDays(): int

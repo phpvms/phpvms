@@ -1,0 +1,130 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Enums\FinanceCategory;
+use App\Models\Airline;
+use App\Models\Pirep;
+use App\Models\User;
+use App\Queries\FinanceReportQuery;
+
+function breakdownQuery(): FinanceReportQuery
+{
+    return new FinanceReportQuery(now()->startOfMonth(), now());
+}
+
+function financePirepTx(Pirep $pirep, int $credit, int $debit): void
+{
+    financeTx(Airline::find($pirep->airline_id)->journal, [
+        'credit'         => $credit,
+        'debit'          => $debit,
+        'ref_model_type' => Pirep::class,
+        'ref_model_id'   => $pirep->id,
+    ]);
+}
+
+it('rolls rows up by category and currency, largest net first', function (): void {
+    $airline = Airline::factory()->create();
+    financeTx($airline->journal, ['credit' => 1000, 'tags' => 'fare']);
+    financeTx($airline->journal, ['credit' => 500, 'tags' => 'fare']);
+    financeTx($airline->journal, ['debit' => 2000, 'tags' => 'fuel']);
+    financeTx($airline->journal, ['credit' => 100, 'tags' => 'fare', 'currency' => 'EUR']);
+
+    $rows = breakdownQuery()->categoriesQuery()->get();
+
+    expect($rows)->toHaveCount(3)
+        ->and($rows[0]->category)->toBe('fuel')
+        ->and((int) $rows[0]->sum_debits)->toBe(2000)
+        ->and($rows[1]->category)->toBe('fares')
+        ->and($rows[1]->currency)->toBe('USD')
+        ->and((int) $rows[1]->sum_credits)->toBe(1500)
+        ->and((int) $rows[1]->sum_debits)->toBe(0)
+        ->and($rows[2]->currency)->toBe('EUR');
+});
+
+it('lists the groups inside one category', function (): void {
+    $airline = Airline::factory()->create();
+    financeTx($airline->journal, ['debit' => 300, 'tags' => 'airport', 'transaction_group' => 'Airport: KJFK']);
+    financeTx($airline->journal, ['debit' => 200, 'tags' => 'airport', 'transaction_group' => 'Airport: EGLL']);
+    financeTx($airline->journal, ['debit' => 900, 'tags' => 'fuel', 'transaction_group' => 'Fuel']);
+
+    $rows = breakdownQuery()->groupsQuery(FinanceCategory::AirportFees)->get();
+
+    expect($rows->pluck('transaction_group')->all())->toBe(['Airport: KJFK', 'Airport: EGLL'])
+        ->and((int) $rows[0]->sum_debits)->toBe(300);
+});
+
+it('filters transactions by category, group and source type', function (): void {
+    $airline = Airline::factory()->create();
+    financeTx($airline->journal, ['debit' => 300, 'tags' => 'airport', 'transaction_group' => 'Airport: KJFK', 'ref_model_type' => Pirep::class]);
+    financeTx($airline->journal, ['debit' => 200, 'tags' => 'airport', 'transaction_group' => 'Airport: EGLL']);
+    financeTx($airline->journal, ['debit' => 900, 'tags' => 'fuel', 'transaction_group' => 'Fuel']);
+
+    $query = breakdownQuery();
+
+    expect($query->transactionsQuery()->count())->toBe(3)
+        ->and($query->transactionsQuery(FinanceCategory::AirportFees)->count())->toBe(2)
+        ->and($query->transactionsQuery(FinanceCategory::AirportFees, 'Airport: EGLL')->count())->toBe(1)
+        ->and($query->transactionsQuery(refType: Pirep::class)->count())->toBe(1)
+        ->and($query->transactionsQuery(FinanceCategory::Fuel, refType: Pirep::class)->count())->toBe(0);
+});
+
+it('ranks routes by net with a flight count', function (): void {
+    $outbound = [
+        Pirep::factory()->create(['dpt_airport_id' => 'KJFK', 'arr_airport_id' => 'EGLL']),
+        Pirep::factory()->create(['dpt_airport_id' => 'KJFK', 'arr_airport_id' => 'EGLL']),
+    ];
+    $inbound = Pirep::factory()->create(['dpt_airport_id' => 'EGLL', 'arr_airport_id' => 'KJFK']);
+
+    foreach ($outbound as $pirep) {
+        financePirepTx($pirep, 500, 0);
+        financePirepTx($pirep, 0, 200);
+    }
+
+    financePirepTx($inbound, 0, 50);
+
+    $rows = breakdownQuery()->profitabilityQuery('route')->get();
+
+    expect($rows)->toHaveCount(2)
+        ->and($rows[0]->dpt_airport_id)->toBe('KJFK')
+        ->and($rows[0]->arr_airport_id)->toBe('EGLL')
+        ->and((int) $rows[0]->flights)->toBe(2)
+        ->and((int) $rows[0]->net)->toBe(600)
+        ->and((int) $rows[1]->net)->toBe(-50);
+});
+
+it('ranks aircraft by net', function (): void {
+    $good = Pirep::factory()->create();
+    $bad = Pirep::factory()->create();
+    financePirepTx($good, 900, 100);
+    financePirepTx($bad, 0, 300);
+
+    $rows = breakdownQuery()->profitabilityQuery('aircraft')->get();
+
+    expect($rows)->toHaveCount(2)
+        ->and($rows[0]->registration)->toBe($good->aircraft->registration)
+        ->and((int) $rows[0]->flights)->toBe(1)
+        ->and((int) $rows[0]->net)->toBe(800)
+        ->and((int) $rows[1]->net)->toBe(-300);
+});
+
+it('rejects an unknown profitability dimension', function (): void {
+    breakdownQuery()->profitabilityQuery('pilot');
+})->throws(InvalidArgumentException::class);
+
+it('summarises a PIREP from the airline journal only', function (): void {
+    $pirep = Pirep::factory()->create();
+    $airline = Airline::find($pirep->airline_id);
+    $user = User::find($pirep->user_id);
+
+    financePirepTx($pirep, 400, 0);
+    financeTx($airline->journal, ['debit' => 100, 'ref_model_type' => Pirep::class, 'ref_model_id' => $pirep->id, 'post_date' => now()->subYear()->toDateString()]);
+    financeTx($user->journal, ['credit' => 100, 'ref_model_type' => Pirep::class, 'ref_model_id' => $pirep->id]);
+    financeTx($airline->journal, ['credit' => 7, 'currency' => 'EUR', 'ref_model_type' => Pirep::class, 'ref_model_id' => $pirep->id]);
+
+    $summary = FinanceReportQuery::pirepSummary($pirep);
+
+    expect(array_keys($summary))->toBe(['USD', 'EUR'])
+        ->and($summary['USD'])->toBe(['credits' => 400, 'debits' => 100, 'net' => 300])
+        ->and($summary['EUR']['credits'])->toBe(7);
+});
