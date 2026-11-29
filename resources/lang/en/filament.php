@@ -633,7 +633,17 @@ return [
     ],
 
     'finances' => [
-        'category' => [
+        'books' => [
+            'airline' => 'Airline books',
+            'pilots'  => "Pilots' books",
+        ],
+        'margin'           => 'Margin',
+        'balance'          => 'Balance',
+        'current_balance'  => 'Current balance',
+        'delta_up'         => '▲ :percent% vs previous period',
+        'delta_down'       => '▼ :percent% vs previous period',
+        'other_currencies' => '+ :count other currency|+ :count other currencies',
+        'category'         => [
             'fares'           => 'Fares',
             'ancillary'       => 'Ancillary sales',
             'fuel'            => 'Fuel',

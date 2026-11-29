@@ -1,32 +1,41 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Filament\Pages;
 
 use App\Enums\NavigationGroup;
 use App\Filament\Concerns\AuthorizesAccess;
-use App\Filament\Widgets\AirlineFinanceChart;
-use App\Filament\Widgets\AirlineFinanceTable;
-use App\Models\Airline;
+use App\Filament\Pages\Reports\BaseReportPage;
+use App\Filament\Widgets\Finances\BalanceStatWidget;
+use App\Filament\Widgets\Finances\CostsStatWidget;
+use App\Filament\Widgets\Finances\MarginStatWidget;
+use App\Filament\Widgets\Finances\NetStatWidget;
+use App\Filament\Widgets\Finances\RevenueStatWidget;
 use BackedEnum;
-use Carbon\CarbonInterface;
 use Filafly\Icons\Phosphor\Enums\Phosphor;
-use Filament\Forms\Components\DatePicker;
-use Filament\Forms\Components\Select;
-use Filament\Pages\Dashboard\Concerns\HasFiltersForm;
-use Filament\Pages\Page;
 use Filament\Schemas\Components\Component;
-use Filament\Schemas\Components\EmbeddedSchema;
 use Filament\Schemas\Components\Grid;
-use Filament\Schemas\Components\Section;
-use Filament\Schemas\Components\Utilities\Get;
-use Filament\Schemas\Schema;
+use Filament\Widgets\Widget;
+use Livewire\Attributes\Url;
 use Override;
 use UnitEnum;
 
-class Finances extends Page
+/**
+ * Finances on the Reports layout: the shared period + airline filters in the
+ * header, a book switcher (airline books / pilots' books) under it, and the
+ * widgets of the active book below.
+ *
+ * It keeps its own session key and defaults to year to date, so browsing the
+ * reports does not change what the books show.
+ */
+class Finances extends BaseReportPage
 {
     use AuthorizesAccess;
-    use HasFiltersForm;
+
+    public const string BOOK_AIRLINE = 'airline';
+
+    public const string BOOK_PILOTS = 'pilots';
 
     protected static string|UnitEnum|null $navigationGroup = NavigationGroup::Finance;
 
@@ -34,73 +43,99 @@ class Finances extends Page
 
     protected static string|BackedEnum|null $navigationIcon = Phosphor::ChartBarLight;
 
+    #[Url]
+    public string $period = 'ytd';
+
+    /**
+     * Which book is open: `airline` or `pilots`. Anything else is the airline book.
+     */
+    #[Url]
+    public string $book = self::BOOK_AIRLINE;
+
     #[Override]
     public static function getNavigationLabel(): string
     {
         return __('common.finances');
     }
 
-    public function filtersForm(Schema $schema): Schema
+    #[Override]
+    public function getTitle(): string
     {
-        $startDate = setting('general.start_date');
-        $startDate = $startDate instanceof CarbonInterface ? $startDate : now();
-
-        $minDate = $startDate->diffInSeconds() > 2 ? $startDate : now()->subYear();
-
-        return $schema->components([
-            Section::make()->schema([
-                DatePicker::make('start_date')
-                    ->label(__('common.start_date'))
-                    ->native(false)
-                    // Some magic cause if no start_date is set, now is returned
-                    ->minDate($minDate)
-                    ->maxDate(fn (Get $get): mixed => $get('end_date') ?: now()),
-
-                DatePicker::make('end_date')
-                    ->label(__('common.end_date'))
-                    ->native(false)
-                    ->minDate(fn (Get $get): mixed => $get('start_date'))
-                    ->maxDate(now()),
-
-                Select::make('airline_id')
-                    ->native(false)
-                    ->label(__('common.airline'))
-                    ->searchable()
-                    ->options(Airline::selectList(orderBy: 'name')),
-            ])
-                ->columnSpanFull()
-                ->columns(3),
-        ]);
+        return __('common.finances');
     }
 
+    public function setBook(string $book): void
+    {
+        $this->book = $book;
+
+        $this->refreshFilters();
+    }
+
+    /**
+     * The widgets under the stat strip for the open book. Both books are empty
+     * until their tables and charts land.
+     *
+     * @return array<int, class-string<Widget>>
+     */
     public function getWidgets(): array
     {
+        return [];
+    }
+
+    /**
+     * The headline cards, shown on the airline book only.
+     *
+     * @return array<int, class-string<Widget>>
+     */
+    public function getStatWidgets(): array
+    {
+        if ($this->book !== self::BOOK_AIRLINE) {
+            return [];
+        }
+
         return [
-            AirlineFinanceChart::class,
-            AirlineFinanceTable::class,
+            RevenueStatWidget::class,
+            CostsStatWidget::class,
+            NetStatWidget::class,
+            MarginStatWidget::class,
+            BalanceStatWidget::class,
         ];
     }
 
-    public function getFiltersFormContentComponent(): Component
-    {
-        return EmbeddedSchema::make('filtersForm');
-    }
-
+    #[Override]
     public function getWidgetsContentComponent(): Component
     {
-        return Grid::make()
-            ->columns(1)
+        return Grid::make(1)
             ->columnSpanFull()
-            ->schema($this->getWidgetsSchemaComponents($this->getWidgets()));
+            ->schema([
+                Grid::make(5)
+                    ->columnSpanFull()
+                    ->schema($this->getWidgetsSchemaComponents($this->getStatWidgets())),
+                Grid::make(2)
+                    ->columnSpanFull()
+                    ->schema($this->getWidgetsSchemaComponents($this->getWidgets())),
+            ]);
     }
 
     #[Override]
-    public function content(Schema $schema): Schema
+    protected function filterSessionKey(): string
     {
-        return $schema
-            ->components([
-                $this->getFiltersFormContentComponent(),
-                $this->getWidgetsContentComponent(),
-            ]);
+        return 'finances_filters';
+    }
+
+    #[Override]
+    protected function headerView(): string
+    {
+        return 'filament.finances.partials.header';
+    }
+
+    #[Override]
+    protected function refreshFilters(): void
+    {
+        if (!in_array($this->book, [self::BOOK_AIRLINE, self::BOOK_PILOTS], true)) {
+            $this->book = self::BOOK_AIRLINE;
+        }
+
+        parent::refreshFilters();
     }
 }
