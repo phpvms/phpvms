@@ -10,6 +10,9 @@ use App\Models\Pirep;
 use App\Models\User;
 use Database\Factories\JournalTransactionsFactory;
 use Database\Seeders\RolesPermissionsSeeder;
+use Illuminate\Testing\TestResponse;
+use Livewire\Features\SupportTesting\Testable;
+use Livewire\Livewire;
 
 use function Pest\Livewire\livewire;
 
@@ -35,6 +38,33 @@ function pilotFilters(array $airlines = []): array
     return ['pageFilters' => ['start_date' => '2026-03-01', 'end_date' => '2026-03-31', 'airlines' => $airlines]];
 }
 
+/**
+ * Whether the response renders the given Livewire component. Mirrors Livewire's
+ * own assertSeeLivewire() macro, which PHPStan cannot see.
+ *
+ * @param class-string $component
+ */
+function pilotPageRenders(TestResponse $response, string $component): bool
+{
+    $name = app('livewire.factory')->resolveComponentName($component);
+
+    return str_contains((string) $response->getContent(), trim(htmlspecialchars(json_encode(['name' => $name], JSON_THROW_ON_ERROR)), '{}'));
+}
+
+/**
+ * The row the pilot table renders for a pilot, with its aggregate columns.
+ */
+function pilotRecord(Testable $component, int|string $pilotId): User
+{
+    $table = $component->instance();
+    assert($table instanceof PilotBooksTable);
+
+    $record = $table->getTableRecords()->firstWhere('id', $pilotId);
+    assert($record instanceof User);
+
+    return $record;
+}
+
 beforeEach(function (): void {
     $this->seed(RolesPermissionsSeeder::class);
     $this->actingAs(createAdminUser());
@@ -54,14 +84,13 @@ it('counts all movements in the period with no airline picked', function (): voi
     pilotTx($pilot, 0, 2500);
     pilotTx($pilot, 99900, 0, '2026-04-02');
 
-    $record = livewire(PilotBooksTable::class, pilotFilters())
+    $record = pilotRecord(Livewire::test(PilotBooksTable::class, pilotFilters())
         ->assertSee('$100.00')
         ->assertSee('$25.00')
-        ->assertSee('$75.00')
-        ->instance()->getTableRecords()->firstWhere('id', $pilot->id);
+        ->assertSee('$75.00'), $pilot->id);
 
-    expect((int) $record->period_credits)->toBe(10000)
-        ->and((int) $record->period_debits)->toBe(2500);
+    expect((int) $record->getAttribute('period_credits'))->toBe(10000)
+        ->and((int) $record->getAttribute('period_debits'))->toBe(2500);
 });
 
 it('counts only PIREP pay for the picked airlines', function (): void {
@@ -73,11 +102,10 @@ it('counts only PIREP pay for the picked airlines', function (): void {
     pilotTx($pilot, 5000, 0, pirep: Pirep::factory()->create(['user_id' => $pilot->id, 'airline_id' => $airlineB->id]));
     pilotTx($pilot, 0, 2500);
 
-    $record = livewire(PilotBooksTable::class, pilotFilters([$airlineA->id]))
-        ->instance()->getTableRecords()->firstWhere('id', $pilot->id);
+    $record = pilotRecord(Livewire::test(PilotBooksTable::class, pilotFilters([$airlineA->id])), $pilot->id);
 
-    expect((int) $record->period_credits)->toBe(10000)
-        ->and((int) $record->period_debits)->toBe(0);
+    expect((int) $record->getAttribute('period_credits'))->toBe(10000)
+        ->and((int) $record->getAttribute('period_debits'))->toBe(0);
 });
 
 it('keeps the whole-account balance when an airline is picked', function (): void {
@@ -86,10 +114,9 @@ it('keeps the whole-account balance when an airline is picked', function (): voi
     pilotTx($pilot, 10000, 0, pirep: Pirep::factory()->create(['user_id' => $pilot->id, 'airline_id' => $airlineA->id]));
     pilotTx($pilot, 5000, 0, '2026-01-05');
 
-    $record = livewire(PilotBooksTable::class, pilotFilters([$airlineA->id]))
-        ->instance()->getTableRecords()->firstWhere('id', $pilot->id);
+    $record = pilotRecord(Livewire::test(PilotBooksTable::class, pilotFilters([$airlineA->id])), $pilot->id);
 
-    expect((int) $record->balance)->toBe(15000);
+    expect((int) $record->getAttribute('balance'))->toBe(15000);
 });
 
 it('lists pilots with no movement after those with movement', function (): void {
@@ -115,21 +142,20 @@ it('renders empty when no pilot has a journal row in range and shows balances on
     $pilot = User::factory()->create();
     pilotTx($pilot, 7000, 0, '2025-01-05');
 
-    $record = livewire(PilotBooksTable::class, pilotFilters())
-        ->assertSee('$70.00')
-        ->instance()->getTableRecords()->firstWhere('id', $pilot->id);
+    $record = pilotRecord(Livewire::test(PilotBooksTable::class, pilotFilters())
+        ->assertSee('$70.00'), $pilot->id);
 
-    expect((int) $record->period_credits)->toBe(0)
-        ->and((int) $record->period_debits)->toBe(0);
+    expect((int) $record->getAttribute('period_credits'))->toBe(0)
+        ->and((int) $record->getAttribute('period_debits'))->toBe(0);
 });
 
 it('shows the pilot table on the pilots book only', function (): void {
-    $this->get(Finances::getUrl().'?book=pilots')
-        ->assertSeeLivewire(PilotBooksTable::class)
-        ->assertDontSeeLivewire(FinanceTrendChart::class);
+    $pilots = $this->get(Finances::getUrl().'?book=pilots');
+    $airline = $this->get(Finances::getUrl());
 
-    $this->get(Finances::getUrl())
-        ->assertDontSeeLivewire(PilotBooksTable::class);
+    expect(pilotPageRenders($pilots, PilotBooksTable::class))->toBeTrue()
+        ->and(pilotPageRenders($pilots, FinanceTrendChart::class))->toBeFalse()
+        ->and(pilotPageRenders($airline, PilotBooksTable::class))->toBeFalse();
 });
 
 it('sorts by net and by the period columns', function (): void {

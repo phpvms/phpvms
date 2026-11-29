@@ -12,8 +12,7 @@ use App\Models\Airline;
 use App\Models\Journal;
 use Database\Factories\JournalTransactionsFactory;
 use Database\Seeders\RolesPermissionsSeeder;
-
-use function Pest\Livewire\livewire;
+use Livewire\Livewire;
 
 /**
  * @param array<string, mixed> $attributes
@@ -34,13 +33,16 @@ function trendTx(Journal $journal, array $attributes = []): void
  */
 function trendPayload(string $start, string $end): array
 {
-    $component = livewire(FinanceTrendChart::class, ['pageFilters' => [
+    $component = Livewire::test(FinanceTrendChart::class, ['pageFilters' => [
         'start_date' => $start,
         'end_date'   => $end,
         'airlines'   => [],
     ]]);
 
-    return json_decode((string) $component->instance()->render()->getData()['json'], true);
+    $chart = $component->instance();
+    assert($chart instanceof FinanceTrendChart);
+
+    return json_decode((string) $chart->render()->getData()['json'], true);
 }
 
 beforeEach(function (): void {
@@ -86,11 +88,17 @@ it('sends empty series when there are no rows', function (): void {
 });
 
 it('is listed on the airline book only', function (): void {
-    $page = livewire(Finances::class);
+    $page = Livewire::test(Finances::class);
+    $instance = function () use ($page): Finances {
+        $finances = $page->instance();
+        assert($finances instanceof Finances);
 
-    expect($page->instance()->getWidgets())->toBe([FinanceTrendChart::class, FinanceCategoryTable::class, FinanceTransactionsTable::class, FinanceProfitabilityTable::class]);
+        return $finances;
+    };
+
+    expect($instance()->getWidgets())->toBe([FinanceTrendChart::class, FinanceCategoryTable::class, FinanceTransactionsTable::class, FinanceProfitabilityTable::class]);
 
     $page->call('setBook', Finances::BOOK_PILOTS);
 
-    expect($page->instance()->getWidgets())->toBe([PilotBooksTable::class]);
+    expect($instance()->getWidgets())->toBe([PilotBooksTable::class]);
 });

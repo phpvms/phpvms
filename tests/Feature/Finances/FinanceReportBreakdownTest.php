@@ -33,13 +33,13 @@ it('rolls rows up by category and currency, largest net first', function (): voi
     $rows = breakdownQuery()->categoriesQuery()->get();
 
     expect($rows)->toHaveCount(3)
-        ->and($rows[0]->category)->toBe('fuel')
-        ->and((int) $rows[0]->sum_debits)->toBe(2000)
-        ->and($rows[1]->category)->toBe('fares')
-        ->and($rows[1]->currency)->toBe('USD')
-        ->and((int) $rows[1]->sum_credits)->toBe(1500)
-        ->and((int) $rows[1]->sum_debits)->toBe(0)
-        ->and($rows[2]->currency)->toBe('EUR');
+        ->and($rows[0]->getAttribute('category'))->toBe('fuel')
+        ->and((int) $rows[0]->getAttribute('sum_debits'))->toBe(2000)
+        ->and($rows[1]->getAttribute('category'))->toBe('fares')
+        ->and($rows[1]->getAttribute('currency'))->toBe('USD')
+        ->and((int) $rows[1]->getAttribute('sum_credits'))->toBe(1500)
+        ->and((int) $rows[1]->getAttribute('sum_debits'))->toBe(0)
+        ->and($rows[2]->getAttribute('currency'))->toBe('EUR');
 });
 
 it('lists the groups inside one category', function (): void {
@@ -51,7 +51,7 @@ it('lists the groups inside one category', function (): void {
     $rows = breakdownQuery()->groupsQuery(FinanceCategory::AirportFees)->get();
 
     expect($rows->pluck('transaction_group')->all())->toBe(['Airport: KJFK', 'Airport: EGLL'])
-        ->and((int) $rows[0]->sum_debits)->toBe(300);
+        ->and((int) $rows[0]->getAttribute('sum_debits'))->toBe(300);
 });
 
 it('filters transactions by category, group and source type', function (): void {
@@ -86,11 +86,11 @@ it('ranks routes by net with a flight count', function (): void {
     $rows = breakdownQuery()->profitabilityQuery('route')->get();
 
     expect($rows)->toHaveCount(2)
-        ->and($rows[0]->dpt_airport_id)->toBe('KJFK')
-        ->and($rows[0]->arr_airport_id)->toBe('EGLL')
-        ->and((int) $rows[0]->flights)->toBe(2)
-        ->and((int) $rows[0]->net)->toBe(600)
-        ->and((int) $rows[1]->net)->toBe(-50);
+        ->and($rows[0]->getAttribute('dpt_airport_id'))->toBe('KJFK')
+        ->and($rows[0]->getAttribute('arr_airport_id'))->toBe('EGLL')
+        ->and((int) $rows[0]->getAttribute('flights'))->toBe(2)
+        ->and((int) $rows[0]->getAttribute('net'))->toBe(600)
+        ->and((int) $rows[1]->getAttribute('net'))->toBe(-50);
 });
 
 it('ranks aircraft by net', function (): void {
@@ -102,10 +102,10 @@ it('ranks aircraft by net', function (): void {
     $rows = breakdownQuery()->profitabilityQuery('aircraft')->get();
 
     expect($rows)->toHaveCount(2)
-        ->and($rows[0]->registration)->toBe($good->aircraft->registration)
-        ->and((int) $rows[0]->flights)->toBe(1)
-        ->and((int) $rows[0]->net)->toBe(800)
-        ->and((int) $rows[1]->net)->toBe(-300);
+        ->and($rows[0]->getAttribute('registration'))->toBe($good->aircraft->registration)
+        ->and((int) $rows[0]->getAttribute('flights'))->toBe(1)
+        ->and((int) $rows[0]->getAttribute('net'))->toBe(800)
+        ->and((int) $rows[1]->getAttribute('net'))->toBe(-300);
 });
 
 it('rejects an unknown profitability dimension', function (): void {

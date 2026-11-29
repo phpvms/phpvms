@@ -46,7 +46,7 @@ function ledgerFilters(array $airlines = []): array
  */
 function exportedCsvRows(Testable $component): array
 {
-    $content = base64_decode((string) $component->callAction(TestAction::make('exportCsv')->table())->effects['download']['content']);
+    $content = base64_decode((string) $component->callAction(TestAction::make('exportCsv')->table())->__get('effects')['download']['content']);
 
     $rows = [];
     foreach (explode("\n", trim($content)) as $line) {

@@ -10,8 +10,22 @@ use App\Filament\Widgets\Finances\NetStatWidget;
 use App\Filament\Widgets\Finances\RevenueStatWidget;
 use App\Models\User;
 use Database\Seeders\RolesPermissionsSeeder;
+use Illuminate\Testing\TestResponse;
 
 use function Pest\Livewire\livewire;
+
+/**
+ * Whether the response renders the given Livewire component. Mirrors Livewire's
+ * own assertSeeLivewire() macro, which PHPStan cannot see.
+ *
+ * @param class-string $component
+ */
+function financePageRenders(TestResponse $response, string $component): bool
+{
+    $name = app('livewire.factory')->resolveComponentName($component);
+
+    return str_contains((string) $response->getContent(), trim(htmlspecialchars(json_encode(['name' => $name], JSON_THROW_ON_ERROR)), '{}'));
+}
 
 beforeEach(function (): void {
     $this->seed(RolesPermissionsSeeder::class);
@@ -73,11 +87,11 @@ it('shows the stat strip on the airline book only', function (): void {
 
     $airline = $this->get(Finances::getUrl());
     foreach ($stats as $widget) {
-        $airline->assertSeeLivewire($widget);
+        expect(financePageRenders($airline, $widget))->toBeTrue();
     }
 
     $pilots = $this->get(Finances::getUrl().'?book=pilots');
     foreach ($stats as $widget) {
-        $pilots->assertDontSeeLivewire($widget);
+        expect(financePageRenders($pilots, $widget))->toBeFalse();
     }
 });
