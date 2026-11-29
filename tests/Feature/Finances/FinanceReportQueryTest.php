@@ -3,24 +3,11 @@
 declare(strict_types=1);
 
 use App\Models\Airline;
-use App\Models\Journal;
 use App\Models\User;
 use App\Queries\FinanceReportQuery;
 use Carbon\Carbon;
-use Database\Factories\JournalTransactionsFactory;
 use Flowframe\Trend\Adapters\PgsqlAdapter;
 use Illuminate\Support\Facades\DB;
-
-function financeTx(Journal $journal, array $attributes = []): void
-{
-    JournalTransactionsFactory::new()->create($attributes + [
-        'journal_id' => $journal->id,
-        'credit'     => null,
-        'debit'      => null,
-        'currency'   => 'USD',
-        'post_date'  => now()->toDateString(),
-    ]);
-}
 
 it('bounds the period on post_date, not created_at', function (): void {
     $airline = Airline::factory()->create();
