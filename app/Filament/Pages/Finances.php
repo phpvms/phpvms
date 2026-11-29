@@ -9,6 +9,8 @@ use App\Filament\Concerns\AuthorizesAccess;
 use App\Filament\Pages\Reports\BaseReportPage;
 use App\Filament\Widgets\Finances\BalanceStatWidget;
 use App\Filament\Widgets\Finances\CostsStatWidget;
+use App\Filament\Widgets\Finances\FinanceCategoryTable;
+use App\Filament\Widgets\Finances\FinanceTransactionsTable;
 use App\Filament\Widgets\Finances\FinanceTrendChart;
 use App\Filament\Widgets\Finances\MarginStatWidget;
 use App\Filament\Widgets\Finances\NetStatWidget;
@@ -86,6 +88,8 @@ class Finances extends BaseReportPage
 
         return [
             FinanceTrendChart::class,
+            FinanceCategoryTable::class,
+            FinanceTransactionsTable::class,
         ];
     }
 

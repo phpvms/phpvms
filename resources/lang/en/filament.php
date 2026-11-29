@@ -646,7 +646,22 @@ return [
         'delta_down'        => '▼ :percent% vs previous period',
         'other_currencies'  => '+ :count other currency|+ :count other currencies',
         'trend_heading'     => 'Revenue vs costs',
-        'category'          => [
+        'category_heading'  => 'Profit and loss by category',
+        'ledger_heading'    => 'Transactions',
+        'share_of_costs'    => 'Share of costs',
+        'lines'             => 'Lines',
+        'lines_heading'     => ':category lines',
+        'no_lines'          => 'No lines in this period.',
+        'export_csv'        => 'Export CSV',
+        'group'             => 'Group',
+        'currency'          => 'Currency',
+        'source'            => 'Source',
+        'source_type'       => [
+            'pirep'   => 'PIREP',
+            'expense' => 'Expense',
+            'other'   => 'Other',
+        ],
+        'category' => [
             'fares'           => 'Fares',
             'ancillary'       => 'Ancillary sales',
             'fuel'            => 'Fuel',
