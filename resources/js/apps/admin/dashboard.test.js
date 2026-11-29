@@ -121,6 +121,25 @@ it("draws revenue and costs side by side with a net line", () => {
   expect(legend).toContain("Net");
 });
 
+it("keeps state colours off the finance bars and colours net markers by sign", () => {
+  document.documentElement.style.setProperty("--ok", "#00ff00");
+  document.documentElement.style.setProperty("--bad", "#0000ff");
+  const chart = financeChart(financePayload);
+
+  bootstrap();
+
+  const barFills = Array.from(chart.querySelectorAll("rect.finance-bar"), (rect) =>
+    rect.getAttribute("fill"),
+  );
+  expect(barFills.join()).not.toMatch(/#00ff00|rgb\(0, 255, 0\)/);
+  expect(barFills.join()).not.toMatch(/#0000ff|rgb\(0, 0, 255\)/);
+  expect(new Set(barFills).size).toBe(2);
+
+  const markers = chart.querySelectorAll("circle.finance-net-marker");
+  expect(markers[0].getAttribute("fill")).toMatch(/#00ff00|rgb\(0, 255, 0\)/);
+  expect(markers[1].getAttribute("fill")).toMatch(/#0000ff|rgb\(0, 0, 255\)/);
+});
+
 it("shows the no-data state when every finance value is zero", () => {
   const chart = financeChart({
     ...financePayload,

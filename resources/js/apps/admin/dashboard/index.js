@@ -131,8 +131,9 @@ function resolveColor(cssVar) {
   if (!colorProbe) {
     colorProbe = document.createElement("div");
     colorProbe.style.cssText = "position:fixed;top:-9999px;left:-9999px;visibility:hidden;";
-    document.body.appendChild(colorProbe);
   }
+  // A detached probe resolves nothing; re-attach it if the body was replaced.
+  if (!colorProbe.isConnected) document.body.appendChild(colorProbe);
   colorProbe.style.color = cssVar;
   const computed = getComputedStyle(colorProbe).color;
   const resolved = toRgb(computed);
@@ -689,8 +690,13 @@ function renderFinance(el, data) {
   const g = s.append("g").attr("transform", `translate(${margin.left},${margin.top})`);
   const plot = chartContainer(s, g, width, height);
 
-  const revenueColor = resolveColor("var(--ok)");
-  const costsColor = resolveColor("var(--bad)");
+  // Series are identities, not state: bars use the accent ramp. Only the net
+  // markers carry state colour (profit / loss).
+  const shades = sequentialShades();
+  const revenueColor = shades[7];
+  const costsColor = shades[3];
+  const profitColor = resolveColor("var(--ok)");
+  const lossColor = resolveColor("var(--bad)");
 
   const x = d3.scaleBand().domain(labels).range([0, width]).padding(0.25);
   const inner = d3.scaleBand().domain(["revenue", "costs"]).range([0, x.bandwidth()]).padding(0.1);
@@ -741,7 +747,7 @@ function renderFinance(el, data) {
     .attr("cx", centre)
     .attr("cy", y)
     .attr("r", 2.5)
-    .attr("fill", "currentColor")
+    .attr("fill", (v) => (v < 0 ? lossColor : v > 0 ? profitColor : "currentColor"))
     .append("title")
     .text((v, i) => `${labels[i]} · ${legendText.net ?? "net"}: ${money(v)}`);
 
