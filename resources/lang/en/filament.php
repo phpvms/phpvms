@@ -632,6 +632,20 @@ return [
         ],
     ],
 
+    'finances' => [
+        'category' => [
+            'fares'           => 'Fares',
+            'ancillary'       => 'Ancillary sales',
+            'fuel'            => 'Fuel',
+            'pilot_pay'       => 'Pilot pay',
+            'ground_handling' => 'Ground handling',
+            'airport_fees'    => 'Airport fees',
+            'fleet'           => 'Fleet costs',
+            'expenses'        => 'Expenses',
+            'other'           => 'Other',
+        ],
+    ],
+
     'dashboard' => [
         'account'                  => 'Account',
         'hours_flown'              => 'Flight Hours',
