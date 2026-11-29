@@ -28,13 +28,6 @@ abstract class BaseReportPage extends Page
 {
     use HasPeriodFilter;
 
-    /**
-     * One session key for the whole Reports hub — not per class — so the
-     * period/airline selection carries over between Flights, Pilots and
-     * Aircraft.
-     */
-    private const string SESSION_KEY = 'reports_filters';
-
     protected static string|UnitEnum|null $navigationGroup = NavigationGroup::Reports;
 
     /**
@@ -48,7 +41,7 @@ abstract class BaseReportPage extends Page
 
     public function mount(): void
     {
-        $this->restorePeriodFilterState(session(self::SESSION_KEY));
+        $this->restorePeriodFilterState(session($this->filterSessionKey()));
     }
 
     public function booted(): void
@@ -68,9 +61,27 @@ abstract class BaseReportPage extends Page
     #[Override]
     public function getHeader(): ?View
     {
-        return view('filament.reports.partials.header', [
+        return view($this->headerView(), [
             'airlineOptions' => $this->getAirlineOptions(),
         ]);
+    }
+
+    /**
+     * One session key for the whole Reports hub — not per class — so the
+     * period/airline selection carries over between Flights, Pilots and
+     * Aircraft. Pages outside the hub override it to keep their own selection.
+     */
+    protected function filterSessionKey(): string
+    {
+        return 'reports_filters';
+    }
+
+    /**
+     * The Blade view rendered as the page header.
+     */
+    protected function headerView(): string
+    {
+        return 'filament.reports.partials.header';
     }
 
     /**
@@ -104,6 +115,6 @@ abstract class BaseReportPage extends Page
     {
         $this->filters = $this->resolvedPeriodFilters();
 
-        session()->put(self::SESSION_KEY, $this->periodFilterState());
+        session()->put($this->filterSessionKey(), $this->periodFilterState());
     }
 }
