@@ -26,9 +26,9 @@
                             wire:click="filterToGroup(@js($category->value), @js($line->transaction_group))"
                         >{{ $line->transaction_group ?? '—' }}</button>
                     </td>
-                    <td class="r">{{ money((int) $line->sum_credits, $currency)->format() }}</td>
-                    <td class="r">{{ money((int) $line->sum_debits, $currency)->format() }}</td>
-                    <td class="r {{ $net >= 0 ? 'text-ok' : 'text-bad' }}">{{ money($net, $currency)->format() }}</td>
+                    <td class="r fi-finance-money">{{ money((int) $line->sum_credits, $currency)->format() }}</td>
+                    <td class="r fi-finance-money">{{ money((int) $line->sum_debits, $currency)->format() }}</td>
+                    <td class="r fi-finance-money {{ $net >= 0 ? 'text-ok' : 'text-bad' }}">{{ money($net, $currency)->format() }}</td>
                 </tr>
             @empty
                 <tr>

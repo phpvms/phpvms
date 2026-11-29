@@ -6,6 +6,7 @@ namespace App\Filament\Widgets\Finances;
 
 use App\Enums\FinanceCategory;
 use App\Filament\Concerns\BuildsFinanceReport;
+use App\Filament\Concerns\HasFinanceMoneyColumns;
 use App\Filament\Concerns\ReadsPageFilters;
 use App\Filament\Pages\Finances;
 use App\Models\JournalTransaction;
@@ -27,6 +28,7 @@ use Override;
 class FinanceCategoryTable extends TableWidget
 {
     use BuildsFinanceReport;
+    use HasFinanceMoneyColumns;
     use ReadsPageFilters;
 
     protected static ?string $pollingInterval = null;
@@ -90,19 +92,16 @@ class FinanceCategoryTable extends TableWidget
                     ->label(__('filament.finances.currency'))
                     ->visible(fn (): bool => $this->report()->hasMultipleCurrencies()),
 
-                TextColumn::make('sum_credits')
+                $this->moneyColumn('sum_credits')
                     ->label(__('common.credit'))
-                    ->alignEnd()
                     ->formatStateUsing(fn (int|string|null $state, JournalTransaction $record): string => money((int) $state, $record->currency)->format()),
 
-                TextColumn::make('sum_debits')
+                $this->moneyColumn('sum_debits')
                     ->label(__('common.debit'))
-                    ->alignEnd()
                     ->formatStateUsing(fn (int|string|null $state, JournalTransaction $record): string => money((int) $state, $record->currency)->format()),
 
-                TextColumn::make('net')
+                $this->moneyColumn('net')
                     ->label(__('common.net'))
-                    ->alignEnd()
                     ->state(fn (JournalTransaction $record): int => (int) $record->getAttribute('sum_credits') - (int) $record->getAttribute('sum_debits'))
                     ->formatStateUsing(fn (int $state, JournalTransaction $record): string => money($state, $record->currency)->format())
                     ->color(fn (int $state): string => $state >= 0 ? 'success' : 'danger'),

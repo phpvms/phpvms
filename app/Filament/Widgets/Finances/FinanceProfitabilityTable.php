@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Filament\Widgets\Finances;
 
 use App\Filament\Concerns\BuildsFinanceReport;
+use App\Filament\Concerns\HasFinanceMoneyColumns;
 use App\Filament\Concerns\ReadsPageFilters;
 use App\Filament\Pages\Finances;
 use App\Models\JournalTransaction;
@@ -24,6 +25,7 @@ use Override;
 class FinanceProfitabilityTable extends TableWidget
 {
     use BuildsFinanceReport;
+    use HasFinanceMoneyColumns;
     use ReadsPageFilters;
 
     protected static ?string $pollingInterval = null;
@@ -95,26 +97,22 @@ class FinanceProfitabilityTable extends TableWidget
                     ->alignEnd()
                     ->sortable(query: fn (Builder $query, string $direction): Builder => $this->report()->orderProfitabilityBy($query, $this->dimension, 'flights', $direction)),
 
-                TextColumn::make('sum_credits')
+                $this->moneyColumn('sum_credits')
                     ->label(__('common.revenue'))
-                    ->alignEnd()
                     ->formatStateUsing(fn (int|string|null $state, JournalTransaction $record): string => money((int) $state, $record->currency)->format()),
 
-                TextColumn::make('sum_debits')
+                $this->moneyColumn('sum_debits')
                     ->label(__('common.expenses'))
-                    ->alignEnd()
                     ->formatStateUsing(fn (int|string|null $state, JournalTransaction $record): string => money((int) $state, $record->currency)->format()),
 
-                TextColumn::make('net')
+                $this->moneyColumn('net')
                     ->label(__('common.net'))
-                    ->alignEnd()
                     ->sortable(query: fn (Builder $query, string $direction): Builder => $this->report()->orderProfitabilityBy($query, $this->dimension, 'net', $direction))
                     ->formatStateUsing(fn (int|string|null $state, JournalTransaction $record): string => money((int) $state, $record->currency)->format())
                     ->color(fn (int|string|null $state): string => (int) $state >= 0 ? 'success' : 'danger'),
 
-                TextColumn::make('net_per_flight')
+                $this->moneyColumn('net_per_flight')
                     ->label(__('filament.finances.net_per_flight'))
-                    ->alignEnd()
                     ->state(fn (JournalTransaction $record): string => (int) $record->getAttribute('flights') === 0
                         ? '—'
                         : money(intdiv((int) $record->getAttribute('net'), (int) $record->getAttribute('flights')), $record->currency)->format()),

@@ -6,6 +6,7 @@ namespace App\Filament\Widgets\Finances;
 
 use App\Enums\FinanceCategory;
 use App\Filament\Concerns\BuildsFinanceReport;
+use App\Filament\Concerns\HasFinanceMoneyColumns;
 use App\Filament\Concerns\ReadsPageFilters;
 use App\Filament\Pages\Finances;
 use App\Filament\Resources\Expenses\ExpenseResource;
@@ -37,6 +38,7 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
 class FinanceTransactionsTable extends TableWidget
 {
     use BuildsFinanceReport;
+    use HasFinanceMoneyColumns;
     use ReadsPageFilters;
 
     protected static ?string $pollingInterval = null;
@@ -85,14 +87,12 @@ class FinanceTransactionsTable extends TableWidget
                     ->label(__('common.memo'))
                     ->wrap(),
 
-                TextColumn::make('credit')
+                $this->moneyColumn('credit')
                     ->label(__('common.credit'))
-                    ->alignEnd()
                     ->formatStateUsing(fn (?int $state, JournalTransaction $record): string => $this->formatAmount($state, $record)),
 
-                TextColumn::make('debit')
+                $this->moneyColumn('debit')
                     ->label(__('common.debit'))
-                    ->alignEnd()
                     ->formatStateUsing(fn (?int $state, JournalTransaction $record): string => $this->formatAmount($state, $record)),
 
                 TextColumn::make('currency')

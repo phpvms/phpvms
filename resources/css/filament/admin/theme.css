@@ -3917,6 +3917,12 @@ html[data-density="comfortable"] .fi-page-content {
   font-weight: 550;
 }
 
+/* Finance money cells (Filament columns via HasFinanceMoneyColumns, and the
+ * category lines modal): tabular figures so amounts line up. */
+.fi-finance-money {
+  @apply tabular-nums;
+}
+
 .rate--good {
   @apply text-(--ink);
 }
