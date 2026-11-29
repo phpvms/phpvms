@@ -8,6 +8,8 @@ use App\Models\JournalTransaction;
 use Database\Factories\JournalTransactionsFactory;
 use Database\Seeders\RolesPermissionsSeeder;
 use Filament\Actions\Testing\TestAction;
+use Filament\Tables\Table;
+use Livewire\Features\SupportTesting\Testable;
 
 use function Pest\Livewire\livewire;
 
@@ -77,24 +79,85 @@ it('hides the currency column when there is only one currency', function (): voi
         ->assertTableColumnHidden('currency');
 });
 
-it('dispatches finance-filter when a category row is clicked', function (): void {
+/**
+ * The widget, its table and the first row, so a test can mount an action the
+ * way the browser does (with the record key built from `getKey()`).
+ *
+ * @return array{0: Testable, 1: Table, 2: JournalTransaction}
+ */
+function categoryTableRow(string $category = 'airport_fees'): array
+{
+    $component = livewire(FinanceCategoryTable::class, categoryFilters());
+    $widget = $component->instance();
+    assert($widget instanceof FinanceCategoryTable);
+    $table = $widget->getTable();
+    $row = $table->getRecords()->first(fn (JournalTransaction $row): bool => $row->getAttribute('category') === $category);
+    assert($row instanceof JournalTransaction);
+
+    return [$component, $table, $row];
+}
+
+it('opens the category drawer when a row is clicked', function (): void {
+    categoryTx($this->airline, ['debit' => 10000, 'tags' => 'fuel']);
+
+    [, $table, $row] = categoryTableRow('fuel');
+
+    expect($table->getRecordAction($row))->toBe(FinanceCategoryTable::DETAILS);
+});
+
+it('drops the old row filter and lines actions', function (string $actionName): void {
+    categoryTx($this->airline, ['debit' => 10000, 'tags' => 'fuel']);
+
+    [, $table] = categoryTableRow('fuel');
+
+    expect($table->getAction($actionName))->toBeNull();
+})->with(['lines', 'filter']);
+
+it('shows the category totals and its lines in the branded drawer, in the row currency only', function (): void {
+    categoryTx($this->airline, ['credit' => 2000, 'tags' => 'airport', 'transaction_group' => 'Airport: KJFK']);
+    categoryTx($this->airline, ['debit' => 10000, 'tags' => 'airport', 'transaction_group' => 'Airport: KJFK']);
+    categoryTx($this->airline, ['debit' => 5000, 'tags' => 'airport', 'transaction_group' => 'Airport: EGLL']);
+    categoryTx($this->airline, ['debit' => 7000, 'tags' => 'airport', 'transaction_group' => 'Airport: LFPG', 'currency' => 'EUR']);
+    categoryTx($this->airline, ['debit' => 9000, 'tags' => 'fuel', 'transaction_group' => 'Fuel: Jet A']);
+
+    [$component, $table, $row] = categoryTableRow();
+
+    $component
+        ->call('mountAction', FinanceCategoryTable::DETAILS, [], $table->getAction(FinanceCategoryTable::DETAILS)->record($row)->getContext() + ['table' => true])
+        ->assertHasNoErrors()
+        ->assertMountedActionModalSee([
+            'Airport fees',
+            '1 Mar 2026 – 31 Mar 2026 · USD',
+            '$20.00',
+            '$150.00',
+            '-$130.00',
+            'Airport: KJFK',
+            'Airport: EGLL',
+            '66.7%',
+            '33.3%',
+            'Show in transactions',
+            'Close',
+        ])
+        ->assertMountedActionModalDontSee(['Airport: LFPG', 'Fuel: Jet A']);
+
+    expect($table->getAction(FinanceCategoryTable::DETAILS)->getExtraModalWindowAttributeBag()->get('class'))
+        ->toContain('drawer-branded');
+});
+
+it('narrows the ledger to the category from the drawer footer', function (): void {
     categoryTx($this->airline, ['debit' => 10000, 'tags' => 'fuel']);
 
     livewire(FinanceCategoryTable::class, categoryFilters())
-        ->callAction(TestAction::make('filter')->table('fuel|USD'))
+        ->callAction(TestAction::make(FinanceCategoryTable::DETAILS)->table('fuel|USD'))
+        ->assertHasNoActionErrors()
         ->assertDispatched('finance-filter', category: 'fuel', group: null);
 });
 
-it('shows the groups of a category in the lines modal', function (): void {
+it('narrows the ledger to one line of the drawer', function (): void {
     categoryTx($this->airline, ['debit' => 10000, 'tags' => 'airport', 'transaction_group' => 'Airport: KJFK']);
-    categoryTx($this->airline, ['debit' => 5000, 'tags' => 'airport', 'transaction_group' => 'Airport: EGLL']);
-    categoryTx($this->airline, ['debit' => 9000, 'tags' => 'fuel', 'transaction_group' => 'Fuel: Jet A']);
 
     livewire(FinanceCategoryTable::class, categoryFilters())
-        ->mountAction(TestAction::make('lines')->table('airport_fees|USD'))
-        ->assertMountedActionModalSee('Airport: KJFK')
-        ->assertMountedActionModalSee('Airport: EGLL')
-        ->assertMountedActionModalDontSee('Fuel: Jet A')
+        ->mountAction(TestAction::make(FinanceCategoryTable::DETAILS)->table('airport_fees|USD'))
         ->call('filterToGroup', 'airport_fees', 'Airport: KJFK')
         ->assertDispatched('finance-filter', category: 'airport_fees', group: 'Airport: KJFK');
 });
@@ -104,7 +167,7 @@ it('shows a line without a group as plain text, not a ledger filter', function (
     categoryTx($this->airline, ['debit' => 5000, 'tags' => 'airport', 'transaction_group' => 'Airport: EGLL']);
 
     livewire(FinanceCategoryTable::class, categoryFilters())
-        ->mountAction(TestAction::make('lines')->table('airport_fees|USD'))
+        ->mountAction(TestAction::make(FinanceCategoryTable::DETAILS)->table('airport_fees|USD'))
         ->assertMountedActionModalSeeHtml("filterToGroup('airport_fees', 'Airport: EGLL')")
         ->assertMountedActionModalDontSeeHtml("filterToGroup('airport_fees', null)");
 });
@@ -112,7 +175,7 @@ it('shows a line without a group as plain text, not a ledger filter', function (
 /**
  * The browser mounts row actions with the key the action builds from
  * `$record->getKey()`, not with `getTableRecordKey()` as TestAction does. A
- * grouped row without a key mounted "Lines" with no record and threw.
+ * grouped row without a key mounted its action with no record and threw.
  */
 it('gives row actions a record key the browser can send back', function (string $actionName): void {
     categoryTx($this->airline, ['debit' => 300, 'tags' => 'airport', 'transaction_group' => 'Airport: KJFK']);
@@ -130,7 +193,7 @@ it('gives row actions a record key the browser can send back', function (string 
 
     $component->call('mountAction', $actionName, [], $context + ['table' => true])
         ->assertHasNoErrors();
-})->with(['lines', 'filter']);
+})->with([FinanceCategoryTable::DETAILS]);
 
 it('renders empty when there are no transactions', function (): void {
     livewire(FinanceCategoryTable::class, categoryFilters())

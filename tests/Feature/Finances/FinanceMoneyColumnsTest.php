@@ -42,7 +42,7 @@ it('sets every money column in tabular figures', function (string $widget, array
     'pilot books'    => [PilotBooksTable::class, ['balance', 'period_credits', 'period_debits', 'period_net']],
 ]);
 
-it('sets the category lines amounts in tabular figures', function (): void {
+it('sets the category drawer amounts in tabular figures', function (): void {
     JournalTransactionsFactory::new()->create([
         'journal_id'        => Airline::factory()->create()->journal->id,
         'debit'             => 10000,
@@ -54,7 +54,7 @@ it('sets the category lines amounts in tabular figures', function (): void {
     ]);
 
     livewire(FinanceCategoryTable::class, moneyColumnFilters())
-        ->mountAction(TestAction::make('lines')->table('fuel|USD'))
+        ->mountAction(TestAction::make(FinanceCategoryTable::DETAILS)->table('fuel|USD'))
         ->assertMountedActionModalSeeHtml('<td class="r fi-finance-money">');
 });
 

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Filament\Widgets\Finances;
 
 use App\Enums\FinanceCategory;
+use App\Filament\Actions\Drawer;
 use App\Filament\Concerns\BuildsFinanceReport;
 use App\Filament\Concerns\HasFinanceMoneyColumns;
 use App\Filament\Concerns\ReadsPageFilters;
@@ -12,24 +13,31 @@ use App\Filament\Pages\Finances;
 use App\Models\JournalTransaction;
 use Filafly\Icons\Phosphor\Enums\Phosphor;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
+use Filament\Schemas\Components\View;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Filament\Widgets\TableWidget;
-use Illuminate\Contracts\View\Factory;
-use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Override;
 
 /**
- * Profit and loss per finance category and currency. Clicking a row narrows
- * the transactions ledger (a separate Livewire component) through the
- * `finance-filter` event; the "Lines" action drills into transaction groups.
+ * Profit and loss per finance category and currency. Clicking a row opens
+ * the category in the branded drawer (totals and transaction groups), from
+ * which the transactions ledger (a separate Livewire component) is narrowed
+ * through the `finance-filter` event.
  */
 class FinanceCategoryTable extends TableWidget
 {
     use BuildsFinanceReport;
     use HasFinanceMoneyColumns;
     use ReadsPageFilters;
+
+    /**
+     * The row action that opens a category in the branded drawer.
+     */
+    public const string DETAILS = 'details';
 
     protected static ?string $pollingInterval = null;
 
@@ -74,7 +82,7 @@ class FinanceCategoryTable extends TableWidget
             ->heading(__('filament.finances.category_heading'))
             ->defaultKeySort(false)
             ->paginated(false)
-            ->recordAction('filter')
+            ->recordAction(self::DETAILS)
             ->columns([
                 TextColumn::make('category')
                     ->label(__('common.category'))
@@ -105,35 +113,59 @@ class FinanceCategoryTable extends TableWidget
                     ->state(fn (JournalTransaction $record): string => $this->shareOfCosts($record)),
             ])
             ->recordActions([
-                // The row click target. Hidden visually; the click does the work.
-                Action::make('filter')
-                    ->extraAttributes(['class' => 'hidden'])
-                    ->action(fn (JournalTransaction $record) => $this->dispatch('finance-filter', category: (string) $record->getAttribute('category'), group: null)),
-
-                Action::make('lines')
-                    ->label(__('filament.finances.lines'))
-                    ->icon(Phosphor::ListBulletsLight)
-                    ->modalHeading(fn (JournalTransaction $record): string => __('filament.finances.lines_heading', [
-                        'category' => FinanceCategory::fromRow((string) $record->getAttribute('category'))->getLabel(),
-                    ]))
-                    ->modalContent(function (JournalTransaction $record): Factory|View {
-                        $category = FinanceCategory::fromRow((string) $record->getAttribute('category'));
-
-                        return view('filament.widgets.finances.category-lines', [
-                            'category' => $category,
-                            'currency' => $record->currency,
-                            'lines'    => $this->report()->groupsQuery($category)
-                                ->where('journal_transactions.currency', $record->currency)
-                                ->get(),
-                        ]);
-                    })
-                    ->modalSubmitAction(false)
-                    ->modalCancelActionLabel(__('common.close')),
+                ActionGroup::make([
+                    $this->detailsAction(),
+                ]),
             ]);
     }
 
     /**
-     * Narrow the ledger to one group of a category and close the lines modal.
+     * The row click target: a read-only branded drawer with the category's
+     * totals and lines in the row's currency. Its submit narrows the ledger
+     * to the whole category.
+     */
+    private function detailsAction(): Action
+    {
+        return Drawer::configure(
+            Action::make(self::DETAILS)
+                ->label(__('filament-actions::view.single.label'))
+                ->icon(Phosphor::EyeLight)
+                ->modalHeading(fn (JournalTransaction $record): string => FinanceCategory::fromRow((string) $record->getAttribute('category'))->getLabel())
+                ->modalDescription(fn (JournalTransaction $record): string => __('filament.finances.category_drawer_description', [
+                    'start'    => $this->filterStartDate()->format('j M Y'),
+                    'end'      => $this->filterEndDate()->format('j M Y'),
+                    'currency' => $record->currency,
+                ]))
+                ->modalSubmitActionLabel(__('filament.finances.show_in_transactions'))
+                ->modalCancelActionLabel(__('common.close'))
+                ->action(fn (JournalTransaction $record) => $this->dispatch('finance-filter', category: (string) $record->getAttribute('category'), group: null)),
+            [
+                View::make('filament.widgets.finances.category-drawer')
+                    ->viewData(fn (JournalTransaction $record): array => $this->drawerData($record)),
+            ],
+        );
+    }
+
+    /**
+     * @return array{category: FinanceCategory, currency: string, credits: int, debits: int, lines: Collection<int, JournalTransaction>}
+     */
+    private function drawerData(JournalTransaction $record): array
+    {
+        $category = FinanceCategory::fromRow((string) $record->getAttribute('category'));
+
+        return [
+            'category' => $category,
+            'currency' => $record->currency,
+            'credits'  => (int) $record->getAttribute('sum_credits'),
+            'debits'   => (int) $record->getAttribute('sum_debits'),
+            'lines'    => $this->report()->groupsQuery($category)
+                ->where('journal_transactions.currency', $record->currency)
+                ->get(),
+        ];
+    }
+
+    /**
+     * Narrow the ledger to one group of a category and close the drawer.
      */
     public function filterToGroup(string $category, ?string $group): void
     {
