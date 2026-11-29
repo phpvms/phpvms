@@ -8,6 +8,8 @@ use App\Models\User;
 use App\Queries\FinanceReportQuery;
 use Carbon\Carbon;
 use Database\Factories\JournalTransactionsFactory;
+use Flowframe\Trend\Adapters\PgsqlAdapter;
+use Illuminate\Support\Facades\DB;
 
 function financeTx(Journal $journal, array $attributes = []): void
 {
@@ -166,4 +168,18 @@ it('builds a month series with readable labels', function (): void {
 
     expect($months['labels'])->toBe(['Jan 2026', 'Feb 2026', 'Mar 2026', 'Apr 2026', 'May 2026', 'Jun 2026'])
         ->and($months['credits'])->toBe([0, 0, 100, 0, 0, 0]);
+});
+
+it('buckets on an unqualified post_date so the Postgres to_char() identifier resolves', function (): void {
+    $airline = Airline::factory()->create();
+    financeTx($airline->journal, ['credit' => 100, 'post_date' => '2026-03-10']);
+
+    DB::enableQueryLog();
+    new FinanceReportQuery(Carbon::parse('2026-03-01'), Carbon::parse('2026-03-31'))->series('USD');
+    $trendSql = collect(DB::getQueryLog())->pluck('query')->first(fn (string $sql): bool => str_contains($sql, 'strftime('));
+
+    // Trend's Postgres adapter wraps the column in one pair of quotes, so a
+    // qualified name would become the single identifier "table.column".
+    expect($trendSql)->toContain("strftime('%Y-%m-%d', post_date)")
+        ->and(new PgsqlAdapter()->format('post_date', 'day'))->toBe("to_char(\"post_date\", 'YYYY-MM-DD')");
 });

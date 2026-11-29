@@ -144,8 +144,11 @@ final readonly class FinanceReportQuery
     /**
      * Credits and debits per bucket for one currency, gaps filled with zeros.
      *
-     * Trend's `dateColumn()` is used so buckets follow `post_date`. The base
-     * query's column list is cleared because Trend appends its own selects.
+     * Trend's `dateColumn()` is used so buckets follow `post_date`. The column
+     * stays unqualified: Trend's Postgres adapter quotes it whole, so
+     * `journal_transactions.post_date` would become one unknown identifier
+     * (`journals` has no `post_date`, so the bare name is unambiguous). The
+     * base query's column list is cleared because Trend appends its own selects.
      * Weeks are not bucketed by Trend: its SQL week keys differ per driver and
      * do not match its ISO placeholders, so the daily series is folded into
      * Monday-aligned weeks here (the first one may start on `start`).
@@ -160,7 +163,7 @@ final readonly class FinanceReportQuery
             $trend = Trend::query(
                 $this->baseQuery()->select([])->where('journal_transactions.currency', $currency)
             )
-                ->dateColumn('journal_transactions.post_date')
+                ->dateColumn('post_date')
                 ->between(CarbonImmutable::instance($this->start)->startOfDay(), CarbonImmutable::instance($this->end)->endOfDay());
 
             return $bucket === 'month' ? $trend->perMonth() : $trend->perDay();
