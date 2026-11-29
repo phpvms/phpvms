@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace App\Filament\Widgets\Finances;
 
 use App\Enums\FinanceCategory;
+use App\Filament\Concerns\BuildsFinanceReport;
 use App\Filament\Concerns\ReadsPageFilters;
 use App\Filament\Pages\Finances;
 use App\Models\JournalTransaction;
-use App\Queries\FinanceReportQuery;
 use Filafly\Icons\Phosphor\Enums\Phosphor;
 use Filament\Actions\Action;
 use Filament\Tables\Columns\TextColumn;
@@ -26,6 +26,7 @@ use Override;
  */
 class FinanceCategoryTable extends TableWidget
 {
+    use BuildsFinanceReport;
     use ReadsPageFilters;
 
     protected static ?string $pollingInterval = null;
@@ -148,15 +149,6 @@ class FinanceCategoryTable extends TableWidget
     {
         $this->dispatch('finance-filter', category: $category, group: $group);
         $this->unmountAction();
-    }
-
-    private function report(): FinanceReportQuery
-    {
-        return new FinanceReportQuery(
-            $this->filterStartDate(),
-            $this->filterEndDate(),
-            $this->filterAirlines(),
-        );
     }
 
     /**

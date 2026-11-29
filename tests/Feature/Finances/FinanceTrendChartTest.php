@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Filament\Pages\Finances;
 use App\Filament\Widgets\Finances\FinanceCategoryTable;
+use App\Filament\Widgets\Finances\FinanceProfitabilityTable;
 use App\Filament\Widgets\Finances\FinanceTransactionsTable;
 use App\Filament\Widgets\Finances\FinanceTrendChart;
 use App\Models\Airline;
@@ -86,7 +87,7 @@ it('sends empty series when there are no rows', function (): void {
 it('is listed on the airline book only', function (): void {
     $page = livewire(Finances::class);
 
-    expect($page->instance()->getWidgets())->toBe([FinanceTrendChart::class, FinanceCategoryTable::class, FinanceTransactionsTable::class]);
+    expect($page->instance()->getWidgets())->toBe([FinanceTrendChart::class, FinanceCategoryTable::class, FinanceTransactionsTable::class, FinanceProfitabilityTable::class]);
 
     $page->call('setBook', Finances::BOOK_PILOTS);
 

@@ -10,6 +10,7 @@ use App\Filament\Pages\Reports\BaseReportPage;
 use App\Filament\Widgets\Finances\BalanceStatWidget;
 use App\Filament\Widgets\Finances\CostsStatWidget;
 use App\Filament\Widgets\Finances\FinanceCategoryTable;
+use App\Filament\Widgets\Finances\FinanceProfitabilityTable;
 use App\Filament\Widgets\Finances\FinanceTransactionsTable;
 use App\Filament\Widgets\Finances\FinanceTrendChart;
 use App\Filament\Widgets\Finances\MarginStatWidget;
@@ -90,6 +91,7 @@ class Finances extends BaseReportPage
             FinanceTrendChart::class,
             FinanceCategoryTable::class,
             FinanceTransactionsTable::class,
+            FinanceProfitabilityTable::class,
         ];
     }
 

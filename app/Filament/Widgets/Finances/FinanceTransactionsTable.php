@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Filament\Widgets\Finances;
 
 use App\Enums\FinanceCategory;
+use App\Filament\Concerns\BuildsFinanceReport;
 use App\Filament\Concerns\ReadsPageFilters;
 use App\Filament\Pages\Finances;
 use App\Filament\Resources\Expenses\ExpenseResource;
@@ -35,6 +36,7 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
  */
 class FinanceTransactionsTable extends TableWidget
 {
+    use BuildsFinanceReport;
     use ReadsPageFilters;
 
     protected static ?string $pollingInterval = null;
@@ -168,15 +170,6 @@ class FinanceTransactionsTable extends TableWidget
             $this->filterEndDate(),
             $this->filterAirlines(),
         )->transactionsQuery()->selectRaw($this->categoryCase().' as category');
-    }
-
-    private function report(): FinanceReportQuery
-    {
-        return new FinanceReportQuery(
-            $this->filterStartDate(),
-            $this->filterEndDate(),
-            $this->filterAirlines(),
-        );
     }
 
     private function categoryCase(): string
