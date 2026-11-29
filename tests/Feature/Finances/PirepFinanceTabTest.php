@@ -53,8 +53,19 @@ it('shows each currency separately', function (): void {
         ->get(PirepResource::getUrl('view', ['record' => $pirep]))
         ->assertSuccessful()
         ->assertSee('$10.00')
-        ->assertSee('€50.00')
+        ->assertSee(money(5000, 'EUR')->format())
         ->assertDontSee('$60.00');
+});
+
+it('formats amounts with the currency subunit', function (): void {
+    $pirep = pirepWithBooks();
+    pirepTabTx($pirep->airline->journal, $pirep, ['credit' => 5000, 'currency' => 'JPY']);
+
+    $this->actingAs(createAdminUser())
+        ->get(PirepResource::getUrl('view', ['record' => $pirep]))
+        ->assertSuccessful()
+        ->assertSee(money(5000, 'JPY')->format())
+        ->assertDontSee('¥50.00');
 });
 
 it('marks pilot-journal rows in the transactions list', function (): void {

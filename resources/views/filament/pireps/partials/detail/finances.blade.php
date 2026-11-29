@@ -4,7 +4,8 @@
     $summaries = \App\Queries\FinanceReportQuery::pirepSummary($record);
     $currency = setting('units.currency');
 
-    $fmtMoney = fn (int $cents, ?string $code = null): string => \Illuminate\Support\Number::currency($cents / 100, $code ?? $currency);
+    // Amounts are in the currency's subunit (1 for JPY, 1000 for BHD), so money() divides.
+    $fmtMoney = fn (int $cents, ?string $code = null): string => money($cents, $code ?? $currency)->format();
 @endphp
 
 @foreach ($summaries ?: [$currency => ['credits' => 0, 'debits' => 0, 'net' => 0]] as $rowCurrency => $summary)
