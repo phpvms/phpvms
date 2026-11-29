@@ -125,15 +125,45 @@ it('returns a credits and debits series per bucket for one currency', function (
         ->and($series['debits'])->toBe([0, 0, 20, 0]);
 });
 
-it('builds week and month series with readable labels', function (): void {
+it('folds a weekly series into Monday-aligned weeks', function (): void {
+    $airline = Airline::factory()->create();
+    financeTx($airline->journal, ['credit' => 100, 'debit' => 30, 'post_date' => '2026-03-10']); // Tuesday
+    financeTx($airline->journal, ['credit' => 7, 'post_date' => '2026-03-02']); // Monday of same week
+    financeTx($airline->journal, ['credit' => 5, 'post_date' => '2026-03-01']); // Sunday, partial first week
+
+    $weeks = new FinanceReportQuery(Carbon::parse('2026-03-01'), Carbon::parse('2026-04-15'))->series('USD');
+
+    expect($weeks['labels'][0])->toBe('Mar 1')
+        ->and($weeks['labels'][1])->toBe('Mar 2')
+        ->and($weeks['labels'][2])->toBe('Mar 9')
+        ->and($weeks['labels'])->toHaveCount(8)
+        ->and($weeks['credits'][0])->toBe(5)
+        ->and($weeks['credits'][1])->toBe(7)
+        ->and($weeks['credits'][2])->toBe(100)
+        ->and($weeks['debits'][2])->toBe(30)
+        ->and(array_sum($weeks['credits']))->toBe(112);
+});
+
+it('keeps an ISO week together across a year boundary', function (): void {
+    $airline = Airline::factory()->create();
+    financeTx($airline->journal, ['credit' => 10, 'post_date' => '2025-12-30']);
+    financeTx($airline->journal, ['credit' => 4, 'post_date' => '2026-01-02']);
+
+    $weeks = new FinanceReportQuery(Carbon::parse('2025-12-15'), Carbon::parse('2026-02-10'))->series('USD');
+    $index = array_search('Dec 29', $weeks['labels'], true);
+
+    expect($weeks['labels'][0])->toBe('Dec 15')
+        ->and($index)->not->toBeFalse()
+        ->and($weeks['credits'][$index])->toBe(14)
+        ->and(array_sum($weeks['credits']))->toBe(14);
+});
+
+it('builds a month series with readable labels', function (): void {
     $airline = Airline::factory()->create();
     financeTx($airline->journal, ['credit' => 100, 'post_date' => '2026-03-10']);
 
-    $weeks = new FinanceReportQuery(Carbon::parse('2026-03-01'), Carbon::parse('2026-04-15'))->series('USD');
     $months = new FinanceReportQuery(Carbon::parse('2026-01-01'), Carbon::parse('2026-06-30'))->series('USD');
 
-    expect($weeks['credits'])->toContain(100)
-        ->and(array_sum($weeks['credits']))->toBe(100)
-        ->and($months['labels'])->toBe(['Jan 2026', 'Feb 2026', 'Mar 2026', 'Apr 2026', 'May 2026', 'Jun 2026'])
+    expect($months['labels'])->toBe(['Jan 2026', 'Feb 2026', 'Mar 2026', 'Apr 2026', 'May 2026', 'Jun 2026'])
         ->and($months['credits'])->toBe([0, 0, 100, 0, 0, 0]);
 });

@@ -135,6 +135,9 @@ final readonly class FinanceReportQuery
      *
      * Trend's `dateColumn()` is used so buckets follow `post_date`. The base
      * query's column list is cleared because Trend appends its own selects.
+     * Weeks are not bucketed by Trend: its SQL week keys differ per driver and
+     * do not match its ISO placeholders, so the daily series is folded into
+     * Monday-aligned weeks here (the first one may start on `start`).
      *
      * @return array{labels: list<string>, credits: list<int>, debits: list<int>}
      */
@@ -149,20 +152,31 @@ final readonly class FinanceReportQuery
                 ->dateColumn('journal_transactions.post_date')
                 ->between(CarbonImmutable::instance($this->start)->startOfDay(), CarbonImmutable::instance($this->end)->endOfDay());
 
-            return match ($bucket) {
-                'day'   => $trend->perDay(),
-                'week'  => $trend->perWeek(),
-                default => $trend->perMonth(),
-            };
+            return $bucket === 'month' ? $trend->perMonth() : $trend->perDay();
         };
 
         $credits = $trend()->sum('journal_transactions.credit');
         $debits = $trend()->sum('journal_transactions.debit');
 
+        /** @var array<string, array{credit: int, debit: int}> $buckets */
+        $buckets = [];
+        foreach ($credits as $index => $value) {
+            $key = $bucket === 'week'
+                ? max(
+                    CarbonImmutable::createFromFormat('!Y-m-d', $value->date)->startOfWeek()->toDateString(),
+                    $this->start->toDateString(),
+                )
+                : $value->date;
+
+            $buckets[$key] ??= ['credit' => 0, 'debit' => 0];
+            $buckets[$key]['credit'] += (int) $value->aggregate;
+            $buckets[$key]['debit'] += (int) $debits[$index]->aggregate;
+        }
+
         return [
-            'labels'  => $credits->map(fn ($value): string => $this->labelFor($bucket, $value->date))->values()->all(),
-            'credits' => $credits->map(fn ($value): int => (int) $value->aggregate)->values()->all(),
-            'debits'  => $debits->map(fn ($value): int => (int) $value->aggregate)->values()->all(),
+            'labels'  => array_map(fn (string $key): string => $this->labelFor($bucket, $key), array_keys($buckets)),
+            'credits' => array_column($buckets, 'credit'),
+            'debits'  => array_column($buckets, 'debit'),
         ];
     }
 
@@ -189,22 +203,13 @@ final readonly class FinanceReportQuery
         return [$base => $byCurrency[$base]] + $byCurrency;
     }
 
+    /**
+     * @param string $key `Y-m-d` for day and week (the Monday), `Y-m` for month.
+     */
     private function labelFor(string $bucket, string $key): string
     {
-        return match ($bucket) {
-            'day'   => Carbon::createFromFormat('!Y-m-d', $key)->format('M j'),
-            'week'  => $this->weekStart($key)->format('M j'),
-            default => Carbon::createFromFormat('!Y-m', $key)->format('M Y'),
-        };
-    }
-
-    /**
-     * Trend keys weeks as `Y-W`.
-     */
-    private function weekStart(string $key): Carbon
-    {
-        [$year, $week] = array_map(intval(...), explode('-', $key));
-
-        return Carbon::now()->setISODate($year, $week)->startOfDay();
+        return $bucket === 'month'
+            ? Carbon::createFromFormat('!Y-m', $key)->format('M Y')
+            : Carbon::createFromFormat('!Y-m-d', $key)->format('M j');
     }
 }
