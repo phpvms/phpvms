@@ -54,17 +54,15 @@ class FinanceProfitabilityTable extends TableWidget
     /**
      * Grouped rows have no primary key, so the key is the dimension, the
      * group and the currency (a route repeats once per currency).
-     *
-     * @param JournalTransaction $record
      */
     #[Override]
     public function getTableRecordKey(Model|array $record): string
     {
         $group = $this->dimension === 'route'
-            ? $record->dpt_airport_id.'|'.$record->arr_airport_id
-            : (string) $record->id;
+            ? data_get($record, 'dpt_airport_id').'|'.data_get($record, 'arr_airport_id')
+            : (string) data_get($record, 'id');
 
-        return $this->dimension.'|'.$group.'|'.$record->currency;
+        return $this->dimension.'|'.$group.'|'.data_get($record, 'currency');
     }
 
     #[Override]
@@ -84,8 +82,8 @@ class FinanceProfitabilityTable extends TableWidget
                 TextColumn::make('label')
                     ->label($this->dimension === 'route' ? __('filament.finances.route') : __('common.aircraft'))
                     ->state(fn (JournalTransaction $record): string => $this->dimension === 'route'
-                        ? $record->dpt_airport_id.' → '.$record->arr_airport_id
-                        : (string) $record->registration)
+                        ? $record->getAttribute('dpt_airport_id').' → '.$record->getAttribute('arr_airport_id')
+                        : (string) $record->getAttribute('registration'))
                     ->fontFamily('mono'),
 
                 TextColumn::make('currency')
@@ -117,9 +115,9 @@ class FinanceProfitabilityTable extends TableWidget
                 TextColumn::make('net_per_flight')
                     ->label(__('filament.finances.net_per_flight'))
                     ->alignEnd()
-                    ->state(fn (JournalTransaction $record): string => (int) $record->flights === 0
+                    ->state(fn (JournalTransaction $record): string => (int) $record->getAttribute('flights') === 0
                         ? '—'
-                        : money(intdiv((int) $record->net, (int) $record->flights), $record->currency)->format()),
+                        : money(intdiv((int) $record->getAttribute('net'), (int) $record->getAttribute('flights')), $record->currency)->format()),
             ]);
     }
 

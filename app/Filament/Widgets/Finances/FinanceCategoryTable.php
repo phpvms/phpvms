@@ -48,13 +48,11 @@ class FinanceCategoryTable extends TableWidget
 
     /**
      * A category repeats once per currency, so the key carries both.
-     *
-     * @param JournalTransaction $record
      */
     #[Override]
     public function getTableRecordKey(Model|array $record): string
     {
-        return $record->category.'|'.$record->currency;
+        return data_get($record, 'category').'|'.data_get($record, 'currency');
     }
 
     /**
@@ -105,7 +103,7 @@ class FinanceCategoryTable extends TableWidget
                 TextColumn::make('net')
                     ->label(__('common.net'))
                     ->alignEnd()
-                    ->state(fn (JournalTransaction $record): int => (int) $record->sum_credits - (int) $record->sum_debits)
+                    ->state(fn (JournalTransaction $record): int => (int) $record->getAttribute('sum_credits') - (int) $record->getAttribute('sum_debits'))
                     ->formatStateUsing(fn (int $state, JournalTransaction $record): string => money($state, $record->currency)->format())
                     ->color(fn (int $state): string => $state >= 0 ? 'success' : 'danger'),
 
@@ -118,16 +116,16 @@ class FinanceCategoryTable extends TableWidget
                 // The row click target. Hidden visually; the click does the work.
                 Action::make('filter')
                     ->extraAttributes(['class' => 'hidden'])
-                    ->action(fn (JournalTransaction $record) => $this->dispatch('finance-filter', category: $record->category, group: null)),
+                    ->action(fn (JournalTransaction $record) => $this->dispatch('finance-filter', category: (string) $record->getAttribute('category'), group: null)),
 
                 Action::make('lines')
                     ->label(__('filament.finances.lines'))
                     ->icon(Phosphor::ListBulletsLight)
                     ->modalHeading(fn (JournalTransaction $record): string => __('filament.finances.lines_heading', [
-                        'category' => FinanceCategory::fromRow($record->category)->getLabel(),
+                        'category' => FinanceCategory::fromRow((string) $record->getAttribute('category'))->getLabel(),
                     ]))
                     ->modalContent(function (JournalTransaction $record): Factory|View {
-                        $category = FinanceCategory::fromRow($record->category);
+                        $category = FinanceCategory::fromRow((string) $record->getAttribute('category'));
 
                         return view('filament.widgets.finances.category-lines', [
                             'category' => $category,
@@ -171,6 +169,6 @@ class FinanceCategoryTable extends TableWidget
             return '—';
         }
 
-        return number_format((int) $record->sum_debits / $total * 100, 1).'%';
+        return number_format((int) $record->getAttribute('sum_debits') / $total * 100, 1).'%';
     }
 }

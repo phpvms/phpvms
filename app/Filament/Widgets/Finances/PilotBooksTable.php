@@ -61,29 +61,29 @@ class PilotBooksTable extends TableWidget
                     ->alignEnd()
                     ->extraAttributes(['class' => 'tabular-nums'])
                     ->sortable(query: fn (Builder $query, string $direction): Builder => $query->reorder()->orderBy('journals.balance', $direction))
-                    ->formatStateUsing(fn (int|string|null $state, User $record): string => money((int) $state, $record->currency)->format()),
+                    ->formatStateUsing(fn (int|string|null $state, User $record): string => money((int) $state, (string) $record->getAttribute('currency'))->format()),
 
                 TextColumn::make('period_credits')
                     ->label(__('filament.finances.paid_in_period'))
                     ->alignEnd()
                     ->extraAttributes(['class' => 'tabular-nums'])
                     ->sortable(query: fn (Builder $query, string $direction): Builder => $query->reorder()->orderBy('period_credits', $direction))
-                    ->formatStateUsing(fn (int|string|null $state, User $record): string => money((int) $state, $record->currency)->format()),
+                    ->formatStateUsing(fn (int|string|null $state, User $record): string => money((int) $state, (string) $record->getAttribute('currency'))->format()),
 
                 TextColumn::make('period_debits')
                     ->label(__('filament.finances.charged_in_period'))
                     ->alignEnd()
                     ->extraAttributes(['class' => 'tabular-nums'])
                     ->sortable(query: fn (Builder $query, string $direction): Builder => $query->reorder()->orderBy('period_debits', $direction))
-                    ->formatStateUsing(fn (int|string|null $state, User $record): string => money((int) $state, $record->currency)->format()),
+                    ->formatStateUsing(fn (int|string|null $state, User $record): string => money((int) $state, (string) $record->getAttribute('currency'))->format()),
 
                 TextColumn::make('period_net')
                     ->label(__('common.net'))
                     ->alignEnd()
                     ->extraAttributes(['class' => 'tabular-nums'])
-                    ->state(fn (User $record): int => (int) $record->period_credits - (int) $record->period_debits)
+                    ->state(fn (User $record): int => (int) $record->getAttribute('period_credits') - (int) $record->getAttribute('period_debits'))
                     ->sortable(query: fn (Builder $query, string $direction): Builder => $report->orderByNet($query, $direction))
-                    ->formatStateUsing(fn (int|string|null $state, User $record): string => money((int) $state, $record->currency)->format())
+                    ->formatStateUsing(fn (int|string|null $state, User $record): string => money((int) $state, (string) $record->getAttribute('currency'))->format())
                     ->color(fn (int|string|null $state): string => (int) $state >= 0 ? 'success' : 'danger'),
             ]);
     }

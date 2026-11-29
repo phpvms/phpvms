@@ -251,7 +251,7 @@ final readonly class FinanceReportQuery
     /**
      * PIREP-sourced rows ranked by net per route or per aircraft.
      *
-     * @param  'route'|'aircraft'          $dimension
+     * @param  string                      $dimension 'route' or 'aircraft'
      * @return Builder<JournalTransaction>
      *
      * @throws InvalidArgumentException For any other dimension.
