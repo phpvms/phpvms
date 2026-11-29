@@ -164,6 +164,22 @@ it('exports per-row currency without converting', function (): void {
         ->and($byMemo['Euros'][7])->toBe('EUR');
 });
 
+it('lists and exports only the currency the page picked', function (): void {
+    $dollars = ledgerTx($this->airline, ['credit' => 1234, 'memo' => 'Dollars']);
+    $euros = ledgerTx($this->airline, ['credit' => 999, 'currency' => 'EUR', 'memo' => 'Euros']);
+
+    $component = livewire(FinanceTransactionsTable::class, ['pageFilters' => [...ledgerFilters()['pageFilters'], 'currency' => 'EUR']])
+        ->assertCanSeeTableRecords([$euros])
+        ->assertCanNotSeeTableRecords([$dollars])
+        ->assertTableColumnHidden('currency');
+
+    $rows = exportedCsvRows($component);
+
+    expect($rows)->toHaveCount(2)
+        ->and($rows[1][4])->toBe('Euros')
+        ->and($rows[1][7])->toBe('EUR');
+});
+
 it('shows the currency column on mixed-currency ledgers', function (): void {
     ledgerTx($this->airline, ['credit' => 100, 'currency' => 'USD', 'memo' => 'Dollars']);
     ledgerTx($this->airline, ['credit' => 100, 'currency' => 'CAD', 'memo' => 'Loonies']);

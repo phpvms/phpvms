@@ -40,7 +40,7 @@ class PilotBooksTable extends TableWidget
     #[Override]
     public function table(Table $table): Table
     {
-        $report = new PilotFinanceQuery($this->filterStartDate(), $this->filterEndDate(), $this->filterAirlines());
+        $report = new PilotFinanceQuery($this->filterStartDate(), $this->filterEndDate(), $this->filterAirlines(), $this->filterCurrency());
 
         return $table
             ->query($report->query())

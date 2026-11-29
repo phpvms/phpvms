@@ -108,4 +108,15 @@ trait ReadsPageFilters
 
         return is_array($airlines) ? $airlines : [];
     }
+
+    /**
+     * The one currency the page shows, or null when the page picks none (the
+     * Dashboard and the Reports pages) and every currency is in scope.
+     */
+    protected function filterCurrency(): ?string
+    {
+        $currency = $this->activeFilters()['currency'] ?? null;
+
+        return is_string($currency) && $currency !== '' ? $currency : null;
+    }
 }

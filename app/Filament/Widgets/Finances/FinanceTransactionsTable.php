@@ -169,6 +169,7 @@ class FinanceTransactionsTable extends TableWidget
             $this->filterStartDate(),
             $this->filterEndDate(),
             $this->filterAirlines(),
+            $this->filterCurrency(),
         )->transactionsQuery()->selectRaw($this->categoryCase().' as category');
     }
 

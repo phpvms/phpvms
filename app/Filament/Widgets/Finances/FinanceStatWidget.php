@@ -12,8 +12,9 @@ use Override;
 
 /**
  * Base for the stat strip on the Finances page. Every card reads the same
- * period/airline filters and shows the base currency only; anything booked in
- * another currency is pointed out in the note rather than added in.
+ * period/airline/currency filters and shows one currency only (the picked one,
+ * else the VA currency); anything booked in another currency is pointed out in
+ * the note rather than added in.
  */
 abstract class FinanceStatWidget extends DashboardStatWidget
 {
@@ -33,6 +34,7 @@ abstract class FinanceStatWidget extends DashboardStatWidget
             $this->filterStartDate(),
             $this->filterEndDate(),
             $this->filterAirlines(),
+            $this->filterCurrency(),
         );
     }
 

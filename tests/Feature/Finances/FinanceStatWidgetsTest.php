@@ -109,6 +109,19 @@ it('shows the base currency and notes other currencies', function (): void {
         ->assertDontSee('1,999');
 });
 
+it('shows the currency the page picked, without an other-currencies note', function (): void {
+    statTx($this->airline->journal, ['credit' => 100000]);
+    statTx($this->airline->journal, ['credit' => 99900, 'currency' => 'EUR']);
+
+    $filters = statFilters();
+    $filters['pageFilters']['currency'] = 'EUR';
+
+    livewire(RevenueStatWidget::class, $filters)
+        ->assertSee(money(99900, 'EUR')->format())
+        ->assertDontSee('$1,000.00')
+        ->assertDontSee('other currenc');
+});
+
 it('shows zeros when there are no transactions', function (): void {
     livewire(RevenueStatWidget::class, statFilters())->assertSee('$0.00');
     livewire(CostsStatWidget::class, statFilters())->assertSee('$0.00');

@@ -92,6 +92,39 @@ it('sums the cached balance of the selected airlines per currency', function ():
         ->and(new FinanceReportQuery(now()->startOfMonth(), now(), [$second->id])->balances())->toBe(['USD' => 250]);
 });
 
+it('totals only the picked currency', function (): void {
+    $airline = Airline::factory()->create();
+    financeTx($airline->journal, ['credit' => 1000]);
+    financeTx($airline->journal, ['credit' => 700, 'debit' => 200, 'currency' => 'EUR']);
+
+    $report = new FinanceReportQuery(now()->startOfMonth(), now(), [], 'EUR');
+
+    expect($report->totals())->toBe(['EUR' => ['credits' => 700, 'debits' => 200, 'net' => 500, 'count' => 1]])
+        ->and($report->previousPeriod()->currency)->toBe('EUR');
+});
+
+it('sums the balance of the picked currency only', function (): void {
+    $usd = Airline::factory()->create();
+    $eur = Airline::factory()->create();
+    $usd->journal->update(['balance' => 1000]);
+    $eur->journal->update(['balance' => 77, 'currency' => 'EUR']);
+
+    expect(new FinanceReportQuery(now()->startOfMonth(), now(), [], 'EUR')->balances())->toBe(['EUR' => 77]);
+});
+
+it('lists the currencies of the period, the VA currency first and the rest alphabetically', function (): void {
+    $airline = Airline::factory()->create();
+    financeTx($airline->journal, ['credit' => 1, 'currency' => 'GBP']);
+    financeTx($airline->journal, ['credit' => 1, 'currency' => 'EUR']);
+    financeTx($airline->journal, ['credit' => 1, 'currency' => 'EUR']);
+    financeTx($airline->journal, ['credit' => 1]);
+    financeTx($airline->journal, ['credit' => 1, 'currency' => 'CHF', 'post_date' => now()->subYear()->toDateString()]);
+
+    expect(new FinanceReportQuery(now()->startOfMonth(), now())->currencies())->toBe(['USD', 'EUR', 'GBP'])
+        ->and(new FinanceReportQuery(now()->startOfMonth(), now(), [], 'EUR')->currencies())->toBe(['USD', 'EUR', 'GBP'])
+        ->and(new FinanceReportQuery(now()->startOfMonth(), now(), [Airline::factory()->create()->id])->currencies())->toBe([]);
+});
+
 it('picks day, week or month buckets from the range length', function (): void {
     $start = Carbon::parse('2026-01-01');
 

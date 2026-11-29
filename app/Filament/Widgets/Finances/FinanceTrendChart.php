@@ -15,9 +15,9 @@ use Override;
 
 /**
  * Revenue and costs per bucket (day, week or month, chosen by the period
- * length) with the net as a line. Plots the base currency only, in major
- * units of its own subunit (1 for JPY, 1000 for BHD); other currencies are
- * pointed out in the chart's note.
+ * length) with the net as a line. Plots one currency only (the picked one,
+ * else the VA currency), in major units of its own subunit (1 for JPY, 1000
+ * for BHD); other currencies are pointed out in the chart's note.
  */
 class FinanceTrendChart extends Widget implements DynamicWidget
 {
@@ -62,6 +62,7 @@ class FinanceTrendChart extends Widget implements DynamicWidget
             $this->filterStartDate(),
             $this->filterEndDate(),
             $this->filterAirlines(),
+            $this->filterCurrency(),
         );
         $currency = $this->baseCurrency();
         $series = $report->series($currency);

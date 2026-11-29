@@ -60,6 +60,16 @@ it('splits rows per currency when several currencies exist', function (): void {
         ->assertTableColumnVisible('currency');
 });
 
+it('lists only the currency the page picked, without a currency column', function (): void {
+    categoryTx($this->airline, ['debit' => 10000, 'tags' => 'fuel']);
+    categoryTx($this->airline, ['debit' => 7000, 'tags' => 'fuel', 'currency' => 'EUR']);
+
+    livewire(FinanceCategoryTable::class, ['pageFilters' => [...categoryFilters()['pageFilters'], 'currency' => 'EUR']])
+        ->assertCanSeeTableRecords(['fuel|EUR'])
+        ->assertCanNotSeeTableRecords(['fuel|USD'])
+        ->assertTableColumnHidden('currency');
+});
+
 it('hides the currency column when there is only one currency', function (): void {
     categoryTx($this->airline, ['debit' => 10000, 'tags' => 'fuel']);
 

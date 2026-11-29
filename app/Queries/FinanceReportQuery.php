@@ -24,17 +24,19 @@ use InvalidArgumentException;
  * Only airline journals are in scope, and periods are always bound on the
  * transaction `post_date` (never `created_at`) so recalculated PIREPs stay in
  * their original period. Amounts are integer cents and never summed across
- * currencies.
+ * currencies; a picked {@see $currency} narrows every number to that one.
  */
 final readonly class FinanceReportQuery
 {
     /**
      * @param array<int, int|string> $airlineIds Empty means every airline.
+     * @param string|null            $currency   Null means every currency.
      */
     public function __construct(
         public CarbonInterface $start,
         public CarbonInterface $end,
         public array $airlineIds = [],
+        public ?string $currency = null,
     ) {}
 
     /**
@@ -53,8 +55,31 @@ final readonly class FinanceReportQuery
             ->where('journals.type', JournalType::AIRLINE)
             ->where('journals.morphed_type', Airline::class)
             ->when($this->airlineIds !== [], fn (Builder $query) => $query->whereIn('journals.morphed_id', $this->airlineIds))
+            ->when($this->currency !== null, fn (Builder $query) => $query->where('journal_transactions.currency', $this->currency))
             ->where('journal_transactions.post_date', '>=', $this->start->toDateString())
             ->where('journal_transactions.post_date', '<', CarbonImmutable::instance($this->end)->addDay()->toDateString());
+    }
+
+    /**
+     * The currencies the period's rows were posted in, the VA currency first
+     * and the rest alphabetically. Ignores {@see $currency}, so it lists what
+     * there is to pick from.
+     *
+     * @return list<string>
+     */
+    public function currencies(): array
+    {
+        return new self($this->start, $this->end, $this->airlineIds)
+            ->baseQuery()
+            ->toBase()
+            ->select('journal_transactions.currency')
+            ->groupBy('journal_transactions.currency')
+            ->orderByRaw('CASE WHEN journal_transactions.currency = ? THEN 0 ELSE 1 END', [(string) setting('units.currency')])
+            ->orderBy('journal_transactions.currency')
+            ->pluck('currency')
+            ->map(fn ($currency): string => (string) $currency)
+            ->values()
+            ->all();
     }
 
     /**
@@ -96,11 +121,13 @@ final readonly class FinanceReportQuery
             $start->subDays($days),
             $start->subDay(),
             $this->airlineIds,
+            $this->currency,
         );
     }
 
     /**
-     * Cached journal balance per currency for the selected airlines (not period-bound).
+     * Cached journal balance per currency for the selected airlines and
+     * currency (not period-bound).
      *
      * @return array<string, int>
      */
@@ -111,6 +138,7 @@ final readonly class FinanceReportQuery
             ->where('type', JournalType::AIRLINE)
             ->where('morphed_type', Airline::class)
             ->when($this->airlineIds !== [], fn ($query) => $query->whereIn('morphed_id', $this->airlineIds))
+            ->when($this->currency !== null, fn ($query) => $query->where('currency', $this->currency))
             ->groupBy('currency')
             ->selectRaw('currency, COALESCE(SUM(balance), 0) as total')
             ->pluck('total', 'currency')

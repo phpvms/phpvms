@@ -8,6 +8,8 @@ use App\Filament\Widgets\Finances\PilotBooksTable;
 use App\Models\Airline;
 use App\Models\Pirep;
 use App\Models\User;
+use App\Queries\PilotFinanceQuery;
+use Carbon\Carbon;
 use Database\Factories\JournalTransactionsFactory;
 use Database\Seeders\RolesPermissionsSeeder;
 use Illuminate\Testing\TestResponse;
@@ -197,4 +199,36 @@ it('sorts by net and by the period columns', function (): void {
         ->assertCanSeeTableRecords([$low, $high], inOrder: true)
         ->sortTable('balance', 'asc')
         ->assertCanSeeTableRecords([$low, $high], inOrder: true);
+});
+
+it('lists and sums only the journals in the picked currency', function (): void {
+    $usd = User::factory()->create();
+    $eur = User::factory()->create();
+    $eur->journal->update(['currency' => 'EUR']);
+    pilotTx($usd, 10000, 0);
+    JournalTransactionsFactory::new()->create([
+        'journal_id' => $eur->journal->id,
+        'credit'     => 7000,
+        'currency'   => 'EUR',
+        'post_date'  => '2026-03-10',
+    ]);
+
+    $query = new PilotFinanceQuery(Carbon::parse('2026-03-01'), Carbon::parse('2026-03-31'), [], 'EUR');
+    $rows = $query->query()->get();
+
+    expect($rows->pluck('id')->all())->toBe([$eur->id])
+        ->and((int) $rows->first()?->getAttribute('period_credits'))->toBe(7000);
+
+    livewire(PilotBooksTable::class, ['pageFilters' => [...pilotFilters()['pageFilters'], 'currency' => 'EUR']])
+        ->assertCanSeeTableRecords([$eur])
+        ->assertCanNotSeeTableRecords([$usd]);
+});
+
+it('lists the pilot journal currencies, the VA currency first', function (): void {
+    User::factory()->create()->journal->update(['currency' => 'GBP']);
+    User::factory()->create()->journal->update(['currency' => 'EUR']);
+    User::factory()->create();
+    Airline::factory()->create()->journal->update(['currency' => 'CHF']);
+
+    expect(new PilotFinanceQuery(Carbon::parse('2026-03-01'), Carbon::parse('2026-03-31'))->currencies())->toBe(['USD', 'EUR', 'GBP']);
 });

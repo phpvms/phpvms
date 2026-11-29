@@ -7,8 +7,8 @@ namespace App\Filament\Concerns;
 use App\Queries\FinanceReportQuery;
 
 /**
- * Builds the finance report for the period and airlines the page filters
- * select. Expects the widget to use {@see ReadsPageFilters}.
+ * Builds the finance report for the period, airlines and currency the page
+ * filters select. Expects the widget to use {@see ReadsPageFilters}.
  */
 trait BuildsFinanceReport
 {
@@ -27,6 +27,7 @@ trait BuildsFinanceReport
             $this->filterStartDate(),
             $this->filterEndDate(),
             $this->filterAirlines(),
+            $this->filterCurrency(),
         );
     }
 
@@ -39,7 +40,7 @@ trait BuildsFinanceReport
     protected function reportTotals(): array
     {
         $report = $this->report();
-        $filters = serialize([$report->start->toDateString(), $report->end->toDateString(), $report->airlineIds]);
+        $filters = serialize([$report->start->toDateString(), $report->end->toDateString(), $report->airlineIds, $report->currency]);
 
         if ($this->memoisedTotals === null || $this->memoisedTotals['filters'] !== $filters) {
             $this->memoisedTotals = ['filters' => $filters, 'totals' => $report->totals()];
