@@ -82,3 +82,32 @@ it('falls back to a general list when the type matches no airframe', function ()
     // An unfiltered slice beats the empty dropdown this replaced.
     expect($options)->toHaveKeys(['a1', 'a2', 'a3']);
 });
+
+function aircraftIcaoSearch(string $search): array
+{
+    $aircraft = Aircraft::factory()->create();
+
+    $instance = Livewire::test(EditAircraft::class, [
+        'record'       => $aircraft->getRouteKey(),
+        'parentRecord' => $aircraft->subfleet,
+    ])->mountAction('edit', ['recordKey' => $aircraft->getRouteKey()])->instance();
+
+    /** @var Select $select */
+    $select = $instance->getSchema($instance->getMountedActionSchemaName())->getComponent(
+        fn (Component $component): bool => $component instanceof Select && $component->getName() === 'icao',
+    );
+
+    return $select->getSearchResults($search);
+}
+
+it('offers the typed aircraft ICAO when no airframe carries it', function (): void {
+    expect(aircraftIcaoSearch('c172'))->toBe(['C172' => 'C172']);
+});
+
+it('does not duplicate a typed aircraft ICAO that an airframe carries', function (): void {
+    expect(array_keys(aircraftIcaoSearch('b738')))->toBe(['B738']);
+});
+
+it('does not offer a typed aircraft ICAO longer than the column holds', function (): void {
+    expect(array_keys(aircraftIcaoSearch('FlyByWire')))->toBe(['A320']);
+});

@@ -104,3 +104,23 @@ it('opens the aircraft identity drawer without serialising the whole record', fu
             'name'         => $aircraft->name,
         ]);
 });
+
+/**
+ * The ICAO picker is backed by the SimBrief airframes table, which never holds
+ * types SimBrief does not list, so a typed code has to be accepted on its own.
+ */
+it('edits the aircraft icao in the identity drawer to a type simbrief does not list', function (): void {
+    $aircraft = Aircraft::factory()->create(['icao' => 'B738']);
+
+    Livewire::test(EditAircraft::class, [
+        'record'       => $aircraft->getRouteKey(),
+        'parentRecord' => $aircraft->subfleet,
+    ])
+        ->mountAction('edit', ['recordKey' => $aircraft->getRouteKey()])
+        ->assertActionDataSet(['icao' => 'B738'])
+        ->set('mountedActions.0.data.icao', 'C172')
+        ->call('callMountedAction')
+        ->assertHasNoActionErrors();
+
+    expect($aircraft->fresh()->icao)->toBe('C172');
+});
