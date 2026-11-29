@@ -15,6 +15,7 @@ use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Flowframe\Trend\Trend;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
 /**
@@ -201,10 +202,14 @@ final readonly class FinanceReportQuery
             ->select([])
             ->selectRaw("{$case} as category")
             ->addSelect('journal_transactions.currency')
+            ->selectRaw($this->rowKey($case, 'journal_transactions.currency').' as id')
             ->selectRaw('COALESCE(SUM(journal_transactions.credit), 0) as sum_credits')
             ->selectRaw('COALESCE(SUM(journal_transactions.debit), 0) as sum_debits')
             ->groupByRaw($case)
             ->groupBy('journal_transactions.currency')
+            // Grouping by the key too changes no group; it spares MySQL's
+            // ONLY_FULL_GROUP_BY from matching a nested grouped expression.
+            ->groupByRaw($this->rowKey($case, 'journal_transactions.currency'))
             ->orderByRaw('ABS(COALESCE(SUM(journal_transactions.credit), 0) - COALESCE(SUM(journal_transactions.debit), 0)) desc')
             ->orderByRaw($case)
             ->orderBy('journal_transactions.currency');
@@ -352,6 +357,19 @@ final readonly class FinanceReportQuery
         }
 
         return $query;
+    }
+
+    /**
+     * `a|b` built in SQL and selected as `id`, so a grouped row has a primary
+     * key. Filament builds a row action's record key from `getKey()`, and a
+     * keyless row would mount the action without its record.
+     */
+    private function rowKey(string $first, string $second): string
+    {
+        return match (DB::connection()->getDriverName()) {
+            'mysql', 'mariadb' => "CONCAT({$first}, '|', {$second})",
+            default            => "({$first}) || '|' || {$second}",
+        };
     }
 
     private function categoryCase(): string

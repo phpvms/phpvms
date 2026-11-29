@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Filament\Widgets\Finances\FinanceCategoryTable;
 use App\Models\Airline;
+use App\Models\JournalTransaction;
 use Database\Factories\JournalTransactionsFactory;
 use Database\Seeders\RolesPermissionsSeeder;
 use Filament\Actions\Testing\TestAction;
@@ -97,6 +98,29 @@ it('shows a line without a group as plain text, not a ledger filter', function (
         ->assertMountedActionModalSeeHtml("filterToGroup('airport_fees', 'Airport: EGLL')")
         ->assertMountedActionModalDontSeeHtml("filterToGroup('airport_fees', null)");
 });
+
+/**
+ * The browser mounts row actions with the key the action builds from
+ * `$record->getKey()`, not with `getTableRecordKey()` as TestAction does. A
+ * grouped row without a key mounted "Lines" with no record and threw.
+ */
+it('gives row actions a record key the browser can send back', function (string $actionName): void {
+    categoryTx($this->airline, ['debit' => 300, 'tags' => 'airport', 'transaction_group' => 'Airport: KJFK']);
+
+    $component = livewire(FinanceCategoryTable::class, categoryFilters());
+    $widget = $component->instance();
+    assert($widget instanceof FinanceCategoryTable);
+    $table = $widget->getTable();
+    $row = $table->getRecords()->first();
+    assert($row instanceof JournalTransaction);
+
+    $context = $table->getAction($actionName)->record($row)->getContext();
+
+    expect($context['recordKey'] ?? null)->toBe('airport_fees|USD');
+
+    $component->call('mountAction', $actionName, [], $context + ['table' => true])
+        ->assertHasNoErrors();
+})->with(['lines', 'filter']);
 
 it('renders empty when there are no transactions', function (): void {
     livewire(FinanceCategoryTable::class, categoryFilters())
