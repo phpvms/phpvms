@@ -24,12 +24,15 @@ class CountryFactory extends Factory
     /**
      * Define the model's default state.
      *
+     * Codes are a digit plus a letter: ISO 3166 alpha-2 codes are letters
+     * only, so these never collide with the seeded rows.
+     *
      * @return array<string, mixed>
      */
     public function definition(): array
     {
         return [
-            'code'    => fake()->unique()->lexify('??'),
+            'code'    => fake()->unique()->bothify('#?'),
             'name'    => fake()->country(),
             'enabled' => true,
         ];

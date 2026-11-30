@@ -21,3 +21,9 @@ it('does not overwrite edited rows', function (): void {
         ->and($france->enabled)->toBeFalse()
         ->and(Country::count())->toBe(249);
 });
+
+it('creates factory countries without colliding with seeded codes', function (): void {
+    Country::factory()->count(20)->create();
+
+    expect(Country::count())->toBe(269);
+});
