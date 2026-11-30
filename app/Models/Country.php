@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Contracts\Model;
+use App\Support\Countries;
 use Database\Factories\CountryFactory;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Attributes\WithoutIncrementing;
@@ -39,6 +40,11 @@ class Country extends Model
         'name',
         'enabled',
     ];
+
+    protected static function booted(): void
+    {
+        static::saved(static fn () => Countries::flush());
+    }
 
     protected function casts(): array
     {

@@ -150,6 +150,10 @@ return [
             'key'  => 'branding',
             'time' => 60 * 60 * 24, // Cache for 1 day; busted by Branding::flush() on any change
         ],
+        'COUNTRIES' => [
+            'key'  => 'countries',
+            'time' => 60 * 60 * 24, // Cache for 1 day; busted by Countries::flush() on any change
+        ],
         'MODULES' => [
             'key'  => 'modules',
             'time' => 60 * 60 * 24, // Cache for 1 day
