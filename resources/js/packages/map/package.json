@@ -14,7 +14,7 @@
   "dependencies": {
     "maplibre-gl": "^6.19.0",
     "three": "^0.187.0",
-    "troika-three-text": "^0.53.0"
+    "troika-three-text": "^0.54.0"
   },
   "devDependencies": {
     "@types/geojson": "^7946.0.16",
