@@ -10,7 +10,8 @@ use App\Models\User;
 use App\Policies\Filament\CountryPolicy;
 use App\Support\Countries;
 use Database\Seeders\RolesPermissionsSeeder;
-use Filament\Tables\Columns\ToggleColumn;
+use Illuminate\Auth\Access\AuthorizationException;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 use function Pest\Livewire\livewire;
 
@@ -42,7 +43,31 @@ it('toggles enabled from the table', function (): void {
     $this->actingAs(createAdminUser());
 
     livewire(ListCountries::class)
-        ->assertTableColumnExists('enabled', fn (ToggleColumn $column): bool => true);
+        ->call('updateTableColumnState', 'enabled', 'fr', false);
+
+    expect(Country::find('fr')->enabled)->toBeFalse()
+        ->and(Countries::getSelectList())->not->toHaveKey('fr');
+});
+
+it('refuses toggling and bulk changes without edit permission', function (): void {
+    $this->seed(RolesPermissionsSeeder::class);
+
+    $viewer = User::factory()->create();
+    $viewer->givePermissionTo('view:country');
+    $this->actingAs($viewer->fresh());
+
+    try {
+        livewire(ListCountries::class)
+            ->call('updateTableColumnState', 'enabled', 'fr', false);
+    } catch (AuthorizationException|HttpException) {
+        // Refusal is the expected outcome; the stored value is asserted below.
+    }
+
+    expect(Country::find('fr')->enabled)->toBeTrue();
+
+    livewire(ListCountries::class)
+        ->assertTableBulkActionHidden('disable')
+        ->assertTableBulkActionHidden('enable');
 });
 
 it('disables countries in bulk', function (): void {
