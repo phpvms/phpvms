@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Support;
 
 use App\Models\Country;
+use Closure;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 
@@ -66,6 +67,20 @@ class Countries
     public static function codes(): array
     {
         return array_map(strval(...), array_keys(self::all()));
+    }
+
+    /**
+     * A validation rule that rejects a hidden or unknown country, keeping `$current` valid.
+     *
+     * @return Closure(string, mixed, Closure): void
+     */
+    public static function rule(?string $current = null): Closure
+    {
+        return static function (string $attribute, mixed $value, Closure $fail) use ($current): void {
+            if (!self::isSelectable(is_string($value) ? $value : null, $current)) {
+                $fail(__('validation.in', ['attribute' => $attribute]));
+            }
+        };
     }
 
     /**
