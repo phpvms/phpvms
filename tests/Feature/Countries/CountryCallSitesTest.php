@@ -74,3 +74,7 @@ it('keeps a hidden country selected on the seven profile edit page', function ()
 
     expect($response->getContent())->toMatch('/<option value="fr"\s+selected\s*>/');
 });
+
+it('keeps the deprecated country view variable for legacy themes', function (): void {
+    $this->get(route('frontend.users.index'))->assertViewHas('country');
+});
