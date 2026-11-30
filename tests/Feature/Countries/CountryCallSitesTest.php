@@ -62,3 +62,15 @@ it('keeps an uppercase stored airport country', function (): void {
 
     expect($airport->fresh()->country)->toBe('US');
 });
+
+it('keeps a hidden country selected on the seven profile edit page', function (): void {
+    updateSetting('general.theme', 'seven');
+    Country::find('fr')->update(['enabled' => false]);
+    $user = User::factory()->create(['country' => 'fr']);
+
+    $response = $this->actingAs($user)
+        ->get(route('frontend.profile.edit', ['profile' => $user->id]))
+        ->assertOk();
+
+    expect($response->getContent())->toMatch('/<option value="fr"\s+selected\s*>/');
+});
