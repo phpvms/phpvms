@@ -74,7 +74,9 @@ class CountriesTable
         return BulkAction::make($name)
             ->label($label)
             ->authorize('update', Country::class)
-            ->action(fn (Collection $records) => $records->each->update(['enabled' => $enabled]))
+            ->action(function (Collection $records) use ($enabled): void {
+                $records->each->update(['enabled' => $enabled]);
+            })
             ->deselectRecordsAfterCompletion();
     }
 }
