@@ -6,7 +6,6 @@ use App\Contracts\Controller;
 use App\Http\Requests\SearchUsersRequest;
 use App\Queries\UserSearchQuery;
 use Illuminate\View\View;
-use League\ISO3166\ISO3166;
 
 class UserController extends Controller
 {
@@ -26,8 +25,7 @@ class UserController extends Controller
             ->paginate($perPage);
 
         return view('users.index', [
-            'country' => new ISO3166(),
-            'users'   => $pilots,
+            'users' => $pilots,
         ]);
     }
 }

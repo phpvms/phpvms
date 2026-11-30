@@ -8,6 +8,7 @@ use App\Filament\Resources\Airlines\Pages\EditAirline;
 use App\Models\Airline;
 use App\Models\Asset;
 use App\Services\ImageUploadService;
+use App\Support\Countries;
 use Filafly\Icons\Phosphor\Enums\Phosphor;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
@@ -17,9 +18,10 @@ use Filament\Schemas\Components\Image;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
-use League\ISO3166\ISO3166;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 
 class AirlineForm
@@ -52,7 +54,7 @@ class AirlineForm
 
                         Select::make('country')
                             ->label(label: __('common.country'))
-                            ->options(collect(new ISO3166()->all())->mapWithKeys(fn (array $item, string $key): array => [strtolower($item['alpha2']) => str_replace('&bnsp;', ' ', $item['name'])]))
+                            ->options(fn (?Model $record): Collection => Countries::getSelectList($record?->country))
                             ->searchable()
                             ->optionsLimit(300)
                             ->native(false),

@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Airports\Schemas;
 
 use App\Filament\Resources\Airports\Actions\LookupAction;
+use App\Support\Countries;
 use App\Support\Timezonelist;
 use Filafly\Icons\Phosphor\Enums\Phosphor;
 use Filament\Forms\Components\RichEditor;
@@ -13,7 +14,8 @@ use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
-use League\ISO3166\ISO3166;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Collection;
 
 class AirportForm
 {
@@ -160,7 +162,7 @@ class AirportForm
     {
         return Select::make('country')
             ->label(label: __('common.country'))
-            ->options(collect(new ISO3166()->all())->mapWithKeys(fn (array $item, string $key): array => [strtolower($item['alpha2']) => str_replace('&bnsp;', ' ', $item['name'])]))
+            ->options(fn (?Model $record): Collection => Countries::getSelectList($record?->country))
             ->searchable()
             ->optionsLimit(300)
             ->native(false);
