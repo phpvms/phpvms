@@ -100,5 +100,10 @@ it('offers no create or delete', function (): void {
 
     expect(CountryResource::getPages())->not->toHaveKey('create');
 
-    livewire(ListCountries::class)->assertActionDoesNotExist('create');
+    livewire(ListCountries::class)
+        ->assertActionDoesNotExist('create')
+        ->assertTableActionDoesNotExist('delete')
+        ->assertTableBulkActionDoesNotExist('delete');
+
+    livewire(EditCountry::class, ['record' => 'us'])->assertActionDoesNotExist('delete');
 });
