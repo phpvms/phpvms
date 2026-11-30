@@ -6,7 +6,9 @@ use App\Models\Airline;
 use App\Models\User;
 use App\Queries\FinanceReportQuery;
 use Carbon\Carbon;
+use Flowframe\Trend\Adapters\MySqlAdapter;
 use Flowframe\Trend\Adapters\PgsqlAdapter;
+use Flowframe\Trend\Adapters\SqliteAdapter;
 use Illuminate\Support\Facades\DB;
 
 it('bounds the period on post_date, not created_at', function (): void {
@@ -194,12 +196,19 @@ it('buckets on an unqualified post_date so the Postgres to_char() identifier res
     $airline = Airline::factory()->create();
     financeTx($airline->journal, ['credit' => 100, 'post_date' => '2026-03-10']);
 
+    $adapter = match (DB::connection()->getDriverName()) {
+        'mysql', 'mariadb' => new MySqlAdapter(),
+        'pgsql'            => new PgsqlAdapter(),
+        default            => new SqliteAdapter(),
+    };
+    $bucket = $adapter->format('post_date', 'day');
+
     DB::enableQueryLog();
     new FinanceReportQuery(Carbon::parse('2026-03-01'), Carbon::parse('2026-03-31'))->series('USD');
-    $trendSql = collect(DB::getQueryLog())->pluck('query')->first(fn (string $sql): bool => str_contains($sql, 'strftime('));
+    $trendSql = collect(DB::getQueryLog())->pluck('query')->first(fn (string $sql): bool => str_contains($sql, $bucket));
 
     // Trend's Postgres adapter wraps the column in one pair of quotes, so a
     // qualified name would become the single identifier "table.column".
-    expect($trendSql)->toContain("strftime('%Y-%m-%d', post_date)")
+    expect($trendSql)->toBeString()
         ->and(new PgsqlAdapter()->format('post_date', 'day'))->toBe("to_char(\"post_date\", 'YYYY-MM-DD')");
 });
