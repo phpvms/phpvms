@@ -129,6 +129,14 @@ it('opens the drawer wide enough for the lines table', function (): void {
         ->toBe(Width::TwoExtraLarge);
 });
 
+it('opens the drawer when the currency comes back blank-padded, as postgres reads char(5)', function (): void {
+    categoryTx($this->airline, ['debit' => 10000, 'tags' => 'fuel', 'transaction_group' => 'Fuel: Jet A', 'currency' => 'USD  ']);
+
+    livewire(FinanceCategoryTable::class, categoryFilters())
+        ->mountAction(TestAction::make(FinanceCategoryTable::DETAILS)->table('fuel|USD'))
+        ->assertMountedActionModalSee('Fuel: Jet A');
+});
+
 it('drops the old row filter and lines actions', function (string $actionName): void {
     categoryTx($this->airline, ['debit' => 10000, 'tags' => 'fuel']);
 

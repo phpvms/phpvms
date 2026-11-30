@@ -50,12 +50,15 @@ class FinanceCategoryTable extends TableWidget
     }
 
     /**
-     * A category repeats once per currency, so the key carries both.
+     * A category repeats once per currency, so the key carries both. The
+     * currency is a `char(5)` column that postgres reads back blank-padded,
+     * and the key loses that padding on its round trip through the browser,
+     * so it is trimmed here to match in {@see resolveTableRecord()}.
      */
     #[Override]
     public function getTableRecordKey(Model|array $record): string
     {
-        return data_get($record, 'category').'|'.data_get($record, 'currency');
+        return data_get($record, 'category').'|'.rtrim((string) data_get($record, 'currency'));
     }
 
     /**
