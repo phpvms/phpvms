@@ -18,7 +18,10 @@ class Countries
      *
      * A stored value that is not selectable (a hidden country, or a legacy
      * value that is not a known code) can be passed in `$include` so an
-     * existing record keeps displaying its current value.
+     * existing record keeps displaying its current value. A known code keeps
+     * the stored spelling as its option key (`US` replaces `us`), so the stored
+     * value is always a valid option and never has to be rewritten. The list
+     * stays ordered by name.
      *
      * @return Collection<string, string>
      */
@@ -28,14 +31,19 @@ class Countries
             ->filter(static fn (array $country): bool => $country['enabled'])
             ->map(static fn (array $country): string => $country['name']);
 
-        if ($include === null || $include === '' || $list->has(strtolower($include))) {
+        if ($include === null || $include === '') {
             return $list;
         }
 
-        $key = array_key_exists(strtolower($include), self::all()) ? strtolower($include) : $include;
-        $list->put($key, self::name($include) ?? $include);
+        $lower = strtolower($include);
 
-        return $list;
+        if ($list->has($lower) && $include === $lower) {
+            return $list;
+        }
+
+        $label = self::name($include) ?? $include;
+
+        return $list->forget($lower)->put($include, $label)->sort(SORT_NATURAL | SORT_FLAG_CASE);
     }
 
     /**

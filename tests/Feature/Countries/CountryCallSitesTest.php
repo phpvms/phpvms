@@ -51,3 +51,14 @@ it('shows hidden country names on the pilots list', function (): void {
 
     $this->get(route('frontend.users.index'))->assertSee('France');
 });
+
+it('keeps an uppercase stored airport country', function (): void {
+    $airport = Airport::factory()->create(['country' => 'US']);
+
+    livewire(EditAirport::class, ['record' => $airport->id])
+        ->assertSchemaStateSet(['country' => 'US'])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    expect($airport->fresh()->country)->toBe('US');
+});
