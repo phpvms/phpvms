@@ -7,6 +7,7 @@ use App\Models\Airline;
 use App\Models\Pirep;
 use App\Models\User;
 use App\Queries\FinanceReportQuery;
+use Illuminate\Database\Eloquent\Builder;
 
 function breakdownQuery(): FinanceReportQuery
 {
@@ -127,11 +128,14 @@ it('breaks ties on the group keys so paged rows keep their place', function (): 
     $query = breakdownQuery();
     $routeKeys = '"pireps"."dpt_airport_id" asc, "pireps"."arr_airport_id" asc, "journal_transactions"."currency" asc';
 
-    expect($query->categoriesQuery()->toSql())->toEndWith('END, "journal_transactions"."currency" asc')
-        ->and($query->groupsQuery(FinanceCategory::Fuel)->toSql())->toEndWith('desc, "journal_transactions"."transaction_group" asc, "journal_transactions"."currency" asc')
-        ->and($query->profitabilityQuery('route')->toSql())->toEndWith("desc, {$routeKeys}")
-        ->and($query->profitabilityQuery('aircraft')->toSql())->toEndWith('desc, "aircraft"."id" asc, "aircraft"."registration" asc, "journal_transactions"."currency" asc')
-        ->and($query->orderProfitabilityBy($query->profitabilityQuery('route'), 'route', 'flights', 'desc')->toSql())->toEndWith("order by \"flights\" desc, {$routeKeys}");
+    /** MySQL and MariaDB quote identifiers with backticks, the other grammars with double quotes. */
+    $sql = fn (Builder $builder): string => str_replace('`', '"', $builder->toSql());
+
+    expect($sql($query->categoriesQuery()))->toEndWith('END, "journal_transactions"."currency" asc')
+        ->and($sql($query->groupsQuery(FinanceCategory::Fuel)))->toEndWith('desc, "journal_transactions"."transaction_group" asc, "journal_transactions"."currency" asc')
+        ->and($sql($query->profitabilityQuery('route')))->toEndWith("desc, {$routeKeys}")
+        ->and($sql($query->profitabilityQuery('aircraft')))->toEndWith('desc, "aircraft"."id" asc, "aircraft"."registration" asc, "journal_transactions"."currency" asc')
+        ->and($sql($query->orderProfitabilityBy($query->profitabilityQuery('route'), 'route', 'flights', 'desc')))->toEndWith("order by \"flights\" desc, {$routeKeys}");
 });
 
 it('rejects an unknown profitability dimension', function (): void {
