@@ -14,6 +14,7 @@ use Carbon\Carbon;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Flowframe\Trend\Trend;
+use Illuminate\Contracts\Database\Query\Expression;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -72,7 +73,7 @@ final readonly class FinanceReportQuery
         return new self($this->start, $this->end, $this->airlineIds)
             ->baseQuery()
             ->toBase()
-            ->select('journal_transactions.currency')
+            ->select(self::currencySelect())
             ->groupBy('journal_transactions.currency')
             ->orderByRaw('CASE WHEN journal_transactions.currency = ? THEN 0 ELSE 1 END', [(string) setting('units.currency')])
             ->orderBy('journal_transactions.currency')
@@ -89,7 +90,7 @@ final readonly class FinanceReportQuery
     {
         $rows = $this->baseQuery()
             ->toBase()
-            ->select('journal_transactions.currency')
+            ->select(self::currencySelect())
             ->selectRaw('COALESCE(SUM(journal_transactions.credit), 0) as credits')
             ->selectRaw('COALESCE(SUM(journal_transactions.debit), 0) as debits')
             ->selectRaw('COUNT(*) as aggregate_count')
@@ -229,15 +230,15 @@ final readonly class FinanceReportQuery
         return $this->baseQuery()
             ->select([])
             ->selectRaw("{$case} as category")
-            ->addSelect('journal_transactions.currency')
-            ->selectRaw($this->rowKey($case, 'journal_transactions.currency').' as id')
+            ->addSelect(self::currencySelect())
+            ->selectRaw($this->rowKey($case, 'RTRIM(journal_transactions.currency)').' as id')
             ->selectRaw('COALESCE(SUM(journal_transactions.credit), 0) as sum_credits')
             ->selectRaw('COALESCE(SUM(journal_transactions.debit), 0) as sum_debits')
             ->groupByRaw($case)
             ->groupBy('journal_transactions.currency')
             // Grouping by the key too changes no group; it spares MySQL's
             // ONLY_FULL_GROUP_BY from matching a nested grouped expression.
-            ->groupByRaw($this->rowKey($case, 'journal_transactions.currency'))
+            ->groupByRaw($this->rowKey($case, 'RTRIM(journal_transactions.currency)'))
             ->orderByRaw('ABS(COALESCE(SUM(journal_transactions.credit), 0) - COALESCE(SUM(journal_transactions.debit), 0)) desc')
             ->orderByRaw($case)
             ->orderBy('journal_transactions.currency');
@@ -253,7 +254,7 @@ final readonly class FinanceReportQuery
     {
         return $this->baseQuery()
             ->select([])
-            ->addSelect('journal_transactions.transaction_group', 'journal_transactions.currency')
+            ->addSelect(['journal_transactions.transaction_group', self::currencySelect()])
             ->selectRaw('COALESCE(SUM(journal_transactions.credit), 0) as sum_credits')
             ->selectRaw('COALESCE(SUM(journal_transactions.debit), 0) as sum_debits')
             ->whereRaw($this->categoryCase().' = ?', [$category->value])
@@ -298,7 +299,7 @@ final readonly class FinanceReportQuery
             ->where('journal_transactions.ref_model_type', Pirep::class)
             ->join('pireps', 'pireps.id', '=', 'journal_transactions.ref_model_id')
             ->when($dimension === 'aircraft', fn (Builder $query) => $query->join('aircraft', 'aircraft.id', '=', 'pireps.aircraft_id'))
-            ->addSelect($keys)
+            ->addSelect([...array_slice($keys, 0, -1), self::currencySelect()])
             ->selectRaw('COUNT(DISTINCT pireps.id) as flights')
             ->selectRaw('COALESCE(SUM(journal_transactions.credit), 0) as sum_credits')
             ->selectRaw('COALESCE(SUM(journal_transactions.debit), 0) as sum_debits')
@@ -337,7 +338,7 @@ final readonly class FinanceReportQuery
             ->where('journal_transactions.ref_model_type', Pirep::class)
             ->where('journal_transactions.ref_model_id', $pirep->id)
             ->groupBy('journal_transactions.currency')
-            ->select('journal_transactions.currency')
+            ->select(self::currencySelect())
             ->selectRaw('COALESCE(SUM(journal_transactions.credit), 0) as credits')
             ->selectRaw('COALESCE(SUM(journal_transactions.debit), 0) as debits')
             ->get();
@@ -385,6 +386,18 @@ final readonly class FinanceReportQuery
         }
 
         return $query;
+    }
+
+    /**
+     * `journal_transactions.currency` is a `char(5)` column, which postgres
+     * reads back blank-padded (`'USD  '`). Selecting it trimmed keeps row
+     * values and currency-keyed arrays equal to the bare code on every
+     * driver. GROUP BY and ORDER BY keep the raw column: the padding never
+     * changes which rows group together or how they sort.
+     */
+    private static function currencySelect(): Expression
+    {
+        return DB::raw('RTRIM(journal_transactions.currency) as currency');
     }
 
     /**

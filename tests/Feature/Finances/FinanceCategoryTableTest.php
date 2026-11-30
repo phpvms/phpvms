@@ -129,12 +129,17 @@ it('opens the drawer wide enough for the lines table', function (): void {
         ->toBe(Width::TwoExtraLarge);
 });
 
+/**
+ * The padded value stands in for postgres reading back a `char(5)` column. The
+ * drawer's line list is not asserted: postgres and MySQL compare `char` values
+ * ignoring trailing blanks, but SQLite compares the padded string literally.
+ */
 it('opens the drawer when the currency comes back blank-padded, as postgres reads char(5)', function (): void {
-    categoryTx($this->airline, ['debit' => 10000, 'tags' => 'fuel', 'transaction_group' => 'Fuel: Jet A', 'currency' => 'USD  ']);
+    categoryTx($this->airline, ['debit' => 10000, 'tags' => 'fuel', 'currency' => 'USD  ']);
 
     livewire(FinanceCategoryTable::class, categoryFilters())
         ->mountAction(TestAction::make(FinanceCategoryTable::DETAILS)->table('fuel|USD'))
-        ->assertMountedActionModalSee('Fuel: Jet A');
+        ->assertMountedActionModalSee('$100.00');
 });
 
 it('drops the old row filter and lines actions', function (string $actionName): void {

@@ -138,6 +138,27 @@ it('breaks ties on the group keys so paged rows keep their place', function (): 
         ->and($sql($query->orderProfitabilityBy($query->profitabilityQuery('route'), 'route', 'flights', 'desc')))->toEndWith("order by \"flights\" desc, {$routeKeys}");
 });
 
+it('reads a blank-padded currency back trimmed, as postgres returns char(5)', function (): void {
+    $pirep = Pirep::factory()->create();
+    financeTx(Airline::find($pirep->airline_id)->journal, [
+        'credit'         => 500,
+        'tags'           => 'fare',
+        'currency'       => 'USD  ',
+        'ref_model_type' => Pirep::class,
+        'ref_model_id'   => $pirep->id,
+    ]);
+
+    $query = breakdownQuery();
+
+    expect($query->currencies())->toBe(['USD'])
+        ->and(array_keys($query->totals()))->toBe(['USD'])
+        ->and($query->categoriesQuery()->first()->currency)->toBe('USD')
+        ->and($query->groupsQuery(FinanceCategory::Fares)->first()->currency)->toBe('USD')
+        ->and($query->profitabilityQuery('route')->first()->currency)->toBe('USD')
+        ->and($query->profitabilityQuery('aircraft')->first()->currency)->toBe('USD')
+        ->and(array_keys(FinanceReportQuery::pirepSummary($pirep)))->toBe(['USD']);
+});
+
 it('rejects an unknown profitability dimension', function (): void {
     breakdownQuery()->profitabilityQuery('pilot');
 })->throws(InvalidArgumentException::class);
