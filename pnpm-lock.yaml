@@ -17,6 +17,9 @@ importers:
       '@phpvms/map':
         specifier: workspace:*
         version: link:resources/js/packages/map
+      '@phpvms/passkeys':
+        specifier: workspace:*
+        version: link:resources/js/packages/passkeys
       '@preact/signals':
         specifier: ^2.11.3
         version: 2.11.4(preact@10.29.8)
@@ -123,6 +126,9 @@ importers:
       '@fontsource-variable/noto-serif':
         specifier: ^5.3.0
         version: 5.3.0
+      '@phpvms/passkeys':
+        specifier: workspace:*
+        version: link:../../resources/js/packages/passkeys
       maplibre-gl:
         specifier: ^6.19.0
         version: 6.19.0
@@ -185,6 +191,12 @@ importers:
       vue:
         specifier: ^3.5.44
         version: 3.5.45(typescript@6.0.3)
+
+  resources/js/packages/passkeys:
+    dependencies:
+      '@laravel/passkeys':
+        specifier: ^0.4.1
+        version: 0.4.1(vue@3.5.45(typescript@6.0.3))
 
   resources/js/packages/simbrief: {}
 
@@ -565,6 +577,21 @@ packages:
 
   '@kurkle/color@0.3.4':
     resolution: {integrity: sha512-M5UknZPHRu3DEDWoipU6sE8PdkZ6Z/S+v4dD+Ke8IaNlpdSQah50lz1KtcFBa2vsdOnwbbnxJwVM4wty6udA5w==}
+
+  '@laravel/passkeys@0.4.1':
+    resolution: {integrity: sha512-og3qrXHy0Q8naRkSg2Yo8BMwvr5P7fEoxqYSN8NGZ0hg44vSGeY8hFUyjnQxZmZcJk2IMWmTFS+O5G3FnCLqlQ==}
+    engines: {node: '>=20.19.0'}
+    peerDependencies:
+      react: ^18.0.0 || ^19.0.0
+      svelte: ^5.0.0
+      vue: ^3.3.0
+    peerDependenciesMeta:
+      react:
+        optional: true
+      svelte:
+        optional: true
+      vue:
+        optional: true
 
   '@mapbox/jsonlint-lines-primitives@2.0.3':
     resolution: {integrity: sha512-0SElaV0uMxEnxzBhhX9WTuPyUeMsAN/SS0i16tjuba4/mio63MG9khjC1a0JAiPGXAwvwm4UfHJURCN7nyudQg==}
@@ -1231,6 +1258,9 @@ packages:
     resolution: {integrity: sha512-j5rXD4R/4DM5+V991AA9xOnG2Rwu2g3p5TPgu1Eu7apju0NUrLl+Bn/KpWc6wYJtlXqzwz1r+LNV1JeBU4VGvw==}
     cpu: [x64]
     os: [win32]
+
+  '@simplewebauthn/browser@13.3.0':
+    resolution: {integrity: sha512-BE/UWv6FOToAdVk0EokzkqQQDOWtNydYlY6+OrmiZ5SCNmb41VehttboTetUM3T/fr6EAFYVXjz4My2wg230rQ==}
 
   '@standard-schema/spec@1.1.0':
     resolution: {integrity: sha512-l2aFy5jALhniG5HgqrD6jXLi/rUWrKvqN/qJx6yoJsgKhblVd+iqqU4RCXavm/jPityDo5TCvKMnpjKnOriy0w==}
@@ -2889,6 +2919,12 @@ snapshots:
 
   '@kurkle/color@0.3.4': {}
 
+  '@laravel/passkeys@0.4.1(vue@3.5.45(typescript@6.0.3))':
+    dependencies:
+      '@simplewebauthn/browser': 13.3.0
+    optionalDependencies:
+      vue: 3.5.45(typescript@6.0.3)
+
   '@mapbox/jsonlint-lines-primitives@2.0.3': {}
 
   '@mapbox/point-geometry@1.1.0': {}
@@ -3304,6 +3340,8 @@ snapshots:
 
   '@rollup/rollup-win32-x64-msvc@4.64.12':
     optional: true
+
+  '@simplewebauthn/browser@13.3.0': {}
 
   '@standard-schema/spec@1.1.0': {}
 
