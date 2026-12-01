@@ -196,7 +196,7 @@ importers:
     dependencies:
       '@laravel/passkeys':
         specifier: ^0.4.1
-        version: 0.4.1(vue@3.5.45(typescript@6.0.3))
+        version: 0.4.1(vue@3.5.46(typescript@6.0.3))
 
   resources/js/packages/simbrief: {}
 
@@ -2890,11 +2890,11 @@ snapshots:
 
   '@kurkle/color@0.6.6': {}
 
-  '@laravel/passkeys@0.4.1(vue@3.5.45(typescript@6.0.3))':
+  '@laravel/passkeys@0.4.1(vue@3.5.46(typescript@6.0.3))':
     dependencies:
       '@simplewebauthn/browser': 13.3.0
     optionalDependencies:
-      vue: 3.5.45(typescript@6.0.3)
+      vue: 3.5.46(typescript@6.0.3)
 
   '@mapbox/jsonlint-lines-primitives@2.0.3': {}
 
