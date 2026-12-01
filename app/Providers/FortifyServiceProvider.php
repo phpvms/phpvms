@@ -7,7 +7,9 @@ namespace App\Providers;
 use App\Auth\AuthenticateUser;
 use App\Auth\BlockedUserResponse;
 use App\Auth\Responses\TwoFactorLoginResponse;
+use App\Filament\Auth\LogoutResponse as FilamentLogoutResponse;
 use App\Models\User;
+use Filament\Auth\Http\Responses\Contracts\LogoutResponse as FilamentLogoutResponseContract;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
@@ -34,6 +36,9 @@ class FortifyServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->singleton(TwoFactorLoginResponseContract::class, TwoFactorLoginResponse::class);
+
+        // The admin panel signs in and out through this login too (it has no login page).
+        $this->app->singleton(FilamentLogoutResponseContract::class, FilamentLogoutResponse::class);
     }
 
     public function boot(): void

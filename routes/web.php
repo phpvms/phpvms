@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Http\Controllers\AddonIconController;
 use App\Http\Controllers\Admin\RouteForgeController;
+use App\Http\Controllers\Auth\AdminLoginController;
 use App\Http\Controllers\Auth\OAuthController;
 use App\Http\Controllers\Auth\OidcBackChannelLogoutController;
 use App\Http\Controllers\Auth\RegisterController;
@@ -172,6 +173,7 @@ Route::post('/oauth/{provider}/backchannel-logout', OidcBackChannelLogoutControl
 // Sign-in, sign-out and password confirmation come from Fortify (config/fortify.php);
 // the links in the themes still sign out with a GET.
 Route::get('/logout', [AuthenticatedSessionController::class, 'destroy'])->name(Logout::class);
+Route::get('/admin/login', AdminLoginController::class)->name('admin.login');
 Auth::routes(['verify' => true, 'login' => false, 'logout' => false, 'confirm' => false]);
 
 /**

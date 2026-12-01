@@ -72,7 +72,7 @@ class CreateFirstUser extends SimplePage
             return;
         }
 
-        $this->redirect(Filament::getPanel('admin')->getLoginUrl());
+        $this->redirect(route('admin.login'));
     }
 
     public function form(Schema $schema): Schema

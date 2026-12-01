@@ -307,7 +307,7 @@ class OAuthController extends Controller
 
         // intended() so a social sign-in started from a protected page returns
         // there -- notably the Filament admin panel, whose Authenticate
-        // middleware stores the URL before bouncing to /admin/login. Falls back
+        // middleware stores the URL before bouncing to the login. Falls back
         // to the pilot dashboard when nothing was stashed.
         return redirect()->intended(route('frontend.dashboard.index'));
     }
