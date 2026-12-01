@@ -23,7 +23,8 @@ beforeEach(function (): void {
 
 function airlineWithoutLogo(): Airline
 {
-    return Airline::factory()->create(['icao' => 'ABC', 'iata' => 'AB', 'country' => 'us', 'logo' => null]);
+    // The factory picks a unique ICAO: a fixed one could match the admin's random airline.
+    return Airline::factory()->create(['country' => 'us', 'logo' => null]);
 }
 
 function airlineLogo(Airline $airline): ?Asset
@@ -185,8 +186,6 @@ it('keeps resolving an external logo URL from the column', function (): void {
  */
 it('prefers the asset over an external URL still on the column', function (): void {
     $airline = Airline::factory()->create([
-        'icao'    => 'ABC',
-        'iata'    => 'AB',
         'country' => 'us',
         'logo'    => 'https://cdn.example.com/old.png',
     ]);
@@ -205,18 +204,19 @@ it('prefers the asset over an external URL still on the column', function (): vo
  * — a per-row lookup would turn any airline list into an N+1.
  */
 it('eager-loads logo assets without a query per airline', function (): void {
-    foreach (['AAA', 'BBB', 'CCC'] as $icao) {
-        $airline = Airline::factory()->create(['icao' => $icao, 'iata' => substr($icao, 0, 2), 'country' => 'us', 'logo' => null]);
+    // Factory ICAOs, which are unique: fixed ones could match the admin's random airline.
+    $created = Airline::factory()->count(3)->create(['country' => 'us', 'logo' => null]);
 
+    foreach ($created as $airline) {
         app(AssetService::class)->storeContents(
-            ASSET_TEST_PNG."\x00".$icao,
+            ASSET_TEST_PNG."\x00".$airline->icao,
             Asset::SLOT_AIRLINE_LOGO,
             $airline->icao,
             storage: (string) config('filesystems.public_files'),
         );
     }
 
-    $airlines = Airline::query()->with('logoAsset')->whereIn('icao', ['AAA', 'BBB', 'CCC'])->get();
+    $airlines = Airline::query()->with('logoAsset')->whereKey($created->modelKeys())->get();
 
     DB::enableQueryLog();
     $urls = $airlines->map(fn (Airline $a): ?string => $a->logo_url)->all();
