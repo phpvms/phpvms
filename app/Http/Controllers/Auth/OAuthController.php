@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Auth;
 
+use App\Auth\BlockedUserResponse;
 use App\Contracts\Controller;
-use App\Enums\UserState;
-use App\Features\OAuth\Helpers\ExternalAuthSessionService;
 use App\Features\OAuth\Helpers\OAuthConnectionService;
 use App\Features\OAuth\Helpers\OAuthIdentityService;
+use App\Features\OAuth\Helpers\OAuthLoginFinisher;
 use App\Features\OAuth\Helpers\OAuthSessionStore;
 use App\Models\Invite;
 use App\Models\OAuthConnection;
@@ -19,6 +19,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
+use Laravel\Fortify\Events\TwoFactorAuthenticationChallenged;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\AbstractProvider;
 use Laravel\Socialite\Two\User as SocialiteUser;
@@ -31,7 +32,7 @@ class OAuthController extends Controller
         private readonly OAuthConnectionService $connections,
         private readonly OAuthIdentityService $identities,
         private readonly OAuthSessionStore $sessions,
-        private readonly ExternalAuthSessionService $externalSessions,
+        private readonly OAuthLoginFinisher $loginFinisher,
     ) {}
 
     public function redirectToProvider(string $connection, Request $request): RedirectResponse
@@ -271,42 +272,38 @@ class OAuthController extends Controller
     ): View|RedirectResponse {
         $this->connections->assertServerSideSessionRevocationSupported($connection);
 
-        if ($user->state !== UserState::ACTIVE && $user->state !== UserState::ON_LEAVE) {
+        if (!BlockedUserResponse::canSignIn($user)) {
             Log::info('Trying to login '.$user->ident.', state '.$user->state->getLabel());
             Auth::logout();
             $request->session()->invalidate();
 
-            return match ($user->state) {
-                UserState::PENDING   => view('auth.pending'),
-                UserState::REJECTED  => view('auth.rejected'),
-                UserState::SUSPENDED => view('auth.suspended'),
-                default              => redirect('/login'),
-            };
+            $view = BlockedUserResponse::viewFor($user);
+
+            return $view === null ? redirect('/login') : view($view);
         }
 
-        $user->lastlogin_at = now();
-        if (setting('general.record_user_ip', true)) {
-            $user->last_ip = $request->ip();
+        $remember = !in_array($connection->provider, OAuthLoginFinisher::SESSION_TRACKING_PROVIDERS, true);
+        $raw = $providerUser->getRaw();
+        $sid = isset($raw['sid']) && is_string($raw['sid']) ? $raw['sid'] : null;
+
+        // A pilot with two-factor on still answers the challenge: the provider proves who
+        // they are, not that they hold their second factor. Fortify's challenge reads the
+        // same session keys as its own password login.
+        if ($user->hasEnabledTwoFactorAuthentication()) {
+            $request->session()->put([
+                'login.id'       => $user->getKey(),
+                'login.remember' => $remember,
+            ]);
+            $this->loginFinisher->defer($user, $request->session(), $connection, (string) $providerUser->getId(), $sid);
+
+            TwoFactorAuthenticationChallenged::dispatch($user);
+
+            return redirect()->route('two-factor.login');
         }
 
-        $user->save();
-
-        $remember = !in_array($connection->provider, ['openidconnect', 'vacentral'], true);
         Auth::login($user, $remember);
         $request->session()->regenerate();
-        $this->identities->syncDiscordPrivateChannel($user, $connection->connection_id);
-
-        if (in_array($connection->provider, ['openidconnect', 'vacentral'], true)) {
-            $raw = $providerUser->getRaw();
-            $sid = isset($raw['sid']) && is_string($raw['sid']) ? $raw['sid'] : null;
-            $this->externalSessions->record(
-                $user,
-                $connection,
-                $request->session()->getId(),
-                (string) $providerUser->getId(),
-                $sid,
-            );
-        }
+        $this->loginFinisher->finish($user, $request->session(), $connection, (string) $providerUser->getId(), $sid);
 
         // intended() so a social sign-in started from a protected page returns
         // there -- notably the Filament admin panel, whose Authenticate

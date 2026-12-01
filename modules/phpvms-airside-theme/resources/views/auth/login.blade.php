@@ -1,13 +1,15 @@
 @extends('auth.login_layout')
 @section('title', __('common.login'))
 
+@php($passkeysEnabled = (bool) setting('authentication.passkeys_enabled', false))
+
 @section('content')
     <x-vms::auth.card>
-        <form method="post" action="{{ url('/login') }}" class="grid gap-4">
+        <form method="post" action="{{ url('/login') }}" class="grid gap-4" @if ($passkeysEnabled) data-passkey-autofill data-options-url="{{ route('passkey.login-options') }}" data-submit-url="{{ route('passkey.login') }}" data-error-message="{{ __('security.passkeys.failed') }}" @endif>
             @csrf
 
             <div class="grid gap-1">
-                <x-ts-input :label="__('common.email').' '.__('common.or').' '.__('common.pilot_id')" name="email" id="email" type="text" :value="old('email')" invalidate autocomplete="username" required autofocus />
+                <x-ts-input :label="__('common.email').' '.__('common.or').' '.__('common.pilot_id')" name="email" id="email" type="text" :value="old('email')" invalidate :autocomplete="$passkeysEnabled ? 'username webauthn' : 'username'" required autofocus />
 
                 @error('email')
                     <div role="alert"><x-ts-error property="email" /></div>
@@ -25,6 +27,15 @@
             <x-ts-button submit block>{{ __('common.login') }}</x-ts-button>
         </form>
 
+        @if ($passkeysEnabled)
+            <div class="grid gap-2" data-passkeys data-passkey-supported hidden>
+                <x-ts-button block color="secondary" outline icon="phosphor.fingerprint.light" data-passkey-login data-options-url="{{ route('passkey.login-options') }}" data-submit-url="{{ route('passkey.login') }}" data-error-message="{{ __('security.passkeys.failed') }}">
+                    {{ __('security.passkeys.sign_in') }}
+                </x-ts-button>
+                <p class="text-[13px] text-red-600 dark:text-red-400" role="alert" data-passkey-error hidden></p>
+            </div>
+        @endif
+
         @include('auth.oauth-connections', ['surface' => 'login'])
 
         <x-slot:footer>
@@ -32,4 +43,10 @@
             <a href="{{ url('/password/reset') }}" wire:navigate>{{ __('auth.forgot_password') }}?</a>
         </x-slot:footer>
     </x-vms::auth.card>
+@endsection
+
+@section('scripts')
+    @if ($passkeysEnabled)
+        @airsideVite('resources/js/islands/passkeys.ts')
+    @endif
 @endsection
