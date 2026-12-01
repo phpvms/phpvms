@@ -37,6 +37,13 @@ class FortifyServiceProvider extends ServiceProvider
     {
         $this->app->singleton(TwoFactorLoginResponseContract::class, TwoFactorLoginResponse::class);
 
+        // Where a sign-in lands when no page was asked for. Fortify's own register() has
+        // already copied its default into passkeys.redirect, so both are set here.
+        config([
+            'fortify.home'      => config('phpvms.login_redirect'),
+            'passkeys.redirect' => config('phpvms.login_redirect'),
+        ]);
+
         // The admin panel signs in and out through this login too (it has no login page).
         $this->app->singleton(FilamentLogoutResponseContract::class, FilamentLogoutResponse::class);
     }

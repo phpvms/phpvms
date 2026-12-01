@@ -24,14 +24,14 @@ return [
 
     'passwords' => 'users',
 
-    // The login form field. It takes an email address or a pilot ID, see App\Actions\Fortify\AuthenticateUser.
+    // The login form field. It takes an email address or a pilot ID, see App\Auth\AuthenticateUser.
     'username' => 'email',
 
     'email' => 'email',
 
     'views' => true,
 
-    // Overridden with phpvms.login_redirect in App\Providers\FortifyServiceProvider.
+    // Replaced by phpvms.login_redirect in App\Providers\FortifyServiceProvider::register().
     'home' => '/dashboard',
 
     'prefix' => '',

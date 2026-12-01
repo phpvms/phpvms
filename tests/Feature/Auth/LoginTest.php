@@ -125,3 +125,8 @@ test('the login page shows the message left by the previous step, such as a pass
         ->assertOk()
         ->assertSee('Your password has been reset.');
 });
+
+test('password and passkey sign-ins land on the configured login redirect', function (): void {
+    expect(config('fortify.home'))->toBe(config('phpvms.login_redirect'))
+        ->and(config('passkeys.redirect'))->toBe(config('phpvms.login_redirect'));
+});
