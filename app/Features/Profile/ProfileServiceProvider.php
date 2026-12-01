@@ -4,11 +4,9 @@ declare(strict_types=1);
 
 namespace App\Features\Profile;
 
-use App\Models\User;
-use Illuminate\Support\Facades\Auth;
+use App\Http\Composers\SecuritySectionComposer;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
-use Illuminate\View\View as ViewInstance;
 use Livewire\Livewire;
 
 /**
@@ -24,12 +22,6 @@ class ProfileServiceProvider extends ServiceProvider
     {
         Livewire::addNamespace('profile', classNamespace: 'App\\Features\\Profile\\Livewire', classPath: __DIR__.'/Livewire');
 
-        View::composer('profile.security', function (ViewInstance $view): void {
-            $user = Auth::user();
-
-            if ($user instanceof User) {
-                $view->with('security', SecuritySection::for($user, request()->session()));
-            }
-        });
+        View::composer('profile.security', SecuritySectionComposer::class);
     }
 }
