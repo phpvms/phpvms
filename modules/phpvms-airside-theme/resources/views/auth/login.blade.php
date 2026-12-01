@@ -5,6 +5,10 @@
 
 @section('content')
     <x-vms::auth.card>
+        @if (session('status'))
+            <x-ts-alert color="green" light shadowless role="status">{{ session('status') }}</x-ts-alert>
+        @endif
+
         <form method="post" action="{{ url('/login') }}" class="grid gap-4" @if ($passkeysEnabled) data-passkey-autofill data-options-url="{{ route('passkey.login-options') }}" data-submit-url="{{ route('passkey.login') }}" data-error-message="{{ __('security.passkeys.failed') }}" @endif>
             @csrf
 

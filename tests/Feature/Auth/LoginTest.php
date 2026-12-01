@@ -118,3 +118,10 @@ test('the login page is served to guests only', function (): void {
         ->get('/login')
         ->assertRedirect();
 });
+
+test('the login page shows the message left by the previous step, such as a password reset', function (): void {
+    $this->withSession(['status' => 'Your password has been reset.'])
+        ->get('/login')
+        ->assertOk()
+        ->assertSee('Your password has been reset.');
+});

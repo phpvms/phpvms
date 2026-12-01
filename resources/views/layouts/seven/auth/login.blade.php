@@ -10,6 +10,9 @@
     </div>
     <div class="card w-100" style="max-width: 400px;">
       <div class="card-body">
+        @if (session('status'))
+          <div class="alert alert-success" role="status">{{ session('status') }}</div>
+        @endif
         <form method="post" action="{{ url('/login') }}" class="form" @if ($passkeysEnabled) data-passkey-autofill data-options-url="{{ route('passkey.login-options') }}" data-submit-url="{{ route('passkey.login') }}" data-error-message="@lang('security.passkeys.failed')" @endif>
           @csrf
           <div class="mb-3">
