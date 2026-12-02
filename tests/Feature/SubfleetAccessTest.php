@@ -1,5 +1,6 @@
 <?php
 
+use App\Features\AircraftHolds\Actions\HoldAircraft;
 use App\Models\Airline;
 use App\Models\Airport;
 use App\Models\Bid;
@@ -134,11 +135,12 @@ it('excludes aircraft bid by another user when bid-block is on', function (): vo
     ['user' => $user, 'flight' => $flight, 'aircraftA' => $aircraftA] = seedAccessFixture();
 
     $otherUser = User::factory()->create();
-    Bid::create([
+    $bid = Bid::create([
         'user_id'     => $otherUser->id,
         'flight_id'   => $flight->id,
         'aircraft_id' => $aircraftA->id,
     ]);
+    app(HoldAircraft::class)->handle($aircraftA, $bid, $otherUser);
 
     $ids = $user->allowedAircraft()->pluck('aircraft.id')->all();
     expect($ids)->not->toContain($aircraftA->id)
@@ -153,11 +155,12 @@ it('includes the requesting user own bid', function (): void {
 
     ['user' => $user, 'flight' => $flight, 'aircraftA' => $aircraftA] = seedAccessFixture();
 
-    Bid::create([
+    $bid = Bid::create([
         'user_id'     => $user->id,
         'flight_id'   => $flight->id,
         'aircraft_id' => $aircraftA->id,
     ]);
+    app(HoldAircraft::class)->handle($aircraftA, $bid, $user);
 
     $ids = $user->allowedAircraft()->pluck('aircraft.id')->all();
     expect($ids)->toContain($aircraftA->id);
