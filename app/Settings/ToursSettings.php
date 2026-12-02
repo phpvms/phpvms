@@ -16,6 +16,8 @@ final class ToursSettings extends Settings
 {
     public int $max_in_progress = 1;
 
+    public int $aircraft_hold_days = 7;
+
     #[Override]
     public static function group(): string
     {

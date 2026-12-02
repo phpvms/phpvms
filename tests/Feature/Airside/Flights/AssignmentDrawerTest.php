@@ -5,6 +5,7 @@ declare(strict_types=1);
 require_once __DIR__.'/Support.php';
 
 use App\Enums\AircraftStatus;
+use App\Features\Bids\Actions\PlaceBid;
 use App\Features\Bids\Livewire\AssignmentDrawer;
 use App\Features\Hooks\Facades\Hooks;
 use App\Hooks\Gates\GatePlacingBid;
@@ -141,11 +142,11 @@ it('reports an aircraft conflict, refetches the lists and clears the choice', fu
         'dpt_airport_id' => $this->fixture['departure']->id,
         'arr_airport_id' => $this->fixture['arrival']->id,
     ]);
-    Bid::query()->create([
-        'user_id'     => User::factory()->create()->id,
-        'flight_id'   => $otherFlight->id,
-        'aircraft_id' => $this->fixture['aircraft']->id,
+    $otherPilot = User::factory()->create([
+        'airline_id'      => $this->fixture['airline']->id,
+        'curr_airport_id' => $this->fixture['departure']->id,
     ]);
+    app(PlaceBid::class)->handle($otherFlight, $otherPilot, $this->fixture['aircraft']);
 
     $component->call('submit')
         ->assertSet('failureType', 'aircraft-conflict')
