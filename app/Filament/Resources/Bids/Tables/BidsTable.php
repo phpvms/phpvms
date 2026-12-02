@@ -101,7 +101,7 @@ class BidsTable
                         try {
                             app(ReassignBidAircraft::class)->handle($record, $aircraft);
                         } catch (AircraftAlreadyHeld $aircraftAlreadyHeld) {
-                            self::notifyAircraftNotAvailable($aircraftAlreadyHeld->getMessage());
+                            self::notifyAircraftNotAvailable(self::heldByMessage($aircraft, $aircraftAlreadyHeld));
 
                             return;
                         } catch (ValidationException $validationException) {
@@ -137,6 +137,19 @@ class BidsTable
             ->body($message)
             ->danger()
             ->send();
+    }
+
+    /**
+     * Name whoever holds the aircraft now: the exception thrown for a bid
+     * check says "a bid" whatever the holder really is.
+     */
+    private static function heldByMessage(Aircraft $aircraft, AircraftAlreadyHeld $exception): string
+    {
+        $holder = $aircraft->refresh()->holdLabel();
+
+        return $holder === null
+            ? $exception->getMessage()
+            : __('bids.aircraft_held_by', ['holder' => $holder]);
     }
 
     /**

@@ -16,4 +16,5 @@ return [
     'reassign_aircraft'       => 'Reassign aircraft',
     'aircraft_reassigned'     => 'Aircraft reassigned',
     'aircraft_not_available'  => 'Aircraft not available',
+    'aircraft_held_by'        => 'This aircraft is held by :holder.',
 ];
