@@ -240,12 +240,14 @@ class BidService extends Service
                     ->get(),
             );
 
+            // One model at a time, so SimBriefObserver frees each OFP's aircraft.
             if ((bool) setting('simbrief.only_bids', false)) {
                 SimBrief::query()
                     ->where('user_id', $user->id)
                     ->where('flight_id', $lockedFlight->id)
                     ->whereNull('pirep_id')
-                    ->delete();
+                    ->get()
+                    ->each->delete();
             }
 
             $this->recomputeFlightBidState($lockedFlight);
