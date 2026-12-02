@@ -85,8 +85,10 @@ final readonly class BackfillAircraftHolds
      * would drop out of the result and a later page would skip unprocessed
      * ones. The ids are read first, then the rows are loaded chunk by chunk.
      *
-     * @param Builder<covariant Model> $query
-     * @param callable(Model): void    $callback
+     * @template TModel of Model
+     *
+     * @param Builder<TModel>        $query
+     * @param callable(TModel): void $callback
      */
     private function eachInOrder(Builder $query, callable $callback): void
     {
