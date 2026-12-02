@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Listeners;
 
 use App\Features\Addons\Support\BootCache;
+use App\Features\AircraftHolds\Actions\BackfillAircraftHolds;
 use App\Jobs\ChangeJournalCurrencies;
 use App\Settings\BidsSettings;
 use App\Settings\GeneralSettings;
+use App\Settings\OperationsSettings;
 use App\Settings\UnitsSettings;
 use App\Support\Branding;
 use App\Support\Settings\SettingDefinition;
@@ -97,11 +99,14 @@ final class SettingsChangeSubscriber
             $changes,
             static fn (array $change): bool => in_array($change[0]->group.'.'.$change[0]->name, Branding::SETTING_KEYS, true),
         );
+        $blockingTurnedOn = $event->settings instanceof OperationsSettings
+            && isset($changes['block_aircraft'])
+            && $changes['block_aircraft'][2] === true;
         // The activity log's causer: the signed-in user, if any, resolved the
         // way the package resolves it for the entry above.
         $userId = app(CauserResolver::class)->resolve()?->getKey();
 
-        DB::afterCommit(static function () use ($currencyChanged, $brandingChanged, $theme, $userId): void {
+        DB::afterCommit(static function () use ($currencyChanged, $brandingChanged, $theme, $blockingTurnedOn, $userId): void {
             if ($brandingChanged) {
                 Branding::flush();
             }
@@ -112,6 +117,10 @@ final class SettingsChangeSubscriber
 
             if ($currencyChanged) {
                 ChangeJournalCurrencies::dispatch($userId);
+            }
+
+            if ($blockingTurnedOn) {
+                app(BackfillAircraftHolds::class)->handle();
             }
         });
     }
