@@ -7,7 +7,11 @@ namespace App\Services;
 use App\Contracts\Service;
 use App\Enums\AcarsType;
 use App\Enums\AirframeSource;
+use App\Features\AircraftHolds\Actions\HoldAircraft;
+use App\Features\AircraftHolds\Actions\ReleaseAircraft;
+use App\Features\AircraftHolds\Exceptions\AircraftAlreadyHeld;
 use App\Models\Acars;
+use App\Models\Aircraft;
 use App\Models\Pirep;
 use App\Models\SimBrief;
 use App\Models\SimBriefAircraft;
@@ -15,8 +19,10 @@ use App\Models\SimBriefAirframe;
 use App\Models\SimBriefLayout;
 use App\Models\User;
 use Carbon\Carbon;
+use Carbon\CarbonInterface;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
@@ -93,16 +99,35 @@ class SimBriefService extends Service
             $attrs['fare_data'] = json_encode($fares);
         }
 
+        $aircraft = Aircraft::find($ac_id);
+        if ($aircraft instanceof Aircraft && !$aircraft->isAvailableTo($user)) {
+            Log::warning('Simbrief | Aircraft '.$aircraft->id.' is held by '.$aircraft->holdLabel().', OFP '.$ofp_id.' refused for user '.$user->id);
+
+            return null;
+        }
+
         // Claim the row before writing the file. Keying on the owner as well
         // means a row another pilot created in the meantime is never matched:
-        // the insert hits the primary key instead of re-owning it.
+        // the insert hits the primary key instead of re-owning it. The hold is
+        // taken in the same transaction, so losing the aircraft to someone else
+        // in the meantime leaves no flight plan behind.
         try {
-            $simbrief = SimBrief::updateOrCreate(
-                ['id' => $ofp_id, 'user_id' => $user->id],
-                $attrs
-            );
+            $simbrief = DB::transaction(function () use ($ofp_id, $user, $attrs, $aircraft): SimBrief {
+                $simbrief = SimBrief::updateOrCreate(
+                    ['id' => $ofp_id, 'user_id' => $user->id],
+                    $attrs
+                );
+
+                $this->holdAircraftForOfp($simbrief, $user, $aircraft);
+
+                return $simbrief;
+            });
         } catch (UniqueConstraintViolationException) {
             Log::warning('Simbrief | OFP '.$ofp_id.' was claimed by another user, refused for user '.$user->id);
+
+            return null;
+        } catch (AircraftAlreadyHeld $aircraftAlreadyHeld) {
+            Log::warning('Simbrief | OFP '.$ofp_id.' refused for user '.$user->id.': '.$aircraftAlreadyHeld->getMessage());
 
             return null;
         }
@@ -110,6 +135,49 @@ class SimBriefService extends Service
         Storage::put('simbrief/'.$ofp_id.'.json', $response->body());
 
         return $simbrief;
+    }
+
+    /**
+     * When an OFP's aircraft hold lapses: its age plus `simbrief.expire_hours`,
+     * when it is swept by removeExpiredEntries(). Null when that setting is 0.
+     */
+    public function ofpHoldUntil(SimBrief $ofp): ?CarbonInterface
+    {
+        $expireHours = max(0, (int) setting('simbrief.expire_hours', 6));
+        if ($expireHours === 0) {
+            return null;
+        }
+
+        return ($ofp->created_at ?? Carbon::now('UTC'))->copy()->utc()->addHours($expireHours);
+    }
+
+    /**
+     * Hold the OFP's aircraft for its pilot until the OFP expires, releasing the
+     * aircraft a re-download moved away from. Takes no hold when the aircraft
+     * is already held for the pilot (their bid, tour or a module).
+     *
+     * @throws AircraftAlreadyHeld when someone else took the aircraft meanwhile
+     */
+    private function holdAircraftForOfp(SimBrief $simbrief, User $user, ?Aircraft $aircraft): void
+    {
+        $previousAircraftId = $simbrief->getPrevious()['aircraft_id'] ?? null;
+        if ($previousAircraftId !== null && $simbrief->wasChanged('aircraft_id')) {
+            $previousAircraft = Aircraft::find($previousAircraftId);
+            if ($previousAircraft instanceof Aircraft) {
+                app(ReleaseAircraft::class)->handle($previousAircraft, $simbrief);
+            }
+        }
+
+        if (!$aircraft instanceof Aircraft) {
+            return;
+        }
+
+        $aircraft->refresh();
+        if ($aircraft->isHeld() && $aircraft->held_for_user_id === $user->id) {
+            return;
+        }
+
+        app(HoldAircraft::class)->handle($aircraft, $simbrief, $user, $this->ofpHoldUntil($simbrief));
     }
 
     /**

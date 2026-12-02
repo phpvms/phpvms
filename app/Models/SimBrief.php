@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Contracts\Model;
+use App\Features\AircraftHolds\Contracts\HoldsAircraft;
 use App\Observers\SimBriefObserver;
 use App\Support\Dto\SimBriefOfp\SimBriefOfp;
 use Database\Factories\SimBriefFactory;
@@ -55,7 +56,7 @@ use Override;
  */
 #[ObservedBy(SimBriefObserver::class)]
 #[WithoutIncrementing]
-class SimBrief extends Model
+class SimBrief extends Model implements HoldsAircraft
 {
     /** @use HasFactory<SimBriefFactory> */
     use HasFactory;
@@ -177,6 +178,19 @@ class SimBrief extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class, 'user_id');
+    }
+
+    public function aircraftHoldLabel(): string
+    {
+        $flight = $this->flight?->ident ?? ($this->flight_id !== null ? 'flight '.$this->flight_id : 'OFP '.$this->id);
+        $pilot = $this->user?->ident ?? 'pilot '.$this->user_id;
+
+        return 'Flight plan: '.$flight.' ('.$pilot.')';
+    }
+
+    public function aircraftHoldUrl(): ?string
+    {
+        return null;
     }
 
     #[Override]
