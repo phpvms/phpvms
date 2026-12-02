@@ -17,6 +17,7 @@ use Override;
  * @property string      $flight_id
  * @property int|null    $aircraft_id
  * @property string|null $user_tour_id
+ * @property Carbon|null $aircraft_released_at
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read Aircraft|null $aircraft
@@ -84,8 +85,9 @@ class Bid extends Model
     protected function casts(): array
     {
         return [
-            'user_id'     => 'integer',
-            'aircraft_id' => 'integer',
+            'user_id'              => 'integer',
+            'aircraft_id'          => 'integer',
+            'aircraft_released_at' => 'datetime',
         ];
     }
 }
