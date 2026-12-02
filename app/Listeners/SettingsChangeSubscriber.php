@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Listeners;
 
 use App\Features\Addons\Support\BootCache;
-use App\Features\AircraftHolds\Actions\BackfillAircraftHolds;
 use App\Jobs\ChangeJournalCurrencies;
+use App\Jobs\RunAircraftHoldBackfill;
 use App\Settings\BidsSettings;
 use App\Settings\GeneralSettings;
 use App\Settings\OperationsSettings;
@@ -120,7 +120,7 @@ final class SettingsChangeSubscriber
             }
 
             if ($blockingTurnedOn) {
-                app(BackfillAircraftHolds::class)->handle();
+                RunAircraftHoldBackfill::dispatch();
             }
         });
     }

@@ -41,6 +41,7 @@ final readonly class BackfillAircraftHolds
         private BidService $bids,
         private SimBriefService $simBriefs,
         private TourService $tours,
+        private int $chunkSize = 500,
     ) {}
 
     /**
@@ -62,7 +63,7 @@ final readonly class BackfillAircraftHolds
     {
         $cleared = 0;
 
-        Aircraft::withTrashed()->whereNotNull('held_by_type')->orderBy('id')->each(function (Aircraft $aircraft) use (&$cleared): void {
+        $this->eachInOrder(Aircraft::withTrashed()->whereNotNull('held_by_type')->orderBy('id'), function (Aircraft $aircraft) use (&$cleared): void {
             if (!$this->isStale($aircraft)) {
                 return;
             }
@@ -76,6 +77,26 @@ final readonly class BackfillAircraftHolds
         });
 
         return $cleared;
+    }
+
+    /**
+     * Walk the rows the query matches in its own order, without paging by
+     * offset: the callbacks change the columns the queries filter on, so rows
+     * would drop out of the result and a later page would skip unprocessed
+     * ones. The ids are read first, then the rows are loaded chunk by chunk.
+     *
+     * @param Builder<covariant Model> $query
+     * @param callable(Model): void    $callback
+     */
+    private function eachInOrder(Builder $query, callable $callback): void
+    {
+        $ids = (clone $query)->pluck($query->getModel()->getKeyName());
+
+        foreach ($ids->chunk($this->chunkSize) as $chunk) {
+            foreach ((clone $query)->whereKey($chunk->all())->get() as $model) {
+                $callback($model);
+            }
+        }
     }
 
     private function isStale(Aircraft $aircraft): bool
@@ -101,12 +122,12 @@ final readonly class BackfillAircraftHolds
     {
         $held = 0;
 
-        Pirep::query()
+        $this->eachInOrder(Pirep::query()
             ->where('state', PirepState::IN_PROGRESS)
             ->whereNotNull('aircraft_id')
             ->with('user')
-            ->orderBy('created_at')->orderBy('id')
-            ->each(function (Pirep $pirep) use (&$held): void {
+            ->orderBy('created_at')->orderBy('id'),
+            function (Pirep $pirep) use (&$held): void {
                 $aircraft = Aircraft::find($pirep->aircraft_id);
                 if (!$aircraft instanceof Aircraft || $aircraft->isHeldBy($pirep)) {
                     return;
@@ -127,12 +148,12 @@ final readonly class BackfillAircraftHolds
     {
         $held = 0;
 
-        UserTour::query()
+        $this->eachInOrder(UserTour::query()
             ->where('status', TourStatus::InProgress)
             ->whereNotNull('aircraft_id')
             ->with('user')
-            ->orderBy('started_at')->orderBy('id')
-            ->each(function (UserTour $run) use (&$held): void {
+            ->orderBy('started_at')->orderBy('id'),
+            function (UserTour $run) use (&$held): void {
                 $aircraft = Aircraft::find($run->aircraft_id);
                 if (!$aircraft instanceof Aircraft) {
                     return;
@@ -158,11 +179,11 @@ final readonly class BackfillAircraftHolds
     {
         $held = 0;
 
-        Bid::query()
+        $this->eachInOrder(Bid::query()
             ->whereNotNull('aircraft_id')
             ->with('user')
-            ->orderBy('created_at')->orderBy('id')
-            ->each(function (Bid $bid) use (&$held): void {
+            ->orderBy('created_at')->orderBy('id'),
+            function (Bid $bid) use (&$held): void {
                 $aircraft = Aircraft::find($bid->aircraft_id);
                 if (!$aircraft instanceof Aircraft || $aircraft->isHeldBy($bid)) {
                     return;
@@ -189,12 +210,12 @@ final readonly class BackfillAircraftHolds
     {
         $held = 0;
 
-        SimBrief::query()
+        $this->eachInOrder(SimBrief::query()
             ->whereNull('pirep_id')
             ->whereNotNull('aircraft_id')
             ->with('user')
-            ->orderBy('created_at')->orderBy('id')
-            ->each(function (SimBrief $ofp) use (&$held): void {
+            ->orderBy('created_at')->orderBy('id'),
+            function (SimBrief $ofp) use (&$held): void {
                 $aircraft = Aircraft::find($ofp->aircraft_id);
                 if (!$aircraft instanceof Aircraft || $aircraft->isHeldBy($ofp)) {
                     return;
