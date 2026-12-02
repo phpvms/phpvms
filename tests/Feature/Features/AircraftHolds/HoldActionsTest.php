@@ -229,6 +229,59 @@ it('compares and sets against the stored values only', function (): void {
         ->and($aircraft->fresh()->held_by_id)->toBe('2');
 });
 
+it('reports a missed write as lost even when the row returns to the expected values', function (): void {
+    $aircraft = Aircraft::factory()->create();
+    $expected = ['held_by_type' => null, 'held_by_id' => null, 'held_until' => null];
+    writeHold($aircraft, ['held_by_type' => Bid::class, 'held_by_id' => '7']);
+    $reset = false;
+
+    DB::listen(function (QueryExecuted $query) use (&$reset, $aircraft): void {
+        if ($reset || !str_starts_with(strtolower($query->sql), 'update')) {
+            return;
+        }
+
+        $reset = true;
+        writeHold($aircraft, []);
+    });
+
+    expect(app(HoldWriter::class)->compareAndSet($aircraft, $expected, ['held_by_type' => Bid::class, 'held_by_id' => '8']))->toBeFalse()
+        ->and($reset)->toBeTrue()
+        ->and($aircraft->fresh()->held_by_type)->toBeNull()
+        ->and($aircraft->held_by_id)->toBeNull();
+});
+
+it('confirms a write of the values already stored against the current row', function (): void {
+    $aircraft = Aircraft::factory()->create();
+    writeHold($aircraft, ['held_by_type' => Bid::class, 'held_by_id' => '1', 'held_for_user_id' => 5, 'held_until' => '2026-12-02 13:00:00']);
+    $raw = (array) DB::table('aircraft')->where('id', $aircraft->id)->first(['held_by_type', 'held_by_id', 'held_for_user_id', 'held_until']);
+    $writer = app(HoldWriter::class);
+    $same = [...$raw, 'held_for_user_id' => 5, 'held_until' => Carbon::parse('2026-12-02 13:00:00', 'UTC')];
+    $statements = [];
+    DB::listen(function (QueryExecuted $query) use (&$statements): void {
+        $statements[] = strtolower(strtok($query->sql, ' '));
+    });
+
+    expect($writer->compareAndSet($aircraft, $raw, $same))->toBeTrue()
+        ->and($statements)->toBe(['select']);
+
+    writeHold($aircraft, ['held_by_type' => Bid::class, 'held_by_id' => '2']);
+
+    expect($writer->compareAndSet($aircraft, $raw, $same))->toBeFalse()
+        ->and($aircraft->fresh()->held_by_id)->toBe('2');
+});
+
+it('re-holds with identical values for the same holder', function (): void {
+    $aircraft = Aircraft::factory()->create();
+    $bid = Bid::factory()->create();
+    $pilot = User::factory()->create();
+    $until = Carbon::now('UTC')->addDay();
+    $hold = app(HoldAircraft::class);
+
+    expect($hold->handle($aircraft, $bid, $pilot, $until))->toBeTrue()
+        ->and($hold->handle($aircraft, $bid, $pilot, $until))->toBeTrue()
+        ->and($aircraft->fresh()->isHeldBy($bid))->toBeTrue();
+});
+
 it('renews only for the current holder', function (): void {
     $aircraft = Aircraft::factory()->create();
     [$bid, $other] = Bid::factory()->count(2)->create();
