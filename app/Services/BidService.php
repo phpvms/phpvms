@@ -22,6 +22,7 @@ use App\Models\User;
 use Carbon\CarbonInterface;
 use Exception;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -231,22 +232,13 @@ class BidService extends Service
                 return;
             }
 
-            $bids = Bid::query()
-                ->with('aircraft')
-                ->where('flight_id', $lockedFlight->id)
-                ->where('user_id', $user->id)
-                ->get();
-
-            foreach ($bids as $bid) {
-                if ($bid->aircraft instanceof Aircraft) {
-                    app(ReleaseAircraft::class)->handle($bid->aircraft, $bid);
-                }
-            }
-
-            Bid::query()
-                ->where('flight_id', $lockedFlight->id)
-                ->where('user_id', $user->id)
-                ->delete();
+            $this->forgetBids(
+                Bid::query()
+                    ->with('aircraft')
+                    ->where('flight_id', $lockedFlight->id)
+                    ->where('user_id', $user->id)
+                    ->get(),
+            );
 
             if ((bool) setting('simbrief.only_bids', false)) {
                 SimBrief::query()
@@ -257,6 +249,30 @@ class BidService extends Service
             }
 
             $this->recomputeFlightBidState($lockedFlight);
+        });
+    }
+
+    /**
+     * Release the aircraft hold of each bid, then delete the bids.
+     *
+     * @param EloquentCollection<int, Bid> $bids
+     */
+    public function forgetBids(EloquentCollection $bids): void
+    {
+        if ($bids->isEmpty()) {
+            return;
+        }
+
+        DB::transaction(function () use ($bids): void {
+            $bids->loadMissing('aircraft');
+
+            foreach ($bids as $bid) {
+                if ($bid->aircraft instanceof Aircraft) {
+                    app(ReleaseAircraft::class)->handle($bid->aircraft, $bid);
+                }
+            }
+
+            Bid::query()->whereKey($bids->modelKeys())->delete();
         });
     }
 
