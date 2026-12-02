@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Enums\PirepState;
+use App\Features\AircraftHolds\Actions\HoldAircraft;
 use App\Models\Aircraft;
 use App\Models\Flight;
 use App\Models\Pirep;
@@ -11,8 +12,8 @@ use App\Models\Subfleet;
 use App\Models\User;
 use Igaster\LaravelTheme\Facades\Theme;
 
-// With `operations.block_aircraft` on, an aircraft with a flight plan that no
-// PIREP uses yet is held. A plan already used by a PIREP holds nothing.
+// With `operations.block_aircraft` on, another pilot's flight plan that no PIREP
+// uses yet holds its aircraft. A plan already used by a PIREP holds nothing.
 beforeEach(function (): void {
     updateSetting('operations.block_aircraft', true);
 
@@ -28,8 +29,11 @@ beforeEach(function (): void {
 
     $pirep = Pirep::factory()->create(['aircraft_id' => $this->flown->id, 'state' => PirepState::ACCEPTED]);
 
-    SimBrief::factory()->create(['user_id' => $this->user->id, 'aircraft_id' => $this->planned->id]);
-    SimBrief::factory()->create(['user_id' => $this->user->id, 'aircraft_id' => $this->flown->id, 'pirep_id' => $pirep->id]);
+    $other = User::factory()->create();
+    $plan = SimBrief::factory()->create(['user_id' => $other->id, 'aircraft_id' => $this->planned->id]);
+    app(HoldAircraft::class)->handle($this->planned, $plan, $other);
+
+    SimBrief::factory()->create(['user_id' => $other->id, 'aircraft_id' => $this->flown->id, 'pirep_id' => $pirep->id]);
 });
 
 test('the flight aircraft API leaves out planned aircraft', function (): void {

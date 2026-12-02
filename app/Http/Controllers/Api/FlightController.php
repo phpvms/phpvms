@@ -254,10 +254,6 @@ class FlightController extends Controller
                 'bid',
                 'simbriefs' => fn ($q) => $q->whereNull('pirep_id'),
             ])
-            ->when(
-                setting('operations.block_aircraft'),
-                fn ($q) => $q->whereDoesntHave('simbriefs', fn ($sb) => $sb->whereNull('pirep_id')),
-            )
             ->orderBy('icao')
             ->orderBy('registration')
             ->get();
