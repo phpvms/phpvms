@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Enums\PirepPhase;
 use App\Enums\PirepState;
 use App\Features\AircraftHolds\Actions\BackfillAircraftHolds;
 use App\Features\AircraftHolds\Actions\HoldAircraft;
@@ -46,6 +47,39 @@ it('takes holds by priority, PIREPs first', function (): void {
     $bid->refresh();
     expect($bid->aircraft_id)->toBeNull()
         ->and($bid->aircraft_released_at)->not->toBeNull();
+});
+
+it('skips a PIREP abandoned past the live-flight window, paused or not', function (PirepPhase $phase): void {
+    updateSetting('pireps.tombstone_time', 12);
+    $aircraft = Aircraft::factory()->create();
+    $bidder = User::factory()->create();
+    $bid = Bid::factory()->create(['user_id' => $bidder->id, 'aircraft_id' => $aircraft->id, 'created_at' => '2026-12-01 08:00:00']);
+    $pirep = Pirep::factory()->create([
+        'aircraft_id' => $aircraft->id,
+        'state'       => PirepState::IN_PROGRESS,
+        'status'      => $phase,
+    ]);
+    DB::table('pireps')->where('id', $pirep->id)->update(['updated_at' => '2026-11-30 12:00:00']);
+
+    $result = app(BackfillAircraftHolds::class)->handle();
+
+    expect($result['held'])->toBe(1)
+        ->and($aircraft->refresh()->isHeldBy($bid))->toBeTrue()
+        ->and($bid->refresh()->aircraft_id)->toBe($aircraft->id);
+})->with([
+    'flying' => [PirepPhase::ENROUTE],
+    'paused' => [PirepPhase::PAUSED],
+]);
+
+it('holds for an old PIREP in progress when stale flights are never removed', function (): void {
+    updateSetting('pireps.tombstone_time', 0);
+    $aircraft = Aircraft::factory()->create();
+    $pirep = Pirep::factory()->create(['aircraft_id' => $aircraft->id, 'state' => PirepState::IN_PROGRESS]);
+    DB::table('pireps')->where('id', $pirep->id)->update(['updated_at' => '2026-11-01 12:00:00']);
+
+    app(BackfillAircraftHolds::class)->handle();
+
+    expect($aircraft->refresh()->isHeldBy($pirep))->toBeTrue();
 });
 
 it('takes a tour hold before bids and clears the whole losing tour', function (): void {
