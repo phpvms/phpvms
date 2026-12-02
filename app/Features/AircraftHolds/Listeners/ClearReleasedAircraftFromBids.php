@@ -16,12 +16,17 @@ use Illuminate\Support\Facades\DB;
 /**
  * Takes the aircraft off the bids and tour runs of a pilot who lost their hold
  * without choosing to, so they pick another one instead of keeping a stale
- * assignment. A normal release or transfer leaves them alone.
+ * assignment. A normal release or transfer leaves them alone, and so does any
+ * release while aircraft blocking is off, when recorded holds count for nothing.
  */
 class ClearReleasedAircraftFromBids
 {
     public function handle(AircraftReleased $event): void
     {
+        if (!(bool) setting('operations.block_aircraft', false)) {
+            return;
+        }
+
         if ($event->forUserId === null || !in_array($event->reason, [AircraftReleaseReason::Expired, AircraftReleaseReason::Overridden], true)) {
             return;
         }

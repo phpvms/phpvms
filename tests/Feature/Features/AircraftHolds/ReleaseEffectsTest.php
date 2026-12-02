@@ -162,6 +162,47 @@ it('clears the bids of the pilot whose hold the sweep expires', function (): voi
         ->and($bid->fresh()->aircraft_released_at)->not->toBeNull();
 });
 
+it('leaves bids and tours alone when a hold ends while blocking is off', function (): void {
+    updateSetting('operations.block_aircraft', false);
+    $aircraft = Aircraft::factory()->create();
+    $pilot = User::factory()->create();
+    $run = UserTour::factory()->create(['user_id' => $pilot->id, 'aircraft_id' => $aircraft->id]);
+    $bid = Bid::factory()->create(['user_id' => $pilot->id, 'aircraft_id' => $aircraft->id]);
+
+    event(new AircraftReleased($aircraft, UserTour::class, (string) $run->id, $pilot->id, AircraftReleaseReason::Overridden));
+
+    expect($bid->fresh()->aircraft_id)->toBe($aircraft->id)
+        ->and($bid->fresh()->aircraft_released_at)->toBeNull()
+        ->and($run->fresh()->aircraft_id)->toBe($aircraft->id);
+});
+
+it('sweeps nothing while blocking is off', function (): void {
+    updateSetting('operations.block_aircraft', false);
+    Event::fake([AircraftReleased::class]);
+    $aircraft = Aircraft::factory()->create();
+    $pilot = User::factory()->create();
+    $bid = Bid::factory()->create(['user_id' => $pilot->id, 'aircraft_id' => $aircraft->id]);
+    setHold($aircraft, ['held_by_type' => Bid::class, 'held_by_id' => (string) $bid->id, 'held_for_user_id' => $pilot->id, 'held_until' => '2026-12-02 11:00:00']);
+
+    app(ReleaseExpiredAircraftHolds::class)->handle(new CronFiveMinute());
+
+    expect($aircraft->fresh()->held_by_type)->toBe(Bid::class)
+        ->and($bid->fresh()->aircraft_id)->toBe($aircraft->id);
+    Event::assertNotDispatched(AircraftReleased::class);
+});
+
+it('sweeps every expired hold past a chunk boundary', function (): void {
+    Event::fake([AircraftReleased::class]);
+    $pilot = User::factory()->create();
+    $aircraft = Aircraft::factory()->count(5)->create();
+    $aircraft->each(fn (Aircraft $a) => setHold($a, ['held_by_type' => Bid::class, 'held_by_id' => '7', 'held_for_user_id' => $pilot->id, 'held_until' => '2026-12-02 11:00:00']));
+
+    app()->make(ReleaseExpiredAircraftHolds::class, ['chunkSize' => 2])->handle(new CronFiveMinute());
+
+    expect(Aircraft::query()->whereKey($aircraft->modelKeys())->whereNotNull('held_by_type')->count())->toBe(0);
+    Event::assertDispatchedTimes(AircraftReleased::class, 5);
+});
+
 it('does not clear a hold renewed between the select and the update', function (): void {
     $aircraft = Aircraft::factory()->create();
     setHold($aircraft, ['held_by_type' => Bid::class, 'held_by_id' => '7', 'held_until' => '2026-12-02 11:00:00']);
