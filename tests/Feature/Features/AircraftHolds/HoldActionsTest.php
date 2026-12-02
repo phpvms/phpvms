@@ -120,7 +120,7 @@ it('refuses a second holder for a different pilot', function (): void {
     $hold->handle($aircraft, $bidA, $p1);
 
     expect(fn () => $hold->handle($aircraft, $bidB, $p2))
-        ->toThrow(AircraftAlreadyHeld::class, 'This aircraft is held by Bid #'.$bidA->id);
+        ->toThrow(AircraftAlreadyHeld::class, 'This aircraft is held by '.$bidA->aircraftHoldLabel());
 
     $fresh = $aircraft->fresh();
     expect($fresh->held_by_id)->toBe((string) $bidA->id)

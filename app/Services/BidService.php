@@ -6,6 +6,9 @@ namespace App\Services;
 
 use App\Contracts\Service;
 use App\Exceptions\BidExistsForAircraft;
+use App\Features\AircraftHolds\Actions\HoldAircraft;
+use App\Features\AircraftHolds\Actions\ReleaseAircraft;
+use App\Features\AircraftHolds\Exceptions\AircraftAlreadyHeld;
 use App\Features\Bids\Actions\PlaceBid;
 use App\Features\Bids\Queries\EligibleAircraft;
 use App\Features\Tour\TourService;
@@ -16,8 +19,10 @@ use App\Models\Pirep;
 use App\Models\SimBrief;
 use App\Models\Subfleet;
 use App\Models\User;
+use Carbon\CarbonInterface;
 use Exception;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -226,6 +231,18 @@ class BidService extends Service
                 return;
             }
 
+            $bids = Bid::query()
+                ->with('aircraft')
+                ->where('flight_id', $lockedFlight->id)
+                ->where('user_id', $user->id)
+                ->get();
+
+            foreach ($bids as $bid) {
+                if ($bid->aircraft instanceof Aircraft) {
+                    app(ReleaseAircraft::class)->handle($bid->aircraft, $bid);
+                }
+            }
+
             Bid::query()
                 ->where('flight_id', $lockedFlight->id)
                 ->where('user_id', $user->id)
@@ -311,34 +328,72 @@ class BidService extends Service
 
     }
 
-    /** Public for the same reason as assertFlightMayBeBid(). */
+    /**
+     * Public for the same reason as assertFlightMayBeBid().
+     *
+     * @throws BidExistsForAircraft when the aircraft is reserved by another pilot's bid or held for someone else
+     */
     public function assertAircraftMayBeBid(Flight $flight, User $user, Aircraft $aircraft): void
     {
-        if ((bool) setting('operations.block_aircraft', false)
-            && Bid::query()
-                ->where('aircraft_id', $aircraft->id)
-                ->where('user_id', '!=', $user->id)
-                ->exists()) {
-            throw new BidExistsForAircraft($aircraft);
-        }
-
-        if ($this->eligibleAircraftQuery($flight, $user)->whereKey($aircraft->id)->exists()) {
-            return;
-        }
-
         $reserved = (bool) setting('operations.block_aircraft', false)
-            && Bid::query()
-                ->where('aircraft_id', $aircraft->id)
-                ->where('user_id', '!=', $user->id)
-                ->exists();
+            && (
+                Bid::query()
+                    ->where('aircraft_id', $aircraft->id)
+                    ->where('user_id', '!=', $user->id)
+                    ->exists()
+                || !$aircraft->isAvailableTo($user)
+            );
+
+        $eligible = $this->eligibleAircraftQuery($flight, $user)->whereKey($aircraft->id)->exists();
 
         if ($reserved) {
             throw new BidExistsForAircraft($aircraft);
         }
 
+        if ($eligible) {
+            return;
+        }
+
         throw ValidationException::withMessages([
             'aircraftId' => 'This aircraft is no longer eligible. Refresh the aircraft list.',
         ]);
+    }
+
+    /**
+     * When a bid's aircraft hold lapses: the bid's age plus `bids.expire_time`
+     * hours, or null when bids never expire.
+     */
+    public function bidHoldUntil(Bid $bid): ?CarbonInterface
+    {
+        $expireHours = max(0, (int) setting('bids.expire_time', 0));
+        if ($expireHours === 0) {
+            return null;
+        }
+
+        return ($bid->created_at ?? Carbon::now('UTC'))->copy()->utc()->addHours($expireHours);
+    }
+
+    /**
+     * Hold the aircraft for the bid. Does nothing when the aircraft is already
+     * held for the bid's pilot by something else (a tour, a module, another bid).
+     *
+     * @throws BidExistsForAircraft when someone else holds the aircraft
+     */
+    public function holdAircraftForBid(Bid $bid, Aircraft $aircraft): void
+    {
+        $aircraft->refresh();
+
+        if ($aircraft->isHeld()
+            && !$aircraft->isHeldBy($bid)
+            && $aircraft->held_for_user_id === $bid->user_id) {
+            return;
+        }
+
+        try {
+            app(HoldAircraft::class)->handle($aircraft, $bid, $bid->user, $this->bidHoldUntil($bid));
+        } catch (AircraftAlreadyHeld) {
+            throw new BidExistsForAircraft($aircraft);
+        }
     }
 
     /** Public so the tour path can settle `has_bid` across all N legs it creates. */
