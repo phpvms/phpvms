@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Listeners;
 
+use App\Features\Addons\Support\BootCache;
 use App\Jobs\ChangeJournalCurrencies;
 use App\Settings\BidsSettings;
+use App\Settings\GeneralSettings;
 use App\Settings\UnitsSettings;
 use App\Support\Branding;
 use App\Support\Settings\SettingDefinition;
@@ -26,8 +28,9 @@ use WeakMap;
  * helpers, and code saving a settings class itself.
  *
  * Before the write: reject invalid values. After it: log what changed, and
- * (once the change has committed) flush the branding cache and queue the move
- * of the journals to a new currency.
+ * (once the change has committed) flush the branding cache, record a new
+ * active theme in the addon boot cache, and queue the move of the journals to
+ * a new currency.
  *
  * `Settings::save()` writes every property of its class, so the changes are
  * worked out from the values the instance was loaded with, not from the save.
@@ -89,6 +92,7 @@ final class SettingsChangeSubscriber
         $this->logChanges($changes);
 
         $currencyChanged = $event->settings instanceof UnitsSettings && isset($changes['currency']);
+        $theme = $event->settings instanceof GeneralSettings && isset($changes['theme']) ? $event->settings->theme : null;
         $brandingChanged = array_any(
             $changes,
             static fn (array $change): bool => in_array($change[0]->group.'.'.$change[0]->name, Branding::SETTING_KEYS, true),
@@ -97,9 +101,13 @@ final class SettingsChangeSubscriber
         // way the package resolves it for the entry above.
         $userId = app(CauserResolver::class)->resolve()?->getKey();
 
-        DB::afterCommit(static function () use ($currencyChanged, $brandingChanged, $userId): void {
+        DB::afterCommit(static function () use ($currencyChanged, $brandingChanged, $theme, $userId): void {
             if ($brandingChanged) {
                 Branding::flush();
+            }
+
+            if ($theme !== null) {
+                app(BootCache::class)->writeTheme($theme);
             }
 
             if ($currencyChanged) {

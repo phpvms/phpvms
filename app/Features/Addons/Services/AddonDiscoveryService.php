@@ -330,7 +330,13 @@ class AddonDiscoveryService
 
         // Stamp the DB and disk fingerprints so a later boot can tell this cache
         // still matches the current addons state (see primeIfNeeded/cacheMatchesDatabase/cacheMatchesDisk).
-        $this->bootCache->write($cacheRows, $this->databaseFingerprint(), $this->diskFingerprint());
+        // The active theme rides along so SetActiveTheme can skip the settings.
+        $this->bootCache->write(
+            $cacheRows,
+            $this->databaseFingerprint(),
+            $this->diskFingerprint(),
+            setting('general.theme', config('themes.default')),
+        );
     }
 
     /**

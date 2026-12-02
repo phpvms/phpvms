@@ -310,6 +310,27 @@ it('drops a theme it registered earlier once the addon is disabled', function ()
         ->and(config('themes.addon_themes'))->toBe([]);
 });
 
+it('rewrites the cached active theme when a theme addon is enabled, disabled or deleted', function (string $change): void {
+    installThemeAddon($this->work);
+    updateSetting('general.theme', 'seven');
+    $cache = app(BootCache::class);
+    $registry = app(AddonRegistry::class);
+
+    if ($change === 'enable') {
+        $registry->disable('Testsky');
+    }
+
+    $cache->writeTheme('stale');
+
+    match ($change) {
+        'enable'  => $registry->enable('Testsky'),
+        'disable' => $registry->disable('Testsky'),
+        'delete'  => $registry->delete('Testsky'),
+    };
+
+    expect($cache->theme())->toBe('seven');
+})->with(['enable', 'disable', 'delete']);
+
 it('records the new type when an update turns a module into a theme', function (): void {
     $moduleZip = $this->work.'/module.zip';
     $zip = new ZipArchive();
