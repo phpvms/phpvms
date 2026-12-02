@@ -6,10 +6,15 @@ namespace App\Filament\Resources\Bids\Tables;
 
 use App\Features\AircraftHolds\Exceptions\AircraftAlreadyHeld;
 use App\Features\Bids\Actions\ReassignBidAircraft;
-use App\Features\Bids\Actions\RemoveBid;
 use App\Features\Bids\Queries\EligibleAircraft;
+use App\Features\Tour\Enums\TourStatus;
+use App\Features\Tour\Models\UserTour;
+use App\Features\Tour\TourService;
 use App\Models\Aircraft;
 use App\Models\Bid;
+use App\Models\Flight;
+use App\Models\User;
+use App\Services\BidService;
 use Filafly\Icons\Phosphor\Enums\Phosphor;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Select;
@@ -20,7 +25,9 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Carbon;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Table configuration for the Bids page.
@@ -80,6 +87,7 @@ class BidsTable
                 Action::make('reassignAircraft')
                     ->label(__('bids.reassign_aircraft'))
                     ->icon(Phosphor::AirplaneTiltLight)
+                    ->authorize('update')
                     ->schema([
                         Select::make('aircraft_id')
                             ->label(__('common.aircraft'))
@@ -93,11 +101,11 @@ class BidsTable
                         try {
                             app(ReassignBidAircraft::class)->handle($record, $aircraft);
                         } catch (AircraftAlreadyHeld $aircraftAlreadyHeld) {
-                            Notification::make()
-                                ->title(__('bids.aircraft_not_available'))
-                                ->body($aircraftAlreadyHeld->getMessage())
-                                ->danger()
-                                ->send();
+                            self::notifyAircraftNotAvailable($aircraftAlreadyHeld->getMessage());
+
+                            return;
+                        } catch (ValidationException $validationException) {
+                            self::notifyAircraftNotAvailable((string) collect($validationException->errors())->flatten()->first());
 
                             return;
                         }
@@ -109,16 +117,57 @@ class BidsTable
                     ->label(__('bids.remove'))
                     ->icon(Phosphor::TrashLight)
                     ->color('danger')
+                    ->authorize('delete')
                     ->requiresConfirmation()
                     ->modalDescription(fn (Bid $record): string => $record->user_tour_id === null
                         ? __('bids.remove_description')
                         : __('bids.remove_tour_description'))
                     ->action(function (Bid $record): void {
-                        app(RemoveBid::class)->handle($record->user, $record->flight_id);
+                        self::removeBid($record);
 
                         Notification::make()->title(__('bids.removed'))->success()->send();
                     }),
             ]);
+    }
+
+    private static function notifyAircraftNotAvailable(string $message): void
+    {
+        Notification::make()
+            ->title(__('bids.aircraft_not_available'))
+            ->body($message)
+            ->danger()
+            ->send();
+    }
+
+    /**
+     * Remove a bid whatever state its flight is in. The pilot path
+     * (`RemoveBid`) only finds visible flights, but an admin most needs to clear
+     * bids on flights that are hidden, deleted or from an inactive airline.
+     */
+    private static function removeBid(Bid $bid): void
+    {
+        $tour = $bid->userTour;
+
+        if ($tour instanceof UserTour && $tour->status === TourStatus::InProgress) {
+            app(TourService::class)->cancel($tour);
+
+            return;
+        }
+
+        $flight = Flight::withTrashed()->find($bid->flight_id);
+        $bids = app(BidService::class);
+
+        if ($flight instanceof Flight && !$flight->trashed() && $bid->user instanceof User) {
+            $bids->removeBid($flight, $bid->user);
+
+            return;
+        }
+
+        $bids->forgetBids(new EloquentCollection([$bid]));
+
+        if ($flight instanceof Flight) {
+            $bids->recomputeFlightBidState($flight);
+        }
     }
 
     /**

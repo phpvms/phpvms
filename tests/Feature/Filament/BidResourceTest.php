@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Enums\AircraftStatus;
 use App\Features\AircraftHolds\Actions\HoldAircraft;
 use App\Features\Bids\Actions\PlaceBid;
 use App\Features\Tour\Enums\TourStatus;
@@ -11,7 +12,6 @@ use App\Filament\Resources\Bids\Pages\ListBids;
 use App\Models\Aircraft;
 use App\Models\Bid;
 use App\Models\Flight;
-use App\Models\Permission;
 use App\Models\User;
 use Database\Seeders\RolesPermissionsSeeder;
 use Filament\Actions\Testing\TestAction;
@@ -165,7 +165,8 @@ it('refuses a reassign to an aircraft held for another pilot with a notification
         app(HoldAircraft::class)->handle($spare, $otherBid, $other);
     });
 
-    $page->callMountedAction()->assertNotified(__('bids.aircraft_not_available'));
+    $page->callMountedAction();
+    $page->assertNotified(__('bids.aircraft_not_available'));
 
     expect($bid->fresh()->aircraft_id)->toBe($aircraft->id)
         ->and($aircraft->refresh()->isHeldBy($bid))->toBeTrue()
@@ -178,9 +179,70 @@ it('is hidden without view:bid and shown with it', function (): void {
 
     expect(BidResource::canViewAny())->toBeFalse();
 
-    Permission::firstOrCreate(['name' => 'view:bid', 'guard_name' => 'web']);
     $viewer->givePermissionTo('view:bid');
     $this->actingAs($viewer->fresh());
 
     expect(BidResource::canViewAny())->toBeTrue();
+});
+
+it('does not let a view-only user remove a bid or reassign its aircraft', function (): void {
+    ['bid' => $bid] = pilotWithBid();
+    $viewer = User::factory()->create();
+    $viewer->givePermissionTo('view:bid');
+    $this->actingAs($viewer->fresh());
+
+    livewire(ListBids::class)
+        ->assertActionHidden(TestAction::make('remove')->table($bid))
+        ->assertActionHidden(TestAction::make('reassignAircraft')->table($bid));
+
+});
+
+it('removes a bid whose flight is hidden', function (): void {
+    $this->actingAs(createAdminUser());
+    ['bid' => $bid, 'aircraft' => $aircraft] = pilotWithBid();
+    Flight::query()->whereKey($bid->flight_id)->update(['visible' => false]);
+
+    livewire(ListBids::class)
+        ->callAction(TestAction::make('remove')->table($bid))
+        ->assertNotified();
+
+    expect(Bid::query()->whereKey($bid->id)->exists())->toBeFalse()
+        ->and($aircraft->refresh()->isHeld())->toBeFalse();
+});
+
+it('removes a bid whose flight is soft deleted and still lists its flight', function (): void {
+    $this->actingAs(createAdminUser());
+    ['bid' => $bid, 'aircraft' => $aircraft] = pilotWithBid();
+    $ident = $bid->flight->ident;
+    $bid->flight->delete();
+
+    livewire(ListBids::class)
+        ->assertSee($ident)
+        ->callAction(TestAction::make('remove')->table($bid))
+        ->assertNotified();
+
+    expect(Bid::query()->whereKey($bid->id)->exists())->toBeFalse()
+        ->and($aircraft->refresh()->isHeld())->toBeFalse();
+});
+
+it('notifies when the aircraft stops being eligible before the reassign is confirmed', function (): void {
+    $this->actingAs(createAdminUser());
+    ['bid' => $bid, 'aircraft' => $aircraft, 'spare' => $spare] = pilotWithBid();
+
+    $page = livewire(ListBids::class)
+        ->mountAction(TestAction::make('reassignAircraft')->table($bid))
+        ->setActionData(['aircraft_id' => $spare->id]);
+
+    // The first bid lookup is Livewire hydrating the table record; the second is the
+    // action locking the bid inside its transaction, before the eligibility check.
+    $bidLookups = 0;
+    DB::beforeExecuting(function (string $sql) use (&$bidLookups, $spare): void {
+        if (preg_match('/^select .* from [`"]?bids[`"]? where .* limit 1$/i', $sql) === 1 && ++$bidLookups === 2) {
+            Aircraft::query()->whereKey($spare->id)->update(['status' => AircraftStatus::MAINTENANCE]);
+        }
+    });
+
+    $page->callMountedAction()->assertNotified(__('bids.aircraft_not_available'));
+
+    expect($bid->fresh()->aircraft_id)->toBe($aircraft->id);
 });

@@ -43,7 +43,7 @@ class BidResource extends Resource
     #[Override]
     public static function getEloquentQuery(): Builder
     {
-        return parent::getEloquentQuery()->with(['user.airline', 'flight.airline', 'aircraft', 'userTour']);
+        return parent::getEloquentQuery()->with(['user.airline', 'flight' => fn ($query) => $query->withTrashed()->with('airline'), 'aircraft', 'userTour']);
     }
 
     #[Override]
