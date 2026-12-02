@@ -33,6 +33,7 @@ use App\Models\Subfleet;
 use App\Models\Typerating;
 use App\Models\User;
 use App\Queries\FlightSearchQuery;
+use App\Services\BidService;
 use App\Services\GeoService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -140,7 +141,7 @@ class FlightController extends Controller
         $bids = Bid::with('flight')->where('user_id', Auth::id())->get();
         foreach ($bids as $bid) {
             if (!$bid->flight) {
-                $bid->delete();
+                app(BidService::class)->forgetBids($bid->newCollection([$bid]));
 
                 continue;
             }
@@ -257,7 +258,7 @@ class FlightController extends Controller
         foreach ($user->bids as $bid) {
             // Remove any invalid bids (flight doesn't exist or something)
             if (!$bid->flight) {
-                $bid->delete();
+                app(BidService::class)->forgetBids($bid->newCollection([$bid]));
 
                 continue;
             }

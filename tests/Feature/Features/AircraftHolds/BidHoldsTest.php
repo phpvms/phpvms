@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Exceptions\BidExistsForAircraft;
 use App\Features\Bids\Actions\PlaceBid;
+use App\Features\Bids\Queries\PilotBids;
 use App\Models\Aircraft;
 use App\Models\Airport;
 use App\Models\Bid;
@@ -13,6 +14,7 @@ use App\Models\User;
 use App\Services\BidService;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 beforeEach(function (): void {
     tourSettingsBaseline();
@@ -135,5 +137,20 @@ it('takes no hold and keeps today behaviour when blocking is off', function (): 
     $bid = app(PlaceBid::class)->handle($flight, $user, $aircraft);
 
     expect($bid->aircraft_id)->toBe($aircraft->id)
+        ->and($aircraft->refresh()->held_by_type)->toBeNull();
+});
+
+it('releases the hold of a bid whose flight is gone when the pilot lists bids', function (): void {
+    ['user' => $user, 'flight' => $flight, 'aircraft' => $aircraft] = bidHoldFixture();
+    $bid = app(PlaceBid::class)->handle($flight, $user, $aircraft);
+    expect($aircraft->refresh()->isHeldBy($bid))->toBeTrue();
+
+    Schema::disableForeignKeyConstraints();
+    DB::table('flights')->where('id', $flight->id)->delete();
+    Schema::enableForeignKeyConstraints();
+
+    app(PilotBids::class)->for($user);
+
+    expect(Bid::query()->count())->toBe(0)
         ->and($aircraft->refresh()->held_by_type)->toBeNull();
 });
