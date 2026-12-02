@@ -68,7 +68,7 @@ class FlightController extends Controller
             ->findOrFail($id);
 
         if ($this->hasBidToken($request)) {
-            $this->decorateBidSubfleets([$flight], $user->id);
+            $this->decorateBidSubfleets([$flight], $user);
         } else {
             $flight->setRelation(
                 'subfleets',
@@ -133,7 +133,7 @@ class FlightController extends Controller
         $flights = $query->paginate($perPage);
 
         if ($withBid) {
-            $this->decorateBidSubfleets($flights->getCollection(), $user->id);
+            $this->decorateBidSubfleets($flights->getCollection(), $user);
         }
 
         foreach ($flights as $flight) {
@@ -164,10 +164,12 @@ class FlightController extends Controller
      * same eager set the legacy accessible-fleet path loads, so serialization
      * (SubfleetResource reads `->aircraft`) does not lazy-load. No fleet
      * expansion is performed; a flight with no bid gets an empty collection.
+     * A bid with no aircraft (released after a hold ended) gets the flight's
+     * eligible subfleets instead, so the pilot can pick again.
      *
      * @param iterable<Flight> $flights
      */
-    private function decorateBidSubfleets(iterable $flights, int $userId): void
+    private function decorateBidSubfleets(iterable $flights, User $user): void
     {
         $flights = collect($flights);
 
@@ -176,17 +178,17 @@ class FlightController extends Controller
         }
 
         $bidsByFlight = Bid::whereIn('flight_id', $flights->pluck('id'))
-            ->where('user_id', $userId)
+            ->where('user_id', $user->id)
             ->with('aircraft.subfleet.aircraft', 'aircraft.subfleet.fares')
             ->get()
             ->groupBy('flight_id');
 
         foreach ($flights as $flight) {
-            $subfleets = ($bidsByFlight->get($flight->id) ?? collect())
-                ->pluck('aircraft.subfleet')
-                ->filter()
-                ->unique('id')
-                ->values();
+            $bids = $bidsByFlight->get($flight->id) ?? collect();
+
+            $subfleets = $bids->isNotEmpty() && $bids->every(fn (Bid $bid): bool => $bid->aircraft === null)
+                ? $flight->accessibleSubfleetsFor($user, ['aircraft', 'fares'])
+                : $bids->pluck('aircraft.subfleet')->filter()->unique('id')->values();
 
             $flight->setRelation('subfleets', new EloquentCollection($subfleets->all()));
         }

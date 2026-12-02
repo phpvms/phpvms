@@ -23,6 +23,8 @@ final class BidData extends Data
         // Set when this bid is one leg of a tour run; removing it cancels
         // the whole run (FlightController::destroyBid).
         public ?string $userTourId,
+        // Set when a hold ended and the bid lost its aircraft; the pilot has to pick another.
+        public bool $aircraftReleased = false,
     ) {}
 
     public static function fromModel(Bid $bid): self
@@ -32,6 +34,7 @@ final class BidData extends Data
             flightId: $bid->flight_id,
             aircraftId: $bid->aircraft_id,
             userTourId: $bid->user_tour_id,
+            aircraftReleased: $bid->aircraft_released_at !== null,
         );
     }
 }
