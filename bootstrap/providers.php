@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Features\AircraftHolds\AircraftHoldsServiceProvider;
 use App\Features\Bids\BidsServiceProvider;
 use App\Features\Dashboard\DashboardServiceProvider;
 use App\Features\Flights\FlightsServiceProvider;
@@ -54,6 +55,7 @@ return [
     // Hooks the tour slice to the PIREP lifecycle; event discovery does not
     // reach app/Features, and the deletion hook is a model event.
     TourServiceProvider::class,
+    AircraftHoldsServiceProvider::class,
 
     // Feature slices: each registers its Livewire component namespace.
     FlightsServiceProvider::class,
