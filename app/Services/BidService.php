@@ -349,26 +349,15 @@ class BidService extends Service
     /**
      * Public for the same reason as assertFlightMayBeBid().
      *
-     * @throws BidExistsForAircraft when the aircraft is reserved by another pilot's bid or held for someone else
+     * @throws BidExistsForAircraft when the aircraft is held for someone else
      */
     public function assertAircraftMayBeBid(Flight $flight, User $user, Aircraft $aircraft): void
     {
-        $reserved = (bool) setting('operations.block_aircraft', false)
-            && (
-                Bid::query()
-                    ->where('aircraft_id', $aircraft->id)
-                    ->where('user_id', '!=', $user->id)
-                    ->exists()
-                || !$aircraft->isAvailableTo($user)
-            );
-
-        $eligible = $this->eligibleAircraftQuery($flight, $user)->whereKey($aircraft->id)->exists();
-
-        if ($reserved) {
+        if (!$aircraft->isAvailableTo($user)) {
             throw new BidExistsForAircraft($aircraft);
         }
 
-        if ($eligible) {
+        if ($this->eligibleAircraftQuery($flight, $user)->whereKey($aircraft->id)->exists()) {
             return;
         }
 

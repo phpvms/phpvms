@@ -36,6 +36,7 @@ function tourSettingsBaseline(): void
     updateSetting('operations.block_aircraft', false);
     updateSetting('simbrief.only_bids', false);
     updateSetting('tours.max_in_progress', 0);
+    updateSetting('tours.aircraft_hold_days', 7);
 }
 
 /**
