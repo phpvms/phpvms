@@ -6,27 +6,38 @@ namespace App\Features\AircraftHolds\Actions;
 
 use App\Features\AircraftHolds\Enums\AircraftReleaseReason;
 use App\Features\AircraftHolds\Events\AircraftReleased;
+use App\Features\AircraftHolds\Queries\NextHolderForPilot;
 use App\Features\AircraftHolds\Support\HoldWriter;
 use App\Models\Aircraft;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * Free an aircraft when its holder is done with it. Does nothing when the
- * aircraft is recorded against another holder, or none.
+ * Free an aircraft when its holder is done with it, or pass it on to the
+ * pilot's next bid or flight plan on that aircraft so nobody else can slip in.
+ * Does nothing when the aircraft is recorded against another holder, or none.
  */
 final readonly class ReleaseAircraft
 {
     public function __construct(
         private HoldWriter $writer,
+        private NextHolderForPilot $nextHolder,
+        private TransferAircraftHold $transfer,
     ) {}
 
     /**
-     * @return bool true when it released the aircraft
+     * @return bool true when the holder no longer holds the aircraft, freed or handed over
      */
     public function handle(Aircraft $aircraft, Model $holder): bool
     {
         $holderType = $holder->getMorphClass();
         $holderId = (string) $holder->getKey();
+
+        $successor = $this->successorOf($aircraft, $holder);
+
+        if ($successor !== null && $this->transfer->handle($aircraft, $holder, $successor['holder'], $successor['until'])) {
+            return true;
+        }
 
         $previous = $this->writer->replace(
             $aircraft,
@@ -41,5 +52,19 @@ final readonly class ReleaseAircraft
         AircraftReleased::dispatch($aircraft, $holderType, $holderId, $previous->held_for_user_id, AircraftReleaseReason::Released);
 
         return true;
+    }
+
+    /**
+     * @return array{holder: Model, until: CarbonInterface|null}|null
+     */
+    private function successorOf(Aircraft $aircraft, Model $holder): ?array
+    {
+        $current = $this->writer->read($aircraft);
+
+        if ($current->held_for_user_id === null || !$current->isHeldBy($holder)) {
+            return null;
+        }
+
+        return $this->nextHolder->for($aircraft, $current->held_for_user_id, $holder);
     }
 }
