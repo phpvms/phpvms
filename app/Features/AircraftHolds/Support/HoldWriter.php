@@ -59,8 +59,11 @@ final readonly class HoldWriter
      */
     public function compareAndSet(Aircraft $aircraft, array $expected, array $new): bool
     {
+        $dateFormat = $aircraft->getConnection()->getQueryGrammar()->getDateFormat();
         $new = array_map(
-            fn (mixed $value): mixed => $value instanceof DateTimeInterface ? CarbonImmutable::instance($value)->utc() : $value,
+            fn (mixed $value): mixed => $value instanceof DateTimeInterface
+                ? CarbonImmutable::instance($value)->utc()->format($dateFormat)
+                : $value,
             $new,
         );
 
@@ -76,11 +79,14 @@ final readonly class HoldWriter
             }
         }
 
-        $stillExpected = clone $query;
+        // MySQL counts changed rows, not matched ones, so writing the values
+        // already stored reports 0. That write changes nothing, so confirm the
+        // row instead, with a locking (current) read rather than a snapshot one.
+        $written = $this->isNoOp($expected, $new)
+            ? $query->lockForUpdate()->exists()
+            : $query->update($new) === 1;
 
-        // MySQL counts changed rows, not matched ones, so a write of the values
-        // already stored reports 0. The row still matching means it was that.
-        if ($query->update($new) === 0 && !$stillExpected->exists()) {
+        if (!$written) {
             return false;
         }
 
@@ -96,5 +102,36 @@ final readonly class HoldWriter
     public function read(Aircraft $aircraft): Aircraft
     {
         return Aircraft::withTrashed()->whereKey($aircraft->getKey())->firstOrFail();
+    }
+
+    /**
+     * Whether writing $new over a row matching $expected would change nothing.
+     *
+     * @param array<string, mixed> $expected
+     * @param array<string, mixed> $new
+     */
+    private function isNoOp(array $expected, array $new): bool
+    {
+        foreach ($new as $column => $value) {
+            if (!array_key_exists($column, $expected)) {
+                return false;
+            }
+
+            $stored = $expected[$column];
+
+            if ($value === null || $stored === null) {
+                if ($value !== $stored) {
+                    return false;
+                }
+
+                continue;
+            }
+
+            if ((string) $value !== (string) $stored) {
+                return false;
+            }
+        }
+
+        return true;
     }
 }
