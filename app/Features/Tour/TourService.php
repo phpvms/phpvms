@@ -439,8 +439,6 @@ class TourService extends Service
                 return;
             }
 
-            $this->releaseRunAircraft($current);
-
             $bids = Bid::query()->where('user_tour_id', $tour->id)->with(['flight', 'user'])->get();
 
             foreach ($bids as $bid) {
@@ -452,6 +450,12 @@ class TourService extends Service
             // A bid whose flight no longer resolves can't go through removeBid(),
             // and left behind it would hold an aircraft forever.
             Bid::query()->where('user_tour_id', $tour->id)->delete();
+
+            // The aircraft last, as PlaceBid locks a leg's flight before the
+            // aircraft: writing the aircraft before removeBid() locks the legs
+            // could deadlock against it. The run's bids are gone by now, so
+            // the hold cannot be handed to one of them.
+            $this->releaseRunAircraft($current);
 
             $tour->status = $status;
             $tour->save();

@@ -8,6 +8,7 @@ use App\Enums\FlightType;
 use App\Support\Days;
 use App\Traits\HasNanoIds;
 use BackedEnum;
+use Closure;
 use Database\Factories\FlightFactory;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Attributes\WithoutIncrementing;
@@ -583,7 +584,7 @@ class Flight extends Model
      * Use this in single-flight controllers; list endpoints use the
      * `withAccessibleSubfleets` scope which skips the fallback.
      *
-     * @param  array<int, string>        $with
+     * @param  array<array-key, string|Closure> $with relations to eager load, as for `with()`
      * @return Collection<int, Subfleet>
      *
      * @throws LogicException when the model was hydrated without `bundle_id`
@@ -611,7 +612,7 @@ class Flight extends Model
      * aircraft qualification policy. Dispatch uses this to retain disabled
      * zero-result subfleets while the picker evaluates eligibility separately.
      *
-     * @param  array<int, string>        $with
+     * @param  array<array-key, string|Closure> $with relations to eager load, as for `with()`
      * @return Collection<int, Subfleet>
      */
     public function configuredSubfleets(array $with = []): Collection

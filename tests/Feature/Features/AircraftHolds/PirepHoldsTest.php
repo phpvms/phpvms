@@ -272,6 +272,7 @@ it('releases by holder when filing, cancelling or deleting, whatever aircraft_id
         'file'   => fileHeldFlight($pirepId)->assertOk(),
         'cancel' => test()->delete('/api/pireps/'.$pirepId.'/cancel')->assertOk(),
         'delete' => Pirep::query()->findOrFail($pirepId)->delete(),
+        default  => throw new InvalidArgumentException('Unknown ending '.$ending),
     };
 
     expect($held->refresh()->held_by_type)->toBeNull()
