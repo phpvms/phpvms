@@ -2,12 +2,14 @@
 
 declare(strict_types=1);
 
+use App\Features\AircraftHolds\Exceptions\AircraftAlreadyHeld;
 use App\Features\Bids\Actions\PlaceBid;
 use App\Models\Aircraft;
 use App\Models\Airport;
 use App\Models\Bid;
 use App\Models\Flight;
 use App\Models\SimBrief;
+use App\Models\SimBriefAttempt;
 use App\Models\Subfleet;
 use App\Models\User;
 use App\Services\BidService;
@@ -95,8 +97,10 @@ it('refuses an OFP on an aircraft held for another pilot', function (): void {
     ['user' => $user, 'flight' => $flight, 'aircraft' => $aircraft] = ofpHoldFixture();
     holdOfpAircraftFor($aircraft, User::factory()->create());
 
-    expect(downloadOfpHolding($user, $flight, $aircraft))->toBeNull()
-        ->and(SimBrief::query()->count())->toBe(0)
+    expect(fn (): ?SimBrief => downloadOfpHolding($user, $flight, $aircraft))
+        ->toThrow(AircraftAlreadyHeld::class, 'This aircraft is held by Foo #7');
+
+    expect(SimBrief::query()->count())->toBe(0)
         ->and($aircraft->refresh()->held_by_type)->toBe('App\Modules\Foo');
 });
 
@@ -105,9 +109,65 @@ it('refuses an OFP on an aircraft another pilot bid on', function (): void {
     $other = User::factory()->create(['airline_id' => $user->airline_id, 'curr_airport_id' => $user->curr_airport_id]);
     $bid = app(PlaceBid::class)->handle($flight, $other, $aircraft);
 
-    expect(downloadOfpHolding($user, $flight, $aircraft))->toBeNull()
-        ->and(SimBrief::query()->count())->toBe(0)
+    expect(fn (): ?SimBrief => downloadOfpHolding($user, $flight, $aircraft))
+        ->toThrow(AircraftAlreadyHeld::class, $aircraft->refresh()->holdLabel());
+
+    expect(SimBrief::query()->count())->toBe(0)
         ->and($aircraft->refresh()->isHeldBy($bid))->toBeTrue();
+});
+
+it('answers the Airside poll with the holder when the aircraft was taken meanwhile', function (): void {
+    ['user' => $user, 'flight' => $flight, 'aircraft' => $aircraft] = ofpHoldFixture();
+    holdOfpAircraftFor($aircraft, User::factory()->create());
+    $attempt = SimBriefAttempt::query()->create([
+        'static_id'   => 'attempt-static-id',
+        'user_id'     => $user->id,
+        'flight_id'   => $flight->id,
+        'aircraft_id' => $aircraft->id,
+        'expires_at'  => Carbon::now('UTC')->addHours(2),
+    ]);
+
+    test()->actingAs($user)
+        ->postJson(route('frontend.ofp.attempt.poll', $attempt->static_id))
+        ->assertStatus(409)
+        ->assertJsonPath('type', 'aircraft-held')
+        ->assertJsonPath('message', 'This aircraft is held by Foo #7');
+
+    expect(SimBrief::query()->count())->toBe(0)
+        ->and(SimBriefAttempt::query()->whereKey($attempt->static_id)->exists())->toBeTrue();
+});
+
+it('tells the Seven SimBrief poll who holds the aircraft', function (): void {
+    ['user' => $user, 'flight' => $flight, 'aircraft' => $aircraft] = ofpHoldFixture();
+    holdOfpAircraftFor($aircraft, User::factory()->create());
+
+    test()->actingAs($user)
+        ->getJson('/simbrief/check_ofp?'.http_build_query([
+            'static_id'   => 'static_id',
+            'ofp_id'      => Utils::generateNewId(),
+            'flight_id'   => $flight->id,
+            'aircraft_id' => (string) $aircraft->id,
+        ]))
+        ->assertStatus(409)
+        ->assertJsonPath('details', 'This aircraft is held by Foo #7');
+});
+
+it('flashes the holder when a Seven OFP update is refused', function (): void {
+    ['user' => $user, 'flight' => $flight, 'aircraft' => $aircraft] = ofpHoldFixture();
+    holdOfpAircraftFor($aircraft, User::factory()->create());
+
+    test()->actingAs($user)
+        ->from('/flights')
+        ->get('/simbrief/update_ofp?'.http_build_query([
+            'sb_static_id' => 'static_id',
+            'ofp_id'       => Utils::generateNewId(),
+            'flight_id'    => $flight->id,
+            'aircraft_id'  => (string) $aircraft->id,
+        ]))
+        ->assertRedirect('/flights');
+
+    expect(collect(session('flash_notification'))->pluck('message')->all())
+        ->toContain('This aircraft is held by Foo #7');
 });
 
 it('takes no hold when the aircraft is already held for the pilot', function (): void {
