@@ -13,6 +13,7 @@ use App\Models\Aircraft;
 use App\Models\Bid;
 use App\Models\Flight;
 use App\Models\SimBrief;
+use App\Models\Subfleet;
 use App\Models\User;
 use App\Queries\FlightSearchQuery;
 use App\Services\FareService;
@@ -20,6 +21,7 @@ use App\Services\FlightService;
 use Exception;
 use Illuminate\Contracts\Routing\ResponseFactory;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
@@ -165,7 +167,8 @@ class FlightController extends Controller
      * (SubfleetResource reads `->aircraft`) does not lazy-load. No fleet
      * expansion is performed; a flight with no bid gets an empty collection.
      * A bid with no aircraft (released after a hold ended) gets the flight's
-     * eligible subfleets instead, so the pilot can pick again.
+     * eligible subfleets instead, so the pilot can pick again, listing only the
+     * aircraft available to them (all of them while blocking is off).
      *
      * @param iterable<Flight> $flights
      */
@@ -187,11 +190,25 @@ class FlightController extends Controller
             $bids = $bidsByFlight->get($flight->id) ?? collect();
 
             $subfleets = $bids->isNotEmpty() && $bids->every(fn (Bid $bid): bool => $bid->aircraft === null)
-                ? $flight->accessibleSubfleetsFor($user, ['aircraft', 'fares'])
+                ? $flight->accessibleSubfleetsFor($user, [
+                    'aircraft' => fn (HasMany $aircraft): HasMany => $this->onlyAircraftAvailableTo($aircraft, $user),
+                    'fares',
+                ])
                 : $bids->pluck('aircraft.subfleet')->filter()->unique('id')->values();
 
             $flight->setRelation('subfleets', new EloquentCollection($subfleets->all()));
         }
+    }
+
+    /**
+     * Keep a subfleet's eager-loaded aircraft to those the pilot may take.
+     *
+     * @param  HasMany<Aircraft, Subfleet> $aircraft
+     * @return HasMany<Aircraft, Subfleet>
+     */
+    private function onlyAircraftAvailableTo(HasMany $aircraft, User $user): HasMany
+    {
+        return $aircraft->availableTo($user);
     }
 
     /**

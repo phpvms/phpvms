@@ -88,6 +88,7 @@ class BidsTable
                     ->label(__('bids.reassign_aircraft'))
                     ->icon(Phosphor::AirplaneTiltLight)
                     ->authorize('update')
+                    ->visible(fn (Bid $record): bool => $record->flight instanceof Flight && !$record->flight->trashed())
                     ->schema([
                         Select::make('aircraft_id')
                             ->label(__('common.aircraft'))

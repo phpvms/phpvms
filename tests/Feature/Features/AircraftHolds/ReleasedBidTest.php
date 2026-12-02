@@ -12,6 +12,7 @@ use App\Models\Flight;
 use App\Models\Subfleet;
 use App\Models\User;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 
 const RELEASED_NOTICE = 'Your aircraft was released. Pick another before generating a flight plan.';
@@ -54,6 +55,28 @@ it('returns the flight eligible subfleets for a bid without aircraft', function 
 
     $listed = $this->get('/api/flights?with=bid&flight_id='.$flight->id)->assertOk()->json('data.0');
     expect($listed['subfleets'])->toHaveCount(1);
+});
+
+it('leaves aircraft held for another pilot out of the fallback subfleets', function (): void {
+    updateSetting('operations.block_aircraft', true);
+    updateSetting('operations.restrict_aircraft_to_rank', false);
+    updateSetting('operations.restrict_aircraft_to_typerating', false);
+    ['user' => $user, 'flight' => $flight, 'subfleet' => $subfleet, 'aircraft' => $aircraft] = releasedBidFixture();
+    $held = Aircraft::factory()->create(['subfleet_id' => $subfleet->id]);
+    DB::table('aircraft')->where('id', $held->id)->update([
+        'held_by_type'     => 'App\Modules\Foo',
+        'held_by_id'       => '7',
+        'held_for_user_id' => User::factory()->create()->id,
+    ]);
+    apiAs($user);
+
+    releasedBid($user, $flight);
+
+    $body = $this->get('/api/flights/'.$flight->id.'?with=bid')->assertOk()->json('data');
+    $listed = array_column($body['subfleets'][0]['aircraft'], 'id');
+
+    expect($listed)->toContain($aircraft->id)
+        ->and($listed)->not->toContain($held->id);
 });
 
 it('still returns only the bid subfleet when the bid has an aircraft', function (): void {
