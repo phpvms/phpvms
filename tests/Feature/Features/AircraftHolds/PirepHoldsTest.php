@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Enums\PirepState;
 use App\Features\Bids\Actions\PlaceBid;
 use App\Features\Tour\Models\UserTour;
+use App\Filament\Resources\Pireps\Pages\EditPirep;
 use App\Filament\Resources\Pireps\PirepResource;
 use App\Models\Aircraft;
 use App\Models\Airport;
@@ -15,11 +16,13 @@ use App\Models\Subfleet;
 use App\Models\User;
 use App\Services\SimBriefService;
 use App\Support\Utils;
+use Database\Seeders\RolesPermissionsSeeder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
+use Livewire\Livewire;
 
 beforeEach(function (): void {
     tourSettingsBaseline();
@@ -256,6 +259,69 @@ it('moves the hold when the aircraft changes mid-flight, or refuses', function (
     expect($pirep->refresh()->aircraft_id)->toBe($third->id)
         ->and($second->refresh()->held_by_type)->toBeNull()
         ->and($third->refresh()->held_by_type)->toBeNull();
+});
+
+it('releases by holder when filing, cancelling or deleting, whatever aircraft_id now says', function (string $ending): void {
+    ['user' => $user, 'flight' => $flight, 'aircraft' => $held, 'subfleet' => $subfleet] = pirepHoldFixture();
+    $other = Aircraft::factory()->create(['subfleet_id' => $subfleet->id, 'airport_id' => $held->airport_id]);
+    $pirepId = prefileHeldFlight($user, $flight, $held)->assertOk()->json('data.id');
+    $pirep = Pirep::query()->findOrFail($pirepId);
+    DB::table('pireps')->where('id', $pirepId)->update(['aircraft_id' => $other->id]);
+
+    match ($ending) {
+        'file'   => fileHeldFlight($pirepId)->assertOk(),
+        'cancel' => test()->delete('/api/pireps/'.$pirepId.'/cancel')->assertOk(),
+        'delete' => Pirep::query()->findOrFail($pirepId)->delete(),
+    };
+
+    expect($held->refresh()->held_by_type)->toBeNull()
+        ->and($held->isHeldBy($pirep))->toBeFalse();
+})->with(['file', 'cancel', 'delete']);
+
+it("releases the old aircraft when a paused PIREP's aircraft changes", function (): void {
+    ['user' => $user, 'flight' => $flight, 'aircraft' => $first, 'subfleet' => $subfleet] = pirepHoldFixture();
+    $second = Aircraft::factory()->create(['subfleet_id' => $subfleet->id, 'airport_id' => $first->airport_id]);
+    $pirepId = prefileHeldFlight($user, $flight, $first)->assertOk()->json('data.id');
+    $pirep = Pirep::query()->findOrFail($pirepId);
+    DB::table('pireps')->where('id', $pirepId)->update(['state' => PirepState::PAUSED->value]);
+
+    test()->post('/api/pireps/'.$pirepId.'/update', ['aircraft_id' => $second->id])->assertOk();
+
+    expect($pirep->refresh()->aircraft_id)->toBe($second->id)
+        ->and($first->refresh()->held_by_type)->toBeNull()
+        ->and($second->refresh()->held_by_type)->toBeNull();
+});
+
+it('releases the old aircraft when an admin moves a PIREP in progress to another aircraft', function (): void {
+    test()->seed(RolesPermissionsSeeder::class);
+    ['user' => $user, 'flight' => $flight, 'aircraft' => $first, 'subfleet' => $subfleet] = pirepHoldFixture();
+    $second = Aircraft::factory()->create(['subfleet_id' => $subfleet->id, 'airport_id' => $first->airport_id]);
+    $pirepId = prefileHeldFlight($user, $flight, $first)->assertOk()->json('data.id');
+    $pirep = Pirep::query()->findOrFail($pirepId);
+    expect($first->refresh()->isHeldBy($pirep))->toBeTrue();
+
+    test()->actingAs(createAdminUser());
+    Livewire::test(EditPirep::class, ['record' => $pirepId])
+        ->fillForm(['aircraft_id' => $second->id, 'flight_number' => '1234'])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    expect($pirep->refresh()->aircraft_id)->toBe($second->id)
+        ->and($first->refresh()->held_by_type)->toBeNull();
+});
+
+it('leaves no hold behind when a duplicate prefile names another aircraft', function (): void {
+    ['user' => $user, 'flight' => $flight, 'aircraft' => $first, 'subfleet' => $subfleet] = pirepHoldFixture();
+    $second = Aircraft::factory()->create(['subfleet_id' => $subfleet->id, 'airport_id' => $first->airport_id]);
+    $pirepId = prefileHeldFlight($user, $flight, $first)->assertOk()->json('data.id');
+
+    expect(prefileHeldFlight($user, $flight, $second)->assertOk()->json('data.id'))->toBe($pirepId);
+
+    fileHeldFlight($pirepId)->assertOk();
+
+    expect(Aircraft::query()->where('held_by_type', Pirep::class)->where('held_by_id', $pirepId)->exists())->toBeFalse()
+        ->and($first->refresh()->held_by_type)->toBeNull()
+        ->and($second->refresh()->held_by_type)->toBeNull();
 });
 
 it('takes no hold when the aircraft of a filed PIREP changes', function (): void {
