@@ -16,6 +16,7 @@ use App\Models\User;
 use Database\Seeders\RolesPermissionsSeeder;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
+use Filament\Notifications\Notification;
 use Illuminate\Support\Facades\DB;
 
 use function Pest\Livewire\livewire;
@@ -171,6 +172,41 @@ it('refuses a reassign to an aircraft held for another pilot with a notification
     expect($bid->fresh()->aircraft_id)->toBe($aircraft->id)
         ->and($aircraft->refresh()->isHeldBy($bid))->toBeTrue()
         ->and($spare->refresh()->isHeldBy($otherBid))->toBeTrue();
+});
+
+it('names a holder other than a bid when refusing a reassign', function (): void {
+    $this->actingAs(createAdminUser());
+    ['bid' => $bid, 'aircraft' => $aircraft, 'spare' => $spare] = pilotWithBid();
+    $other = User::factory()->create();
+
+    $page = livewire(ListBids::class)
+        ->mountAction(TestAction::make('reassignAircraft')->table($bid))
+        ->setActionData(['aircraft_id' => $spare->id]);
+
+    $taken = false;
+    DB::beforeExecuting(function (string $sql) use (&$taken, $spare, $other): void {
+        if ($taken || preg_match('/^select .* from [`"]?aircraft[`"]? where .* limit 1$/i', $sql) !== 1) {
+            return;
+        }
+
+        $taken = true;
+        DB::table('aircraft')->where('id', $spare->id)->update([
+            'held_by_type'     => 'App\Modules\Trips\Trip',
+            'held_by_id'       => '12',
+            'held_for_user_id' => $other->id,
+        ]);
+    });
+
+    $page->callMountedAction();
+    $page->assertNotified(
+        Notification::make()
+            ->title(__('bids.aircraft_not_available'))
+            ->body(__('bids.aircraft_held_by', ['holder' => 'Trip #12']))
+            ->danger(),
+    );
+
+    expect(__('bids.aircraft_held_by', ['holder' => 'Trip #12']))->toContain('Trip #12')
+        ->and($bid->fresh()->aircraft_id)->toBe($aircraft->id);
 });
 
 it('is hidden without view:bid and shown with it', function (): void {
