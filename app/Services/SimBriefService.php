@@ -33,12 +33,16 @@ class SimBriefService extends Service
      * Check to see if the OFP exists server-side. If it does, download it and
      * cache it immediately
      *
-     * @param User   $user      User who generated this
-     * @param string $static_id The SimBrief OFP static ID
-     * @param string $ofp_id    The SimBrief OFP ID
-     * @param string $flight_id The flight ID
-     * @param string $ac_id     The aircraft ID
-     * @param array  $fares     Full list of fares for the flight
+     * @param  User          $user      User who generated this
+     * @param  string        $static_id The SimBrief OFP static ID
+     * @param  string        $ofp_id    The SimBrief OFP ID
+     * @param  string        $flight_id The flight ID
+     * @param  string        $ac_id     The aircraft ID
+     * @param  array         $fares     Full list of fares for the flight
+     * @return SimBrief|null null when the OFP is not ready or not this pilot's
+     *
+     * @throws AircraftAlreadyHeld when the aircraft is held for another pilot,
+     *                             so the caller can say who instead of "not ready"
      */
     public function downloadOfp(
         User $user,
@@ -103,7 +107,7 @@ class SimBriefService extends Service
         if ($aircraft instanceof Aircraft && !$aircraft->isAvailableTo($user)) {
             Log::warning('Simbrief | Aircraft '.$aircraft->id.' is held by '.$aircraft->holdLabel().', OFP '.$ofp_id.' refused for user '.$user->id);
 
-            return null;
+            throw new AircraftAlreadyHeld($aircraft);
         }
 
         // Claim the row before writing the file. Keying on the owner as well
@@ -129,7 +133,7 @@ class SimBriefService extends Service
         } catch (AircraftAlreadyHeld $aircraftAlreadyHeld) {
             Log::warning('Simbrief | OFP '.$ofp_id.' refused for user '.$user->id.': '.$aircraftAlreadyHeld->getMessage());
 
-            return null;
+            throw $aircraftAlreadyHeld;
         }
 
         Storage::put('simbrief/'.$ofp_id.'.json', $response->body());
