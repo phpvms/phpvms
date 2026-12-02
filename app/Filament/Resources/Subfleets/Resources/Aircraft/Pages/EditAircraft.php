@@ -222,6 +222,14 @@ class EditAircraft extends EditRecord
         return DeleteAction::make()->icon(Phosphor::TrashLight);
     }
 
+    private function getAircraftRecord(): Aircraft
+    {
+        /** @var Aircraft $record */
+        $record = $this->getRecord();
+
+        return $record;
+    }
+
     #[Override]
     protected function getHeaderActions(): array
     {
@@ -237,7 +245,7 @@ class EditAircraft extends EditRecord
                 ->icon(Phosphor::LockSimpleOpenLight)
                 ->color('warning')
                 ->requiresConfirmation()
-                ->visible(fn (): bool => $this->getRecord()->isHeld() && $this->isSuperAdmin())
+                ->visible(fn (): bool => $this->getAircraftRecord()->isHeld() && $this->isSuperAdmin())
                 ->action(function (): void {
                     /** @var Aircraft $record */
                     $record = $this->getRecord();

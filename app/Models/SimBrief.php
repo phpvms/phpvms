@@ -182,8 +182,8 @@ class SimBrief extends Model implements HoldsAircraft
 
     public function aircraftHoldLabel(): string
     {
-        $flight = $this->flight?->ident ?? ($this->flight_id !== null ? 'flight '.$this->flight_id : 'OFP '.$this->id);
-        $pilot = $this->user?->ident ?? 'pilot '.$this->user_id;
+        $flight = $this->flight->ident ?? ($this->flight_id !== null ? 'flight '.$this->flight_id : 'OFP '.$this->id);
+        $pilot = $this->user->ident ?? 'pilot '.$this->user_id;
 
         return 'Flight plan: '.$flight.' ('.$pilot.')';
     }

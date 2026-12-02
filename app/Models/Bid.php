@@ -84,8 +84,8 @@ class Bid extends Model implements HoldsAircraft
 
     public function aircraftHoldLabel(): string
     {
-        $flight = $this->flight?->ident ?? 'flight '.$this->flight_id;
-        $pilot = $this->user?->ident ?? 'pilot '.$this->user_id;
+        $flight = $this->flight->ident ?? 'flight '.$this->flight_id;
+        $pilot = $this->user->ident ?? 'pilot '.$this->user_id;
 
         return 'Bid: '.$flight.' ('.$pilot.')';
     }

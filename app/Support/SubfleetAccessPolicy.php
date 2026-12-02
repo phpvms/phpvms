@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support;
 
+use App\Models\Aircraft;
 use App\Models\Flight;
 use App\Models\User;
 use DB;
@@ -64,6 +65,9 @@ final readonly class SubfleetAccessPolicy
 
     /**
      * Apply subfleet, departure-airport, and aircraft-hold constraints to an Aircraft query.
+     *
+     * @param  Builder<Aircraft> $query
+     * @return Builder<Aircraft>
      */
     public function applyToAircraft(Builder $query): Builder
     {

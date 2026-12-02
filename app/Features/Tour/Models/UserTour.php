@@ -114,7 +114,7 @@ class UserTour extends Model implements HoldsAircraft
 
     public function aircraftHoldLabel(): string
     {
-        $pilot = $this->user?->ident ?? 'pilot '.$this->user_id;
+        $pilot = $this->user->ident ?? 'pilot '.$this->user_id;
 
         return 'Tour: '.$this->name.' ('.$pilot.')';
     }

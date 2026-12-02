@@ -140,7 +140,7 @@ it('queues the backfill when an admin turns blocking on', function (): void {
     Queue::fake();
     updateSetting('operations.block_aircraft', false);
 
-    expect(Queue::pushed(RunAircraftHoldBackfill::class))->toHaveCount(0);
+    Queue::assertNotPushed(RunAircraftHoldBackfill::class);
 
     updateSetting('operations.block_aircraft', true);
     Queue::assertPushed(RunAircraftHoldBackfill::class, 1);
