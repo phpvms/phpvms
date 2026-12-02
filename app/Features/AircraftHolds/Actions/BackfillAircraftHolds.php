@@ -28,8 +28,9 @@ use Illuminate\Support\Facades\Log;
  * flights already in the database, for a site turning aircraft blocking on.
  *
  * First it clears holds whose holder is gone or finished. Then it takes holds
- * for in-progress PIREPs, in-progress tours, bids and unused flight plans, in
- * that order and oldest first within each. A bid or tour that loses its
+ * for in-progress PIREPs (skipping those abandoned past the live-flight
+ * window), in-progress tours, bids and unused flight plans, in that order and
+ * oldest first within each. A bid or tour that loses its
  * aircraft to an earlier one has the aircraft cleared and marked released.
  * Safe to run again.
  */
@@ -124,9 +125,12 @@ final readonly class BackfillAircraftHolds
     {
         $held = 0;
 
+        $abandonedBefore = $this->abandonedFlightCutoff();
+
         $this->eachInOrder(Pirep::query()
             ->where('state', PirepState::IN_PROGRESS)
             ->whereNotNull('aircraft_id')
+            ->when($abandonedBefore instanceof Carbon, fn (Builder $query): Builder => $query->where('updated_at', '>=', $abandonedBefore))
             ->with('user')
             ->orderBy('created_at')->orderBy('id'),
             function (Pirep $pirep) use (&$held): void {
@@ -144,6 +148,19 @@ final readonly class BackfillAircraftHolds
             });
 
         return $held;
+    }
+
+    /**
+     * PIREPs not updated since this time are abandoned, so they get no hold
+     * ranked ahead of live tours and bids: the `pireps.tombstone_time` window
+     * RemoveExpiredLiveFlights uses, applied to paused flights too, which it
+     * never removes. Null when that setting is 0 and nothing counts as abandoned.
+     */
+    private function abandonedFlightCutoff(): ?Carbon
+    {
+        $hours = (int) setting('pireps.tombstone_time', 0);
+
+        return $hours > 0 ? Carbon::now('UTC')->subHours($hours) : null;
     }
 
     private function holdTours(): int
