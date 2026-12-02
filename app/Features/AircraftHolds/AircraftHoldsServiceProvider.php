@@ -11,6 +11,7 @@ use App\Features\AircraftHolds\Events\AircraftReleased;
 use App\Features\AircraftHolds\Listeners\ClearReleasedAircraftFromBids;
 use App\Models\Aircraft;
 use App\Models\Pirep;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 
@@ -32,21 +33,40 @@ class AircraftHoldsServiceProvider extends ServiceProvider
         Event::listen(
             [PirepFiled::class, PirepCancelled::class],
             function (PirepFiled|PirepCancelled $event): void {
-                $this->releaseAircraftOf($event->pirep);
+                $this->releaseAircraftHeldBy($event->pirep);
             },
         );
 
         // Filament's delete actions never reach PirepService::delete(), so the
         // model event is the only hook that catches every path.
         Pirep::deleting(function (Pirep $pirep): void {
-            $this->releaseAircraftOf($pirep);
+            $this->releaseAircraftHeldBy($pirep);
+        });
+
+        // A PIREP moved to another aircraft gives up the one it held, whatever
+        // moved it: an admin editing it in Filament, or an ACARS update while
+        // it is not in progress. PirepService holds the new one when it should.
+        Pirep::updated(function (Pirep $pirep): void {
+            if ($pirep->wasChanged('aircraft_id')) {
+                $this->releaseAircraftHeldBy($pirep, except: $pirep->aircraft_id);
+            }
         });
     }
 
-    private function releaseAircraftOf(Pirep $pirep): void
+    /**
+     * Release every aircraft recorded against the PIREP, found by holder rather
+     * than by its current `aircraft_id`, which may have moved on since the
+     * hold was taken.
+     */
+    private function releaseAircraftHeldBy(Pirep $pirep, int|string|null $except = null): void
     {
-        $aircraft = Aircraft::withTrashed()->find($pirep->aircraft_id);
-        if ($aircraft instanceof Aircraft) {
+        $held = Aircraft::withTrashed()
+            ->where('held_by_type', $pirep->getMorphClass())
+            ->where('held_by_id', (string) $pirep->getKey())
+            ->when($except !== null, fn (Builder $query): Builder => $query->whereKeyNot($except))
+            ->get();
+
+        foreach ($held as $aircraft) {
             $this->app->make(ReleaseAircraft::class)->handle($aircraft, $pirep);
         }
     }

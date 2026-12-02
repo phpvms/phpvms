@@ -27,7 +27,6 @@ use App\Exceptions\PirepCancelNotAllowed;
 use App\Exceptions\PirepError;
 use App\Exceptions\UserNotAtAirport;
 use App\Features\AircraftHolds\Actions\HoldAircraft;
-use App\Features\AircraftHolds\Actions\ReleaseAircraft;
 use App\Features\AircraftHolds\Actions\TransferAircraftHold;
 use App\Features\AircraftHolds\Exceptions\AircraftAlreadyHeld;
 use App\Models\Acars;
@@ -276,9 +275,11 @@ class PirepService extends Service
     /**
      * Run $write, the PIREP's update. When it moves a flight in progress to
      * another aircraft, that aircraft must be available to the pilot, and in
-     * the same transaction the old aircraft is released and, if the flight is
-     * still in progress after the write (an update, not a file), the new one
-     * is held. A PIREP that is no longer in progress takes no hold.
+     * the same transaction, if the flight is still in progress after the write
+     * (an update, not a file), the new one is held. A PIREP that is no longer
+     * in progress takes no hold. Whatever the state, the aircraft it moved off
+     * is released by the `Pirep::updated` hook in AircraftHoldsServiceProvider,
+     * inside $write.
      *
      * @param array<string, mixed> $attrs
      * @param Closure(): void      $write
@@ -302,14 +303,8 @@ class PirepService extends Service
             throw new AircraftNotAvailable($aircraft);
         }
 
-        $previous = Aircraft::find($pirep->aircraft_id);
-
-        DB::transaction(function () use ($pirep, $user, $write, $previous): void {
+        DB::transaction(function () use ($pirep, $user, $write): void {
             $write();
-
-            if ($previous instanceof Aircraft) {
-                app(ReleaseAircraft::class)->handle($previous, $pirep);
-            }
 
             $this->holdAircraftForPirep($pirep, $user);
         });
