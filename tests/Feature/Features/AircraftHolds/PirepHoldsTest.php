@@ -56,7 +56,7 @@ function pirepHoldFixture(): array
  *
  * @param array<string, mixed> $extra
  */
-function prefileFlight(User $user, Flight $flight, Aircraft $aircraft, array $extra = []): TestResponse
+function prefileHeldFlight(User $user, Flight $flight, Aircraft $aircraft, array $extra = []): TestResponse
 {
     apiAs($user);
 
@@ -77,7 +77,7 @@ function prefileFlight(User $user, Flight $flight, Aircraft $aircraft, array $ex
  *
  * @param array<string, mixed> $extra
  */
-function fileFlight(string $pirepId, array $extra = []): TestResponse
+function fileHeldFlight(string $pirepId, array $extra = []): TestResponse
 {
     return test()->post('/api/pireps/'.$pirepId.'/file', array_merge([
         'flight_time' => 60,
@@ -101,7 +101,7 @@ function holdPirepAircraftFor(Aircraft $aircraft, User $pilot, string $holderTyp
 it('holds a free aircraft for the PIREP with no expiry, also when the prefile is a duplicate', function (): void {
     ['user' => $user, 'flight' => $flight, 'aircraft' => $aircraft] = pirepHoldFixture();
 
-    $pirepId = prefileFlight($user, $flight, $aircraft)->assertOk()->json('data.id');
+    $pirepId = prefileHeldFlight($user, $flight, $aircraft)->assertOk()->json('data.id');
     $pirep = Pirep::query()->findOrFail($pirepId);
 
     $aircraft->refresh();
@@ -111,7 +111,7 @@ it('holds a free aircraft for the PIREP with no expiry, also when the prefile is
         ->and($aircraft->holdLabel())->toBe('PIREP: '.$pirep->ident.' ('.$user->ident.')')
         ->and($pirep->aircraftHoldUrl())->toBe(PirepResource::getUrl('view', ['record' => $pirep]));
 
-    expect(prefileFlight($user, $flight, $aircraft)->assertOk()->json('data.id'))->toBe($pirepId)
+    expect(prefileHeldFlight($user, $flight, $aircraft)->assertOk()->json('data.id'))->toBe($pirepId)
         ->and($aircraft->refresh()->isHeldBy($pirep))->toBeTrue();
 });
 
@@ -120,7 +120,7 @@ it('transfers the bid hold to the PIREP on prefile', function (): void {
     $bid = app(PlaceBid::class)->handle($flight, $user, $aircraft);
     expect($aircraft->refresh()->isHeldBy($bid))->toBeTrue();
 
-    $pirepId = prefileFlight($user, $flight, $aircraft)->assertOk()->json('data.id');
+    $pirepId = prefileHeldFlight($user, $flight, $aircraft)->assertOk()->json('data.id');
 
     $aircraft->refresh();
     expect($aircraft->held_by_type)->toBe(Pirep::class)
@@ -129,7 +129,7 @@ it('transfers the bid hold to the PIREP on prefile', function (): void {
         ->and($aircraft->held_until)->toBeNull();
 });
 
-it('transfers the OFP hold to the PIREP on prefile', function (): void {
+it('transfers the OFP hold to the PIREP on prefile', function (bool $sendsSimbriefId): void {
     Storage::fake();
     Http::fake([
         'simbrief.com/*' => Http::response(readDataFile('simbrief/briefing.json'), 200, ['Content-Type' => 'application/json']),
@@ -139,7 +139,29 @@ it('transfers the OFP hold to the PIREP on prefile', function (): void {
     expect($ofp)->toBeInstanceOf(SimBrief::class)
         ->and($aircraft->refresh()->isHeldBy($ofp))->toBeTrue();
 
-    $pirepId = prefileFlight($user, $flight, $aircraft, ['simbrief_id' => $ofp->id])->assertOk()->json('data.id');
+    $extra = $sendsSimbriefId ? ['simbrief_id' => $ofp->id] : ['flight_id' => null];
+    $pirepId = prefileHeldFlight($user, $flight, $aircraft, $extra)->assertOk()->json('data.id');
+
+    $aircraft->refresh();
+    expect($aircraft->held_by_type)->toBe(Pirep::class)
+        ->and($aircraft->held_by_id)->toBe($pirepId)
+        ->and($aircraft->held_for_user_id)->toBe($user->id)
+        ->and($aircraft->held_until)->toBeNull();
+})->with([
+    'named by simbrief_id'                  => [true],
+    'without simbrief_id, without a flight' => [false],
+]);
+
+it("transfers the hold of the pilot's bid on another flight", function (): void {
+    ['user' => $user, 'flight' => $flight, 'aircraft' => $aircraft, 'subfleet' => $subfleet] = pirepHoldFixture();
+    $otherFlight = Flight::factory()->hasAttached($subfleet)->create([
+        'airline_id'     => $user->airline_id,
+        'dpt_airport_id' => $flight->dpt_airport_id,
+    ]);
+    $bid = app(PlaceBid::class)->handle($otherFlight, $user, $aircraft);
+    expect($aircraft->refresh()->isHeldBy($bid))->toBeTrue();
+
+    $pirepId = prefileHeldFlight($user, $flight, $aircraft)->assertOk()->json('data.id');
 
     $aircraft->refresh();
     expect($aircraft->held_by_type)->toBe(Pirep::class)
@@ -151,7 +173,7 @@ it('keeps the tour hold and takes none on prefile of a tour leg', function (): v
     ['user' => $user, 'flight' => $flight, 'aircraft' => $aircraft] = pirepHoldFixture();
     holdPirepAircraftFor($aircraft, $user, UserTour::class, 'tour-run');
 
-    prefileFlight($user, $flight, $aircraft)->assertOk();
+    prefileHeldFlight($user, $flight, $aircraft)->assertOk();
 
     $aircraft->refresh();
     expect($aircraft->held_by_type)->toBe(UserTour::class)
@@ -162,7 +184,7 @@ it('refuses prefile on an aircraft held for another pilot', function (): void {
     ['user' => $user, 'flight' => $flight, 'aircraft' => $aircraft] = pirepHoldFixture();
     holdPirepAircraftFor($aircraft, User::factory()->create());
 
-    prefileFlight($user, $flight, $aircraft)
+    prefileHeldFlight($user, $flight, $aircraft)
         ->assertStatus(400)
         ->assertJsonPath('type', fn (string $type): bool => str_ends_with($type, 'aircraft-not-available'));
 
@@ -175,7 +197,7 @@ it("refuses prefile when only another pilot's bid holds the aircraft", function 
     $other = User::factory()->create(['airline_id' => $user->airline_id, 'curr_airport_id' => $user->curr_airport_id]);
     $bid = app(PlaceBid::class)->handle($flight, $other, $aircraft);
 
-    prefileFlight($user, $flight, $aircraft)
+    prefileHeldFlight($user, $flight, $aircraft)
         ->assertStatus(400)
         ->assertJsonPath('type', fn (string $type): bool => str_ends_with($type, 'aircraft-not-available'));
 
@@ -188,18 +210,18 @@ it('releases the PIREP hold on file, cancel and delete', function (): void {
     $cancelled = Aircraft::factory()->create(['subfleet_id' => $subfleet->id, 'airport_id' => $filed->airport_id]);
     $deleted = Aircraft::factory()->create(['subfleet_id' => $subfleet->id, 'airport_id' => $filed->airport_id]);
 
-    $filedId = prefileFlight($user, $flight, $filed)->assertOk()->json('data.id');
+    $filedId = prefileHeldFlight($user, $flight, $filed)->assertOk()->json('data.id');
     expect($filed->refresh()->held_by_id)->toBe($filedId);
-    fileFlight($filedId)->assertOk();
+    fileHeldFlight($filedId)->assertOk();
     expect(Pirep::query()->findOrFail($filedId)->state)->not->toBe(PirepState::IN_PROGRESS)
         ->and($filed->refresh()->held_by_type)->toBeNull();
 
-    $cancelledId = prefileFlight($user, $flight, $cancelled, ['flight_number' => '9001'])->assertOk()->json('data.id');
+    $cancelledId = prefileHeldFlight($user, $flight, $cancelled, ['flight_number' => '9001'])->assertOk()->json('data.id');
     expect($cancelled->refresh()->held_by_id)->toBe($cancelledId);
     test()->delete('/api/pireps/'.$cancelledId.'/cancel')->assertOk();
     expect($cancelled->refresh()->held_by_type)->toBeNull();
 
-    $deletedId = prefileFlight($user, $flight, $deleted, ['flight_number' => '9002'])->assertOk()->json('data.id');
+    $deletedId = prefileHeldFlight($user, $flight, $deleted, ['flight_number' => '9002'])->assertOk()->json('data.id');
     expect($deleted->refresh()->held_by_id)->toBe($deletedId);
     Pirep::query()->findOrFail($deletedId)->delete();
     expect($deleted->refresh()->held_by_type)->toBeNull();
@@ -212,12 +234,12 @@ it('moves the hold when the aircraft changes mid-flight, or refuses', function (
     $third = Aircraft::factory()->create(['subfleet_id' => $subfleet->id, 'airport_id' => $first->airport_id]);
     holdPirepAircraftFor($taken, User::factory()->create());
 
-    $pirepId = prefileFlight($user, $flight, $first)->assertOk()->json('data.id');
+    $pirepId = prefileHeldFlight($user, $flight, $first)->assertOk()->json('data.id');
     $pirep = Pirep::query()->findOrFail($pirepId);
     $notAvailable = fn (string $type): bool => str_ends_with($type, 'aircraft-not-available');
 
     test()->post('/api/pireps/'.$pirepId.'/update', ['aircraft_id' => $taken->id])->assertStatus(400)->assertJsonPath('type', $notAvailable);
-    fileFlight($pirepId, ['aircraft_id' => $taken->id])->assertStatus(400)->assertJsonPath('type', $notAvailable);
+    fileHeldFlight($pirepId, ['aircraft_id' => $taken->id])->assertStatus(400)->assertJsonPath('type', $notAvailable);
     expect($pirep->refresh()->aircraft_id)->toBe($first->id)
         ->and($pirep->state)->toBe(PirepState::IN_PROGRESS)
         ->and($first->refresh()->isHeldBy($pirep))->toBeTrue()
@@ -230,10 +252,28 @@ it('moves the hold when the aircraft changes mid-flight, or refuses', function (
         ->and($second->held_for_user_id)->toBe($user->id)
         ->and($second->held_until)->toBeNull();
 
-    fileFlight($pirepId, ['aircraft_id' => $third->id])->assertOk();
+    fileHeldFlight($pirepId, ['aircraft_id' => $third->id])->assertOk();
     expect($pirep->refresh()->aircraft_id)->toBe($third->id)
         ->and($second->refresh()->held_by_type)->toBeNull()
         ->and($third->refresh()->held_by_type)->toBeNull();
+});
+
+it('takes no hold when the aircraft of a filed PIREP changes', function (): void {
+    ['user' => $user, 'flight' => $flight, 'aircraft' => $first, 'subfleet' => $subfleet] = pirepHoldFixture();
+    $second = Aircraft::factory()->create(['subfleet_id' => $subfleet->id, 'airport_id' => $first->airport_id]);
+    $pirep = Pirep::factory()->create([
+        'user_id'     => $user->id,
+        'flight_id'   => $flight->id,
+        'aircraft_id' => $first->id,
+        'state'       => PirepState::PENDING,
+    ]);
+    apiAs($user);
+
+    test()->post('/api/pireps/'.$pirep->id.'/update', ['aircraft_id' => $second->id])->assertOk();
+
+    expect($pirep->refresh()->aircraft_id)->toBe($second->id)
+        ->and($second->refresh()->held_by_type)->toBeNull()
+        ->and($first->refresh()->held_by_type)->toBeNull();
 });
 
 it('takes no hold and ignores recorded holds when blocking is off', function (): void {
@@ -241,7 +281,7 @@ it('takes no hold and ignores recorded holds when blocking is off', function ():
     ['user' => $user, 'flight' => $flight, 'aircraft' => $aircraft] = pirepHoldFixture();
     holdPirepAircraftFor($aircraft, User::factory()->create());
 
-    prefileFlight($user, $flight, $aircraft)->assertOk();
+    prefileHeldFlight($user, $flight, $aircraft)->assertOk();
 
     expect($aircraft->refresh()->held_by_type)->toBe('App\Modules\Foo');
 });

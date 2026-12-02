@@ -54,7 +54,6 @@ use Carbon\Carbon;
 use Carbon\CarbonImmutable;
 use Closure;
 use Exception;
-use Illuminate\Database\Eloquent\Model as EloquentModel;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -209,9 +208,9 @@ class PirepService extends Service
         // The hold needs the PIREP's id, so it is taken after the save, in the
         // same transaction: losing the aircraft meanwhile leaves no PIREP.
         $pirep->status = PirepPhase::INITIATED;
-        DB::transaction(function () use ($pirep, $user, $attrs): void {
+        DB::transaction(function () use ($pirep, $user): void {
             $pirep->save();
-            $this->holdAircraftForPirep($pirep, $user, $attrs['simbrief_id'] ?? null);
+            $this->holdAircraftForPirep($pirep, $user);
         });
         $pirep->refresh();
         $this->snapshotScheduledArrival($pirep);
@@ -237,17 +236,16 @@ class PirepService extends Service
     }
 
     /**
-     * Hold the PIREP's aircraft for the flight, with no expiry. The pilot's bid
-     * on this flight or their flight plan hands its hold over; a hold someone
-     * else has for the pilot (their tour, a module) is left as it is.
-     *
-     * @param mixed $simbriefId the OFP the client says it flies, if any
+     * Hold the in-progress PIREP's aircraft for the flight, with no expiry.
+     * When the pilot's own bid or flight plan holds it (on whatever flight),
+     * that hold is handed over; a hold something else has for the pilot (their
+     * tour, a module) is left as it is and the PIREP just uses it.
      *
      * @throws AircraftNotAvailable when someone else took the aircraft meanwhile
      */
-    private function holdAircraftForPirep(Pirep $pirep, User $user, mixed $simbriefId): void
+    private function holdAircraftForPirep(Pirep $pirep, User $user): void
     {
-        if (!(bool) setting('operations.block_aircraft', false)) {
+        if (!(bool) setting('operations.block_aircraft', false) || $pirep->state !== PirepState::IN_PROGRESS) {
             return;
         }
 
@@ -256,16 +254,16 @@ class PirepService extends Service
             return;
         }
 
-        foreach ($this->pilotHoldersFor($pirep, $simbriefId) as $holder) {
-            if ($aircraft->isHeldBy($holder)
+        if ($aircraft->isHeld() && $aircraft->held_for_user_id === $user->id) {
+            if (!in_array($aircraft->held_by_type, [Bid::class, SimBrief::class], true)) {
+                return;
+            }
+
+            $holder = $aircraft->heldBy;
+            if (($holder instanceof Bid || $holder instanceof SimBrief)
                 && app(TransferAircraftHold::class)->handle($aircraft, $holder, $pirep)) {
                 return;
             }
-        }
-
-        $aircraft->refresh();
-        if ($aircraft->isHeld() && $aircraft->held_for_user_id === $user->id) {
-            return;
         }
 
         try {
@@ -276,33 +274,11 @@ class PirepService extends Service
     }
 
     /**
-     * The pilot's own holders a PIREP takes the hold over from: their bids on
-     * the flight, and the OFP they fly.
-     *
-     * @return list<EloquentModel>
-     */
-    private function pilotHoldersFor(Pirep $pirep, mixed $simbriefId): array
-    {
-        $holders = $pirep->flight_id === null ? [] : Bid::query()
-            ->where('user_id', $pirep->user_id)
-            ->where('flight_id', $pirep->flight_id)
-            ->get()
-            ->all();
-
-        if (filled($simbriefId)) {
-            $ofp = SimBrief::query()->where('user_id', $pirep->user_id)->find($simbriefId);
-            if ($ofp instanceof SimBrief) {
-                $holders[] = $ofp;
-            }
-        }
-
-        return $holders;
-    }
-
-    /**
-     * Run $write, the PIREP's update. When it moves the flight to another
-     * aircraft, that aircraft must be available to the pilot, and the PIREP's
-     * hold moves with it in the same transaction.
+     * Run $write, the PIREP's update. When it moves a flight in progress to
+     * another aircraft, that aircraft must be available to the pilot, and in
+     * the same transaction the old aircraft is released and, if the flight is
+     * still in progress after the write (an update, not a file), the new one
+     * is held. A PIREP that is no longer in progress takes no hold.
      *
      * @param array<string, mixed> $attrs
      * @param Closure(): void      $write
@@ -316,7 +292,7 @@ class PirepService extends Service
             ? Aircraft::find($attrs['aircraft_id'])
             : null;
 
-        if (!$aircraft instanceof Aircraft || !$user instanceof User) {
+        if (!$aircraft instanceof Aircraft || !$user instanceof User || $pirep->state !== PirepState::IN_PROGRESS) {
             $write();
 
             return;
@@ -328,14 +304,14 @@ class PirepService extends Service
 
         $previous = Aircraft::find($pirep->aircraft_id);
 
-        DB::transaction(function () use ($pirep, $user, $attrs, $write, $previous): void {
+        DB::transaction(function () use ($pirep, $user, $write, $previous): void {
             $write();
 
             if ($previous instanceof Aircraft) {
                 app(ReleaseAircraft::class)->handle($previous, $pirep);
             }
 
-            $this->holdAircraftForPirep($pirep, $user, $attrs['simbrief_id'] ?? null);
+            $this->holdAircraftForPirep($pirep, $user);
         });
     }
 
