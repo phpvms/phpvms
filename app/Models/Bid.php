@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Contracts\Model;
+use App\Features\AircraftHolds\Contracts\HoldsAircraft;
 use App\Features\Tour\Models\UserTour;
 use Database\Factories\BidFactory;
 use Illuminate\Database\Eloquent\Builder;
@@ -38,7 +39,7 @@ use Override;
  *
  * @mixin \Eloquent
  */
-class Bid extends Model
+class Bid extends Model implements HoldsAircraft
 {
     /** @use HasFactory<BidFactory> */
     use HasFactory;
@@ -79,6 +80,19 @@ class Bid extends Model
     public function userTour(): BelongsTo
     {
         return $this->belongsTo(UserTour::class, 'user_tour_id');
+    }
+
+    public function aircraftHoldLabel(): string
+    {
+        $flight = $this->flight?->ident ?? 'flight '.$this->flight_id;
+        $pilot = $this->user?->ident ?? 'pilot '.$this->user_id;
+
+        return 'Bid: '.$flight.' ('.$pilot.')';
+    }
+
+    public function aircraftHoldUrl(): ?string
+    {
+        return null;
     }
 
     #[Override]

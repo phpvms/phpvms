@@ -87,7 +87,9 @@ final readonly class PlaceBid
                 if ($existing->aircraft_id === null && $lockedAircraft instanceof Aircraft) {
                     $this->bids->assertAircraftMayBeBid($lockedFlight, $lockedUser, $lockedAircraft);
                     $existing->aircraft()->associate($lockedAircraft);
+                    $existing->aircraft_released_at = null;
                     $existing->save();
+                    $this->bids->holdAircraftForBid($existing, $lockedAircraft);
                 }
 
                 $this->bids->recomputeFlightBidState($lockedFlight);
@@ -122,6 +124,10 @@ final readonly class PlaceBid
                 'flight_id'   => $lockedFlight->id,
                 'aircraft_id' => $lockedAircraft?->id,
             ]);
+
+            if ($lockedAircraft instanceof Aircraft) {
+                $this->bids->holdAircraftForBid($created, $lockedAircraft);
+            }
 
             $this->bids->recomputeFlightBidState($lockedFlight);
 
