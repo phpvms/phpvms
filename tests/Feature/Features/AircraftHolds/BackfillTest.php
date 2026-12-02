@@ -4,14 +4,21 @@ declare(strict_types=1);
 
 use App\Enums\PirepState;
 use App\Features\AircraftHolds\Actions\BackfillAircraftHolds;
+use App\Features\AircraftHolds\Actions\HoldAircraft;
+use App\Features\AircraftHolds\Support\HoldWriter;
 use App\Features\Tour\Models\UserTour;
+use App\Features\Tour\TourService;
+use App\Jobs\RunAircraftHoldBackfill;
 use App\Models\Aircraft;
 use App\Models\Bid;
 use App\Models\Pirep;
 use App\Models\SimBrief;
 use App\Models\User;
+use App\Services\BidService;
+use App\Services\SimBriefService;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Queue;
 
 beforeEach(function (): void {
     tourSettingsBaseline();
@@ -129,16 +136,52 @@ it('does nothing when blocking is off', function (): void {
         ->and($aircraft->refresh()->held_by_type)->toBe('App\Gone\Holder');
 });
 
-it('runs when an admin turns blocking on', function (): void {
+it('queues the backfill when an admin turns blocking on', function (): void {
+    Queue::fake();
+    updateSetting('operations.block_aircraft', false);
+
+    expect(Queue::pushed(RunAircraftHoldBackfill::class))->toHaveCount(0);
+
+    updateSetting('operations.block_aircraft', true);
+    Queue::assertPushed(RunAircraftHoldBackfill::class, 1);
+
+    updateSetting('operations.block_aircraft', true);
+    Queue::assertPushed(RunAircraftHoldBackfill::class, 1);
+});
+
+it('takes the holds when the queued job runs', function (): void {
     updateSetting('operations.block_aircraft', false);
     $aircraft = Aircraft::factory()->create();
     $bid = Bid::factory()->create(['aircraft_id' => $aircraft->id]);
 
-    expect($aircraft->refresh()->held_by_type)->toBeNull();
-
     updateSetting('operations.block_aircraft', true);
 
     expect($aircraft->refresh()->isHeldBy($bid))->toBeTrue();
+});
+
+it('skips no row when it clears rows past a chunk boundary', function (): void {
+    $holder = User::factory()->create();
+    $aircraft = Aircraft::factory()->count(5)->create();
+    $aircraft->each(fn (Aircraft $a) => DB::table('aircraft')->where('id', $a->id)->update([
+        'held_by_type' => Bid::class, 'held_by_id' => '999999', 'held_for_user_id' => $holder->id,
+    ]));
+    $first = Aircraft::factory()->create();
+    $loser = Bid::factory()->create(['user_id' => $holder->id, 'aircraft_id' => $first->id, 'created_at' => '2026-12-01 08:00:00']);
+    $other = User::factory()->create();
+    DB::table('aircraft')->where('id', $first->id)->update(['held_by_type' => User::class, 'held_by_id' => (string) $other->id]);
+
+    $backfill = new BackfillAircraftHolds(
+        app(HoldWriter::class),
+        app(HoldAircraft::class),
+        app(BidService::class),
+        app(SimBriefService::class),
+        app(TourService::class),
+        chunkSize: 2,
+    );
+
+    expect($backfill->handle()['cleared'])->toBe(5)
+        ->and(Aircraft::whereIn('id', $aircraft->modelKeys())->whereNotNull('held_by_type')->count())->toBe(0)
+        ->and($loser->refresh()->aircraft_id)->toBeNull();
 });
 
 it('is safe to run twice', function (): void {
