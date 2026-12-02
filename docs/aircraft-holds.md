@@ -37,6 +37,10 @@ A trips module that books an aircraft for a pilot's whole trip:
    `app(RenewAircraftHold::class)->handle($aircraft, $trip, now()->addDays(7))`.
    It returns `false` once your hold has gone (expired or overridden).
 5. **Release** at the end: `app(ReleaseAircraft::class)->handle($aircraft, $trip)`.
+   If the pilot still has bids on that aircraft (the trip's remaining legs,
+   say), the hold is handed to the oldest of them rather than freed, and it
+   then ends with those bids. Remove the trip's bids first if the aircraft
+   should be free at once.
 
 `TransferAircraftHold::handle($aircraft, $from, $to, $until)` hands a hold to
 another holder in one step, keeping the pilot. A new holder for the *same*
@@ -64,7 +68,8 @@ was overridden.
 ## Showing your holder
 
 Implement `App\Features\AircraftHolds\Contracts\HoldsAircraft` on your model so
-admins and pilots see a useful name and link:
+the "Held by" card on the aircraft's admin page, and the messages that refuse
+an aircraft, name your holder usefully:
 
 ```php
 public function aircraftHoldLabel(): string
@@ -78,5 +83,7 @@ public function aircraftHoldUrl(): ?string
 }
 ```
 
-Without it, the holder is shown by class name and id (`Trip #12`), which also
-covers holders whose module was removed.
+Only the label is shown for now; `aircraftHoldUrl()` is part of the contract
+so a link can be added later. Without the contract, the holder is shown by
+class name and id (`Trip #12`), which also covers holders whose module was
+removed.

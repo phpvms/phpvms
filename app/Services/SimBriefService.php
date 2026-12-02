@@ -143,7 +143,10 @@ class SimBriefService extends Service
 
     /**
      * When an OFP's aircraft hold lapses: its age plus `simbrief.expire_hours`,
-     * when it is swept by removeExpiredEntries(). Null when that setting is 0.
+     * when it is swept by removeExpiredEntries(). Null (no expiry) when that
+     * setting is 0: the hold would otherwise lapse the moment it is taken,
+     * while the OFP lives on until the hourly removeExpiredEntries() deletes
+     * it, and that deletion releases the hold.
      */
     public function ofpHoldUntil(SimBrief $ofp): ?CarbonInterface
     {
