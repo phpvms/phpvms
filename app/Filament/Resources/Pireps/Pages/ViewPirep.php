@@ -311,7 +311,7 @@ class ViewPirep extends ViewRecord
             'dpt_airport',
             'arr_airport',
             'comments.user',
-            'transactions',
+            'transactions.journal',
             'fares.fare',
             'fares.pirep',
             'field_values.pirep',

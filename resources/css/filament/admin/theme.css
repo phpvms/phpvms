@@ -1014,8 +1014,9 @@
 
 /* Banners with no folder-tab strip under them: the subheading drops to its
  * own row under the title, and the band gets more bottom padding so the
- * title does not sit on the sheet's edge. */
-.fi-page:not(.fi-pirep-record)
+ * title does not sit on the sheet's edge. Pages that draw their own strip
+ * with <x-admin.banner-tabs> reserve it themselves and are left out. */
+.fi-page:not(.fi-pirep-record, .fi-finances-page)
   .fi-page-header-main-ctn:not(
     :has(
       .fi-page-content
@@ -1250,6 +1251,48 @@
 /* Reserve the 34px tab strip under the title row (list pages do the same). */
 .fi-pirep-record .fi-header {
   padding-bottom: 52px;
+}
+
+/* Finances: the book switcher is the same banner folder-tab strip
+ * (<x-admin.banner-tabs>), so the header reserves it like the PIREP record. */
+.fi-finances-page .fi-page-header-main-ctn {
+  gap: 0;
+}
+
+.fi-finances-page .fi-header {
+  padding-bottom: 52px;
+}
+
+/* Finance money cells (Filament columns via HasFinanceMoneyColumns, and the
+ * category lines modal): tabular figures so amounts line up. */
+.fi-finance-money {
+  @apply tabular-nums;
+}
+
+/* P&L category drawer totals: a ruled register (mono key left, amount right),
+ * one row per figure, so long amounts never fight for a narrow column. */
+.finance-drawer-totals {
+  @apply mb-4 border-y border-(--line-soft);
+}
+
+.finance-drawer-totals > div {
+  @apply flex items-baseline justify-between gap-4 border-b border-(--line-soft) py-2.5;
+}
+
+.finance-drawer-totals > div:last-child {
+  @apply border-b-0;
+}
+
+.finance-drawer-totals dt {
+  @apply font-mono text-[10.5px] font-semibold uppercase tracking-[0.12em] text-(--ink-3);
+}
+
+.finance-drawer-totals dd {
+  @apply text-[15px] font-semibold text-(--ink);
+}
+
+.finance-drawer-totals__net dd {
+  @apply text-[18px];
 }
 
 .fi-pirep-record .fi-page-main {

@@ -72,9 +72,12 @@ it('lists only a window of sibling flights around the current one', function ():
  * Several flights in a bundle can share a flight number (other airlines, route
  * codes or legs). Ordering by flight number alone left the rows at the window
  * edge up to the query plan, so ties are broken by id.
+ *
+ * The sibling legs sit above the factory's 0-1000 range, so none can repeat
+ * flight 39's own random leg and trip the duplicate-flight unique key.
  */
 it('breaks flight number ties by id at the edge of the window', function (): void {
-    $siblings = collect(range(1, 30))->map(fn (int $leg): Flight => Flight::factory()->create([
+    $siblings = collect(range(1001, 1030))->map(fn (int $leg): Flight => Flight::factory()->create([
         'bundle_id'     => $this->bundle->id,
         'airline_id'    => $this->airline->id,
         'flight_number' => 39,
