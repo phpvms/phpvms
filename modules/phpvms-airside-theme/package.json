@@ -11,6 +11,7 @@
   "dependencies": {
     "@fontsource-variable/manrope": "^5.3.0",
     "@fontsource-variable/noto-serif": "^5.3.0",
+    "@phpvms/passkeys": "workspace:*",
     "maplibre-gl": "^6.19.0",
     "three": "^0.187.0"
   },

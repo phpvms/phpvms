@@ -107,7 +107,8 @@ test('a guest on an 8.x site with pending work gets the login page and nothing i
     $this->paths->pending = ['2026_01_01_000000_pending'];
 
     $this->get('/admin')->assertRedirectContains('login');
-    $this->get('/admin/login')->assertOk();
+    $this->get('/admin/login')->assertRedirect(route('login'));
+    $this->get('/login')->assertOk();
 
     expect($this->runState->read())->toBeNull();
 });
@@ -140,23 +141,35 @@ function routingPageComponent(string $html): array
 }
 
 test('while down, admin pages and their Livewire updates pass and public pages answer 503', function (): void {
-    User::factory()->create();
+    $this->seed(RolesPermissionsSeeder::class);
     $this->completed->write();
+    $this->actingAs(createAdminUser());
 
-    // A signed snapshot of the login page, opened before the site went down.
-    $login = routingPageComponent($this->get('/admin/login')->assertOk()->getContent());
+    // A signed snapshot of an admin page, opened before the site went down.
+    $dashboard = routingPageComponent($this->get('/admin')->assertOk()->getContent());
     Artisan::call('down');
     Livewire::flushState();
 
-    $adminUpdate = $this->postJson(EndpointResolver::updatePath(), ['components' => [$login]], ['X-Livewire' => 'true']);
+    $adminUpdate = $this->postJson(EndpointResolver::updatePath(), ['components' => [$dashboard]], ['X-Livewire' => 'true']);
     $publicSnapshot = json_encode(['memo' => ['path' => 'flights', 'name' => 'x']]);
     $publicUpdate = $this->postJson(EndpointResolver::updatePath(), ['components' => [['snapshot' => $publicSnapshot, 'updates' => [], 'calls' => []]]]);
 
-    expect($this->get('/admin/login')->getStatusCode())->toBe(200)
+    expect($this->get('/admin')->getStatusCode())->toBe(200)
         ->and($adminUpdate->getStatusCode())->toBe(200)
         ->and($adminUpdate->json('components.0.snapshot'))->toBeString()
         ->and($this->get('/')->getStatusCode())->toBe(503)
         ->and($publicUpdate->getStatusCode())->toBe(503);
+});
+
+// The panel has no login of its own, so the site's sign-in stays up with it.
+test('while down, the sign-in pages stay up for guests', function (): void {
+    User::factory()->create();
+    $this->completed->write();
+    Artisan::call('down');
+
+    expect($this->get('/login')->getStatusCode())->toBe(200)
+        ->and($this->get('/admin/login')->getStatusCode())->toBe(302)
+        ->and($this->get('/')->getStatusCode())->toBe(503);
 });
 
 test('while down, the plain web routes under admin/ and paths that only start with admin answer 503', function (): void {

@@ -179,6 +179,8 @@
                     </x-ts-card>
                 @endif
 
+                @include('profile.security')
+
                 <livewire:profile::api-access />
                 <livewire:profile::api-connections />
             @endif

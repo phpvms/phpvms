@@ -34,6 +34,7 @@ export default defineConfig({
       "resources/js/apps/admin/components/*.test.js",
       "resources/js/packages/map/**/*.test.ts",
       "resources/js/packages/infinite-select/**/*.test.ts",
+      "resources/js/packages/passkeys/**/*.test.ts",
       "bin/*.test.mjs",
     ],
     environment: "happy-dom",

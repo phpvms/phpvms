@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use App\Http\Controllers\AddonIconController;
 use App\Http\Controllers\Admin\RouteForgeController;
-use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\Auth\AdminLoginController;
 use App\Http\Controllers\Auth\OAuthController;
 use App\Http\Controllers\Auth\OidcBackChannelLogoutController;
 use App\Http\Controllers\Auth\RegisterController;
@@ -32,6 +32,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Routing\Redirector;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
+use Laravel\Fortify\Http\Controllers\AuthenticatedSessionController;
 
 Route::get('addon-icons/{addon}', AddonIconController::class)
     ->middleware(['web', 'auth'])
@@ -95,6 +96,11 @@ Route::group([
     Route::post('profile/tokens', [ProfileController::class, 'store_token'])->name('profile.tokens.store');
     Route::delete('profile/tokens/{token_id}', [ProfileController::class, 'destroy_token'])->name('profile.tokens.destroy');
     Route::delete('profile/connections/{client_id}', [ProfileController::class, 'destroy_connection'])->name('profile.connections.destroy');
+
+    // The profile's Security section: confirms the password (Fortify), then goes back to it.
+    Route::get('profile/security', [ProfileController::class, 'security'])
+        ->middleware('password.confirm')
+        ->name('profile.security');
 
     Route::resource('profile', ProfileController::class);
 
@@ -164,8 +170,11 @@ Route::post('/oauth/{provider}/backchannel-logout', OidcBackChannelLogoutControl
     ->middleware('throttle:60,1')
     ->name('oauth.backchannel-logout');
 
-Route::get('/logout', [LoginController::class, 'logout'])->name(Logout::class);
-Auth::routes(['verify' => true]);
+// Sign-in, sign-out and password confirmation come from Fortify (config/fortify.php);
+// the links in the themes still sign out with a GET.
+Route::get('/logout', [AuthenticatedSessionController::class, 'destroy'])->name(Logout::class);
+Route::get('/admin/login', AdminLoginController::class)->name('admin.login');
+Auth::routes(['verify' => true, 'login' => false, 'logout' => false, 'confirm' => false]);
 
 /**
  * RouteForge admin API endpoints.

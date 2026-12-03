@@ -35,6 +35,8 @@
 
             @include('profile.connected-accounts', ['user' => $user])
 
+            @include('profile.security')
+
             <h3>@lang('profile.your-profile')</h3>
             <table class="table table-responsive table-striped">
                 <tr>
