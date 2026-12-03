@@ -62,7 +62,7 @@
                                         <span class="font-mono">{{ $user->ident }}</span> {{ $user->name_private }}
                                     </a>
                                     @if (filled($user->country))
-                                        <span class="ml-1 text-[11px] uppercase" title="{{ $country->alpha2($user->country)['name'] ?? $user->country }}">{{ $user->country }}</span>
+                                        <span class="ml-1 text-[11px] uppercase" title="{{ \App\Support\Countries::name($user->country) ?? $user->country }}">{{ $user->country }}</span>
                                     @endif
                                 </td>
                                 <td class="px-4 py-2 font-mono">{{ $user->airline?->icao }}</td>

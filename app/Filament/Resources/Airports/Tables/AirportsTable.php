@@ -6,6 +6,7 @@ use App\Filament\Resources\Airports\AirportResource;
 use App\Models\Airport;
 use App\Models\File;
 use App\Services\FileService;
+use App\Support\Countries;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
@@ -24,7 +25,6 @@ use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
-use League\ISO3166\ISO3166;
 
 class AirportsTable
 {
@@ -81,7 +81,7 @@ class AirportsTable
 
                 SelectFilter::make('country')
                     ->label(label: __('common.country'))
-                    ->options(collect(new ISO3166()->all())->mapWithKeys(fn (array $item, string $key): array => [strtolower($item['alpha2']) => str_replace('&bnsp;', ' ', $item['name'])]))
+                    ->options(Countries::getSelectList())
                     ->searchable()
                     ->native(false),
 

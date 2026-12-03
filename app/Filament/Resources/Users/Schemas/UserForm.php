@@ -9,6 +9,7 @@ use App\Filament\Resources\Users\Actions\VerifyEmailAction;
 use App\Models\Airline;
 use App\Models\Role;
 use App\Models\User;
+use App\Support\Countries;
 use App\Support\Timezonelist;
 use Filament\Forms\Components\Field;
 use Filament\Forms\Components\Select;
@@ -21,9 +22,10 @@ use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rules\Unique;
-use League\ISO3166\ISO3166;
 
 class UserForm
 {
@@ -96,7 +98,7 @@ class UserForm
                     ->schema([
                         Select::make('country')
                             ->label(__('common.country'))
-                            ->options(collect(new ISO3166()->all())->mapWithKeys(fn (array $item, string $key): array => [strtolower($item['alpha2']) => str_replace('&bnsp;', ' ', $item['name'])]))
+                            ->options(fn (?Model $record): Collection => Countries::getSelectList($record?->country))
                             ->searchable()
                             ->optionsLimit(300)
                             ->native(false),

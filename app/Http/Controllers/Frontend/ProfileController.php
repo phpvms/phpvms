@@ -238,7 +238,7 @@ class ProfileController extends Controller
             'airlines'                 => $airlines,
             'airports'                 => $airports,
             'hubs_only'                => setting('operations.home_hubs_only'),
-            'countries'                => Countries::getSelectList(),
+            'countries'                => Countries::getSelectList($user->country),
             'timezones'                => Timezonelist::toArray(),
             'userFields'               => $userFields,
             'oauthConnections'         => $oauthConnections,
