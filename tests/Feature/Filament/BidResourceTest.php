@@ -17,7 +17,9 @@ use Database\Seeders\RolesPermissionsSeeder;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
 use Filament\Notifications\Notification;
+use Illuminate\Database\Events\TransactionBeginning;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 
 use function Pest\Livewire\livewire;
 
@@ -284,14 +286,16 @@ it('notifies when the aircraft stops being eligible before the reassign is confi
         ->mountAction(TestAction::make('reassignAircraft')->table($bid))
         ->setActionData(['aircraft_id' => $spare->id]);
 
-    // The first bid lookup is Livewire hydrating the table record; the second is the
-    // action locking the bid inside its transaction, before the eligibility check.
-    // SQLite drops the lock clause, the other drivers end the query with "for update".
-    $bidLookups = 0;
-    DB::beforeExecuting(function (string $sql) use (&$bidLookups, $spare): void {
-        if (preg_match('/^select .* from [`"]?bids[`"]? where .* limit 1( for update)?$/i', $sql) === 1 && ++$bidLookups === 2) {
-            Aircraft::query()->whereKey($spare->id)->update(['status' => AircraftStatus::MAINTENANCE]);
+    // The picker only offers eligible aircraft, so the refusal is a race: the aircraft
+    // goes into maintenance after the form validated, as the action opens its transaction.
+    $sentToMaintenance = false;
+    Event::listen(TransactionBeginning::class, function () use (&$sentToMaintenance, $spare): void {
+        if ($sentToMaintenance) {
+            return;
         }
+
+        $sentToMaintenance = true;
+        Aircraft::query()->whereKey($spare->id)->update(['status' => AircraftStatus::MAINTENANCE]);
     });
 
     $page->callMountedAction()->assertNotified(__('bids.aircraft_not_available'));
