@@ -6,11 +6,15 @@ use App\Features\Addons\Services\AddonDiscoveryService;
 use App\Features\Addons\Support\BootCache;
 use App\Http\Middleware\SetActiveTheme;
 use App\Models\Addon;
+use App\Settings\GeneralSettings;
 use Igaster\LaravelTheme\Facades\Theme;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Config;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
+use Mockery\MockInterface;
+use Spatie\LaravelSettings\SettingsMapper;
 
 /**
  * The active theme is kept in the addon boot cache, so SetActiveTheme does not
@@ -62,6 +66,33 @@ it('keeps the addon entries when only the theme is rewritten', function (): void
     expect($after['theme'])->toBe('seven')
         ->and(array_diff_key($after, ['theme' => true, 'generated_at' => true]))
         ->toBe(array_diff_key($before, ['theme' => true, 'generated_at' => true]));
+});
+
+it('records the stored theme on rebuild, not the one this request loaded', function (): void {
+    updateSetting('general.theme', 'airside');
+    expect(app(GeneralSettings::class)->theme)->toBe('airside');
+
+    // Another request saves a new theme while this one holds the old instance.
+    DB::table('settings')
+        ->where('group', 'general')
+        ->where('name', 'theme')
+        ->update(['payload' => json_encode('seven')]);
+
+    app(AddonDiscoveryService::class)->rebuildCache();
+
+    expect($this->cache->theme())->toBe('seven');
+});
+
+it('records no theme on rebuild when the settings cannot be read', function (): void {
+    updateSetting('general.theme', 'seven');
+    $this->partialMock(SettingsMapper::class, function (MockInterface $mapper): void {
+        $mapper->shouldReceive('load')->andThrow(new RuntimeException('settings store is down'));
+    });
+
+    app(AddonDiscoveryService::class)->rebuildCache();
+
+    expect($this->cache->exists())->toBeTrue()
+        ->and($this->cache->theme())->toBeNull();
 });
 
 it('does not create the boot cache when saving the theme without one', function (): void {
