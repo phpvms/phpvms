@@ -286,9 +286,10 @@ it('notifies when the aircraft stops being eligible before the reassign is confi
 
     // The first bid lookup is Livewire hydrating the table record; the second is the
     // action locking the bid inside its transaction, before the eligibility check.
+    // SQLite drops the lock clause, the other drivers end the query with "for update".
     $bidLookups = 0;
     DB::beforeExecuting(function (string $sql) use (&$bidLookups, $spare): void {
-        if (preg_match('/^select .* from [`"]?bids[`"]? where .* limit 1$/i', $sql) === 1 && ++$bidLookups === 2) {
+        if (preg_match('/^select .* from [`"]?bids[`"]? where .* limit 1( for update)?$/i', $sql) === 1 && ++$bidLookups === 2) {
             Aircraft::query()->whereKey($spare->id)->update(['status' => AircraftStatus::MAINTENANCE]);
         }
     });
