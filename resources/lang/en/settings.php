@@ -174,6 +174,10 @@ return [
             'label'       => 'Max tours in progress',
             'description' => 'How many tours a pilot can have in progress at once. 0 for unlimited',
         ],
+        'aircraft_hold_days' => [
+            'label'       => 'Aircraft hold (days)',
+            'description' => 'How long a tour keeps its aircraft without any leg activity. 0 to never lapse',
+        ],
     ],
     'flights' => [
         'default_load_factor' => [

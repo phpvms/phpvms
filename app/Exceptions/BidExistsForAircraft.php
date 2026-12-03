@@ -4,17 +4,18 @@ declare(strict_types=1);
 
 namespace App\Exceptions;
 
+use App\Features\AircraftHolds\Exceptions\AircraftAlreadyHeld;
 use App\Models\Aircraft;
 
-class BidExistsForAircraft extends AbstractHttpException
+/**
+ * A bid holds the aircraft. Kept as its own type for existing catches and
+ * API clients; catch `AircraftAlreadyHeld` to cover every holder.
+ */
+class BidExistsForAircraft extends AircraftAlreadyHeld
 {
-    public function __construct(
-        private readonly Aircraft $aircraft
-    ) {
-        parent::__construct(
-            409,
-            'A bid already exists for this aircraft'
-        );
+    public function __construct(Aircraft $aircraft)
+    {
+        parent::__construct($aircraft, 'A bid already exists for this aircraft');
     }
 
     /**
@@ -23,23 +24,5 @@ class BidExistsForAircraft extends AbstractHttpException
     public function getErrorType(): string
     {
         return 'bid-exists';
-    }
-
-    /**
-     * Get the detailed error string
-     */
-    public function getErrorDetails(): string
-    {
-        return $this->getMessage();
-    }
-
-    /**
-     * Return an array with the error details, merged with the RFC7807 response
-     */
-    public function getErrorMetadata(): array
-    {
-        return [
-            'aircraft_id' => $this->aircraft->id,
-        ];
     }
 }

@@ -13,6 +13,7 @@ use App\Models\Aircraft;
 use App\Models\Bid;
 use App\Models\Flight;
 use App\Models\SimBrief;
+use App\Models\Subfleet;
 use App\Models\User;
 use App\Queries\FlightSearchQuery;
 use App\Services\FareService;
@@ -20,6 +21,7 @@ use App\Services\FlightService;
 use Exception;
 use Illuminate\Contracts\Routing\ResponseFactory;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
@@ -68,7 +70,7 @@ class FlightController extends Controller
             ->findOrFail($id);
 
         if ($this->hasBidToken($request)) {
-            $this->decorateBidSubfleets([$flight], $user->id);
+            $this->decorateBidSubfleets([$flight], $user);
         } else {
             $flight->setRelation(
                 'subfleets',
@@ -133,7 +135,7 @@ class FlightController extends Controller
         $flights = $query->paginate($perPage);
 
         if ($withBid) {
-            $this->decorateBidSubfleets($flights->getCollection(), $user->id);
+            $this->decorateBidSubfleets($flights->getCollection(), $user);
         }
 
         foreach ($flights as $flight) {
@@ -164,10 +166,13 @@ class FlightController extends Controller
      * same eager set the legacy accessible-fleet path loads, so serialization
      * (SubfleetResource reads `->aircraft`) does not lazy-load. No fleet
      * expansion is performed; a flight with no bid gets an empty collection.
+     * A bid with no aircraft (released after a hold ended) gets the flight's
+     * eligible subfleets instead, so the pilot can pick again, listing only the
+     * aircraft available to them (all of them while blocking is off).
      *
      * @param iterable<Flight> $flights
      */
-    private function decorateBidSubfleets(iterable $flights, int $userId): void
+    private function decorateBidSubfleets(iterable $flights, User $user): void
     {
         $flights = collect($flights);
 
@@ -176,20 +181,34 @@ class FlightController extends Controller
         }
 
         $bidsByFlight = Bid::whereIn('flight_id', $flights->pluck('id'))
-            ->where('user_id', $userId)
+            ->where('user_id', $user->id)
             ->with('aircraft.subfleet.aircraft', 'aircraft.subfleet.fares')
             ->get()
             ->groupBy('flight_id');
 
         foreach ($flights as $flight) {
-            $subfleets = ($bidsByFlight->get($flight->id) ?? collect())
-                ->pluck('aircraft.subfleet')
-                ->filter()
-                ->unique('id')
-                ->values();
+            $bids = $bidsByFlight->get($flight->id) ?? collect();
+
+            $subfleets = $bids->isNotEmpty() && $bids->every(fn (Bid $bid): bool => $bid->aircraft === null)
+                ? $flight->accessibleSubfleetsFor($user, [
+                    'aircraft' => fn (HasMany $aircraft): HasMany => $this->onlyAircraftAvailableTo($aircraft, $user),
+                    'fares',
+                ])
+                : $bids->pluck('aircraft.subfleet')->filter()->unique('id')->values();
 
             $flight->setRelation('subfleets', new EloquentCollection($subfleets->all()));
         }
+    }
+
+    /**
+     * Keep a subfleet's eager-loaded aircraft to those the pilot may take.
+     *
+     * @param  HasMany<Aircraft, Subfleet> $aircraft
+     * @return HasMany<Aircraft, Subfleet>
+     */
+    private function onlyAircraftAvailableTo(HasMany $aircraft, User $user): HasMany
+    {
+        return $aircraft->availableTo($user);
     }
 
     /**
@@ -251,10 +270,6 @@ class FlightController extends Controller
                 'bid',
                 'simbriefs' => fn ($q) => $q->whereNull('pirep_id'),
             ])
-            ->when(
-                setting('operations.block_aircraft'),
-                fn ($q) => $q->having('simbriefs_count', 0),
-            )
             ->orderBy('icao')
             ->orderBy('registration')
             ->get();

@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Subfleets\Resources\Aircraft\Pages;
 
+use App\Features\AircraftHolds\Actions\ForceReleaseAircraft;
 use App\Filament\Actions\EditDetailsAction;
 use App\Filament\Concerns\HasRelationManagerTabs;
 use App\Filament\Concerns\HasSaveBar;
@@ -11,6 +12,8 @@ use App\Filament\Resources\Subfleets\Resources\Aircraft\Schemas\AircraftForm;
 use App\Filament\Resources\Subfleets\SubfleetResource;
 use App\Models\Aircraft;
 use App\Models\File;
+use App\Models\Role;
+use App\Models\User;
 use App\Services\FileService;
 use Filafly\Icons\Phosphor\Enums\Phosphor;
 use Filament\Actions\Action;
@@ -18,6 +21,7 @@ use Filament\Actions\DeleteAction;
 use Filament\Actions\ForceDeleteAction;
 use Filament\Actions\RestoreAction;
 use Filament\Forms\Components\Field;
+use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
 use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
@@ -151,7 +155,32 @@ class EditAircraft extends EditRecord
                 'value' => (string) ($record->airport?->icao ?: '—'),
                 'note'  => (string) $record->home?->icao,
             ],
+            [
+                'icon'  => Phosphor::LockSimpleLight,
+                'tint'  => 'amber',
+                'label' => __('aircraft.held_by'),
+                'value' => $record->holdLabel() ?? __('aircraft.available'),
+                'note'  => $this->holdNote($record),
+            ],
         ];
+    }
+
+    /** Who the hold is kept for and until when, empty when nobody holds the aircraft. */
+    private function holdNote(Aircraft $record): string
+    {
+        if (!$record->isHeld()) {
+            return '';
+        }
+
+        $until = $record->held_until === null
+            ? __('aircraft.no_expiry')
+            : show_datetime_format($record->held_until->copy(), 'M j, Y H:i');
+
+        if ($record->heldFor === null) {
+            return $until;
+        }
+
+        return __('aircraft.hold_note', ['pilot' => $record->heldFor->ident, 'until' => $until]);
     }
 
     /**
@@ -193,6 +222,14 @@ class EditAircraft extends EditRecord
         return DeleteAction::make()->icon(Phosphor::TrashLight);
     }
 
+    private function getAircraftRecord(): Aircraft
+    {
+        /** @var Aircraft $record */
+        $record = $this->getRecord();
+
+        return $record;
+    }
+
     #[Override]
     protected function getHeaderActions(): array
     {
@@ -203,7 +240,29 @@ class EditAircraft extends EditRecord
                 });
             }),
             RestoreAction::make()->icon(Phosphor::ArrowUUpLeftLight),
+            Action::make('releaseHold')
+                ->label(__('aircraft.release_hold'))
+                ->icon(Phosphor::LockSimpleOpenLight)
+                ->color('warning')
+                ->requiresConfirmation()
+                ->visible(fn (): bool => $this->getAircraftRecord()->isHeld() && $this->isSuperAdmin())
+                ->action(function (): void {
+                    /** @var Aircraft $record */
+                    $record = $this->getRecord();
+                    /** @var User $user */
+                    $user = auth()->user();
+
+                    app(ForceReleaseAircraft::class)->handle($record, $user);
+                    $record->refresh();
+
+                    Notification::make()->title(__('aircraft.hold_released'))->success()->send();
+                }),
         ];
+    }
+
+    private function isSuperAdmin(): bool
+    {
+        return auth()->user()?->hasRole(Role::superAdminName()) === true;
     }
 
     #[Override]

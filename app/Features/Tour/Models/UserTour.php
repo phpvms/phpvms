@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Features\Tour\Models;
 
 use App\Contracts\Model;
+use App\Features\AircraftHolds\Contracts\HoldsAircraft;
 use App\Features\Tour\Enums\TourStatus;
 use App\Models\Aircraft;
 use App\Models\Flight;
@@ -56,7 +57,7 @@ use Override;
  *
  * @mixin \Eloquent
  */
-class UserTour extends Model
+class UserTour extends Model implements HoldsAircraft
 {
     /** @use HasFactory<UserTourFactory> */
     use HasFactory;
@@ -109,6 +110,18 @@ class UserTour extends Model
     public function flight(): BelongsTo
     {
         return $this->belongsTo(Flight::class, 'flight_id');
+    }
+
+    public function aircraftHoldLabel(): string
+    {
+        $pilot = $this->user->ident ?? 'pilot '.$this->user_id;
+
+        return 'Tour: '.$this->name.' ('.$pilot.')';
+    }
+
+    public function aircraftHoldUrl(): ?string
+    {
+        return null;
     }
 
     /**

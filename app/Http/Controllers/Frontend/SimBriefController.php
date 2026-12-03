@@ -9,6 +9,7 @@ use App\Enums\FareType;
 use App\Enums\FlightType;
 use App\Exceptions\AssetNotFound;
 use App\Features\Addons\AddonRegistry;
+use App\Features\AircraftHolds\Exceptions\AircraftAlreadyHeld;
 use App\Hooks\Slots\SlotBriefingActions;
 use App\Http\Data\EligibleSubfleetData;
 use App\Http\Data\FlightDetailData;
@@ -123,10 +124,6 @@ class SimBriefController
                 ->withCount([
                     'simbriefs' => fn ($q) => $q->whereNull('pirep_id'),
                 ])
-                ->when(
-                    setting('operations.block_aircraft'),
-                    fn ($q) => $q->having('simbriefs_count', 0),
-                )
                 ->orderBy('icao')
                 ->orderBy('registration')
                 ->get();
@@ -444,7 +441,12 @@ class SimBriefController
         $aircraft_id = $request->input('aircraft_id');
         $fares = $request->session()->get('simbrief_fares', []);
 
-        $simbrief = $this->simBriefSvc->downloadOfp($user, $static_id, $ofp_id, $flight_id, $aircraft_id, $fares);
+        try {
+            $simbrief = $this->simBriefSvc->downloadOfp($user, $static_id, $ofp_id, $flight_id, $aircraft_id, $fares);
+        } catch (AircraftAlreadyHeld $aircraftAlreadyHeld) {
+            return $aircraftAlreadyHeld->getResponse();
+        }
+
         if (!$simbrief instanceof SimBrief) {
             $error = new AssetNotFound(new Exception('Simbrief OFP not found'));
 
@@ -472,7 +474,14 @@ class SimBriefController
         $sb_static_id = $request->input('sb_static_id');
         $fares = [];
 
-        $simbrief = $this->simBriefSvc->downloadOfp($user, $sb_static_id, $ofp_id, $flight_id, $aircraft_id, $fares);
+        try {
+            $simbrief = $this->simBriefSvc->downloadOfp($user, $sb_static_id, $ofp_id, $flight_id, $aircraft_id, $fares);
+        } catch (AircraftAlreadyHeld $aircraftAlreadyHeld) {
+            flash()->error($aircraftAlreadyHeld->getMessage());
+
+            return back();
+        }
+
         if (!$simbrief instanceof SimBrief) {
             $error = new AssetNotFound(new Exception('Simbrief OFP not found'));
 
@@ -583,7 +592,12 @@ class SimBriefController
         /** @var User $user */
         $user = $request->user();
         $attempt = $this->skylightSimBriefService->attemptFor($user, $staticId);
-        $briefing = $this->skylightSimBriefService->download($user, $attempt);
+
+        try {
+            $briefing = $this->skylightSimBriefService->download($user, $attempt);
+        } catch (AircraftAlreadyHeld $aircraftAlreadyHeld) {
+            return $this->aircraftHeldResponse($aircraftAlreadyHeld);
+        }
 
         if (!$briefing instanceof SimBrief) {
             return response()->json([
@@ -657,7 +671,11 @@ class SimBriefController
     {
         /** @var User $user */
         $user = $request->user();
-        $briefing = $this->skylightSimBriefService->syncEdited($user, $id);
+        try {
+            $briefing = $this->skylightSimBriefService->syncEdited($user, $id);
+        } catch (AircraftAlreadyHeld $aircraftAlreadyHeld) {
+            return $this->aircraftHeldResponse($aircraftAlreadyHeld);
+        }
 
         if (!$briefing instanceof SimBrief) {
             return response()->json([
@@ -672,6 +690,18 @@ class SimBriefController
                 $user->bids()->where('flight_id', $briefing->flight_id)->first(),
             ),
         ]);
+    }
+
+    /**
+     * The flight plan was refused because another pilot holds the aircraft:
+     * a 409 the Airside client shows at once instead of polling on.
+     */
+    private function aircraftHeldResponse(AircraftAlreadyHeld $exception): JsonResponse
+    {
+        return response()->json([
+            'type'    => $exception->getErrorType(),
+            'message' => $exception->getMessage(),
+        ], 409);
     }
 
     private function skylightFlight(User $user, string $id): Flight

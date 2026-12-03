@@ -8,6 +8,7 @@ use App\Http\Data\BidRowData;
 use App\Http\Data\FlightDispatchPolicyData;
 use App\Models\Bid;
 use App\Models\User;
+use App\Services\BidService;
 
 /**
  * A pilot's bids as the My bids page lists them: expiring first (expiry is
@@ -41,7 +42,7 @@ final class PilotBids
         foreach ($bids as $bid) {
             // A bid whose flight is gone is dropped, as the controller does.
             if (!$bid->flight) {
-                $bid->delete();
+                app(BidService::class)->forgetBids($bid->newCollection([$bid]));
 
                 continue;
             }
