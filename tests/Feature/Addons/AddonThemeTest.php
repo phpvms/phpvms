@@ -310,6 +310,37 @@ it('drops a theme it registered earlier once the addon is disabled', function ()
         ->and(config('themes.addon_themes'))->toBe([]);
 });
 
+it('rewrites the cached active theme when a theme addon is enabled', function (): void {
+    installThemeAddon($this->work);
+    updateSetting('general.theme', 'seven');
+    app(AddonRegistry::class)->disable('Testsky');
+    app(BootCache::class)->writeTheme('stale');
+
+    app(AddonRegistry::class)->enable('Testsky');
+
+    expect(app(BootCache::class)->theme())->toBe('seven');
+});
+
+it('rewrites the cached active theme when a theme addon is disabled', function (): void {
+    installThemeAddon($this->work);
+    updateSetting('general.theme', 'seven');
+    app(BootCache::class)->writeTheme('stale');
+
+    app(AddonRegistry::class)->disable('Testsky');
+
+    expect(app(BootCache::class)->theme())->toBe('seven');
+});
+
+it('rewrites the cached active theme when a theme addon is deleted', function (): void {
+    installThemeAddon($this->work);
+    updateSetting('general.theme', 'seven');
+    app(BootCache::class)->writeTheme('stale');
+
+    app(AddonRegistry::class)->delete('Testsky');
+
+    expect(app(BootCache::class)->theme())->toBe('seven');
+});
+
 it('records the new type when an update turns a module into a theme', function (): void {
     $moduleZip = $this->work.'/module.zip';
     $zip = new ZipArchive();

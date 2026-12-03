@@ -26,7 +26,7 @@ class BootCache
      * Cache schema version. Increment when the on-disk shape changes
      * so stale-schema files are treated as absent (D2-09).
      */
-    public const int SCHEMA = 8;
+    public const int SCHEMA = 9;
 
     /**
      * Return enabled addons from the boot cache (DB-free hot path, D-10).
@@ -126,6 +126,26 @@ class BootCache
     }
 
     /**
+     * The site's active theme (`general.theme`) as of the last write, or null
+     * when the file is missing, has a stale schema, or holds no theme.
+     *
+     * Lets SetActiveTheme pick the theme without reading the settings on every
+     * request; it falls back to the setting when this is null.
+     */
+    public function theme(): ?string
+    {
+        $data = $this->loadEnvelope();
+
+        if ($data === null || ($data['schema'] ?? null) !== self::SCHEMA) {
+            return null;
+        }
+
+        $theme = $data['theme'] ?? null;
+
+        return is_string($theme) && $theme !== '' ? $theme : null;
+    }
+
+    /**
      * Read the boot cache and return hydrated AddonBootCache rows.
      *
      * Returns an empty array when:
@@ -177,20 +197,57 @@ class BootCache
      * has diverged and rebuild (see AddonDiscoveryService). The optional
      * $diskFingerprint does the same for the manifests on disk.
      * BootCache itself performs no DB or disk reads — the caller computes and
-     * passes both values.
+     * passes both values, and the active $theme alike.
      *
      * @param list<AddonBootCache> $addons
      */
-    public function write(array $addons, ?string $fingerprint = null, ?string $diskFingerprint = null): void
+    public function write(array $addons, ?string $fingerprint = null, ?string $diskFingerprint = null, ?string $theme = null): void
     {
-        $wrapper = [
+        $this->writeEnvelope([
             'schema'           => self::SCHEMA,
             'generated_at'     => gmdate('c'),
             'fingerprint'      => $fingerprint,
             'disk_fingerprint' => $diskFingerprint,
+            'theme'            => $theme,
             'addons'           => array_map(fn (AddonBootCache $e): array => $e->toArray(), $addons),
-        ];
+        ]);
+    }
 
+    /**
+     * Replace the active theme in the boot cache, keeping everything else.
+     *
+     * Does nothing when the file is missing or has a stale schema: the next
+     * rebuild writes the whole cache, the theme included.
+     */
+    public function writeTheme(?string $theme): void
+    {
+        $data = $this->loadEnvelope();
+
+        if ($data === null || ($data['schema'] ?? null) !== self::SCHEMA) {
+            return;
+        }
+
+        $data['generated_at'] = gmdate('c');
+        $data['theme'] = $theme;
+
+        $this->writeEnvelope($data);
+    }
+
+    /**
+     * Delete the boot cache file if it exists.
+     */
+    public function delete(): void
+    {
+        if ($this->exists()) {
+            unlink($this->path());
+        }
+    }
+
+    /**
+     * @param array<string, mixed> $wrapper
+     */
+    private function writeEnvelope(array $wrapper): void
+    {
         $content = '<?php'.PHP_EOL.'return '.var_export($wrapper, true).';'.PHP_EOL;
 
         $tmp = $this->path().'.tmp.'.getmypid().'.'.uniqid();
@@ -206,16 +263,6 @@ class BootCache
         // (e.g. Octane) would otherwise keep serving the pre-rename bytecode.
         if (function_exists('opcache_invalidate')) {
             opcache_invalidate($this->path(), true);
-        }
-    }
-
-    /**
-     * Delete the boot cache file if it exists.
-     */
-    public function delete(): void
-    {
-        if ($this->exists()) {
-            unlink($this->path());
         }
     }
 
