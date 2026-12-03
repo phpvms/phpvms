@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Features\Addons\Models\AddonBootCache;
 use App\Features\Addons\Services\AddonDiscoveryService;
 use App\Features\Addons\Support\BootCache;
 use App\Http\Middleware\SetActiveTheme;
@@ -56,16 +57,25 @@ it('rewrites the cached theme when general.theme is saved', function (): void {
     expect($this->cache->theme())->toBe('seven');
 });
 
-it('keeps the addon entries when only the theme is rewritten', function (): void {
-    app(AddonDiscoveryService::class)->rebuildCache();
-    $before = require $this->cache->path();
+it('keeps the addon entries and fingerprints when only the theme is rewritten', function (): void {
+    $entry = new AddonBootCache(
+        name: 'Demo',
+        alias: 'demo',
+        type: 'module',
+        registryId: 'acme/demo',
+        namespace: 'Modules\\Demo',
+        providers: ['Modules\\Demo\\Providers\\DemoServiceProvider'],
+        path: $this->base.'/demo',
+        autoloadPath: $this->base.'/demo/app',
+    );
+    $this->cache->write([$entry], 'db-fingerprint', 'disk-fingerprint', 'airside');
 
     $this->cache->writeTheme('seven');
-    $after = require $this->cache->path();
 
-    expect($after['theme'])->toBe('seven')
-        ->and(array_diff_key($after, ['theme' => true, 'generated_at' => true]))
-        ->toBe(array_diff_key($before, ['theme' => true, 'generated_at' => true]));
+    expect($this->cache->theme())->toBe('seven')
+        ->and($this->cache->read())->toEqual([$entry])
+        ->and($this->cache->fingerprint())->toBe('db-fingerprint')
+        ->and($this->cache->diskFingerprint())->toBe('disk-fingerprint');
 });
 
 it('records the stored theme on rebuild, not the one this request loaded', function (): void {
