@@ -55,7 +55,7 @@ class ImportService extends Service
     public function openCsv(string $csv_file): ?Reader
     {
         try {
-            $reader = Reader::createFromPath($csv_file, 'r');
+            $reader = Reader::from($csv_file, 'r');
             $reader->setDelimiter(',');
             $reader->setHeaderOffset(0);
             $reader->setEnclosure('"');

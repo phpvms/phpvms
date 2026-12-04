@@ -23,7 +23,7 @@ class ExportService extends Service
 {
     public function openCsv(string $path): Writer
     {
-        $writer = Writer::createFromPath($path, 'w+');
+        $writer = Writer::from($path, 'w+');
         CharsetConverter::addTo($writer, 'utf-8', 'utf-8');
 
         return $writer;
