@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "d40f807621a2155e9aa240510c503fa1",
+    "content-hash": "de68d7e952c0d004070c0f65fa29f688",
     "packages": [
         {
             "name": "akaunting/laravel-money",
