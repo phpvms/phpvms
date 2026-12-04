@@ -4,9 +4,8 @@ namespace App\Support;
 
 use GuzzleHttp\Client as GuzzleClient;
 use GuzzleHttp\Exception\GuzzleException;
+use GuzzleHttp\Exception\InvalidArgumentException;
 use GuzzleHttp\RequestOptions;
-
-use function GuzzleHttp\json_decode;
 
 /**
  * Helper for HTTP stuff
@@ -45,7 +44,7 @@ class HttpClient
         $body = $response->getBody()->getContents();
         $content_type = $response->getHeaderLine('content-type');
         if (str_contains($content_type, 'application/json')) {
-            return json_decode($body, true);
+            return $this->decodeJson($body, true);
         }
 
         return $body;
@@ -67,7 +66,7 @@ class HttpClient
         $content = $response->getBody()->getContents();
 
         if (str_contains($content_type, 'application/json')) {
-            return json_decode($content, true);
+            return $this->decodeJson($content, true);
         }
 
         return $content;
@@ -89,7 +88,7 @@ class HttpClient
         $content = $response->getBody()->getContents();
 
         if (str_contains($content_type, 'application/json')) {
-            return json_decode($content, true);
+            return $this->decodeJson($content, true);
         }
 
         return $content;
@@ -114,9 +113,26 @@ class HttpClient
         $content_type = $response->getHeaderLine('content-type');
 
         if (str_contains($content_type, 'application/json')) {
-            return json_decode($body);
+            return $this->decodeJson($body);
         }
 
         return $body;
+    }
+
+    /**
+     * Decode a JSON body. Guzzle's own json_decode() helper is deprecated and
+     * goes away in Guzzle 8; this keeps its behaviour, including the exception
+     * callers already see for a body that isn't valid JSON.
+     *
+     * @throws InvalidArgumentException
+     */
+    private function decodeJson(string $json, bool $assoc = false): mixed
+    {
+        $data = json_decode($json, $assoc);
+        if (json_last_error() !== JSON_ERROR_NONE) {
+            throw new InvalidArgumentException('json_decode error: '.json_last_error_msg());
+        }
+
+        return $data;
     }
 }

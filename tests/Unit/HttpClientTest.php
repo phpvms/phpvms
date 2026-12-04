@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Support\HttpClient;
 use GuzzleHttp\Client;
+use GuzzleHttp\Exception\InvalidArgumentException;
 use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Promise\FulfilledPromise;
 use GuzzleHttp\Psr7\Response;
@@ -45,3 +46,37 @@ it('lets the caller choose its own timeout', function (): void {
 
     expect($seen[0]['timeout'])->toBe(30);
 });
+
+function httpClientReturning(string $contentType, string $body): HttpClient
+{
+    $handler = fn (RequestInterface $request, array $options): FulfilledPromise => new FulfilledPromise(
+        new Response(200, ['Content-Type' => $contentType], $body)
+    );
+
+    return new HttpClient(new Client(['handler' => HandlerStack::create($handler)]));
+}
+
+it('decodes a JSON response into an array', function (): void {
+    $client = httpClientReturning('application/json; charset=utf-8', '{"icao":"KJFK","runways":[4,13]}');
+
+    $expected = ['icao' => 'KJFK', 'runways' => [4, 13]];
+
+    expect($client->get('https://example.test/airport'))->toBe($expected)
+        ->and($client->post('https://example.test/airport', []))->toBe($expected)
+        ->and($client->form_post('https://example.test/airport', []))->toBe($expected);
+});
+
+it('decodes a downloaded JSON response into an object', function (): void {
+    $client = httpClientReturning('application/json', '{"icao":"KJFK"}');
+
+    expect($client->download('https://example.test/airport', null))->toEqual((object) ['icao' => 'KJFK']);
+});
+
+it('leaves a non-JSON response untouched', function (): void {
+    expect(httpClientReturning('text/plain', '{"icao":"KJFK"}')->get('https://example.test/metar'))
+        ->toBe('{"icao":"KJFK"}');
+});
+
+it('rejects a JSON response that does not parse', function (): void {
+    httpClientReturning('application/json', '{"icao":')->get('https://example.test/airport');
+})->throws(InvalidArgumentException::class, 'json_decode error');
