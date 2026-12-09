@@ -526,6 +526,12 @@
         }
     }
 
+    @media (prefers-reduced-motion: reduce) {
+        .vms-landing-hero-arc {
+            animation: none;
+        }
+    }
+
     .vms-landing-hero-body {
         position: relative;
         max-width: 900px;
@@ -578,6 +584,10 @@
     .vms-landing-hero .vms-pill--dark {
         background: #ffffff;
         color: #0d0f2b;
+    }
+
+    .vms-landing-hero .vms-pill--dark:hover {
+        background: #d2eaf7;
     }
 
     .vms-landing-hero .vms-pill--light {

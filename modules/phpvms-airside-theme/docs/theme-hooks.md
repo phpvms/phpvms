@@ -107,13 +107,35 @@ The footer card of the landing layout: app name, copyright and the phpvms credit
 
 ### `vms-landing-hero`
 
-The home page hero card: a generated sky SVG fills it, the text sits at the bottom. Below 960px it is 560px tall.
+The home page hero card: a blue field with rings (`x-vms::landing-hero-art`) fills it, the text sits at the bottom. Below 960px it is 560px tall.
 
 - **View:** `resources/views/home.blade.php`
-- **Element:** the `<section>`; its direct `<svg>` is the sky.
-- **Parts:** `vms-landing-hero-body`.
+- **Element:** the `<section>`; its direct `<svg>` is the art.
+- **Parts:** `vms-landing-hero-art`, `vms-landing-hero-body`.
 - **State:** none.
 - **Variables:** `--vms-radius-xl`, `--vms-gutter` (length).
+- **Stability:** draft.
+
+### `vms-landing-hero-art`
+
+The home hero art SVG: a blue gradient field with rings around the bottom-right corner. It fills the hero behind the text.
+
+- **View:** `resources/views/components/landing-hero-art.blade.php`
+- **Element:** the `<svg>`.
+- **Parts:** `vms-landing-hero-arc`.
+- **State:** none.
+- **Variables:** none.
+- **Stability:** draft.
+
+### `vms-landing-hero-arc`
+
+The highlighted ring in the hero art. It draws in once on load; under `prefers-reduced-motion: reduce` it shows fully drawn.
+
+- **View:** `resources/views/components/landing-hero-art.blade.php`
+- **Element:** the `<circle>`.
+- **Parts:** none.
+- **State:** `prefers-reduced-motion: reduce`.
+- **Variables:** none.
 - **Stability:** draft.
 
 ### `vms-landing-hero-body`
@@ -504,7 +526,7 @@ The sky colours. A class on the `vms-sky` `<svg>` (added by `x-vms::sky`); `airs
 
 ### `vms-sky`
 
-The generated sky SVG, filling a positioned parent. Used by the home hero and the dashboard hero.
+The generated sky SVG, filling a positioned parent. Used by the dashboard hero.
 
 - **View:** `resources/views/components/sky.blade.php`
 - **Element:** the `<svg>`.
