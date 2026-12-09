@@ -503,6 +503,8 @@
         margin: 0 var(--vms-gutter);
         border-radius: var(--vms-radius-xl);
         overflow: hidden;
+        isolation: isolate;
+        background: #067ec1;
     }
 
     .vms-landing-hero > svg {
@@ -510,6 +512,18 @@
         inset: 0;
         width: 100%;
         height: 100%;
+        z-index: -1;
+    }
+
+    .vms-landing-hero-arc {
+        stroke-dasharray: 7000;
+        animation: vms-landing-hero-draw 2.6s cubic-bezier(0.16, 1, 0.3, 1) 0.2s both;
+    }
+
+    @keyframes vms-landing-hero-draw {
+        from {
+            stroke-dashoffset: 7000;
+        }
     }
 
     .vms-landing-hero-body {
@@ -523,7 +537,7 @@
         font-weight: 700;
         letter-spacing: 0.14em;
         text-transform: uppercase;
-        color: #3e5470;
+        color: #d2eaf7;
     }
 
     .vms-landing-title {
@@ -532,11 +546,11 @@
         line-height: 0.94;
         font-weight: 800;
         letter-spacing: -0.05em;
-        color: #14213a;
+        color: #ffffff;
     }
 
     .vms-landing-title span {
-        color: #5d7ea3;
+        color: #a6d4ee;
         font-family: var(--font-serif);
         font-weight: 200;
         letter-spacing: -0.03em;
@@ -547,19 +561,9 @@
         margin-top: 26px;
         font-size: 20px;
         line-height: 1.55;
-        color: #3e5470;
+        color: #d2eaf7;
     }
 
-    .dark .vms-landing-eyebrow,
-    .dark .vms-landing-lead {
-        color: #b6c6dd;
-    }
-
-    .dark .vms-landing-title {
-        color: #eef4fc;
-    }
-
-    .dark .vms-landing-title span,
     .dark .vms-pilot-greeting span {
         color: #9db8dc;
     }
@@ -569,6 +573,16 @@
         flex-wrap: wrap;
         gap: 12px;
         margin-top: 34px;
+    }
+
+    .vms-landing-hero .vms-pill--dark {
+        background: #ffffff;
+        color: #0d0f2b;
+    }
+
+    .vms-landing-hero .vms-pill--light {
+        background: rgba(255, 255, 255, 0.14);
+        color: #ffffff;
     }
 
     .vms-landing-stories {
