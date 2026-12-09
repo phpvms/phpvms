@@ -153,6 +153,13 @@ class AcarsController extends Controller
                 unset($position['altitude']);
             }
 
+            // Integer columns; Postgres rejects a decimal (22P02) and the row is lost.
+            foreach (['gs', 'ias'] as $speed) {
+                if (isset($position[$speed]) && is_numeric($position[$speed])) {
+                    $position[$speed] = (int) round((float) $position[$speed]);
+                }
+            }
+
             if (isset($position['sim_time'])) {
                 if ($position['sim_time'] instanceof DateTime) {
                     $position['sim_time'] = Carbon::instance($position['sim_time']);
