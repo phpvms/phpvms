@@ -11,6 +11,12 @@
     {
       "matchUpdateTypes": ["minor", "patch"],
       "automerge": true
+    },
+    {
+      "description": "Pinned by hand: static-php.dev prebuilt binaries (unix) stop at 8.5.8",
+      "matchManagers": ["mise"],
+      "matchDepNames": ["php"],
+      "enabled": false
     }
   ],
   "lockFileMaintenance": {
