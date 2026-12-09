@@ -6,6 +6,9 @@ namespace App\Services;
 
 use App\Contracts\Service;
 use App\Exceptions\BidExistsForAircraft;
+use App\Features\AircraftHolds\Actions\HoldAircraft;
+use App\Features\AircraftHolds\Actions\ReleaseAircraft;
+use App\Features\AircraftHolds\Exceptions\AircraftAlreadyHeld;
 use App\Features\Bids\Actions\PlaceBid;
 use App\Features\Bids\Queries\EligibleAircraft;
 use App\Features\Tour\TourService;
@@ -16,8 +19,11 @@ use App\Models\Pirep;
 use App\Models\SimBrief;
 use App\Models\Subfleet;
 use App\Models\User;
+use Carbon\CarbonInterface;
 use Exception;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -226,20 +232,49 @@ class BidService extends Service
                 return;
             }
 
-            Bid::query()
-                ->where('flight_id', $lockedFlight->id)
-                ->where('user_id', $user->id)
-                ->delete();
+            $this->forgetBids(
+                Bid::query()
+                    ->with('aircraft')
+                    ->where('flight_id', $lockedFlight->id)
+                    ->where('user_id', $user->id)
+                    ->get(),
+            );
 
+            // One model at a time, so SimBriefObserver frees each OFP's aircraft.
             if ((bool) setting('simbrief.only_bids', false)) {
                 SimBrief::query()
                     ->where('user_id', $user->id)
                     ->where('flight_id', $lockedFlight->id)
                     ->whereNull('pirep_id')
-                    ->delete();
+                    ->get()
+                    ->each->delete();
             }
 
             $this->recomputeFlightBidState($lockedFlight);
+        });
+    }
+
+    /**
+     * Release the aircraft hold of each bid, then delete the bids.
+     *
+     * @param EloquentCollection<int, Bid> $bids
+     */
+    public function forgetBids(EloquentCollection $bids): void
+    {
+        if ($bids->isEmpty()) {
+            return;
+        }
+
+        DB::transaction(function () use ($bids): void {
+            $bids->loadMissing('aircraft');
+
+            foreach ($bids as $bid) {
+                if ($bid->aircraft instanceof Aircraft) {
+                    app(ReleaseAircraft::class)->handle($bid->aircraft, $bid);
+                }
+            }
+
+            Bid::query()->whereKey($bids->modelKeys())->delete();
         });
     }
 
@@ -311,14 +346,14 @@ class BidService extends Service
 
     }
 
-    /** Public for the same reason as assertFlightMayBeBid(). */
+    /**
+     * Public for the same reason as assertFlightMayBeBid().
+     *
+     * @throws BidExistsForAircraft when the aircraft is held for someone else
+     */
     public function assertAircraftMayBeBid(Flight $flight, User $user, Aircraft $aircraft): void
     {
-        if ((bool) setting('operations.block_aircraft', false)
-            && Bid::query()
-                ->where('aircraft_id', $aircraft->id)
-                ->where('user_id', '!=', $user->id)
-                ->exists()) {
+        if (!$aircraft->isAvailableTo($user)) {
             throw new BidExistsForAircraft($aircraft);
         }
 
@@ -326,19 +361,46 @@ class BidService extends Service
             return;
         }
 
-        $reserved = (bool) setting('operations.block_aircraft', false)
-            && Bid::query()
-                ->where('aircraft_id', $aircraft->id)
-                ->where('user_id', '!=', $user->id)
-                ->exists();
-
-        if ($reserved) {
-            throw new BidExistsForAircraft($aircraft);
-        }
-
         throw ValidationException::withMessages([
             'aircraftId' => 'This aircraft is no longer eligible. Refresh the aircraft list.',
         ]);
+    }
+
+    /**
+     * When a bid's aircraft hold lapses: the bid's age plus `bids.expire_time`
+     * hours, or null when bids never expire.
+     */
+    public function bidHoldUntil(Bid $bid): ?CarbonInterface
+    {
+        $expireHours = max(0, (int) setting('bids.expire_time', 0));
+        if ($expireHours === 0) {
+            return null;
+        }
+
+        return ($bid->created_at ?? Carbon::now('UTC'))->copy()->utc()->addHours($expireHours);
+    }
+
+    /**
+     * Hold the aircraft for the bid. Does nothing when the aircraft is already
+     * held for the bid's pilot by something else (a tour, a module, another bid).
+     *
+     * @throws BidExistsForAircraft when someone else holds the aircraft
+     */
+    public function holdAircraftForBid(Bid $bid, Aircraft $aircraft): void
+    {
+        $aircraft->refresh();
+
+        if ($aircraft->isHeld()
+            && !$aircraft->isHeldBy($bid)
+            && $aircraft->held_for_user_id === $bid->user_id) {
+            return;
+        }
+
+        try {
+            app(HoldAircraft::class)->handle($aircraft, $bid, $bid->user, $this->bidHoldUntil($bid));
+        } catch (AircraftAlreadyHeld) {
+            throw new BidExistsForAircraft($aircraft);
+        }
     }
 
     /** Public so the tour path can settle `has_bid` across all N legs it creates. */

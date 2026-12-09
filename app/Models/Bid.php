@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Contracts\Model;
+use App\Features\AircraftHolds\Contracts\HoldsAircraft;
 use App\Features\Tour\Models\UserTour;
 use Database\Factories\BidFactory;
 use Illuminate\Database\Eloquent\Builder;
@@ -17,6 +18,7 @@ use Override;
  * @property string      $flight_id
  * @property int|null    $aircraft_id
  * @property string|null $user_tour_id
+ * @property Carbon|null $aircraft_released_at
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read Aircraft|null $aircraft
@@ -37,7 +39,7 @@ use Override;
  *
  * @mixin \Eloquent
  */
-class Bid extends Model
+class Bid extends Model implements HoldsAircraft
 {
     /** @use HasFactory<BidFactory> */
     use HasFactory;
@@ -80,12 +82,26 @@ class Bid extends Model
         return $this->belongsTo(UserTour::class, 'user_tour_id');
     }
 
+    public function aircraftHoldLabel(): string
+    {
+        $flight = $this->flight->ident ?? 'flight '.$this->flight_id;
+        $pilot = $this->user->ident ?? 'pilot '.$this->user_id;
+
+        return 'Bid: '.$flight.' ('.$pilot.')';
+    }
+
+    public function aircraftHoldUrl(): ?string
+    {
+        return null;
+    }
+
     #[Override]
     protected function casts(): array
     {
         return [
-            'user_id'     => 'integer',
-            'aircraft_id' => 'integer',
+            'user_id'              => 'integer',
+            'aircraft_id'          => 'integer',
+            'aircraft_released_at' => 'datetime',
         ];
     }
 }

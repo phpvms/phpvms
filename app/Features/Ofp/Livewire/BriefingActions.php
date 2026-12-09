@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Features\Ofp\Livewire;
 
+use App\Features\AircraftHolds\Exceptions\AircraftAlreadyHeld;
 use App\Features\Hooks\Facades\Hooks;
 use App\Features\Hooks\Fill;
 use App\Hooks\Slots\SlotBriefingActions;
@@ -118,6 +119,10 @@ class BriefingActions extends Component
             $briefing = app(SkylightSimBriefService::class)->syncEdited($this->pilot(), $this->briefingId);
         } catch (ValidationException $validationException) {
             $this->failure = $this->firstError($validationException);
+
+            return false;
+        } catch (AircraftAlreadyHeld $aircraftAlreadyHeld) {
+            $this->failure = $aircraftAlreadyHeld->getMessage();
 
             return false;
         }

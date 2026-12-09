@@ -26,9 +26,13 @@ use App\Exceptions\AirportNotFound;
 use App\Exceptions\PirepCancelNotAllowed;
 use App\Exceptions\PirepError;
 use App\Exceptions\UserNotAtAirport;
+use App\Features\AircraftHolds\Actions\HoldAircraft;
+use App\Features\AircraftHolds\Actions\TransferAircraftHold;
+use App\Features\AircraftHolds\Exceptions\AircraftAlreadyHeld;
 use App\Models\Acars;
 use App\Models\Aircraft;
 use App\Models\Airport;
+use App\Models\Bid;
 use App\Models\Flight;
 use App\Models\Navdata;
 use App\Models\Pirep;
@@ -47,6 +51,7 @@ use App\Support\PirepLevelNormalizer;
 use App\Support\Units\Fuel;
 use Carbon\Carbon;
 use Carbon\CarbonImmutable;
+use Closure;
 use Exception;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\DB;
@@ -167,16 +172,10 @@ class PirepService extends Service
             throw new AircraftNotAvailable($pirep->aircraft);
         }
 
-        // See if this aircraft is being used by another user's active simbrief ofp
-        if (setting('operations.block_aircraft', false)) {
-            $sb_aircraft = SimBrief::select('aircraft_id')
-                ->where('aircraft_id', $pirep->aircraft_id)
-                ->where('user_id', '!=', $pirep->user_id)
-                ->whereNotNull('flight_id')
-                ->count();
-            if ($sb_aircraft > 0) {
-                throw new AircraftNotAvailable($pirep->aircraft);
-            }
+        // See if this aircraft is held for someone else: another pilot's bid,
+        // flight plan, flight, tour or a module
+        if (!$aircraft->isAvailableTo($user)) {
+            throw new AircraftNotAvailable($aircraft);
         }
 
         // See if this aircraft is at the departure airport
@@ -205,8 +204,13 @@ class PirepService extends Service
                 ->delete();
         }
 
+        // The hold needs the PIREP's id, so it is taken after the save, in the
+        // same transaction: losing the aircraft meanwhile leaves no PIREP.
         $pirep->status = PirepPhase::INITIATED;
-        $pirep->save();
+        DB::transaction(function () use ($pirep, $user): void {
+            $pirep->save();
+            $this->holdAircraftForPirep($pirep, $user);
+        });
         $pirep->refresh();
         $this->snapshotScheduledArrival($pirep);
 
@@ -228,6 +232,82 @@ class PirepService extends Service
         event(new PirepPrefiled($pirep));
 
         return $pirep;
+    }
+
+    /**
+     * Hold the in-progress PIREP's aircraft for the flight, with no expiry.
+     * When the pilot's own bid or flight plan holds it (on whatever flight),
+     * that hold is handed over; a hold something else has for the pilot (their
+     * tour, a module) is left as it is and the PIREP just uses it.
+     *
+     * @throws AircraftNotAvailable when someone else took the aircraft meanwhile
+     */
+    private function holdAircraftForPirep(Pirep $pirep, User $user): void
+    {
+        if (!(bool) setting('operations.block_aircraft', false) || $pirep->state !== PirepState::IN_PROGRESS) {
+            return;
+        }
+
+        $aircraft = Aircraft::find($pirep->aircraft_id);
+        if (!$aircraft instanceof Aircraft || $aircraft->isHeldBy($pirep)) {
+            return;
+        }
+
+        if ($aircraft->isHeld() && $aircraft->held_for_user_id === $user->id) {
+            if (!in_array($aircraft->held_by_type, [Bid::class, SimBrief::class], true)) {
+                return;
+            }
+
+            $holder = $aircraft->heldBy;
+            if (($holder instanceof Bid || $holder instanceof SimBrief)
+                && app(TransferAircraftHold::class)->handle($aircraft, $holder, $pirep)) {
+                return;
+            }
+        }
+
+        try {
+            app(HoldAircraft::class)->handle($aircraft, $pirep, $user);
+        } catch (AircraftAlreadyHeld) {
+            throw new AircraftNotAvailable($aircraft);
+        }
+    }
+
+    /**
+     * Run $write, the PIREP's update. When it moves a flight in progress to
+     * another aircraft, that aircraft must be available to the pilot, and in
+     * the same transaction, if the flight is still in progress after the write
+     * (an update, not a file), the new one is held. A PIREP that is no longer
+     * in progress takes no hold. Whatever the state, the aircraft it moved off
+     * is released by the `Pirep::updated` hook in AircraftHoldsServiceProvider,
+     * inside $write.
+     *
+     * @param array<string, mixed> $attrs
+     * @param Closure(): void      $write
+     *
+     * @throws AircraftNotAvailable before anything is written
+     */
+    private function writeWithAircraftChange(Pirep $pirep, array $attrs, Closure $write): void
+    {
+        $user = $pirep->user;
+        $aircraft = filled($attrs['aircraft_id'] ?? null) && (string) $attrs['aircraft_id'] !== (string) $pirep->aircraft_id
+            ? Aircraft::find($attrs['aircraft_id'])
+            : null;
+
+        if (!$aircraft instanceof Aircraft || !$user instanceof User || $pirep->state !== PirepState::IN_PROGRESS) {
+            $write();
+
+            return;
+        }
+
+        if (!$aircraft->isAvailableTo($user)) {
+            throw new AircraftNotAvailable($aircraft);
+        }
+
+        DB::transaction(function () use ($pirep, $user, $write): void {
+            $write();
+
+            $this->holdAircraftForPirep($pirep, $user);
+        });
     }
 
     /**
@@ -315,7 +395,9 @@ class PirepService extends Service
     {
         /** @var Pirep $pirep */
         $pirep = Pirep::findOrFail($pirep_id);
-        $pirep->update(PirepLevelNormalizer::normalize($attrs));
+        $this->writeWithAircraftChange($pirep, $attrs, function () use ($pirep, $attrs): void {
+            $pirep->update(PirepLevelNormalizer::normalize($attrs));
+        });
         $pirep->refresh();
         $this->snapshotScheduledArrival($pirep);
 
@@ -371,7 +453,9 @@ class PirepService extends Service
         $attrs['status'] = PirepPhase::ARRIVED;
         $attrs['submitted_at'] = Carbon::now('UTC');
 
-        $pirep->update(PirepLevelNormalizer::normalize($attrs));
+        $this->writeWithAircraftChange($pirep, $attrs, function () use ($pirep, $attrs): void {
+            $pirep->update(PirepLevelNormalizer::normalize($attrs));
+        });
         $pirep->refresh();
 
         // Check if there is a simbrief_id, change it to be set to the PIREP
