@@ -8,6 +8,7 @@ use App\Events\ProfileUpdated;
 use App\Models\User;
 use App\Models\UserField;
 use App\Models\UserFieldValue;
+use App\Support\Countries;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
@@ -42,7 +43,7 @@ final readonly class UpdateProfile
             'password'          => ['string', 'nullable', 'confirmed', Password::default()],
             'avatar'            => 'nullable|mimes:jpeg,png,jpg',
             'simbrief_username' => 'nullable|string',
-            'country'           => 'nullable|string',
+            'country'           => ['nullable', 'string', Countries::rule($user->country)],
             'timezone'          => 'nullable|string',
             'home_airport_id'   => 'nullable|exists:airports,id',
             'opt_in'            => 'boolean',
