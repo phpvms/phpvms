@@ -74,6 +74,20 @@ class ProfileController extends Controller
         return $this->show(Auth::user()->id);
     }
 
+    /**
+     * Back to the profile's Security section once the password is confirmed (the route's
+     * password.confirm middleware), so the two-factor and passkey controls are unlocked.
+     * It sits on the profile page in SPA-data themes and on the edit page in seven.
+     */
+    public function security(): RedirectResponse
+    {
+        $page = theme_uses_spa_data()
+            ? route('frontend.profile.index')
+            : route('frontend.profile.edit', Auth::id());
+
+        return redirect()->to($page.'#security');
+    }
+
     public function show(int $id): RedirectResponse|View|InertiaResponse
     {
         $with = [

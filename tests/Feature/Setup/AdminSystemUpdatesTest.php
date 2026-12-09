@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 use App\Features\Setup\Support\MigrationPaths;
 use App\Features\Setup\Support\UpgradeCompleted;
-use App\Filament\Auth\AdminLogin;
 use App\Filament\Pages\SystemUpdates;
 use App\Http\Data\BrandingData;
 use App\Http\Middleware\AdminGate;
@@ -14,7 +13,6 @@ use App\Support\Branding;
 use Database\Seeders\RolesPermissionsSeeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
-use Livewire\Livewire;
 
 function adminPendingWork(array $pending): void
 {
@@ -105,30 +103,25 @@ test('a session that survived the deploy is sent to /system/upgrade, before any 
     }
 })->skip(skipOnMysql(), 'Renaming a table is DDL, which MySQL commits outside the test transaction.');
 
-test('submitting the admin login before the upgrade goes to /system/upgrade, before any roles lookup', function (): void {
+test('signing in before the upgrade needs no roles lookup, and the panel then goes to /system/upgrade', function (): void {
     $user = User::factory()->create(['password' => bcrypt('secret')]);
     Schema::rename('model_has_roles', 'model_has_roles_v7');
 
     try {
-        Livewire::test(AdminLogin::class)
-            ->set('data.email', $user->email)
-            ->set('data.password', 'secret')
-            ->call('authenticate')
-            ->assertRedirect('/system/upgrade');
+        $this->post('/login', ['email' => $user->email, 'password' => 'secret'])->assertRedirect();
+        $this->get('/admin')->assertRedirect('/system/upgrade');
     } finally {
         Schema::rename('model_has_roles_v7', 'model_has_roles');
     }
-
-    $this->assertGuest();
 })->skip(skipOnMysql(), 'Renaming a table is DDL, which MySQL commits outside the test transaction.');
 
-test('a guest reaches the admin login after the upgrade, or when nothing is pending', function (): void {
+test('a guest is sent from the admin login to the site login after the upgrade, or when nothing is pending', function (): void {
     User::factory()->create();
     app(UpgradeCompleted::class)->write();
-    $this->get('/admin/login')->assertOk();
+    $this->get('/admin/login')->assertRedirect(route('login'));
 
     adminPendingWork([]);
-    $this->get('/admin/login')->assertOk();
+    $this->get('/admin/login')->assertRedirect(route('login'));
 });
 
 test('a non-admin gets 403 on system/update', function (): void {

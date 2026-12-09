@@ -20,12 +20,15 @@ final class PreventRequestsDuringSetup extends PreventRequestsDuringMaintenance
     // Plain web routes under admin/ that are not panel pages; they stay down like the public site.
     public const array NOT_PANEL_ROUTES = ['admin/route-forge/api/*', 'admin/pages/*/preview'];
 
+    // The site's sign-in (Fortify), which is also the panel's: it stays up whenever the panel does.
+    public const array SIGN_IN_ROUTES = ['login', 'logout', 'two-factor-challenge', 'passkeys/login', 'passkeys/login/options', 'admin/login'];
+
     /**
      * @param Request $request
      */
     protected function inExceptArray($request): bool
     {
-        if (parent::inExceptArray($request) || $request->is('livewire-*/livewire*.js') || $this->isSetupPath($request->path())) {
+        if (parent::inExceptArray($request) || $request->is('livewire-*/livewire*.js', ...self::SIGN_IN_ROUTES) || $this->isSetupPath($request->path())) {
             return true;
         }
 

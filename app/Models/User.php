@@ -8,6 +8,7 @@ use App\Features\Tour\Models\UserTour;
 use App\Observers\UserObserver;
 use App\Services\EmailFailureReporter;
 use App\Services\PermissionRegistry;
+use App\Support\Branding;
 use App\Traits\JournalTrait;
 use Database\Factories\UserFactory;
 use Filament\Models\Contracts\FilamentUser;
@@ -30,6 +31,12 @@ use Illuminate\Notifications\DatabaseNotificationCollection;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
 use Kyslik\ColumnSortable\Sortable;
+use Laravel\Fortify\Contracts\PasskeyUser;
+use Laravel\Fortify\Contracts\TwoFactorAuthenticationProvider;
+use Laravel\Fortify\Fortify;
+use Laravel\Fortify\PasskeyAuthenticatable;
+use Laravel\Fortify\TwoFactorAuthenticatable;
+use Laravel\Passkeys\Passkey;
 use Laravel\Passport\Contracts\OAuthenticatable;
 use Laravel\Passport\HasApiTokens;
 use Override;
@@ -73,6 +80,9 @@ use Throwable;
  * @property string|null    $last_ip
  * @property Carbon|null    $lastlogin_at
  * @property string|null    $remember_token
+ * @property string|null    $two_factor_secret
+ * @property string|null    $two_factor_recovery_codes
+ * @property Carbon|null    $two_factor_confirmed_at
  * @property string|null    $notes
  * @property Carbon|null    $created_at
  * @property Carbon|null    $updated_at
@@ -82,6 +92,7 @@ use Throwable;
  * @property-read Collection<int, Activity> $activities
  * @property-read int|null $activities_count
  * @property-read Airline|null $airline
+ * @property-read Collection<int, Passkey> $passkeys
  * @property-read string $atc
  * @property-read Collection<int, Award> $awards
  * @property-read int|null $awards_count
@@ -178,7 +189,7 @@ use Throwable;
  * @mixin \Eloquent
  */
 #[ObservedBy(UserObserver::class)]
-class User extends Authenticatable implements FilamentUser, HasAvatar, MustVerifyEmail, OAuthenticatable
+class User extends Authenticatable implements FilamentUser, HasAvatar, MustVerifyEmail, OAuthenticatable, PasskeyUser
 {
     use HasApiTokens;
 
@@ -190,8 +201,10 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, MustVerif
     use JournalTrait;
     use LogsActivity;
     use Notifiable;
+    use PasskeyAuthenticatable;
     use SoftDeletes;
     use Sortable;
+    use TwoFactorAuthenticatable;
 
     public $table = 'users';
 
@@ -249,6 +262,8 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, MustVerif
         'last_ip',
         'remember_token',
         'notes',
+        'two_factor_secret',
+        'two_factor_recovery_codes',
     ];
 
     public $sortable = [
@@ -440,6 +455,19 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, MustVerif
         }
 
         return $avatar->url;
+    }
+
+    /**
+     * The otpauth:// URL behind the two-factor QR code, issued under the airline's name so
+     * the authenticator app lists the account as "<airline>: <email>".
+     */
+    public function twoFactorQrCodeUrl(): string
+    {
+        return app(TwoFactorAuthenticationProvider::class)->qrCodeUrl(
+            app(Branding::class)->name(),
+            $this->email,
+            Fortify::currentEncrypter()->decrypt((string) $this->two_factor_secret),
+        );
     }
 
     public function getActivitylogOptions(): LogOptions
@@ -661,20 +689,21 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, MustVerif
     protected function casts(): array
     {
         return [
-            'id'                 => 'integer',
-            'pilot_id'           => 'integer',
-            'flights'            => 'integer',
-            'flight_time'        => 'integer',
-            'transfer_time'      => 'integer',
-            'balance'            => 'double',
-            'state'              => UserState::class,
-            'status'             => 'integer',
-            'toc_accepted'       => 'boolean',
-            'opt_in'             => 'boolean',
-            'auto_accept_pireps' => 'boolean',
-            'lastlogin_at'       => 'datetime',
-            'deleted_at'         => 'datetime',
-            'email_verified_at'  => 'datetime',
+            'id'                      => 'integer',
+            'pilot_id'                => 'integer',
+            'flights'                 => 'integer',
+            'flight_time'             => 'integer',
+            'transfer_time'           => 'integer',
+            'balance'                 => 'double',
+            'state'                   => UserState::class,
+            'status'                  => 'integer',
+            'toc_accepted'            => 'boolean',
+            'opt_in'                  => 'boolean',
+            'auto_accept_pireps'      => 'boolean',
+            'lastlogin_at'            => 'datetime',
+            'deleted_at'              => 'datetime',
+            'email_verified_at'       => 'datetime',
+            'two_factor_confirmed_at' => 'datetime',
         ];
     }
 }

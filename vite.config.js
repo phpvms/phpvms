@@ -21,6 +21,7 @@ export default defineConfig({
         "resources/js/apps/admin/routeforge/main.tsx",
         "resources/js/apps/seven/entrypoint.js",
         "resources/js/apps/seven/app.js",
+        "resources/js/apps/passkeys/main.js",
         // "public/assets/global/js/jquery.js",
         // "public/assets/global/js/simbrief.apiv1.js",
       ],

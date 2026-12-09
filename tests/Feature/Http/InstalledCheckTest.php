@@ -221,13 +221,24 @@ it('lets the API through once a user exists', function (): void {
 });
 
 it('answers 503 behind a trusted marker while setup is incomplete', function (): void {
+    User::factory()->create();
     app(InstallMarker::class)->write();
     app()->instance('env', 'production');
     updateSetting('general.setup_completed', false);
 
-    $this->get('/login')->assertStatus(503);
+    $this->get('/')->assertStatus(503);
 
     updateSetting('general.setup_completed', true);
 
-    expect($this->get('/login')->status())->not->toBe(503);
+    expect($this->get('/')->status())->not->toBe(503);
 });
+
+// The admin panel has no login of its own: the first admin signs in here to reach the setup wizard.
+it('keeps the sign-in open while setup is incomplete', function (string $path): void {
+    User::factory()->create();
+    app(InstallMarker::class)->write();
+    app()->instance('env', 'production');
+    updateSetting('general.setup_completed', false);
+
+    expect($this->get($path)->status())->not->toBe(503);
+})->with(['/login', '/admin/login', '/two-factor-challenge']);

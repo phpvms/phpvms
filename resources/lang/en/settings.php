@@ -53,6 +53,16 @@ return [
             'description' => "If checked, the app's language will be inferred from the browser's preferences",
         ],
     ],
+    'authentication' => [
+        'two_factor_enabled' => [
+            'label'       => 'Two-factor authentication',
+            'description' => 'Let pilots protect their account with an authenticator app and recovery codes. When off, nobody can turn it on, but pilots who already use it are still asked for a code',
+        ],
+        'passkeys_enabled' => [
+            'label'       => 'Passkeys',
+            'description' => 'Let pilots add passkeys and sign in with them. Requires HTTPS on the APP_URL domain',
+        ],
+    ],
     'captcha' => [
         'enabled' => [
             'label'       => 'hCaptcha Enabled',
