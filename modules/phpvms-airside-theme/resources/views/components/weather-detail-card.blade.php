@@ -21,7 +21,7 @@
     $row = 'flex items-start gap-2.5 px-3.5 py-2.5';
     $note = 'm-0 text-[13px] text-dark-500 dark:text-dark-400';
 @endphp
-<section {{ $attributes->class('vms-weather-detail-card min-w-0 overflow-hidden rounded-2xl border border-gray-200 bg-white text-dark-900 dark:border-dark-700 dark:bg-dark-800 dark:text-dark-50') }} aria-label="{{ $label !== '' ? $label : ($icao ?? 'Airport') }} weather">
+<x-ts-card round="2xl" shadowless bordered paddingless role="region" :aria-label="($label !== '' ? $label : ($icao ?? 'Airport')).' weather'" {{ $attributes->class('vms-weather-detail-card min-w-0 text-dark-900 dark:text-dark-50') }}>
     @if ($label !== '')
         <header class="vms-weather-header flex items-center justify-between gap-3 px-3.5 pt-3">
             <p class="m-0 text-xs font-semibold">{{ $label }}</p>
@@ -45,9 +45,9 @@
             </div>
             <div class="grid shrink-0 justify-items-end gap-1 text-xs tabular-nums whitespace-nowrap text-dark-500 max-sm:hidden dark:text-dark-400">
                 @if ($state === 'stale')
-                    <span class="vms-weather-stale rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-bold text-amber-800 dark:bg-amber-950 dark:text-amber-300" role="status">Stale</span>
+                    <x-ts-badge color="amber" light round role="status" class="vms-weather-stale text-[11px]! font-bold!">Stale</x-ts-badge>
                 @elseif ($description?->category)
-                    <span class="vms-weather-category rounded-full bg-gray-100 px-2 py-0.5 text-[11px] font-extrabold text-dark-700 dark:bg-dark-900 dark:text-dark-200">{{ $description->category }}</span>
+                    <x-ts-badge color="gray" light round class="vms-weather-category text-[11px]! font-extrabold!">{{ $description->category }}</x-ts-badge>
                 @endif
                 <span>{{ $observedClock ?? $observedAt ?? 'Time unavailable' }}</span>
             </div>
@@ -60,4 +60,4 @@
             {{ $retry ?? '' }}
         </div>
     @endif
-</section>
+</x-ts-card>
