@@ -159,8 +159,24 @@ class AppServiceProvider extends ServiceProvider
         // edge of the field (mockup flight-edit.html's native date inputs).
         // Resolved at render time because TimePicker flips hasDate() off
         // only after this configuration runs.
+        //
+        // A click on the icon dispatches `focus-input`, which the picker only
+        // answers with focus; open the calendar instead. The open waits a tick
+        // so the picker's own click.outside, fired by the same click, runs first.
         DateTimePicker::configureUsing(static fn (DateTimePicker $picker): DateTimePicker => $picker
-            ->suffixIcon(static fn (DateTimePicker $component): ?Phosphor => $component->hasDate() ? Phosphor::CalendarLight : null));
+            ->suffixIcon(static fn (DateTimePicker $component): ?Phosphor => $component->hasDate() ? Phosphor::CalendarLight : null)
+            ->extraAttributes([
+                'x-on:focus-input.stop' => <<<'JS'
+                    const trigger = $el.querySelector('.fi-fo-date-time-picker-trigger');
+                    if (trigger) {
+                        setTimeout(() => trigger.getAttribute('aria-expanded') === 'true' || trigger.click());
+                    } else {
+                        const input = $el.querySelector('input:not([type=hidden])');
+                        input?.focus();
+                        try { input?.showPicker?.(); } catch {}
+                    }
+                    JS,
+            ], merge: true));
 
         // The AddonSettingService memo of resolved addon handles is
         // request-scoped via config/octane.php 'flush', but a long-running queue
