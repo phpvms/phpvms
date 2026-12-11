@@ -7,6 +7,7 @@ import {
   frameToRoute,
 } from "@airside/lib/map";
 import type { MapConfig, RouteLayer, RouteWaypointLayer } from "@airside/lib/map";
+import airportIconUrl from "@airside/lib/map/icons/airport.svg?url";
 import { greatCircle, readout } from "./flights/geo";
 import type { LonLat } from "./flights/geo";
 
@@ -191,7 +192,11 @@ function mountIsland(root: HTMLElement): () => void {
       layers.push(dots);
     }
 
-    const airports = createRouteWaypoints(map, { id: "route-map-airports", pointRadius: 6 });
+    const airports = createRouteWaypoints(map, {
+      id: "route-map-airports",
+      iconUrl: airportIconUrl,
+      iconSizePx: 22,
+    });
     airports.setData(
       [
         { lat: from[1], lon: from[0], ident: data.from.icao ?? null, kind: "sid" as const },
