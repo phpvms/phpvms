@@ -40,11 +40,11 @@
 
             <div class="grid gap-1.5">
                 <label for="airline_id" class="text-[13px] font-medium">@lang('common.airline')</label>
-                <select name="airline_id" id="airline_id">
+                <x-ts-select.native name="airline_id" id="airline_id" invalidate>
                     @foreach ($airlines as $airline_id => $airline_label)
                         <option value="{{ $airline_id }}" @selected((string) $airline_id === (string) old('airline_id'))>{{ $airline_label }}</option>
                     @endforeach
-                </select>
+                </x-ts-select.native>
                 @error('airline_id')
                     <p class="text-xs" role="alert">{{ $message }}</p>
                 @enderror
@@ -69,11 +69,11 @@
 
             <div class="grid gap-1.5">
                 <label for="country" class="text-[13px] font-medium">@lang('common.country')</label>
-                <select name="country" id="country">
+                <x-ts-select.native name="country" id="country" invalidate>
                     @foreach ($countries as $country_id => $country_label)
                         <option value="{{ $country_id }}" @selected((string) $country_id === (string) old('country'))>{{ $country_label }}</option>
                     @endforeach
-                </select>
+                </x-ts-select.native>
                 @error('country')
                     <p class="text-xs" role="alert">{{ $message }}</p>
                 @enderror
@@ -81,7 +81,7 @@
 
             <div class="grid gap-1.5">
                 <label for="timezone" class="text-[13px] font-medium">@lang('common.timezone')</label>
-                <select name="timezone" id="timezone">
+                <x-ts-select.native name="timezone" id="timezone" invalidate>
                     @foreach ($timezones as $group_name => $group_timezones)
                         <optgroup label="{{ $group_name }}">
                             @foreach ($group_timezones as $timezone_id => $timezone_label)
@@ -89,7 +89,7 @@
                             @endforeach
                         </optgroup>
                     @endforeach
-                </select>
+                </x-ts-select.native>
                 @error('timezone')
                     <p class="text-xs" role="alert">{{ $message }}</p>
                 @enderror
@@ -153,19 +153,15 @@
 
             @include('auth.toc')
 
-            <label class="flex items-start gap-2 text-[13px]">
-                <input type="checkbox" name="toc_accepted" id="toc_accepted" class="mt-0.5" x-model="accepted" />
-                <span>@lang('auth.toc_accept')</span>
-            </label>
+            <x-ts-checkbox name="toc_accepted" x-model="accepted" :label="__('auth.toc_accept')" invalidate />
             @error('toc_accepted')
                 <p class="text-xs" role="alert">{{ $message }}</p>
             @enderror
 
-            <label class="flex items-start gap-2 text-[13px]">
+            <div>
                 <input type="hidden" name="opt_in" value="0" />
-                <input type="checkbox" name="opt_in" value="1" class="mt-0.5" />
-                <span>@lang('profile.opt-in-descrip')</span>
-            </label>
+                <x-ts-checkbox name="opt_in" value="1" :label="__('profile.opt-in-descrip')" invalidate />
+            </div>
 
             <x-ts-button submit block id="register_button" x-bind:disabled="! accepted" disabled>{{ __('auth.register') }}</x-ts-button>
         </form>
