@@ -3,7 +3,6 @@
 @section('title', $pirep->ident)
 
 @php
-    $record = \App\Models\Pirep::query()->with(['dpt_airport', 'arr_airport'])->findOrFail($pirep->id);
     $addonTabs = \App\Features\Hooks\Facades\Hooks::filter(new \App\Hooks\Filters\FilterPirepDetailTabs($record));
 @endphp
 

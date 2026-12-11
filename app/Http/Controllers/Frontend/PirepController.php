@@ -188,7 +188,8 @@ class PirepController extends Controller
                 'map_features' => $map_features,
                 'user'         => Auth::user(),
             ],
-            spa: fn (): array => ['pirep' => PirepData::fromModel($pirep)],
+            // A Blade theme on SPA data also gets the loaded model for its hooks; it stays out of Inertia props.
+            spa: fn (): array => ['pirep' => PirepData::fromModel($pirep)] + (theme_kind() === 'spa' ? [] : ['record' => $pirep]),
             renderHooks: fn (): array => [new SlotPirepDetail($pirep)],
         );
     }
