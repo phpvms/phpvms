@@ -143,13 +143,14 @@ class Dashboard extends DynamicDashboard
         return Action::make('onboarding')
             ->modalHeading(__('installer.setup_wizard.title'))
             ->modalIcon(Phosphor::RocketLaunchLight)
-            ->modalWidth(Width::TwoExtraLarge)
+            ->modalWidth(Width::FiveExtraLarge)
             ->modalSubmitActionLabel(__('installer.setup_wizard.save'))
             ->closeModalByClickingAway(false)
             // Until setup is done the dashboard has nothing else to offer, so the wizard cannot be dismissed.
             ->closeModalByEscaping(fn (): bool => setting('general.setup_completed', true))
             ->modalCloseButton(fn (): bool => setting('general.setup_completed', true))
             ->modalCancelAction(fn (): ?bool => setting('general.setup_completed', true) ? null : false)
+            ->fillForm(fn (): array => OnboardingWizard::fill())
             ->steps(OnboardingWizard::steps())
             ->action(function (array $data, Action $action): void {
                 if (!OnboardingWizard::complete($data)) {

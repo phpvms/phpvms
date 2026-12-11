@@ -5,33 +5,51 @@ declare(strict_types=1);
 namespace App\Filament\Setup;
 
 use App\Features\Setup\Actions\CompleteSetup;
+use App\Filament\Pages\Branding;
+use App\Filament\Pages\Theme;
+use App\Filament\Resources\Airports\AirportResource;
+use App\Filament\Resources\FlightBundles\FlightBundleResource;
+use App\Filament\Resources\Ranks\RankResource;
+use App\Filament\Resources\Subfleets\SubfleetResource;
+use App\Filament\Support\SettingFieldFactory;
 use App\Models\User;
+use App\Support\Branding as BrandingSupport;
 use App\Support\Countries;
+use App\Support\Settings\SettingsRegistry;
 use Filafly\Icons\Phosphor\Enums\Phosphor;
+use Filament\Actions\Action;
 use Filament\Facades\Filament;
+use Filament\Forms\Components\Field;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
+use Filament\Schemas\Components\Actions;
 use Filament\Schemas\Components\Text;
 use Filament\Schemas\Components\Wizard\Step;
+use Illuminate\Support\Arr;
+use LogicException;
 use Throwable;
 
 /**
- * The first-start onboarding steps and their save, shared by the setup page
- * and the dashboard modal so both collect and store the same airline data.
+ * The first-start onboarding wizard: its steps, prefill and save. The setting
+ * fields are the ones the Settings, Branding and Theme pages use.
  */
 final class OnboardingWizard
 {
+    /** Settings edited through the core Settings page fields, by step. */
+    private const array SETTINGS = [
+        'site'   => ['general.site_name', 'general.admin_email', 'general.start_date'],
+        'units'  => ['units.currency', 'units.distance', 'units.weight', 'units.speed', 'units.altitude', 'units.fuel', 'units.volume', 'units.temperature'],
+        'pilots' => ['pilots.id_code', 'pilots.id_length', 'pilots.auto_accept', 'general.invite_only_registrations', 'general.disable_registrations'],
+    ];
+
+    /** Settings with their own fields on the Look step. */
+    private const array LOOK_SETTINGS = ['branding.brand_color', 'general.theme'];
+
     /** @return list<Step> */
     public static function steps(): array
     {
         return [
-            Step::make(__('installer.setup_wizard.steps.welcome'))
-                ->icon(Phosphor::HandWavingLight)
-                ->schema([
-                    Text::make(__('installer.setup_wizard.welcome_text')),
-                ]),
-
             Step::make(__('installer.setup_wizard.steps.airline'))
                 ->icon(Phosphor::AirplaneLight)
                 ->columns()
@@ -47,19 +65,77 @@ final class OnboardingWizard
                         ->label(__('common.name'))
                         ->string()
                         ->required(),
-                ]),
 
-            Step::make(__('installer.setup_wizard.steps.country'))
-                ->icon(Phosphor::GlobeHemisphereWestLight)
-                ->schema([
                     Select::make('airline_country')
                         ->label(__('common.country'))
                         ->options(Countries::getSelectList())
                         ->native(false)
                         ->required()
-                        ->searchable(),
+                        ->searchable()
+                        ->columnSpanFull(),
+                ]),
+
+            Step::make(__('installer.setup_wizard.steps.site'))
+                ->icon(Phosphor::GlobeHemisphereWestLight)
+                ->schema(self::settingFields('site')),
+
+            Step::make(__('installer.setup_wizard.steps.units'))
+                ->icon(Phosphor::RulerLight)
+                ->schema(self::settingFields('units')),
+
+            Step::make(__('installer.setup_wizard.steps.pilots'))
+                ->icon(Phosphor::UsersLight)
+                ->schema(self::settingFields('pilots')),
+
+            Step::make(__('installer.setup_wizard.steps.look'))
+                ->icon(Phosphor::PaletteLight)
+                ->columns(4)
+                ->schema([
+                    ...Branding::brandColorFields(),
+
+                    Select::make('general.theme')
+                        ->label(__('filament.theme_current'))
+                        ->helperText(__('filament.theme_current_hint'))
+                        ->options(fn (): array => Theme::themeOptions())
+                        ->in(fn (): array => array_keys(Theme::themeOptions()))
+                        ->required()
+                        ->native(false)
+                        ->columnSpanFull(),
+                ]),
+
+            Step::make(__('installer.setup_wizard.steps.next'))
+                ->icon(Phosphor::RocketLaunchLight)
+                ->schema([
+                    Text::make(__('installer.setup_wizard.next_text')),
+
+                    // New tabs: the admin pages stay closed until this wizard is finished.
+                    Actions::make([
+                        self::link('hub', AirportResource::getUrl(), Phosphor::MapPinLight),
+                        self::link('fleet', SubfleetResource::getUrl('create'), Phosphor::AirplaneTiltLight),
+                        self::link('ranks', RankResource::getUrl('create'), Phosphor::MedalLight),
+                        self::link('schedules', FlightBundleResource::getUrl('create'), Phosphor::CalendarLight),
+                    ]),
                 ]),
         ];
+    }
+
+    /**
+     * The wizard's starting state: the current value of every setting it edits.
+     *
+     * @return array<string, mixed>
+     */
+    public static function fill(): array
+    {
+        $values = [];
+
+        foreach (self::settingKeys() as $key) {
+            $values[$key] = SettingFieldFactory::formValue(setting($key));
+        }
+
+        $values['branding.brand_color'] = app(BrandingSupport::class)->brandColor();
+        $values['branding.custom_color'] = Branding::customColorSeed();
+
+        return Arr::undot($values);
     }
 
     /**
@@ -81,7 +157,7 @@ final class OnboardingWizard
                 'icao'    => $state['airline_icao'],
                 'name'    => $state['airline_name'],
                 'country' => $state['airline_country'],
-            ]);
+            ], Arr::only(Arr::dot($state), self::settingKeys()));
         } catch (Throwable $throwable) {
             report($throwable);
 
@@ -96,5 +172,32 @@ final class OnboardingWizard
 
         // A null result means another tab already completed setup; either way it is done.
         return true;
+    }
+
+    /** @return list<string> */
+    private static function settingKeys(): array
+    {
+        return [...array_merge(...array_values(self::SETTINGS)), ...self::LOOK_SETTINGS];
+    }
+
+    /** @return list<Field> */
+    private static function settingFields(string $step): array
+    {
+        $registry = app(SettingsRegistry::class);
+
+        return array_values(array_map(
+            fn (string $key): Field => SettingFieldFactory::make($registry->find($key) ?? throw new LogicException("Unknown setting {$key}")),
+            self::SETTINGS[$step],
+        ));
+    }
+
+    private static function link(string $name, string $url, Phosphor $icon): Action
+    {
+        return Action::make('next-'.$name)
+            ->label(__('installer.setup_wizard.next.'.$name))
+            ->icon($icon)
+            ->url($url)
+            ->openUrlInNewTab()
+            ->link();
     }
 }

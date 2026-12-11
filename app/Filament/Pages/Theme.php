@@ -132,13 +132,13 @@ class Theme extends Page
                 Select::make('theme')
                     ->label(__('filament.theme_current'))
                     ->helperText(__('filament.theme_current_hint'))
-                    ->options(fn (): array => $this->themeOptions())
-                    ->in(fn (): array => array_keys($this->themeOptions()))
+                    ->options(fn (): array => static::themeOptions())
+                    ->in(fn (): array => array_keys(static::themeOptions()))
                     ->required()
                     ->native(false)
                     ->live()
                     ->afterStateUpdated(function (?string $state): void {
-                        if ($state && array_key_exists($state, $this->themeOptions())) {
+                        if ($state && array_key_exists($state, static::themeOptions())) {
                             $this->fillOptions($state);
                         }
                     }),
@@ -370,7 +370,7 @@ class Theme extends Page
      *
      * @return array<string, string>
      */
-    private function themeOptions(): array
+    public static function themeOptions(): array
     {
         Themes::rebuildCache();
 
