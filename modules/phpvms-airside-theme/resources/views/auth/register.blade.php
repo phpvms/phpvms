@@ -55,10 +55,10 @@
                 <label for="home_airport_search" class="text-[13px] font-medium">@lang('airports.home')</label>
                 <input type="hidden" name="home_airport_id" :value="selected" value="{{ old('home_airport_id') }}" />
                 <div class="relative">
-                    <input type="search" id="home_airport_search" autocomplete="off" x-model="query" @input.debounce.250ms="search()" :placeholder="selectedLabel" />
+                    <x-ts-input type="search" id="home_airport_search" autocomplete="off" x-model="query" x-on:input.debounce.250ms="search()" x-bind:placeholder="selectedLabel" invalidate />
                     <ul x-show="results.length" x-cloak class="absolute z-10 mt-1 max-h-56 w-full overflow-auto rounded-md text-[13px]">
                         <template x-for="airport in results" :key="airport.id">
-                            <li><button type="button" class="block w-full px-3 py-1.5 text-left" x-text="airport.description" @click="choose(airport)"></button></li>
+                            <li><x-ts-button flat color="slate" class="w-full justify-start! rounded-none! px-3! py-1.5! text-left text-[13px]! font-normal! text-inherit!" x-text="airport.description" x-on:click="choose(airport)" /></li>
                         </template>
                     </ul>
                 </div>
