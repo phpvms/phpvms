@@ -11,6 +11,7 @@ use App\Features\Addons\Support\RegistrySignatureVerifier;
 use App\Models\Addon;
 use App\Models\User;
 use App\Services\CronService;
+use GuzzleHttp\Promise\PromiseInterface;
 use Illuminate\Queue\Middleware\WithoutOverlapping;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Cache;
@@ -102,11 +103,19 @@ function fakeRegistry(string $registryId, string $version, string $zipPath, stri
 
     // Version-specific stub URLs: Http::fake() accumulates stubs across calls and
     // first-match wins, so a shared wildcard would replay an exhausted stream on
-    // the second install. Per-version URLs keep v1 and v2 independent.
+    // the second install. Per-version URLs keep v1 and v2 independent. The release
+    // lookup URL is shared, so its stub reads the latest version set here.
+    $GLOBALS['fakeRegistryLatest'][$registryId] = $version;
+
     Http::fake([
-        sprintf('registry.test/v1/registry/releases/*/%s/download', $version) => Http::response($body, 200, ['Registry-Signature' => $sig]),
-        sprintf('cdn.test/%s.zip', $version)                                  => Http::response(File::get($zipPath), 200),
-        'registry.test/v1/registry/packages'                                  => Http::response(['data' => []], 200),
+        sprintf('registry.test/v1/registry/releases/%s', $registryId) => fn (): PromiseInterface => Http::response([
+            'registry_id' => $registryId,
+            'id'          => 'rel-'.$GLOBALS['fakeRegistryLatest'][$registryId],
+            'version'     => $GLOBALS['fakeRegistryLatest'][$registryId],
+        ], 200),
+        sprintf('registry.test/v1/registry/releases/rel-%s/download', $version) => Http::response($body, 200, ['Registry-Signature' => $sig]),
+        sprintf('cdn.test/%s.zip', $version)                                    => Http::response(File::get($zipPath), 200),
+        'registry.test/v1/registry/packages'                                    => Http::response(['data' => []], 200),
     ]);
 }
 
@@ -202,6 +211,7 @@ it('rejects a checksum mismatch', function (): void {
 
 it('fails clearly and refreshes the catalog on a yanked release (404)', function (): void {
     Http::fake([
+        'registry.test/v1/registry/releases/acme/demo'  => Http::response(['id' => 'rel-1.0.0', 'version' => '1.0.0'], 200),
         'registry.test/v1/registry/releases/*/download' => Http::response(['error' => 'not_found'], 404),
         'registry.test/v1/registry/packages'            => Http::response(['data' => []], 200),
     ]);

@@ -55,10 +55,27 @@ class RegistryClient
             throw new InvalidArgumentException('Invalid registry id: '.$registryId);
         }
 
+        // The download route is keyed by release id; fetch it fresh rather than
+        // from the 10-minute detail-pane cache.
+        $release = Http::timeout($this->timeout())
+            ->connectTimeout(3)
+            ->acceptJson()
+            ->get($this->url(sprintf('/v1/registry/releases/%s/%s', $author, $package)));
+
+        $releaseId = $release->successful() ? (string) $release->json('id', '') : '';
+
+        if ($releaseId === '') {
+            return [
+                'status'    => $release->successful() ? 404 : $release->status(),
+                'body'      => $release->body(),
+                'signature' => null,
+            ];
+        }
+
         $response = Http::timeout($this->timeout())
             ->connectTimeout(3)
             ->acceptJson()
-            ->post($this->url(sprintf('/v1/registry/releases/%s/%s/%s/download', $author, $package, $version)), [
+            ->post($this->url(sprintf('/v1/registry/releases/%s/download', rawurlencode($releaseId))), [
                 'va_global_id'   => (string) setting('va_global_id'),
                 'domain'         => $this->appDomain(),
                 'phpvms_version' => $this->versions->getCurrentVersion(),
