@@ -60,13 +60,13 @@ final class PirepTabProbe
     }
 }
 
-it('draws the summary, fields and addon tabs from the pireps.detail.tabs hook', function (): void {
+it('draws the summary, metadata and addon tabs from the pireps.detail.tabs hook', function (): void {
     Hooks::listen(FilterPirepDetailTabs::class, PirepTabProbe::class);
 
     $pirep = Pirep::factory()->create(['user_id' => $this->pilot->id]);
 
     $this->actingAs($this->pilot)->get(route('frontend.pireps.show', ['id' => $pirep->id]))
         ->assertOk()
-        ->assertSeeInOrder(['Summary', 'PIREP fields', 'Probe tab'])
+        ->assertSeeInOrder(['Summary', 'Metadata', 'Probe tab'])
         ->assertSee('tab for '.$pirep->ident);
 });

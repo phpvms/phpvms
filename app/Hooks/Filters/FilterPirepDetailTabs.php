@@ -12,7 +12,7 @@ use App\Models\Pirep;
  * Filter over the addon tabs of the PIREP detail page (Blade themes).
  *
  * A listener receives `$hook->value`, the current list of `PirepDetailTab`, and
- * returns the new list. Core draws its own Summary and Fields tabs first, then
+ * returns the new list. Core draws its own Summary and Metadata tabs first, then
  * every tab it gets back, in list order. Return the list unchanged to add no
  * tab for this PIREP. A result that is not a list of `PirepDetailTab` is
  * dropped and the previous list stays.

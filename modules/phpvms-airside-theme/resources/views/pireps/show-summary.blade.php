@@ -4,6 +4,8 @@
     $source = $pirep->sourceName ? $pirep->source.' · '.$pirep->sourceName : $pirep->source;
 @endphp
 <header class="vms-pirep-head flex flex-wrap items-start justify-between gap-x-6 gap-y-3.5 px-1 pt-1.5">
+    {{-- The ident below renders spans only; the page still needs its title. --}}
+    <h1 class="sr-only">{{ $pirep->ident }}</h1>
     <div class="grid min-w-0 gap-3.5">
         <x-vms::flights.ident
             size="lg"
