@@ -6,8 +6,14 @@ import preact from "@preact/preset-vite";
 // import vue from '@vitejs/plugin-vue';
 
 export default defineConfig(({ mode }) => {
-  // Set VITE_DEV_HOST to serve the dev server to a browser on another machine.
-  const devHost = loadEnv(mode, process.cwd(), "").VITE_DEV_HOST;
+  // Set VITE_DEV_* to serve the dev server to a browser on another machine, optionally behind a TLS proxy.
+  const env = loadEnv(mode, process.cwd(), "");
+  const devHost = env.VITE_DEV_HOST;
+  const hmr = {
+    ...(devHost && { host: devHost }),
+    ...(env.VITE_DEV_CLIENT_PORT && { clientPort: Number(env.VITE_DEV_CLIENT_PORT) }),
+    ...(env.VITE_DEV_HTTPS === "true" && { protocol: "wss" }),
+  };
 
   return {
     // maplibre v6 constructs its worker with `{ type: "module" }` (it only falls back to a classic
@@ -33,7 +39,9 @@ export default defineConfig(({ mode }) => {
       }),
     ],
     server: {
-      ...(devHost && { host: "0.0.0.0", hmr: { host: devHost } }),
+      ...(devHost && { host: "0.0.0.0" }),
+      ...(env.VITE_DEV_PORT && { port: Number(env.VITE_DEV_PORT), strictPort: true }),
+      ...(Object.keys(hmr).length > 0 && { hmr }),
       watch: {
         // Never watch dependency or runtime-churn dirs. Critically, a linked
         // module (e.g. phpvms-vacentral) carries a `vendor/phpvms/phpvms`
