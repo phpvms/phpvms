@@ -160,3 +160,20 @@ jobs:
           subject-name: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
           subject-digest: ${{ steps.push.outputs.digest }}
           push-to-registry: true
+
+  # Builds the hosted-cloud image of this release in vmslabs/cloud (phpvms-image workflow), which
+  # records it with the release link so cloud admins can upgrade instances to it.
+  cloud-image:
+    name: "Dispatch cloud image build"
+    runs-on: ubuntu-latest
+    if: github.repository == 'phpvms/phpvms'
+    steps:
+      - name: Dispatch vmslabs/cloud phpvms-image
+        env:
+          GH_TOKEN: ${{ secrets.CLOUD_DISPATCH_TOKEN }}
+          TAG: ${{ github.event.release.tag_name }}
+          NOTES_URL: ${{ github.event.release.html_url }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then echo "::warning::CLOUD_DISPATCH_TOKEN unset, cloud image not built"; exit 0; fi
+          gh workflow run phpvms-image.yml --repo vmslabs/cloud --ref main \
+            -f phpvms_ref="$TAG" -f notes_url="$NOTES_URL"
