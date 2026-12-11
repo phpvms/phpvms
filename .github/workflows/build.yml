@@ -417,7 +417,23 @@ jobs:
         with:
           fetch-depth: 0
 
+      # Concurrency follows queue order, not commit order, so an older run can
+      # still reach this job after a newer one. Only publish the current HEAD.
+      - name: Check commit is still main HEAD
+        id: head
+        env:
+          SHA: ${{ github.sha }}
+        run: |
+          head="$(git ls-remote origin refs/heads/main | cut -f1)"
+          if [ "$head" = "$SHA" ]; then
+            echo "current=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "current=false" >> "$GITHUB_OUTPUT"
+            echo "A newer commit ($head) is on main; skipping the :main image for $SHA."
+          fi
+
       - name: Login to GitHub Container Registry
+        if: steps.head.outputs.current == 'true'
         uses: docker/login-action@v3
         with:
           registry: ghcr.io
@@ -425,6 +441,7 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Build and push Docker image
+        if: steps.head.outputs.current == 'true'
         uses: docker/build-push-action@v6
         with:
           context: .
