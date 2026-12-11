@@ -202,7 +202,21 @@ class RegistryClient
 
                     $data = $response->json();
 
-                    return is_array($data) ? $data : null;
+                    if (!is_array($data)) {
+                        return null;
+                    }
+
+                    // The pane reads `size`/`released_at`; the registry sends
+                    // `artifacts[].filesize` and `createdAt`.
+                    $data['releases'] = array_map(static fn (array $release): array => $release + array_filter([
+                        'size'        => $release['artifacts'][0]['filesize'] ?? null,
+                        'released_at' => $release['createdAt'] ?? null,
+                    ], static fn ($value): bool => $value !== null), array_filter(
+                        is_array($data['releases'] ?? null) ? $data['releases'] : [],
+                        is_array(...),
+                    ));
+
+                    return $data;
                 } catch (Throwable $throwable) {
                     Log::warning('RegistryClient: release metadata fetch failed: '.$throwable->getMessage());
 

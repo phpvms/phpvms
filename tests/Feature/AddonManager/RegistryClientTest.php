@@ -115,3 +115,23 @@ it('tolerates missing icon, screenshots, and stats fields', function (): void {
     expect($entry['screenshots'])->toBe([]);
     expect($entry['installs_total'])->toBe(0);
 });
+
+it('reads release history by addon_id and maps size and release date', function (): void {
+    Http::fake([
+        'registry.test/v1/registry/packages'               => Http::response(packagesResponse(['addon_id' => 'abc123']), 200),
+        'registry.test/v1/registry/addons/abc123/releases' => Http::response(['releases' => [[
+            'id'        => 'rel-1',
+            'version'   => '2.2.0',
+            'createdAt' => '2026-12-01T10:00:00Z',
+            'artifacts' => [['filesize' => 517662]],
+        ]]], 200),
+    ]);
+
+    $client = app(RegistryClient::class);
+    $client->catalog();
+
+    $release = $client->releaseMetadata('phpvms/acars')['releases'][0];
+
+    expect($release['size'])->toBe(517662)
+        ->and($release['released_at'])->toBe('2026-12-01T10:00:00Z');
+});
