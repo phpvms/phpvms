@@ -56,14 +56,14 @@
             />
         </div>
     @else
-        <article class="grid min-w-0 gap-0.5 rounded-md px-3 py-2.5" aria-label="Selected subfleet">
+        <x-ts-card round="md" shadowless bordered role="article" aria-label="Selected subfleet" class="grid min-w-0 gap-0.5 px-3! py-2.5!">
             <header class="flex items-center justify-between gap-2">
                 <span>Selected subfleet</span>
                 <x-ts-button type="button" xs light wire:click="editSubfleet">Edit</x-ts-button>
             </header>
             <strong class="text-[13px]">{{ $chosenSubfleet->displayName }}</strong>
             <span class="text-xs">{{ $chosenSubfleet->eligibleAircraftCount }} eligible aircraft currently available</span>
-        </article>
+        </x-ts-card>
     @endif
 
     @if ($subfleetId !== null)
