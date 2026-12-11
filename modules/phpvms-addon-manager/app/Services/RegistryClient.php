@@ -55,12 +55,12 @@ class RegistryClient
             throw new InvalidArgumentException('Invalid registry id: '.$registryId);
         }
 
-        // The download route is keyed by release id; fetch it fresh rather than
-        // from the 10-minute detail-pane cache.
+        // The download route is keyed by release id; look up the exact version so
+        // a stale catalog can't mint a different release.
         $release = Http::timeout($this->timeout())
             ->connectTimeout(3)
             ->acceptJson()
-            ->get($this->url(sprintf('/v1/registry/releases/%s/%s', $author, $package)));
+            ->get($this->url(sprintf('/v1/registry/releases/%s/%s/%s', $author, $package, rawurlencode($version))));
 
         $releaseId = $release->successful() ? (string) $release->json('id', '') : '';
 
