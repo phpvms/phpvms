@@ -35,9 +35,9 @@ class AddonAssetLinker
      */
     public function link(string $name, string $addonPath): void
     {
-        $source = $addonPath.'/public';
+        $source = realpath($addonPath.'/public');
 
-        if (!is_dir($source)) {
+        if ($source === false || !is_dir($source)) {
             return;
         }
 
@@ -47,7 +47,10 @@ class AddonAssetLinker
 
         $this->unlink($name);
 
-        if (!symlink($source, $target)) {
+        // Relative, so the link survives the install being moved or synced to another path.
+        $base = realpath($this->assetsBase) ?: $this->assetsBase;
+
+        if (!symlink(ThemeAssetLinker::relativePath($base, $source), $target)) {
             throw new RuntimeException('Failed to create addon asset symlink: '.$target);
         }
     }
