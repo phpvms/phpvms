@@ -397,21 +397,6 @@ jobs:
           name: phpvms-package
           path: "dist/*"
 
-  # Builds the hosted-cloud image of main in vmslabs/cloud (phpvms-image workflow), which records
-  # it so cloud admins can upgrade instances to it. Skipped with a warning when the token is unset.
-  cloud-image:
-    name: "Dispatch cloud image build"
-    runs-on: ubuntu-latest
-    needs: [test]
-    if: github.repository == 'phpvms/phpvms' && github.event_name == 'push' && github.ref == 'refs/heads/main'
-    steps:
-      - name: Dispatch vmslabs/cloud phpvms-image
-        env:
-          GH_TOKEN: ${{ secrets.CLOUD_DISPATCH_TOKEN }}
-        run: |
-          if [ -z "$GH_TOKEN" ]; then echo "::warning::CLOUD_DISPATCH_TOKEN unset, cloud image not built"; exit 0; fi
-          gh workflow run phpvms-image.yml --repo vmslabs/cloud --ref main -f phpvms_ref=main
-
   docker:
     name: "Create docker image"
     permissions:
