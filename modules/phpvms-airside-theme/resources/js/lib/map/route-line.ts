@@ -31,6 +31,7 @@ import type { RoutePoint, ScenePosition } from "./types.ts";
 /** The route magenta `../acars/.../altitude-scene.ts` documents as its default. */
 export const DEFAULT_ROUTE_COLOR = "#e879f9";
 const DEFAULT_LINEWIDTH_PX = 4;
+const DROP_LINE_OPACITY = 0.35;
 
 /**
  * The camera-framed-to-whole-route ↔ zoomed-in switch (design.md D14).
@@ -66,6 +67,8 @@ export type RouteLineOptions = {
    * guarantee for a second instance.
    */
   id?: string;
+  /** Draw a vertical line from each point down to the ground, so the height reads in 3D. */
+  dropLines?: boolean;
 };
 
 export type RouteLine = AnchoredCustomLayer<RoutePoint> & {
@@ -121,6 +124,36 @@ export function buildChunkGeometry(
 }
 
 /**
+ * One chunk's drop lines: a segment per point from its altitude straight down to the ground,
+ * anchor-relative and in the point's own colour. Points on the ground are skipped.
+ */
+export function buildDropLineGeometry(
+  anchor: ScenePosition,
+  points: RoutePoint[],
+  phaseColors: PhaseColorMap,
+  defaultColor: string,
+  isGlobe: boolean,
+): THREE.BufferGeometry {
+  const local = localPositionFn(anchor, isGlobe);
+  const positions: number[] = [];
+  const colors: number[] = [];
+
+  for (const point of points) {
+    if (point.altitude <= 0) continue;
+    const top = local(point);
+    const ground = local({ ...point, altitude: 0 });
+    const color = hexToLinearRgb(colorForPoint(point, phaseColors, defaultColor));
+    positions.push(top.x, top.y, top.z, ground.x, ground.y, ground.z);
+    colors.push(...color, ...color);
+  }
+
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
+  return geometry;
+}
+
+/**
  * A key that changes if and only if `selection.chunks` is actually a different set than the
  * last one applied — `applyLod`'s guard against a no-op rebuild on e.g. two `moveend`s in a row
  * without crossing the LOD threshold.
@@ -160,6 +193,15 @@ export function createRouteLine(map: MapLibreMapType, options: RouteLineOptions 
     depthTest: false,
     depthWrite: false,
   });
+  const dropMaterial = options.dropLines
+    ? new THREE.LineBasicMaterial({
+        vertexColors: true,
+        transparent: true,
+        opacity: DROP_LINE_OPACITY,
+        depthTest: false,
+        depthWrite: false,
+      })
+    : undefined;
   // Reused across chunks within a frame — `applyDecomposedMvp` repoints it per chunk, matching
   // the pattern proven in the tasks.md 2.0 spike (one `THREE.Camera`, mutated per draw call).
   const camera = new THREE.Camera();
@@ -175,6 +217,15 @@ export function createRouteLine(map: MapLibreMapType, options: RouteLineOptions 
     line.frustumCulled = false;
 
     const scene = new THREE.Scene();
+    // Added before the route so the route draws over its own drop lines.
+    const dropGeometry = dropMaterial
+      ? buildDropLineGeometry(anchor, points, phaseColors, defaultColor, isGlobe)
+      : undefined;
+    if (dropGeometry && dropMaterial) {
+      const drops = new THREE.LineSegments(dropGeometry, dropMaterial);
+      drops.frustumCulled = false;
+      scene.add(drops);
+    }
     scene.add(line);
 
     return {
@@ -188,6 +239,7 @@ export function createRouteLine(map: MapLibreMapType, options: RouteLineOptions 
       },
       dispose() {
         geometry.dispose();
+        dropGeometry?.dispose();
       },
     };
   }
@@ -235,6 +287,7 @@ export function createRouteLine(map: MapLibreMapType, options: RouteLineOptions 
     dispose() {
       layer.disposeChunks();
       material.dispose();
+      dropMaterial?.dispose();
     },
   };
 }
