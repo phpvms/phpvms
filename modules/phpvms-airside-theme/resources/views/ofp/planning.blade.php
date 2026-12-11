@@ -25,7 +25,7 @@
 
         <x-ts-link :href="$cancelUrl" :text="$flight ? 'Back to '.$flight->summary->callsign.' briefing' : 'Back to flight manifest'" icon="phosphor.arrow-left.light" sm class="w-fit" wire:navigate />
 
-        <section class="vms-ofp-planning grid gap-6 rounded-(--vms-radius-lg) border border-gray-200 bg-white p-5 sm:p-7 dark:border-dark-700 dark:bg-dark-800" aria-label="Plan with SimBrief">
+        <x-ts-card scope="airside.widget" role="region" aria-label="Plan with SimBrief" class="vms-ofp-planning grid gap-6 p-5! sm:p-7!">
             @if ($flight)
                 <header class="flex flex-wrap items-center justify-between gap-4">
                     <div class="flex min-w-0 items-center gap-3.5">
@@ -47,7 +47,7 @@
                         </div>
                     </div>
                     @if ($planning)
-                        <span class="rounded-full bg-gray-100 px-2.5 py-1 text-xs font-semibold text-dark-600 uppercase dark:bg-dark-900 dark:text-dark-300" data-role="state-badge">ready</span>
+                        <x-ts-badge color="gray" light round class="px-2.5! py-1! text-xs! font-semibold! uppercase" data-role="state-badge">ready</x-ts-badge>
                     @endif
                 </header>
             @endif
@@ -95,7 +95,7 @@
                     @endif
                 </div>
             </footer>
-        </section>
+        </x-ts-card>
     </div>
 </x-vms::page>
 @endsection
