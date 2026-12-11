@@ -595,7 +595,7 @@ class AddonDiscoveryService
      * Install and update link assets themselves, but a bundled addon never goes
      * through them: it is enabled here, by discovery, on a fresh install or when
      * a release first ships it. Without this its assets (a bundled theme's
-     * `/ext/<name>/build`) are unreachable until `addons:relink`.
+     * `/storage/ext/<name>/build`) are unreachable until `addons:relink`.
      *
      * Never throws: discovery runs during boot, and a host that cannot create
      * symlinks must still serve the site. `addons:relink` repairs it later.

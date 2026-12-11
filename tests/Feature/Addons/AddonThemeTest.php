@@ -198,7 +198,7 @@ it('registers an enabled theme addon with the theme engine', function (): void {
 
     expect($entry['name'])->toBe('testsky')
         ->and($entry['kind'])->toBe('blade')
-        ->and($entry['asset-path'])->toBe('ext/testsky')
+        ->and($entry['asset-path'])->toBe('storage/ext/testsky')
         ->and(realpath($themesPath.'/'.$entry['views-path']))->toBe(realpath($addon->getPath().'/resources/views'));
 });
 

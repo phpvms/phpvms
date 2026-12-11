@@ -32,6 +32,7 @@ use App\Features\Setup\Steps\PassportKeys;
 use App\Features\Setup\Steps\Preflight;
 use App\Features\Setup\Steps\PrepareCacheTables;
 use App\Features\Setup\Steps\RefreshAddonCache;
+use App\Features\Setup\Steps\RelinkAddonAssets;
 use App\Features\Setup\Steps\ReloadOctane;
 use App\Features\Setup\Steps\RunDataMigrations;
 use App\Features\Setup\Steps\RunDataTasks;
@@ -489,7 +490,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(SetupLock::class, fn (): SetupLock => new SetupLock(SetupLock::defaultPath()));
         $this->app->singleton(UpgradeCompleted::class, fn (): UpgradeCompleted => new UpgradeCompleted(UpgradeCompleted::defaultPath()));
 
-        $this->app->tag([Preflight::class, MaintenanceDown::class, MaintenanceUp::class, ConvertToInnodb::class, PrepareCacheTables::class, LinkBundledAddons::class, RunMigrations::class, RunDataMigrations::class, RunDataTasks::class, SeedCore::class, PassportKeys::class, StorageLink::class, WriteMarkers::class, RefreshAddonCache::class, Optimize::class, ReloadOctane::class], 'setup.steps');
+        $this->app->tag([Preflight::class, MaintenanceDown::class, MaintenanceUp::class, ConvertToInnodb::class, PrepareCacheTables::class, LinkBundledAddons::class, RunMigrations::class, RunDataMigrations::class, RunDataTasks::class, SeedCore::class, PassportKeys::class, StorageLink::class, WriteMarkers::class, RefreshAddonCache::class, RelinkAddonAssets::class, Optimize::class, ReloadOctane::class], 'setup.steps');
         $this->app->bind(RunSetup::class, fn (Application $app): RunSetup => new RunSetup(
             $app->make(SetupRunState::class),
             $app->make(SetupLock::class),

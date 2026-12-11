@@ -68,8 +68,9 @@ function meteocons() {
 }
 
 export default defineConfig({
-  // The build is served through the addon's public/ext link, not from /build.
-  base: "/ext/airside/build/",
+  // Relative, so the build works wherever the addon assets link is served
+  // (addons.paths.assets); PHP reads the manifest from that location.
+  base: "./",
 
   // maplibre constructs its worker as a module worker (the core vite config does the same).
   worker: { format: "es" },

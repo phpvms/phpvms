@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\PhpvmsAirsideTheme\Support;
 
+use App\Features\Addons\Support\AddonAssetLinker;
 use Illuminate\Foundation\Vite;
 use Illuminate\Support\HtmlString;
 
@@ -11,7 +12,7 @@ use Illuminate\Support\HtmlString;
  * Renders airside's Vite entries for the `@airsideVite` directive.
  *
  * The theme builds into its own `public/build` (served from
- * `/ext/airside/build`) with its own hot file. It works on a clone
+ * `/storage/ext/airside/build` by default) with its own hot file. It works on a clone
  * of the container's Vite instance, so the build directory and hot file of
  * the instance every other `@vite` call uses are never changed (a long-running
  * Octane worker would otherwise carry them into the next request), and a test
@@ -19,9 +20,15 @@ use Illuminate\Support\HtmlString;
  */
 final readonly class AirsideVite
 {
-    public const string BUILD_DIRECTORY = 'ext/airside/build';
-
     public function __construct(private string $hotFile) {}
+
+    /**
+     * The build directory relative to public/, under the configured addon assets base.
+     */
+    public static function buildDirectory(): string
+    {
+        return AddonAssetLinker::webBase().'/airside/build';
+    }
 
     /**
      * @param string|list<string> $entrypoints Manifest keys, relative to the theme root
@@ -31,7 +38,7 @@ final readonly class AirsideVite
         $vite = clone app(Vite::class);
 
         return $vite
-            ->useBuildDirectory(self::BUILD_DIRECTORY)
+            ->useBuildDirectory(self::buildDirectory())
             ->useHotFile($this->hotFile)($entrypoints);
     }
 }

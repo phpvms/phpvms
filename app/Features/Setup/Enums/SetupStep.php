@@ -22,6 +22,7 @@ enum SetupStep: string
     case DataTasks = 'data_tasks';
     case Marker = 'marker';
     case AddonCache = 'addon_cache';
+    case AddonAssets = 'addon_assets';
     case Optimize = 'optimize';
     case MaintenanceUp = 'maintenance_up';
     // After maintenance_up: workers it boots must not see a run in progress and keep the array cache.

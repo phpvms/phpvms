@@ -63,6 +63,7 @@ return [
             'storage_link'     => 'Storage Link',
             'marker'           => 'Marker',
             'addon_cache'      => 'Addon Cache',
+            'addon_assets'     => 'Addon Assets',
             'optimize'         => 'Optimize',
             'octane_reload'    => 'Octane Reload',
             'maintenance_up'   => 'Maintenance Up',

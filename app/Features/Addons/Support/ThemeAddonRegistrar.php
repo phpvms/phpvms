@@ -22,7 +22,7 @@ use Throwable;
  * An addon theme is a sealed package:
  *  - views:  {addon}/resources/views, then the core resources/views (the
  *            Laravel paths igaster always appends). No local override layer.
- *  - assets: {addon}/public, served from public/ext/{addon} like every
+ *  - assets: {addon}/public, served from /storage/ext/{addon} like every
  *            addon's (see AddonAssetLinker).
  *  - theme.json at the addon root: the same keys as a folder theme
  *            (name, kind, manifest, ...), loaded as theme settings.

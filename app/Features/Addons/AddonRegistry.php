@@ -588,6 +588,8 @@ class AddonRegistry
      */
     public function relinkAssets(): void
     {
+        $this->assetLinker->removeLegacyLinks();
+
         foreach ($this->enabled() as $addon) {
             $this->linkAssets($addon);
         }
@@ -1078,7 +1080,7 @@ class AddonRegistry
     }
 
     /**
-     * Link an addon's public assets to public/ext/{name}. A theme's assets are
+     * Link an addon's public assets to the assets base ({@see AddonAssetLinker}). A theme's assets are
      * served from the same link.
      */
     private function linkAssets(Addon $addon): void
