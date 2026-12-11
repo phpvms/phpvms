@@ -111,7 +111,11 @@ it('lets a Livewire batch of only exempt components through and gates one that m
 
     $settings = pageComponent($this->get(Settings::getUrl(panel: 'admin'))->assertOk()->getContent());
     updateSetting('general.setup_completed', false);
-    $wizard = pageComponent($this->get(Dashboard::getUrl(panel: 'admin'))->assertOk()->getContent());
+    // The Dashboard component itself, not the first snapshot on the page (Filament's topbar).
+    preg_match_all('/wire:snapshot="([^"]+)"/', (string) $this->get(Dashboard::getUrl(panel: 'admin'))->assertOk()->getContent(), $matches);
+    $wizard = collect($matches[1])
+        ->map(fn (string $raw): array => ['snapshot' => htmlspecialchars_decode($raw, ENT_QUOTES), 'updates' => [], 'calls' => []])
+        ->first(fn (array $component): bool => app('livewire.factory')->resolveComponentClass(json_decode($component['snapshot'], true)['memo']['name']) === Dashboard::class);
 
     $headers = ['X-Livewire' => 'true'];
     $update = Livewire::getUpdateUri();

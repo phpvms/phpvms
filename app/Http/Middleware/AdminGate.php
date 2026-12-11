@@ -15,6 +15,8 @@ use App\Filament\Setup\WebInstaller;
 use App\Models\User;
 use Closure;
 use Filament\Facades\Filament;
+use Filament\Livewire\DatabaseNotifications;
+use Filament\Livewire\Notifications;
 use Illuminate\Http\Request;
 use Throwable;
 
@@ -36,6 +38,10 @@ class AdminGate implements Middleware
         WebInstaller::class,
         CreateFirstUser::class,
         SystemUpdates::class,
+        // On the dashboard: DatabaseNotifications polls, and Notifications shows the
+        // wizard's messages, so gating them would reload the page under the wizard.
+        Notifications::class,
+        DatabaseNotifications::class,
     ];
 
     public function __construct(private readonly RequestSiteState $state) {}
@@ -69,6 +75,12 @@ class AdminGate implements Middleware
 
     public static function isExempt(Request $request): bool
     {
+        // Livewire runs this on a fake request for the page a component came from, so every
+        // component on the dashboard (its widgets too) would match the dashboard route.
+        if (LivewireUpdate::active()) {
+            return self::onlyExemptComponents();
+        }
+
         $name = $request->route()?->getName();
 
         $panel = Filament::getPanel('admin');
