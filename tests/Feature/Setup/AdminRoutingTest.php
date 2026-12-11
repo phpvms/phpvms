@@ -260,3 +260,11 @@ test('the plain web routes under admin/ are not routed to the installer on a fre
 
     expect($response->isRedirect())->toBeFalse();
 });
+
+test('behind a TLS proxy the first user redirect keeps https', function (): void {
+    $this->completed->write();
+
+    $this->withHeaders(['X-Forwarded-Proto' => 'https', 'X-Forwarded-Host' => 'va.example.com'])
+        ->get('/admin')
+        ->assertRedirect('https://va.example.com/admin/first-user');
+});
