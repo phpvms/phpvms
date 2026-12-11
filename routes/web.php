@@ -32,6 +32,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Routing\Redirector;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Storage;
 use Laravel\Fortify\Http\Controllers\AuthenticatedSessionController;
 
 Route::get('addon-icons/{addon}', AddonIconController::class)
@@ -43,6 +44,13 @@ Route::get('theme-assets/{themeName}/{revision}/{asset}', ThemeAssetController::
     ->where('revision', '[a-f0-9]{64}')
     ->where('asset', 'theme\\.css|custom\\.css')
     ->name('theme-assets.show');
+
+// Pre-8.0 uploads were served from /uploads; they now live on the public files disk under
+// the same relative path, so hard-coded old links still resolve.
+Route::get('uploads/{path}', fn (string $path): RedirectResponse => redirect()->away(
+    Storage::disk(config('filesystems.public_files'))->url($path),
+    301,
+))->where('path', '.*')->name('uploads.legacy');
 
 Route::group([
     'prefix'     => '',
