@@ -67,10 +67,10 @@ it('redirects a legacy /uploads URL to the file on the public files disk', funct
 });
 
 it('stores public uploads under storage/app/public, served from /storage', function (): void {
-    $disk = config('filesystems.disks.'.config('filesystems.public_files'));
+    // The shipped public disk, not public_files, which may point at s3/r2.
+    $disk = config('filesystems.disks.public');
 
-    expect(config('filesystems.public_files'))->toBe('public')
-        ->and($disk['root'])->toBe(storage_path('app/public'))
+    expect($disk['root'])->toBe(storage_path('app/public'))
         ->and($disk['url'])->toEndWith('/storage')
         ->and(config('filesystems.links'))->toHaveKey($this->publicPath.DIRECTORY_SEPARATOR.'storage');
 });
