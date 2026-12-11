@@ -23,7 +23,7 @@
                 <x-render-hook :hook="new \App\Hooks\Slots\SlotPirepDetail($record)" />
             </x-ts-tab.items>
 
-            <x-ts-tab.items tab="fields" title="PIREP fields">
+            <x-ts-tab.items tab="fields" title="Metadata">
                 @include('pireps.show-fields', ['pirep' => $pirep])
             </x-ts-tab.items>
 
