@@ -64,9 +64,7 @@ it('creates nothing when another tab completed setup after this one opened', fun
         ->and(User::query()->whereKey($this->admin->id)->value('airline_id'))->toBeNull();
 });
 
-it('redirects to the dashboard once setup is complete', function (): void {
-    updateSetting('general.setup_completed', true);
-
+it('redirects the old /admin/setup URL to the dashboard', function (): void {
     $this->get('/admin/setup')->assertRedirect(Filament::getUrl());
 });
 
