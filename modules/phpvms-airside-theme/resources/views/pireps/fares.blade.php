@@ -4,7 +4,7 @@
         <div class="grid gap-3">
             @foreach ($aircraft->subfleet->fares as $fare)
                 <x-vms::form.field :label="$fare->name.' ('.$fare->type->getLabel().', code '.$fare->code.')'" :for="'fare_'.$fare->id" wire:key="fare-{{ $fare->id }}">
-                    <input type="number" name="fare_{{ $fare->id }}" id="fare_{{ $fare->id }}" min="0" value="{{ old('fare_'.$fare->id) }}" @disabled($read_only) />
+                    <x-ts-input type="number" name="fare_{{ $fare->id }}" id="fare_{{ $fare->id }}" min="0" :value="old('fare_'.$fare->id)" :disabled="$read_only" invalidate />
                 </x-vms::form.field>
             @endforeach
         </div>
