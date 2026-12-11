@@ -82,7 +82,9 @@ it('keeps the original when a copy fails, then moves it on the rerun', function 
     $broken->shouldReceive($failing)->andReturnFalse();
     Storage::set($name, $broken);
 
-    expect(fn () => moveUploadsMigration()->up())->toThrow(RuntimeException::class, 'awards/wings.png')
+    expect(function (): void {
+        moveUploadsMigration()->up();
+    })->toThrow(RuntimeException::class, 'awards/wings.png')
         ->and(File::get(public_path('uploads/awards/wings.png')))->toBe('award')
         ->and($this->disk->exists('awards/wings.png'))->toBeFalse()
         ->and($this->disk->exists('awards/.wings.png.tmp'))->toBeFalse();
