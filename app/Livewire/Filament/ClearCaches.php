@@ -45,9 +45,13 @@ final class ClearCaches extends Component
             }
 
             // Local boots scan addon classes live, and a cached config would hide .env edits.
-            if (!app()->isLocal()) {
-                Process::env(['APP_RUNNING_IN_CONSOLE' => true])
-                    ->run([$this->getPhpBinary(), base_path('artisan'), 'optimize'])->throw();
+            if (!is_local_env()) {
+                // optimize runs addons:cache after route:cache, so build it first or addon routes are left out.
+                foreach (['addons:cache', 'optimize'] as $call) {
+                    Process::env(['APP_RUNNING_IN_CONSOLE' => true])
+                        ->run([$this->getPhpBinary(), base_path('artisan'), $call])->throw();
+                }
+
                 app(OctaneReloader::class)->reload();
             }
 

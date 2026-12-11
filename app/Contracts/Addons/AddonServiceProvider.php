@@ -1009,7 +1009,7 @@ abstract class AddonServiceProvider extends ServiceProvider
     /**
      * The classes in the addon's listener, hook and policy directories: the
      * lists saved in the boot cache, or a scan of the directories when the app
-     * is `local` or the cache entry predates the lists.
+     * is `local` or `demo`, or the cache entry predates the lists.
      *
      * @return array{listeners: list<class-string>, hooks: list<class-string>, policies: list<class-string>}
      */
@@ -1017,7 +1017,7 @@ abstract class AddonServiceProvider extends ServiceProvider
     {
         $cached = $this->bootEntry()?->discovered;
 
-        if ($cached !== null && !$this->app->isLocal()) {
+        if ($cached !== null && !is_local_env()) {
             return $cached;
         }
 
