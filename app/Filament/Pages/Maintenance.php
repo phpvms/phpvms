@@ -234,7 +234,12 @@ class Maintenance extends Page
                         Log::info('Clearing cache', [Artisan::output()]);
 
                         if (!is_local_env()) {
-                            Artisan::call('addons:cache');
+                            // Without a fresh boot cache, optimize would cache routes that miss the addon routes.
+                            if (Artisan::call('addons:cache') !== 0) {
+                                Log::error('Clearing cache: addons:cache failed, optimize skipped', [Artisan::output()]);
+
+                                return;
+                            }
 
                             if (Artisan::call('optimize') === 0) {
                                 app(OctaneReloader::class)->reload();

@@ -8,7 +8,8 @@
 #   storage link, cache rebuild and Octane reload, as one run. Dockerfile.prod turns off the
 #   base image's own AUTORUN migrate and optimize, so this is the only place they happen.
 # - optimize (same containers): phpvms:update skips its cache step when the database is
-#   already current, and the base image's AUTORUN optimize is off.
+#   already current, and the base image's AUTORUN optimize is off. It runs after addons:cache:
+#   route:cache only sees addon routes once bootstrap/cache/addons.php exists.
 # - Worker containers (AUTORUN_ENABLED=false) do not update. They wait until
 #   phpvms:update --check says the database is current, so the addon cache below is built after the
 #   migrations. They wait up to PHPVMS_WORKER_WAIT_TIMEOUT seconds (default 300), then start anyway.
@@ -31,7 +32,6 @@
 # /admin, and a missing link or cache costs assets or addons, not the app.
 if [ "$AUTORUN_ENABLED" != "false" ]; then
     php artisan phpvms:update --wait="${PHPVMS_UPDATE_WAIT:-300}" || echo "phpvms: phpvms:update failed"
-    php artisan optimize || echo "phpvms: optimize failed"
 else
     limit="${PHPVMS_WORKER_WAIT_TIMEOUT:-300}"
     deadline=$(( $(date +%s) + limit ))
@@ -54,5 +54,18 @@ fi
 
 php artisan storage:link --relative || echo "phpvms: storage:link failed"
 php artisan phpvms:addons-link-bundled || echo "phpvms: phpvms:addons-link-bundled failed"
-php artisan addons:cache || echo "phpvms: addons:cache failed"
+if php artisan addons:cache; then
+    addons_cached=true
+else
+    addons_cached=false
+    echo "phpvms: addons:cache failed"
+fi
+if [ "$AUTORUN_ENABLED" != "false" ]; then
+    # A route cache built without the boot cache would leave out the addon routes.
+    if [ "$addons_cached" = true ]; then
+        php artisan optimize || echo "phpvms: optimize failed"
+    else
+        echo "phpvms: optimize skipped, routes stay uncached"
+    fi
+fi
 php artisan addons:relink || echo "phpvms: addons:relink failed"
