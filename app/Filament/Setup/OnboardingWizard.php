@@ -6,12 +6,14 @@ namespace App\Filament\Setup;
 
 use App\Features\Setup\Actions\CompleteSetup;
 use App\Filament\Pages\Branding;
+use App\Filament\Pages\Settings;
 use App\Filament\Pages\Theme;
 use App\Filament\Resources\Airports\AirportResource;
 use App\Filament\Resources\FlightBundles\FlightBundleResource;
 use App\Filament\Resources\Ranks\RankResource;
 use App\Filament\Resources\Subfleets\SubfleetResource;
 use App\Filament\Support\SettingFieldFactory;
+use App\Models\Airline;
 use App\Models\User;
 use App\Support\Branding as BrandingSupport;
 use App\Support\Countries;
@@ -24,9 +26,7 @@ use Filament\Forms\Components\Field;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
-use Filament\Schemas\Components\Actions;
 use Filament\Schemas\Components\Component;
-use Filament\Schemas\Components\Text;
 use Filament\Schemas\Components\Wizard\Step;
 use Illuminate\Support\Arr;
 use LogicException;
@@ -104,20 +104,6 @@ final class OnboardingWizard
                         ->native(false)
                         ->columnSpanFull(),
                 ]),
-
-            Step::make(__('installer.setup_wizard.steps.next'))
-                ->icon(Phosphor::RocketLaunchLight)
-                ->schema([
-                    Text::make(__('installer.setup_wizard.next_text')),
-
-                    // New tabs: the admin pages stay closed until this wizard is finished.
-                    Actions::make([
-                        self::link('hub', AirportResource::getUrl(), Phosphor::MapPinLight),
-                        self::link('fleet', SubfleetResource::getUrl('create'), Phosphor::AirplaneTiltLight),
-                        self::link('ranks', RankResource::getUrl('create'), Phosphor::MedalLight),
-                        self::link('schedules', FlightBundleResource::getUrl('create'), Phosphor::CalendarLight),
-                    ]),
-                ]),
         ];
     }
 
@@ -149,12 +135,12 @@ final class OnboardingWizard
     {
         $user = Filament::auth()->user();
 
-        if (!$user instanceof User) {
+        if (!$user instanceof User || !self::canSave()) {
             return false;
         }
 
         try {
-            app(CompleteSetup::class)->handle($user, [
+            $airline = app(CompleteSetup::class)->handle($user, [
                 'icao'    => $state['airline_icao'],
                 'name'    => $state['airline_name'],
                 'country' => $state['airline_country'],
@@ -171,8 +157,39 @@ final class OnboardingWizard
             return false;
         }
 
-        // A null result means another tab already completed setup; either way it is done.
+        if (!$airline instanceof Airline) {
+            Notification::make()
+                ->title(__('installer.setup_wizard.already_done'))
+                ->warning()
+                ->send();
+
+            return true;
+        }
+
+        // Here, not in the wizard: the admin pages they open stay closed until setup is saved.
+        Notification::make()
+            ->title(__('installer.setup_wizard.saved'))
+            ->body(__('installer.setup_wizard.next_text'))
+            ->success()
+            ->persistent()
+            ->actions([
+                self::link('hub', AirportResource::getUrl(), Phosphor::MapPinLight),
+                self::link('fleet', SubfleetResource::getUrl('create'), Phosphor::AirplaneTiltLight),
+                self::link('ranks', RankResource::getUrl('create'), Phosphor::MedalLight),
+                self::link('schedules', FlightBundleResource::getUrl('create'), Phosphor::CalendarLight),
+            ])
+            ->send();
+
         return true;
+    }
+
+    /**
+     * The wizard writes site, registration, theme and branding settings, so it
+     * needs the edit ability of every page that owns them.
+     */
+    public static function canSave(): bool
+    {
+        return Settings::canEdit() && Theme::canEdit() && Branding::canEdit();
     }
 
     /** @return list<string> */
@@ -198,7 +215,6 @@ final class OnboardingWizard
             ->label(__('installer.setup_wizard.next.'.$name))
             ->icon($icon)
             ->url($url)
-            ->openUrlInNewTab()
             ->link();
     }
 }

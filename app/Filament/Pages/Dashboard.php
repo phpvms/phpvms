@@ -141,6 +141,7 @@ class Dashboard extends DynamicDashboard
     public function onboardingAction(): Action
     {
         return Action::make('onboarding')
+            ->authorize(fn (): bool => OnboardingWizard::canSave())
             ->modalHeading(__('installer.setup_wizard.title'))
             ->modalIcon(Phosphor::RocketLaunchLight)
             ->modalWidth(Width::FiveExtraLarge)

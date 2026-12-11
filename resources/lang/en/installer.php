@@ -94,14 +94,15 @@ return [
         'failed'            => 'Setup could not be saved',
         'being_set_up'      => 'This site is being set up',
         'being_set_up_text' => 'Please check back soon.',
-        'next_text'         => 'Finish setup, then add these so pilots can start flying. Each link opens in a new tab.',
+        'saved'             => 'Setup saved',
+        'already_done'      => 'Setup was already completed elsewhere, so nothing was saved here.',
+        'next_text'         => 'Add these next so pilots can start flying.',
         'steps'             => [
             'airline' => 'Airline',
             'site'    => 'Site basics',
             'units'   => 'Units',
             'pilots'  => 'Pilots',
             'look'    => 'Look',
-            'next'    => 'Next steps',
         ],
         'next' => [
             'hub'       => 'Add a hub airport',

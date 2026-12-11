@@ -3,9 +3,13 @@
 declare(strict_types=1);
 
 use App\Filament\Pages\Dashboard;
+use App\Filament\Resources\Airports\AirportResource;
 use App\Filament\Setup\OnboardingWizard;
 use App\Models\Airline;
+use App\Models\Permission;
+use App\Models\User;
 use App\Services\AirlineService;
+use App\Services\SettingService;
 use Database\Seeders\RolesPermissionsSeeder;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
@@ -112,21 +116,66 @@ it('saves the wizard settings with the airline', function (): void {
         ->and(setting('branding.brand_color'))->toBe('emerald');
 });
 
-it('keeps the settings unchanged when the airline cannot be saved', function (): void {
-    updateSetting('general.site_name', 'Before');
-
+it('reports the failure and completes nothing when the airline cannot be saved', function (): void {
     $airlines = Mockery::mock(AirlineService::class);
-    $airlines->shouldReceive('createAirline')->andThrow(new RuntimeException('airline failed'));
+    $airlines->shouldReceive('createAirline')->once()->andThrow(new RuntimeException('airline failed'));
     app()->instance(AirlineService::class, $airlines);
 
     Livewire::test(Dashboard::class)
-        ->callAction('onboarding', [...onboardingData(), 'general' => ['site_name' => 'After']]);
+        ->callAction('onboarding', onboardingData())
+        ->assertHasNoActionErrors()
+        ->assertNotified(__('installer.setup_wizard.failed'));
+
+    expect(setting('general.setup_completed'))->toBeFalse();
+});
+
+it('rolls back the settings already written when a later save fails', function (): void {
+    updateSetting('general.site_name', 'Before');
+
+    // storeMany() runs for real; only the final setup_completed write fails.
+    $settings = Mockery::mock(app(SettingService::class));
+    $settings->shouldReceive('store')->with('general.setup_completed', true)->once()->andThrow(new RuntimeException('flag failed'));
+    app()->instance(SettingService::class, $settings);
+
+    Livewire::test(Dashboard::class)
+        ->callAction('onboarding', [...onboardingData(), 'general' => ['site_name' => 'After']])
+        ->assertNotified(__('installer.setup_wizard.failed'));
 
     expect(setting('general.site_name'))->toBe('Before')
+        ->and(setting('general.setup_completed'))->toBeFalse()
+        ->and(Airline::query()->where('icao', 'ONB')->exists())->toBeFalse();
+});
+
+it('does not let a dashboard viewer save the wizard', function (): void {
+    Permission::firstOrCreate(['name' => 'view:dashboard', 'guard_name' => 'web']);
+    $viewer = User::factory()->create(['airline_id' => null]);
+    $viewer->givePermissionTo('view:dashboard');
+    $this->actingAs($viewer);
+
+    Livewire::test(Dashboard::class)->assertActionHidden('onboarding');
+
+    expect(OnboardingWizard::complete(onboardingData()))->toBeFalse()
+        ->and(Airline::query()->where('icao', 'ONB')->exists())->toBeFalse()
         ->and(setting('general.setup_completed'))->toBeFalse();
 });
 
-it('shows the six steps in order', function (): void {
+it('offers the next steps once setup is saved', function (): void {
+    Livewire::test(Dashboard::class)
+        ->callAction('onboarding', onboardingData())
+        ->assertNotified(__('installer.setup_wizard.saved'));
+
+    $this->get(AirportResource::getUrl())->assertOk();
+});
+
+it('says nothing was saved when setup was already complete', function (): void {
+    $component = Livewire::test(Dashboard::class)->mountAction('onboarding')->fillForm(onboardingData());
+
+    updateSetting('general.setup_completed', true);
+
+    $component->callMountedAction()->assertNotified(__('installer.setup_wizard.already_done'));
+});
+
+it('shows the five steps in order', function (): void {
     $labels = collect(OnboardingWizard::steps())->map->getLabel()->all();
 
     expect($labels)->toBe([
@@ -135,7 +184,6 @@ it('shows the six steps in order', function (): void {
         __('installer.setup_wizard.steps.units'),
         __('installer.setup_wizard.steps.pilots'),
         __('installer.setup_wizard.steps.look'),
-        __('installer.setup_wizard.steps.next'),
     ]);
 });
 
