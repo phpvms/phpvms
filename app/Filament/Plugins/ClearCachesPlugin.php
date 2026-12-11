@@ -8,7 +8,7 @@ use App\Livewire\Filament\ClearCaches;
 use Filament\Contracts\Plugin;
 use Filament\Panel;
 use Filament\View\PanelsRenderHook;
-use Illuminate\Support\Facades\Blade;
+use Livewire\Livewire;
 
 final class ClearCachesPlugin implements Plugin
 {
@@ -26,10 +26,7 @@ final class ClearCachesPlugin implements Plugin
     {
         $panel->renderHook(
             PanelsRenderHook::GLOBAL_SEARCH_AFTER,
-            fn (): string => Blade::render(
-                '@livewire($component)',
-                ['component' => ClearCaches::class],
-            ),
+            fn (): string => Livewire::mount(ClearCaches::class),
         );
     }
 

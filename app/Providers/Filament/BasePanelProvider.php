@@ -32,6 +32,7 @@ use Illuminate\Session\Middleware\AuthenticateSession;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
+use Livewire\Livewire;
 
 /**
  * Shared console chrome for every Filament panel — the main admin panel and
@@ -152,9 +153,8 @@ abstract class BasePanelProvider extends FilamentPanelProvider
             )
             ->renderHook(
                 PanelsRenderHook::BODY_END,
-                fn (): string => Filament::auth()->check()
-                    ? Blade::render('@livewire($component)', ['component' => CommandPalette::class])
-                    : '',
+                // Blade::render() writes its template into storage/framework/views, which view:clear can delete mid-request.
+                fn (): string => Filament::auth()->check() ? Livewire::mount(CommandPalette::class) : '',
             )
             ->unsavedChangesAlerts()
             ->spa(hasPrefetching: config('phpvms.use_prefetching_in_admin', false))
