@@ -49,8 +49,6 @@
         'Transfer'    => $transferTimeMinutes ?? '—',
         'Balance'     => $balance['formatted'] ?? '—',
         'Pilot score' => $number($pilotScore),
-        'On-time'     => $onTimePercentage === null ? '—' : $onTimePercentage.'%',
-        'Avg landing' => $averageLandingRate === null ? '—' : str_replace('-', '−', (string) $averageLandingRate).' fpm',
     ];
 @endphp
 
@@ -81,7 +79,7 @@
             <div class="vms-rank relative grid min-w-0 gap-2.5 rounded-(--vms-radius-lg) bg-white/80 p-6 backdrop-blur-md dark:bg-dark-800/80" aria-label="Rank progress">
                 <div class="flex flex-wrap justify-between gap-x-2.5 gap-y-0.5 text-xs text-dark-400">
                     <span class="vms-rank-label font-bold whitespace-nowrap tracking-[0.12em] uppercase">Rank progress</span>
-                    <span>{{ $rank['from'] ?? '—' }} <span aria-hidden="true">→</span> {{ $rank['to'] ?? '—' }}</span>
+                    <span>{{ $rank['from'] ?? '—' }}@if (($rank['to'] ?? null) !== null) <span aria-hidden="true">→</span> {{ $rank['to'] }}@endif</span>
                 </div>
                 <strong class="font-mono text-[26px] font-extrabold tracking-tight">{{ $number($rank['currentHours'] ?? null) }} <small class="text-sm font-medium tracking-normal text-dark-400">/ {{ $number($rank['targetHours'] ?? null) }} hrs</small></strong>
                 @if (($rank['targetHours'] ?? null) !== null)
@@ -97,11 +95,11 @@
             </div>
         </section>
 
-        <dl class="vms-metrics grid grid-cols-2 gap-3.5 sm:grid-cols-4 min-[75rem]:grid-cols-7" aria-label="Pilot statistics">
+        <dl class="vms-metrics grid grid-cols-2 gap-3.5 sm:grid-cols-3 min-[75rem]:grid-cols-5" aria-label="Pilot statistics">
             @foreach ($metrics as $label => $value)
                 <div class="vms-metric min-w-0 rounded-(--vms-radius-lg) px-5 pt-4.5 pb-5">
                     <dt class="text-xs font-semibold text-dark-400">{{ $label }}</dt>
-                    <dd class="m-0 mt-2 text-2xl font-bold tracking-tight tabular-nums wrap-anywhere">
+                    <dd @class(['m-0 mt-2 text-2xl font-bold tracking-tight tabular-nums', 'whitespace-nowrap' => $label === 'Balance', 'wrap-anywhere' => $label !== 'Balance'])>
                         @foreach ($metricParts($value) as $part)@if ($part['unit'])<small class="mr-1.5 ml-0.5 text-[13px] font-medium tracking-normal text-dark-400">{{ $part['text'] }}</small>@else{{ $part['text'] }}@endif@endforeach
                     </dd>
                 </div>
