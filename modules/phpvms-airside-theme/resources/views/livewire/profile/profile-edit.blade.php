@@ -9,16 +9,15 @@
                 <h3 id="settings-account" class="border-b border-dark-200 pb-2 text-base font-semibold dark:border-dark-600">Account</h3>
                 <div class="divide-y divide-dark-200 dark:divide-dark-600">
                     <x-vms::form.field inline label="Name" for="profile_name" error="form.name" hint="Shown on your profile." required>
-                        <input type="text" id="profile_name" autocomplete="name" wire:model="form.name" />
+                        <x-ts-input id="profile_name" autocomplete="name" wire:model="form.name" invalidate />
                     </x-vms::form.field>
 
                     <x-vms::form.field inline label="Email" for="profile_email" error="form.email" hint="Your contact address." required>
-                        <input type="email" id="profile_email" autocomplete="email" wire:model="form.email" />
+                        <x-ts-input type="email" id="profile_email" autocomplete="email" wire:model="form.email" invalidate />
                     </x-vms::form.field>
 
                     <x-vms::form.field inline label="Avatar" for="profile_avatar" error="form.avatar" :hint="'JPEG or PNG. Resized to '.$this->edit->avatarWidth.'x'.$this->edit->avatarHeight.'.'">
-                        <input type="file" id="profile_avatar" accept="image/jpeg,image/png" wire:model="form.avatar" />
-                        <p class="text-xs" wire:loading wire:target="form.avatar">Uploading…</p>
+                        <x-ts-upload id="profile_avatar" accept="image/jpeg,image/png" wire:model="form.avatar" invalidate />
                     </x-vms::form.field>
                 </div>
             </section>
@@ -27,11 +26,11 @@
                 <h3 id="settings-airline" class="border-b border-dark-200 pb-2 text-base font-semibold dark:border-dark-600">Airline and location</h3>
                 <div class="divide-y divide-dark-200 dark:divide-dark-600">
                     <x-vms::form.field inline label="Airline" for="profile_airline" error="form.airline_id" hint="The airline you fly for." required>
-                        <select id="profile_airline" wire:model="form.airline_id">
+                        <x-ts-select.native id="profile_airline" wire:model="form.airline_id" invalidate>
                             @foreach ($this->edit->airlines as $airline)
                                 <option value="{{ $airline->value }}" wire:key="airline-{{ $airline->value }}">{{ $airline->label }}</option>
                             @endforeach
-                        </select>
+                        </x-ts-select.native>
                     </x-vms::form.field>
 
                     <x-vms::form.field inline label="Home airport" for="profile_home_airport" error="form.home_airport_id" :hint="$this->edit->hubsOnly ? 'Your base. Hubs only.' : 'Your base.'">
@@ -43,7 +42,7 @@
                                 @endif
                             </div>
 
-                            <input type="search" id="profile_home_airport" class="mt-1.5 w-full" autocomplete="off" placeholder="Search by ICAO or name" wire:model.live.debounce.250ms="airportSearch" />
+                            <div class="mt-1.5"><x-ts-input type="search" id="profile_home_airport" icon="magnifying-glass" autocomplete="off" placeholder="Search by ICAO or name" wire:model.live.debounce.250ms="airportSearch" invalidate /></div>
 
                             @if (mb_strlen(trim($airportSearch)) >= 2)
                                 <ul class="absolute z-10 mt-1 max-h-56 w-full overflow-auto rounded-md text-[13px]" data-role="airport-results">
@@ -60,19 +59,19 @@
                     </x-vms::form.field>
 
                     <x-vms::form.field inline label="Country" for="profile_country" error="form.country" hint="Where you are based.">
-                        <select id="profile_country" wire:model="form.country">
+                        <x-ts-select.native id="profile_country" wire:model="form.country" invalidate>
                             @foreach ($this->edit->countries as $country)
                                 <option value="{{ $country->value }}" wire:key="country-{{ $country->value }}">{{ $country->label }}</option>
                             @endforeach
-                        </select>
+                        </x-ts-select.native>
                     </x-vms::form.field>
 
                     <x-vms::form.field inline label="Timezone" for="profile_timezone" error="form.timezone" hint="Your local timezone.">
-                        <select id="profile_timezone" wire:model="form.timezone">
+                        <x-ts-select.native id="profile_timezone" wire:model="form.timezone" invalidate>
                             @foreach ($this->edit->timezones as $timezone)
                                 <option value="{{ $timezone->value }}" wire:key="timezone-{{ $timezone->value }}">{{ $timezone->label }}</option>
                             @endforeach
-                        </select>
+                        </x-ts-select.native>
                     </x-vms::form.field>
                 </div>
             </section>
@@ -81,11 +80,11 @@
                 <h3 id="settings-integrations" class="border-b border-dark-200 pb-2 text-base font-semibold dark:border-dark-600">Integrations and notifications</h3>
                 <div class="divide-y divide-dark-200 dark:divide-dark-600">
                     <x-vms::form.field inline label="SimBrief username" for="profile_simbrief" error="form.simbrief_username" hint="Your SimBrief account, for flight plans.">
-                        <input type="text" id="profile_simbrief" wire:model="form.simbrief_username" />
+                        <x-ts-input id="profile_simbrief" wire:model="form.simbrief_username" invalidate />
                     </x-vms::form.field>
 
                     <x-vms::form.field inline label="Opt in to emails" for="profile_opt_in" error="form.opt_in" hint="Receive news and announcements from the airline.">
-                        <input type="checkbox" id="profile_opt_in" class="justify-self-end" wire:model="form.opt_in" />
+                        <div class="justify-self-end"><x-ts-toggle id="profile_opt_in" wire:model="form.opt_in" invalidate /></div>
                     </x-vms::form.field>
                 </div>
             </section>
@@ -96,7 +95,7 @@
                     <div class="divide-y divide-dark-200 dark:divide-dark-600">
                         @foreach ($this->edit->fields as $field)
                             <x-vms::form.field inline :label="$field->name" :for="'profile_field_'.$field->slug" :error="'form.fields.field_'.$field->slug" :required="$field->required" wire:key="field-{{ $field->slug }}">
-                                <input type="text" id="profile_field_{{ $field->slug }}" wire:model="form.fields.field_{{ $field->slug }}" />
+                                <x-ts-input :id="'profile_field_'.$field->slug" wire:model="form.fields.field_{{ $field->slug }}" invalidate />
                             </x-vms::form.field>
                         @endforeach
                     </div>
@@ -107,11 +106,11 @@
                 <h3 id="settings-password" class="border-b border-dark-200 pb-2 text-base font-semibold dark:border-dark-600">Change password</h3>
                 <div class="divide-y divide-dark-200 dark:divide-dark-600">
                     <x-vms::form.field inline label="New password" for="profile_password" error="form.password" hint="Leave blank to keep your current password.">
-                        <input type="password" id="profile_password" autocomplete="new-password" wire:model="form.password" />
+                        <x-ts-password id="profile_password" autocomplete="new-password" wire:model="form.password" invalidate />
                     </x-vms::form.field>
 
                     <x-vms::form.field inline label="Confirm password" for="profile_password_confirmation" error="form.password_confirmation" hint="Type the new password again.">
-                        <input type="password" id="profile_password_confirmation" autocomplete="new-password" wire:model="form.password_confirmation" />
+                        <x-ts-password id="profile_password_confirmation" autocomplete="new-password" wire:model="form.password_confirmation" invalidate />
                     </x-vms::form.field>
                 </div>
             </section>
