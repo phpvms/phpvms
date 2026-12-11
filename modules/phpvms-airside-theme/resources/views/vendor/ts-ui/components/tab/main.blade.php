@@ -14,7 +14,7 @@
      })"
      @class([$customization['base.wrapper'], $customization['shadowless'] => $shadowless, $customization['bordered'] => $bordered])>
     @if (!$scrollOnMobile)
-        <div class="{{ $customization['base.padding'] }}">
+        <div class="{{ $customization['base.padding'] }} sm:hidden">
             <x-dynamic-component :component="TallStackUi::prefix('select.native')" x-model="selected" aria-label="Select a tab"
                                  x-on:change="change()" invalidate>
                 <template x-for="item in tabs">
