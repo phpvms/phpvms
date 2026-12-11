@@ -407,6 +407,10 @@ jobs:
     runs-on: ubuntu-latest
     needs: [test]
     if: github.repository == 'phpvms/phpvms' && github.event_name != 'pull_request' && (github.ref == 'refs/heads/main')
+    # A newer main build cancels an older one, so an older commit can't overwrite :main.
+    concurrency:
+      group: docker-main-image
+      cancel-in-progress: true
     steps:
       - name: Checkout
         uses: actions/checkout@v7
