@@ -422,28 +422,44 @@ jobs:
     runs-on: ubuntu-latest
     needs: [test]
     if: github.repository == 'phpvms/phpvms' && github.event_name != 'pull_request' && (github.ref == 'refs/heads/main')
+    # One :main build at a time; a late older run waits, then skips at the HEAD check.
+    concurrency:
+      group: docker-main-image
+      cancel-in-progress: false
     steps:
       - name: Checkout
         uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
-      # .mise.toml is for local dev. Railpack copies it into the build, where
-      # mise compiles a second PHP that shadows FrankenPHP's and is missing
-      # libgd at runtime.
-      - name: Remove local mise config
-        run: mv .mise.toml "$RUNNER_TEMP/"
+      # Concurrency follows queue order, not commit order, so an older run can
+      # still reach this job after a newer one. Only publish the current HEAD.
+      - name: Check commit is still main HEAD
+        id: head
+        env:
+          SHA: ${{ github.sha }}
+        run: |
+          head="$(git ls-remote origin refs/heads/main | cut -f1)"
+          if [ "$head" = "$SHA" ]; then
+            echo "current=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "current=false" >> "$GITHUB_OUTPUT"
+            echo "A newer commit ($head) is on main; skipping the :main image for $SHA."
+          fi
 
       - name: Login to GitHub Container Registry
+        if: steps.head.outputs.current == 'true'
         uses: docker/login-action@v3
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Build and push Docker images
-        uses: iloveitaly/github-action-railpack@master
+      - name: Build and push Docker image
+        if: steps.head.outputs.current == 'true'
+        uses: docker/build-push-action@v6
         with:
-          push: false
-          tags: |
-            ${{ env.IMAGE_NAME }}:latest
+          context: .
+          file: Dockerfile.prod
+          push: true
+          tags: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:main
