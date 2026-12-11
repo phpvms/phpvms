@@ -14,9 +14,7 @@
 
 <header class="vms-shell-topbar grid grid-cols-[1fr_auto] items-center gap-4 px-(--vms-gutter) py-5 md:grid-cols-[1fr_auto_1fr] md:px-7">
     <div class="flex items-center gap-3">
-        <button type="button" class="cursor-pointer md:hidden" x-on:click="$tsui.open.slide('vms-topbar-menu')" aria-label="Open menu">
-            <x-ts-icon name="phosphor.list.light" class="size-6 text-dark-600 dark:text-dark-300" />
-        </button>
+        <x-ts-button flat color="slate" icon="phosphor.list.light" class="p-0! md:hidden" x-on:click="$tsui.open.slide('vms-topbar-menu')" aria-label="Open menu" />
         <x-vms::shell.brand :shell="$shell" />
     </div>
 
@@ -36,7 +34,7 @@
         <div class="vms-shell-guest flex items-center justify-end gap-2">
             <a href="{{ url('/login') }}" class="vms-shell-link">{{ __('ui.sign_in') }}</a>
             @if (! setting('general.disable_registrations', false))
-                <a href="{{ route('register') }}" class="vms-pill vms-pill--dark">{{ __('common.register') }}</a>
+                <x-ts-button :href="route('register')" round class="vms-pill vms-pill--dark px-[22px]! py-3! text-[15px]!">{{ __('common.register') }}</x-ts-button>
             @endif
         </div>
     @endif

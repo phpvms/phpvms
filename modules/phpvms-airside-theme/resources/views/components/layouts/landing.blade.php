@@ -51,7 +51,7 @@
             @else
                 <a href="{{ url('/login') }}">{{ __('ui.sign_in') }}</a>
                 @if (! setting('general.disable_registrations', false))
-                    <a href="{{ route('register') }}" class="vms-pill vms-pill--dark">{{ __('common.register') }}</a>
+                    <x-ts-button :href="route('register')" round class="vms-pill vms-pill--dark px-[22px]! py-3! text-[15px]!">{{ __('common.register') }}</x-ts-button>
                 @endif
             @endif
         </div>
