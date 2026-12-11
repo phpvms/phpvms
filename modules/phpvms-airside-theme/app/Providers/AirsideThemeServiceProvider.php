@@ -6,12 +6,17 @@ namespace Modules\PhpvmsAirsideTheme\Providers;
 
 use App\Contracts\Addons\AddonServiceProvider;
 use App\Features\Themes\ThemeOptions;
+use App\Filament\Pages\Theme;
 use App\Filament\Support\ExpandableEditor;
 use Filament\Forms\Components\CodeEditor;
 use Filament\Forms\Components\CodeEditor\Enums\Language;
 use Filament\Forms\Components\Select;
+use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Tabs\Tab;
+use Filament\Schemas\Components\Text;
+use Filament\Support\Enums\FontFamily;
 use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\Facades\File;
 use Modules\PhpvmsAirsideTheme\Support\AirsideVite;
 use Modules\PhpvmsAirsideTheme\Support\NavigationIcon;
 use Override;
@@ -196,6 +201,14 @@ class AirsideThemeServiceProvider extends AddonServiceProvider
             ->block('item.icon', 'vms-shell-icon size-5 shrink-0 transition-all');
 
         // The dashboard widget card: a surface with no shadow, header and body padding as in the mockup.
+        // The settings section card (form.section): bordered, no shadow, and not clipped so the
+        // home airport results can drop out of it; no body padding, the rows carry it and the dividers.
+        TallStackUi::customize()
+            ->card(scope: 'airside.settings')
+            ->block('wrapper.second', 'flex w-full flex-col overflow-visible border border-gray-200 bg-white dark:border-dark-600 dark:bg-dark-800')
+            ->block('border.radius.lg', 'rounded-(--vms-radius-lg)')
+            ->block('body', 'grow divide-y divide-gray-200 p-0 dark:divide-dark-600');
+
         TallStackUi::customize()
             ->card(scope: 'airside.widget')
             ->block('wrapper.second', 'vms-widget-card flex w-full flex-col overflow-hidden')
@@ -262,8 +275,17 @@ class AirsideThemeServiceProvider extends AddonServiceProvider
             Tab::make(__('airside::customize.tab_css'))->schema([
                 ThemeOptions::colorSchemeSelect('phpvms')
                     ->label(__('airside::customize.color_scheme')),
+                Section::make(__('airside::customize.scheme_tokens'))
+                    ->compact()
+                    ->collapsed()
+                    ->schema([
+                        Text::make(fn (Theme $livewire): string => $livewire->schemeCss)
+                            ->fontFamily(FontFamily::Mono)
+                            ->extraAttributes(['style' => 'white-space: pre-wrap']),
+                    ]),
                 ExpandableEditor::make(CodeEditor::make('custom_css')
                     ->label(__('airside::customize.custom_css'))
+                    ->default(fn (): string => trim(File::get($this->addonBasePath().'/resources/css/token-defaults.css')))
                     ->language(Language::Css)
                     ->meta('emit', 'css')),
             ]),

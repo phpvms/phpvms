@@ -1,3 +1,5 @@
+@import "./token-defaults.css";
+
 /*
  * airside's own styles and tokens. The stylesheet entry is styles.css, which
  * imports this file after the fonts and TallStackUI.
@@ -8,8 +10,6 @@
  * scheme replaces them at runtime (config/presets.php lists the schemes).
  */
 @theme {
-    --font-sans: "Manrope Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans", Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
-    --font-serif: "Noto Serif Variable", ui-serif, Georgia, serif;
     --color-primary-50: #f1f9fe;
     --color-primary-100: #c9e0f3;
     --color-primary-200: #a1c8e8;
@@ -46,21 +46,6 @@
 }
 
 @layer base {
-    /* Tokens. Custom CSS overrides these. */
-    :root {
-        --vms-brand: var(--color-primary-600);
-        --vms-brand-soft: color-mix(in oklab, var(--color-primary-600) 12%, white);
-        --vms-radius-xl: 28px;
-        --vms-radius-lg: 22px;
-        --vms-radius-md: 12px;
-        --vms-gutter: 20px;
-    }
-
-    .dark {
-        --vms-brand: var(--color-primary-400);
-        --vms-brand-soft: var(--color-primary-950);
-    }
-
     /* Form controls: TallStackUI's field classes carry no horizontal padding
        (its stylesheet loads @tailwindcss/forms in class strategy, which does
        not style bare controls). Utilities such as px-* still override this. */

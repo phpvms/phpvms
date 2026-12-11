@@ -7,6 +7,7 @@ return [
     'tab_inserts'        => 'Custom Inserts',
     'tab_layout'         => 'Layout',
     'color_scheme'       => 'Colour scheme',
+    'scheme_tokens'      => 'Colour scheme CSS tokens',
     'custom_css'         => 'Custom CSS',
     'header'             => 'Header',
     'footer'             => 'Footer',

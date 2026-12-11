@@ -1,0 +1,26 @@
+@layer theme {
+    :root, :host {
+        --font-sans: "Manrope Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans", Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+        --font-serif: "Noto Serif Variable", ui-serif, Georgia, serif;
+    }
+}
+
+@layer base {
+    :root {
+        --vms-brand: var(--color-primary-600);
+        --vms-brand-soft: color-mix(in oklab, var(--color-primary-600) 12%, white);
+        --vms-radius-xl: 28px;
+        --vms-radius-lg: 22px;
+        --vms-radius-md: 12px;
+        --vms-gutter: 20px;
+        --phpvms-map-control-bg: #fff;
+        --phpvms-map-control-fg: #333;
+        --phpvms-map-control-bg-hover: #f2f2f2;
+        --phpvms-map-control-accent: #0284c7;
+    }
+
+    .dark {
+        --vms-brand: var(--color-primary-400);
+        --vms-brand-soft: var(--color-primary-950);
+    }
+}
