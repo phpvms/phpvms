@@ -17,7 +17,7 @@
         'overlay' => false,
         'map'     => $shell->map()->toArray(),
     ];
-    $events = PirepFlight::timeline($pirep->id);
+    ['events' => $events, 'total' => $total] = PirepFlight::timeline($pirep->id);
     $hidden = count(array_filter($events, fn (array $event): bool => ! $event['key']));
     $tone = fn (?string $category): ?array => match ($category) {
         'violation' => ['red', 'Rule'],
@@ -43,7 +43,7 @@
             <h2 id="pirep-timeline-title" class="m-0 text-base font-extrabold tracking-tight">Timeline</h2>
             @if ($hidden > 0)
                 <x-ts-button flat sm x-on:click="all = ! all" x-bind:aria-pressed="all">
-                    <span x-show="! all">Show all {{ count($events) }} events</span>
+                    <span x-show="! all">{{ count($events) < $total ? 'Show '.count($events).' of '.$total.' events' : 'Show all '.$total.' events' }}</span>
                     <span x-show="all" x-cloak>Key events only</span>
                 </x-ts-button>
             @endif
