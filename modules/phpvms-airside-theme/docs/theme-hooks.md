@@ -515,7 +515,7 @@ The top bar's Sign in and Register links, shown to a guest in place of the accou
 
 ### `clouds-bg`
 
-The sky colours. A class on the `vms-sky` `<svg>` (added by `x-vms::sky`); `airside.css` styles its parts by class (`clouds-bg-top`, `-mid`, `-bottom` gradient stops, `-light` cloud lighting, `-glow`, `-wisps` and `-clouds` opacity): a day sky, and a night sky under `.dark .clouds-bg`. These are plain properties, not variables.
+The sky colours. A class on the `vms-sky` `<svg>` (added by `x-vms::sky`); `airside.css` styles its parts by class (`clouds-bg-top`, `-mid`, `-bottom` gradient stops, `-light` cloud lighting, `-glow`, `-wisps` and `-clouds` opacity): a day sky, and a night sky under `.dark .clouds-bg`. The dashboard hero uses the theme's primary scale for the gradient stops and night lighting and glow; the landing sky uses fixed colours.
 
 - **View:** `resources/views/components/sky.blade.php`
 - **Element:** the `<svg>`.
@@ -1962,7 +1962,7 @@ The planning card footer: the hint, Cancel and Generate OFP.
 
 ### `vms-route-map--bare`
 
-The route map island without its header and readout (the flight briefing, `overlay: false`): the map is a rounded 16:8 box (4:3 under 640px) instead of a fixed height.
+The route map island without its header and readout (the flight briefing and the PIREP Summary tab, `overlay: false`): the map is a rounded 16:8 box (4:3 under 640px) instead of a fixed height. The PIREP map follows the flown track when it has at least two valid points.
 
 - **View:** `resources/js/islands/route-map.ts`
 - **Element:** the island frame `<div>` (with `vms-route-map`).
@@ -1971,13 +1971,244 @@ The route map island without its header and readout (the flight briefing, `overl
 - **Variables:** none.
 - **Stability:** draft.
 
+### `vms-pirep-head`
+
+The PIREP header: flight identity, fact pills and the state badge.
+
+- **View:** `resources/views/pireps/show-summary.blade.php`
+- **Element:** the `<header>`.
+- **Parts:** `vms-flight-info`, `vms-flight-pill`.
+- **State:** `[data-state]` on the state badge.
+- **Variables:** none.
+- **Stability:** draft.
+
+### `vms-pirep-tabs`
+
+The TallStackUI tabs for the PIREP detail page: Summary, Metadata, then addon tabs in the order returned by `FilterPirepDetailTabs` (`pireps.detail.tabs`).
+
+- **View:** `resources/views/pireps/show.blade.php`
+- **Element:** the `<x-ts-tab>` root.
+- **Parts:** `vms-pirep-content`, `vms-pirep-rail`.
+- **State:** `[aria-selected="true"]` on the selected tab.
+- **Variables:** none.
+- **Stability:** draft.
+
+### `vms-pirep-content`
+
+The Summary tab's main column: flown route, timeline and ACARS log when present.
+
+- **View:** `resources/views/pireps/show-content.blade.php`
+- **Element:** the `<div>`.
+- **Parts:** `vms-pirep-timeline`.
+- **State:** none.
+- **Variables:** none.
+- **Stability:** draft.
+
+### `vms-pirep-timeline`
+
+The event timeline. Shows key events first; the toggle reveals all recorded events.
+
+- **View:** `resources/views/pireps/show-content.blade.php`
+- **Element:** the `<section>`.
+- **Parts:** `vms-timeline`.
+- **State:** `[aria-pressed="true"]` on the toggle when all events are shown.
+- **Variables:** `--vms-radius-lg` (length).
+- **Stability:** draft.
+
+### `vms-pirep-rail`
+
+The Summary tab's Flight report rail: score, flight numbers and details, notes and fares. Sticky from 1100px.
+
+- **View:** `resources/views/pireps/show-details.blade.php`
+- **Element:** the `<aside>`.
+- **Parts:** `vms-pirep-score`.
+- **State:** none.
+- **Variables:** `--vms-radius-lg` (length).
+- **Stability:** draft.
+
+### `vms-pirep-score`
+
+The score at the top of the Flight report rail, in the brand colour.
+
+- **View:** `resources/views/pireps/show-details.blade.php`
+- **Element:** the `<b>`.
+- **Parts:** none.
+- **State:** none.
+- **Variables:** `--vms-brand` (colour).
+- **Stability:** draft.
+
+### `vms-logbook-ledger`
+
+The logbook ledger: a desktop column header and flight rows grouped by filing month. Unfiled reports have their own group.
+
+- **View:** `resources/views/pireps/index.blade.php`
+- **Element:** the `<div>`.
+- **Parts:** `vms-logbook-head`, `vms-logbook-month`, `vms-logbook-row`.
+- **State:** none.
+- **Variables:** `--vms-radius-lg` (length).
+- **Stability:** draft.
+
+### `vms-logbook-head`
+
+The column labels: Date, Flight, Route, Time, Score and Status. Hidden below `md`.
+
+- **View:** `resources/views/pireps/index.blade.php`
+- **Element:** the `<div>` (with `vms-logbook-cols`).
+- **Parts:** none.
+- **State:** none.
+- **Variables:** none.
+- **Stability:** draft.
+
+### `vms-logbook-cols`
+
+The shared grid for the column header and flight rows. Below `md` the row wraps onto three lines.
+
+- **View:** `resources/views/pireps/index.blade.php`, `resources/views/components/pireps/card.blade.php`
+- **Element:** the header `<div>` and row `<a>`.
+- **Parts:** none.
+- **State:** none.
+- **Variables:** none.
+- **Stability:** draft.
+
+### `vms-logbook-month`
+
+The sticky group heading: filing month or Not filed yet, and the number of flights in the group.
+
+- **View:** `resources/views/pireps/index.blade.php`
+- **Element:** the `<h2>`.
+- **Parts:** none.
+- **State:** none.
+- **Variables:** none.
+- **Stability:** draft.
+
+### `vms-logbook-row`
+
+The whole row links to the PIREP.
+
+- **View:** `resources/views/components/pireps/card.blade.php`
+- **Element:** the `<a>` (with `vms-logbook-cols`).
+- **Parts:** `vms-logbook-date`, `vms-logbook-flight`, `vms-logbook-route`, `vms-logbook-nums`, `vms-logbook-state`.
+- **State:** `:hover`, `:focus-visible`.
+- **Variables:** `--vms-brand` (colour).
+- **Stability:** draft.
+
+### `vms-logbook-date`
+
+The day of the month and day of the week, or a dash for an unfiled report.
+
+- **View:** `resources/views/components/pireps/card.blade.php`
+- **Element:** the `<span>`.
+- **Parts:** none.
+- **State:** none.
+- **Variables:** none.
+- **Stability:** draft.
+
+### `vms-logbook-flight`
+
+The airline logo or initials, flight ident and aircraft.
+
+- **View:** `resources/views/components/pireps/card.blade.php`
+- **Element:** the `<span>`.
+- **Parts:** `vms-flight-summary-logo`, `vms-logbook-ident`, `vms-logbook-muted`.
+- **State:** none.
+- **Variables:** none.
+- **Stability:** draft.
+
+### `vms-logbook-ident`
+
+The flight ident, in mono and in the brand colour when the row is hovered.
+
+- **View:** `resources/views/components/pireps/card.blade.php`
+- **Element:** the `<b>`.
+- **Parts:** none.
+- **State:** none.
+- **Variables:** `--vms-brand` (colour).
+- **Stability:** draft.
+
+### `vms-logbook-muted`
+
+Secondary text in a row: aircraft, distance and airport names.
+
+- **View:** `resources/views/components/pireps/card.blade.php`
+- **Element:** a `<small>` or `<span>`.
+- **Parts:** none.
+- **State:** none.
+- **Variables:** none.
+- **Stability:** draft.
+
+### `vms-logbook-route`
+
+Departure and arrival codes and names, and distance when available.
+
+- **View:** `resources/views/components/pireps/card.blade.php`
+- **Element:** the `<span>`.
+- **Parts:** `vms-logbook-arrow`, `vms-logbook-muted`.
+- **State:** none.
+- **Variables:** none.
+- **Stability:** draft.
+
+### `vms-logbook-arrow`
+
+The arrow between the airport codes, in the brand colour.
+
+- **View:** `resources/views/components/pireps/card.blade.php`
+- **Element:** the icon.
+- **Parts:** none.
+- **State:** none.
+- **Variables:** `--vms-brand` (colour).
+- **Stability:** draft.
+
+### `vms-logbook-nums`
+
+The time and score group. From `md` its cells sit directly in the shared column grid.
+
+- **View:** `resources/views/components/pireps/card.blade.php`
+- **Element:** the wrapping `<span>`.
+- **Parts:** `vms-logbook-num`.
+- **State:** none.
+- **Variables:** none.
+- **Stability:** draft.
+
+### `vms-logbook-num`
+
+One numeric cell: flight time or score, in tabular mono.
+
+- **View:** `resources/views/components/pireps/card.blade.php`
+- **Element:** the `<span>`.
+- **Parts:** `vms-logbook-label`.
+- **State:** none.
+- **Variables:** none.
+- **Stability:** draft.
+
+### `vms-logbook-label`
+
+The Time or Score label. Visible below `md`; screen-reader-only from `md`.
+
+- **View:** `resources/views/components/pireps/card.blade.php`
+- **Element:** the `<span>`.
+- **Parts:** none.
+- **State:** none.
+- **Variables:** none.
+- **Stability:** draft.
+
+### `vms-logbook-state`
+
+The report status badge, on the first line below `md`.
+
+- **View:** `resources/views/components/pireps/card.blade.php`
+- **Element:** the wrapping `<span>`.
+- **Parts:** none.
+- **State:** `[data-state]` on the badge.
+- **Variables:** none.
+- **Stability:** draft.
+
 ## Variables
 
-The tokens are declared in `@layer base` in `resources/css/airside.css`
-(`:root` for light, `.dark` for dark). Colours are not tokens: parts set them
-with `vms-*` hook classes (`@apply` in `@layer components`), and the hero text
-on the sky uses literal colours in its own rules (`vms-landing-*`, `vms-pilot-*`,
-`vms-rank`). Custom CSS overrides the tokens and the hooks.
+The `--vms-*` tokens are declared in `@layer base` in `resources/css/token-defaults.css`,
+imported by `airside.css` (`:root` for light, `.dark` for dark). Parts set colours
+with `vms-*` hook classes (`@apply` in `@layer components`). Landing hero text
+uses literal colours; dashboard hero text and rank use the theme's primary
+scale and brand token. Custom CSS overrides the tokens and the hooks.
 
 Brand and neutral colours come from the saved colour scheme (the Colour scheme
 select on the Theme page, saved as `color_scheme`), which sets `--color-primary-*`,

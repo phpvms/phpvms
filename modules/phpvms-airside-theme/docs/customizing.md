@@ -133,7 +133,8 @@ These apply to every view, component and `TallStackUi::customize()` block in air
      (SVG `fill`/`stroke`, `color-mix()`);
    - `var(--vms-radius-md|lg|xl)`: field, card and page-block radius;
    - `var(--vms-gutter)`: page and shell spacing.
-   Tokens are defined only in `@layer base` (`:root` and `.dark`) in `airside.css`.
+   The `--vms-*` tokens are defined in `@layer base` (`:root` and `.dark`) in
+   `resources/css/token-defaults.css`, imported by `airside.css`.
    Add a new token only for a value a site would want to change everywhere at once.
 5. **Plain properties where `@apply` does not fit.** Use plain CSS for a token
    (`border-radius: var(--vms-radius-lg)`), and for properties with no utility
