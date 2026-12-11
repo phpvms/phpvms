@@ -44,7 +44,7 @@
                 >
                     <x-vms::flights.summary :callsign="$flight->callsign" :airline="$flight->airline?->name" :logo="$flight->airline?->logo" class="md:w-60">
                         <x-slot:button>
-                            <button type="button" class="block cursor-pointer rounded-sm text-left font-bold focus-visible:outline-2 focus-visible:outline-offset-2" aria-label="Show {{ $flight->callsign }} details" x-on:click.stop="$dispatch('flight-overview.open', { flightId: '{{ $flightId }}' })">{{ $flight->callsign }}</button>
+                            <x-ts-button flat color="slate" class="justify-start! rounded-sm p-0! text-left text-base! font-bold! text-inherit! hover:bg-transparent!" aria-label="Show {{ $flight->callsign }} details" x-on:click.stop="$dispatch('flight-overview.open', { flightId: '{{ $flightId }}' })">{{ $flight->callsign }}</x-ts-button>
                         </x-slot:button>
                         @if ($flight->type)
                             <x-ts-badge color="gray" light round class="vms-flight-pill px-2! py-0.5! text-[11px]! font-medium!">{{ $flight->type }}</x-ts-badge>
