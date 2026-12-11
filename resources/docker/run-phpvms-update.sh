@@ -54,8 +54,18 @@ fi
 
 php artisan storage:link --relative || echo "phpvms: storage:link failed"
 php artisan phpvms:addons-link-bundled || echo "phpvms: phpvms:addons-link-bundled failed"
-php artisan addons:cache || echo "phpvms: addons:cache failed"
+if php artisan addons:cache; then
+    addons_cached=true
+else
+    addons_cached=false
+    echo "phpvms: addons:cache failed"
+fi
 if [ "$AUTORUN_ENABLED" != "false" ]; then
-    php artisan optimize || echo "phpvms: optimize failed"
+    # A route cache built without the boot cache would leave out the addon routes.
+    if [ "$addons_cached" = true ]; then
+        php artisan optimize || echo "phpvms: optimize failed"
+    else
+        echo "phpvms: optimize skipped, routes stay uncached"
+    fi
 fi
 php artisan addons:relink || echo "phpvms: addons:relink failed"
