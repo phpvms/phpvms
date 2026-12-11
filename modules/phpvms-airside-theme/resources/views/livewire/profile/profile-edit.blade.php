@@ -17,7 +17,8 @@
                     </x-vms::form.field>
 
                     <x-vms::form.field inline label="Avatar" for="profile_avatar" error="form.avatar" :hint="'JPEG or PNG. Resized to '.$this->edit->avatarWidth.'x'.$this->edit->avatarHeight.'.'">
-                        <x-ts-upload id="profile_avatar" accept="image/jpeg,image/png" wire:model="form.avatar" invalidate />
+                        <input type="file" id="profile_avatar" accept="image/jpeg,image/png" wire:model="form.avatar" />
+                        <p class="text-xs" wire:loading wire:target="form.avatar">Uploading…</p>
                     </x-vms::form.field>
                 </div>
             </section>
