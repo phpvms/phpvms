@@ -5,7 +5,13 @@ import {
   frameToRoute,
   onUserTakesControl,
 } from "@airside/lib/map";
-import type { CreateMapResult, MapConfig, RouteLayer, RoutePoint } from "@airside/lib/map";
+import type {
+  CreateMapResult,
+  LiveFlightPoint,
+  MapConfig,
+  RouteLayer,
+  RoutePoint,
+} from "@airside/lib/map";
 import type { FlightDetail, LiveFlight } from "./types";
 
 type MapLibreMap = Extract<CreateMapResult, { ok: true }>["map"];
@@ -59,7 +65,7 @@ export function createLiveMap(
   let markers: ReturnType<typeof createLiveFlightMarkers> | undefined;
   let routePromise: Promise<RouteLayer> | undefined;
   let route: RouteLayer | undefined;
-  let points: { pirepId: string; lat: number; lon: number }[] = [];
+  let points: LiveFlightPoint[] = [];
   let flown: RoutePoint[] = [];
   let selectedId: string | null = null;
 
@@ -190,7 +196,7 @@ export function createLiveMap(
     if (!routePromise) {
       const instance = map;
 
-      routePromise = createRoute(instance, 1, { id: "live-map-flown" }).then((created) => {
+      routePromise = createRoute(instance, 1, { id: "live-map-flown", dropLines: true }).then((created) => {
         if (disposed || map !== instance) {
           created.dispose();
 
@@ -217,6 +223,7 @@ export function createLiveMap(
         pirepId: flight.pirepId,
         lat: flight.position.lat,
         lon: flight.position.lon,
+        heading: flight.position.heading,
       }));
       markers?.setData(points);
       updateSelectedRing();
