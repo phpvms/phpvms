@@ -80,11 +80,11 @@
 
     <div class="grid items-start gap-4 min-[1100px]:grid-cols-[minmax(0,1fr)_22.5rem]">
         <div class="grid min-w-0 gap-4">
-            <section class="vms-briefing-map rounded-(--vms-radius-lg) border border-gray-200 bg-white p-3.5 dark:border-dark-700 dark:bg-dark-800" aria-label="Route">
+            <x-ts-card scope="airside.widget" role="region" aria-label="Route" class="vms-briefing-map p-3.5!">
                 <x-vms::flights.route-map :flight="$flight" :fixes="$briefing->plannedFixes" :overlay="false" />
-            </section>
+            </x-ts-card>
 
-            <section class="vms-briefing-timeline rounded-(--vms-radius-lg) border border-gray-200 bg-white py-2 pr-4 pl-2 sm:pr-7 sm:pl-4.5 dark:border-dark-700 dark:bg-dark-800" aria-label="Flight timeline">
+            <x-ts-card scope="airside.widget" role="region" aria-label="Flight timeline" class="vms-briefing-timeline py-2! pr-4! pl-2! sm:pr-7! sm:pl-4.5!">
                 <x-vms::timeline>
                     @foreach ($stacks as $stackIndex => $stack)
                         @php
@@ -190,10 +190,12 @@
                         </x-vms::timeline.entry>
                     @endunless
                 </x-vms::timeline>
-            </section>
+            </x-ts-card>
         </div>
 
-        <aside class="vms-briefing-rail grid gap-1 rounded-(--vms-radius-lg) border border-gray-200 bg-white p-2 min-[1100px]:sticky min-[1100px]:top-5 dark:border-dark-700 dark:bg-dark-800" aria-label="Before you fly">
+        {{-- Sticky on the grid item: x-ts-card's own wrapper would hold the rail in place. --}}
+        <div class="min-[1100px]:sticky min-[1100px]:top-5">
+        <x-ts-card scope="airside.widget" role="complementary" aria-label="Before you fly" class="vms-briefing-rail grid gap-1 p-2!">
             <div class="px-4 pt-4 pb-3">
                 <h2 class="m-0 text-lg font-extrabold tracking-tight">Before you fly</h2>
                 <p class="m-0 mt-1 text-[13px] text-dark-500 dark:text-dark-400">{{ $done }} of 4 done.</p>
@@ -297,6 +299,7 @@
                     </li>
                 @endforeach
             </ol>
-        </aside>
+        </x-ts-card>
+        </div>
     </div>
 </div>
