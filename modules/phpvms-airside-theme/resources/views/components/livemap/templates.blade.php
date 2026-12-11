@@ -44,7 +44,7 @@
         <div class="vms-live-detail grid max-h-[calc(100dvh-15rem)] gap-4 overflow-y-auto p-5 max-md:max-h-[45dvh] max-md:gap-3 max-md:p-4">
             <div class="flex items-center justify-between gap-3">
                 <p class="vms-live-eyebrow m-0 text-[11px] font-bold tracking-[0.14em] uppercase">Selected flight</p>
-                <x-ts-button flat round color="slate" icon="phosphor.x.light" data-action="close" class="vms-live-close size-8 p-0!" aria-label="Close flight details" />
+                <x-ts-button flat round color="slate" icon="phosphor.x.light" data-action="close" class="vms-live-close size-8 p-0! dark:text-dark-400!" aria-label="Close flight details" />
             </div>
 
             <p data-field="status" class="vms-live-muted m-0 text-sm" hidden>Loading…</p>

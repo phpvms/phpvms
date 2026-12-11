@@ -34,8 +34,8 @@
         </form>
 
         <x-slot:footer>
-            <x-ts-button flat sm color="slate" class="underline" x-show="! recovery" x-on:click="recovery = true">{{ __('security.challenge.use_recovery_code') }}</x-ts-button>
-            <x-ts-button flat sm color="slate" class="underline" x-show="recovery" x-cloak x-on:click="recovery = false">{{ __('security.challenge.use_code') }}</x-ts-button>
+            <x-ts-button flat sm color="slate" class="underline text-inherit!" x-show="! recovery" x-on:click="recovery = true">{{ __('security.challenge.use_recovery_code') }}</x-ts-button>
+            <x-ts-button flat sm color="slate" class="underline text-inherit!" x-show="recovery" x-cloak x-on:click="recovery = false">{{ __('security.challenge.use_code') }}</x-ts-button>
             <a href="{{ url('/login') }}" wire:navigate>{{ __('common.login') }}</a>
         </x-slot:footer>
     </x-vms::auth.card>
