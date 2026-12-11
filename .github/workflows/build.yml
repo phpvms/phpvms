@@ -413,12 +413,6 @@ jobs:
         with:
           fetch-depth: 0
 
-      # .mise.toml is for local dev. Railpack copies it into the build, where
-      # mise compiles a second PHP that shadows FrankenPHP's and is missing
-      # libgd at runtime.
-      - name: Remove local mise config
-        run: mv .mise.toml "$RUNNER_TEMP/"
-
       - name: Login to GitHub Container Registry
         uses: docker/login-action@v3
         with:
@@ -426,9 +420,10 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Build and push Docker images
-        uses: iloveitaly/github-action-railpack@master
+      - name: Build and push Docker image
+        uses: docker/build-push-action@v6
         with:
-          push: false
-          tags: |
-            ${{ env.IMAGE_NAME }}:latest
+          context: .
+          file: Dockerfile.prod
+          push: true
+          tags: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:main
