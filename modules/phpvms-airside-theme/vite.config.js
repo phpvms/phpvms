@@ -68,8 +68,8 @@ function meteocons() {
 }
 
 export default defineConfig({
-  // The build is served through the public storage link, not from /build.
-  base: "/storage/themes/airside/build/",
+  // The build is served through the addon's public/ext link, not from /build.
+  base: "/ext/airside/build/",
 
   // maplibre constructs its worker as a module worker (the core vite config does the same).
   worker: { format: "es" },

@@ -22,8 +22,8 @@ use Throwable;
  * An addon theme is a sealed package:
  *  - views:  {addon}/resources/views, then the core resources/views (the
  *            Laravel paths igaster always appends). No local override layer.
- *  - assets: {addon}/public, served from public/storage/themes/{name}
- *            (see ThemeAssetLinker).
+ *  - assets: {addon}/public, served from public/ext/{addon} like every
+ *            addon's (see AddonAssetLinker).
  *  - theme.json at the addon root: the same keys as a folder theme
  *            (name, kind, manifest, ...), loaded as theme settings.
  */
@@ -77,8 +77,7 @@ class ThemeAddonRegistrar
      * Whether a theme named $name already exists outside this addon: a folder
      * theme, or an entry in config('themes.themes').
      *
-     * Case-insensitive, because the asset link name is lowercased
-     * (AddonAssetLinker::segment()): "Sky" and "sky" would share one link.
+     * Case-insensitive, so "Sky" and "sky" cannot both register.
      */
     public static function nameTaken(string $name): bool
     {
@@ -158,6 +157,10 @@ class ThemeAddonRegistrar
 
         $name = self::themeName($entry->path, $entry->name);
 
+        // Install refuses a name that is not one safe path segment; this covers
+        // an addon dropped on disk by hand. Throws, and register() skips it.
+        AddonAssetLinker::segment($name);
+
         // igaster merges a config entry over a folder theme of the same name,
         // so registering under a taken name would silently repoint that theme
         // (e.g. "seven") at the addon's files. Refuse it instead. Install and
@@ -184,8 +187,8 @@ class ThemeAddonRegistrar
             // igaster resolves a views-path relative to themes_path (one with a
             // leading slash is relative to base_path, not absolute), so the
             // addon directory is expressed as a path from there.
-            'views-path' => ThemeAssetLinker::relativePath(realpath($themesPath) ?: $themesPath, $views),
-            'asset-path' => ThemeAssetLinker::webPath($name),
+            'views-path' => AddonAssetLinker::relativePath(realpath($themesPath) ?: $themesPath, $views),
+            'asset-path' => AddonAssetLinker::webBase().'/'.AddonAssetLinker::segment($entry->name),
         ];
 
         config([

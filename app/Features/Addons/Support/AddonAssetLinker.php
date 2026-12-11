@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
 use RuntimeException;
+use Symfony\Component\Filesystem\Path;
 
 /**
  * Manages per-addon public asset symlinks: {addon}/public → public/ext/{lower-name}.
@@ -30,11 +31,15 @@ class AddonAssetLinker
     }
 
     /**
-     * Symlink {addonPath}/public to {assetsBase}/{name}. No-op when the addon
-     * ships no public/ directory. Idempotent: replaces an existing link.
+     * Symlink {addonPath}/public to {assetsBase}/{name}. Idempotent: replaces
+     * an existing link, and removes it when the addon ships no public/.
      */
     public function link(string $name, string $addonPath): void
     {
+        // First, so a version that dropped public/ does not leave the previous
+        // version's link dangling.
+        $this->unlink($name);
+
         $source = realpath($addonPath.'/public');
 
         if ($source === false || !is_dir($source)) {
@@ -45,12 +50,10 @@ class AddonAssetLinker
 
         $target = $this->target($name);
 
-        $this->unlink($name);
-
         // Relative, so the link survives the install being moved or synced to another path.
         $base = realpath($this->assetsBase) ?: $this->assetsBase;
 
-        if (!symlink(ThemeAssetLinker::relativePath($base, $source), $target)) {
+        if (!symlink(self::relativePath($base, $source), $target)) {
             throw new RuntimeException('Failed to create addon asset symlink: '.$target);
         }
     }
@@ -101,12 +104,27 @@ class AddonAssetLinker
     }
 
     /**
+     * The path from directory $from to $to, both absolute.
+     */
+    public static function relativePath(string $from, string $to): string
+    {
+        return Path::makeRelative($to, $from) ?: '.';
+    }
+
+    /**
      * Web path of the addon assets base relative to public/ (e.g. 'ext'),
      * derived from the same config the symlinks are built against.
      */
     public static function webBase(): string
     {
         $absolute = (string) config('addons.paths.assets', public_path('ext'));
+
+        // A base outside public/ is not web-served there at all; keep the
+        // default URL rather than build one from an unrelated filesystem path.
+        if (!str_starts_with($absolute, public_path().'/')) {
+            return 'ext';
+        }
+
         $relative = trim(Str::after($absolute, public_path()), '/\\');
 
         return $relative !== '' ? $relative : 'ext';
