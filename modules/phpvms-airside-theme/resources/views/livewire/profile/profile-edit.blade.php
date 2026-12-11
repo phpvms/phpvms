@@ -45,13 +45,13 @@
                             <div class="mt-1.5"><x-ts-input type="search" id="profile_home_airport" icon="magnifying-glass" autocomplete="off" placeholder="Search by ICAO or name" wire:model.live.debounce.250ms="airportSearch" invalidate /></div>
 
                             @if (mb_strlen(trim($airportSearch)) >= 2)
-                                <ul class="absolute z-10 mt-1 max-h-56 w-full overflow-auto rounded-md text-[13px]" data-role="airport-results">
+                                <ul class="absolute z-30 mt-1 max-h-56 w-full overflow-auto rounded-md border border-gray-200 bg-white py-1 text-[13px] text-dark-900 shadow-lg dark:border-dark-700 dark:bg-dark-800 dark:text-dark-50" data-role="airport-results">
                                     @forelse ($this->airportResults as $airport)
                                         <li wire:key="airport-{{ $airport['value'] }}">
-                                            <button type="button" class="block w-full px-3 py-1.5 text-left" wire:click="chooseAirport('{{ $airport['value'] }}')">{{ $airport['label'] }}</button>
+                                            <button type="button" class="block w-full cursor-pointer px-3 py-1.5 text-left hover:bg-gray-100 focus-visible:bg-gray-100 focus-visible:outline-none dark:hover:bg-dark-700 dark:focus-visible:bg-dark-700" wire:click="chooseAirport('{{ $airport['value'] }}')">{{ $airport['label'] }}</button>
                                         </li>
                                     @empty
-                                        <li class="px-3 py-1.5">No airports found</li>
+                                        <li class="px-3 py-1.5 text-dark-500 dark:text-dark-400">No airports found</li>
                                     @endforelse
                                 </ul>
                             @endif
