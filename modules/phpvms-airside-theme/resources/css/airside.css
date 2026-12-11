@@ -159,37 +159,37 @@
         @apply bg-gray-100 text-dark-900 dark:bg-dark-900 dark:text-dark-50;
     }
 
-    /* Text on the sky: the dashboard hero. Literal colours, dark ink by day, light ink by night. */
+    /* Text on the sky: the dashboard hero. Inks come from the theme primary scale so a saved colour scheme carries through. */
     .vms-pilot-eyebrow,
     .vms-pilot-chips {
-        color: #3e5470;
+        color: var(--color-primary-800);
     }
 
     .vms-pilot-greeting,
     .vms-pilot-chips .vms-pilot-chip,
     .vms-rank {
-        color: #14213a;
+        color: var(--color-primary-950);
     }
 
     .vms-rank-label {
-        color: #3e5470;
+        color: var(--color-primary-800);
     }
 
     .dark .vms-pilot-eyebrow,
     .dark .vms-pilot-chips,
     .dark .vms-rank-label {
-        color: #b6c6dd;
+        color: var(--color-primary-200);
     }
 
     .dark .vms-pilot-greeting,
     .dark .vms-pilot-chips .vms-pilot-chip,
     .dark .vms-rank {
-        color: #eef4fc;
+        color: var(--color-primary-50);
     }
 
     /* The serif second line of a greeting, same treatment as the landing title. */
     .vms-pilot-greeting span {
-        color: #5d7ea3;
+        color: var(--vms-brand);
         font-family: var(--font-serif);
         font-weight: 200;
         letter-spacing: -0.03em;
@@ -571,7 +571,7 @@
     }
 
     .dark .vms-pilot-greeting span {
-        color: #9db8dc;
+        color: var(--color-primary-300);
     }
 
     .vms-landing-actions {
@@ -920,6 +920,39 @@
 
     .dark .clouds-bg .clouds-bg-clouds {
         opacity: 0.3;
+    }
+
+    /* The dashboard hero's sky follows the theme primary scale; the home hero keeps the fixed sky above. */
+    .vms-pilot-summary .clouds-bg .clouds-bg-top {
+        stop-color: var(--color-primary-300);
+    }
+
+    .vms-pilot-summary .clouds-bg .clouds-bg-mid {
+        stop-color: var(--color-primary-100);
+    }
+
+    .vms-pilot-summary .clouds-bg .clouds-bg-bottom {
+        stop-color: var(--color-primary-50);
+    }
+
+    .dark .vms-pilot-summary .clouds-bg .clouds-bg-top {
+        stop-color: color-mix(in oklab, var(--color-primary-950) 60%, black);
+    }
+
+    .dark .vms-pilot-summary .clouds-bg .clouds-bg-mid {
+        stop-color: var(--color-primary-950);
+    }
+
+    .dark .vms-pilot-summary .clouds-bg .clouds-bg-bottom {
+        stop-color: var(--color-primary-900);
+    }
+
+    .dark .vms-pilot-summary .clouds-bg .clouds-bg-light {
+        lighting-color: var(--color-primary-200);
+    }
+
+    .dark .vms-pilot-summary .clouds-bg .clouds-bg-glow {
+        stop-color: var(--color-primary-500);
     }
 
     @media (max-width: 960px) {
