@@ -58,33 +58,33 @@
         />
         <div class="flex flex-wrap gap-1.5">
             @if ($summary->type)
-                <x-ts-badge color="gray" light round class="vms-flight-pill px-2.5! py-0.5! text-xs! font-semibold!">{{ $summary->type }}</x-ts-badge>
+                <span class="vms-flight-pill px-2.5 py-0.5 text-xs font-semibold">{{ $summary->type }}</span>
             @endif
             @if ($summary->distanceNm !== null)
-                <x-ts-badge color="gray" light round class="vms-flight-pill px-2.5! py-0.5! text-xs! font-semibold! tabular-nums">{{ number_format($summary->distanceNm) }} nm</x-ts-badge>
+                <span class="vms-flight-pill px-2.5 py-0.5 text-xs font-semibold tabular-nums">{{ number_format($summary->distanceNm) }} nm</span>
             @endif
             @if ($summary->blockTime)
-                <x-ts-badge color="gray" light round class="vms-flight-pill px-2.5! py-0.5! text-xs! font-semibold! tabular-nums">{{ $summary->blockTime }} block</x-ts-badge>
+                <span class="vms-flight-pill px-2.5 py-0.5 text-xs font-semibold tabular-nums">{{ $summary->blockTime }} block</span>
             @endif
             @if ($flight->cruiseLevel !== null)
-                <x-ts-badge color="gray" light round class="vms-flight-pill px-2.5! py-0.5! font-mono text-xs! font-medium!">FL{{ $flight->cruiseLevel }}</x-ts-badge>
+                <span class="vms-flight-pill px-2.5 py-0.5 font-mono text-xs font-medium">FL{{ $flight->cruiseLevel }}</span>
             @endif
             @if ($summary->routeCode)
-                <x-ts-badge color="gray" light round class="vms-flight-pill px-2.5! py-0.5! text-xs! font-semibold!">{{ $summary->routeCode }}</x-ts-badge>
+                <span class="vms-flight-pill px-2.5 py-0.5 text-xs font-semibold">{{ $summary->routeCode }}</span>
             @endif
             @if ($ofp)
-                <x-ts-badge color="primary" light round class="vms-flight-pill vms-flight-pill--bid inline-flex items-center gap-1.5 px-2.5! py-0.5! text-xs! font-semibold!"><x-ts-icon name="phosphor.file-text.light" class="size-3.5" />OFP ready</x-ts-badge>
+                <span class="vms-flight-pill vms-flight-pill--bid inline-flex items-center gap-1.5 px-2.5 py-0.5 text-xs font-semibold"><x-ts-icon name="phosphor.file-text.light" class="size-3.5" />OFP ready</span>
             @endif
         </div>
     </header>
 
     <div class="grid items-start gap-4 min-[1100px]:grid-cols-[minmax(0,1fr)_22.5rem]">
         <div class="grid min-w-0 gap-4">
-            <x-ts-card scope="airside.widget" role="region" aria-label="Route" class="vms-briefing-map p-3.5!">
+            <section class="vms-briefing-map rounded-(--vms-radius-lg) border border-gray-200 bg-white p-3.5 dark:border-dark-700 dark:bg-dark-800" aria-label="Route">
                 <x-vms::flights.route-map :flight="$flight" :fixes="$briefing->plannedFixes" :overlay="false" />
-            </x-ts-card>
+            </section>
 
-            <x-ts-card scope="airside.widget" role="region" aria-label="Flight timeline" class="vms-briefing-timeline py-2! pr-4! pl-2! sm:pr-7! sm:pl-4.5!">
+            <section class="vms-briefing-timeline rounded-(--vms-radius-lg) border border-gray-200 bg-white py-2 pr-4 pl-2 sm:pr-7 sm:pl-4.5 dark:border-dark-700 dark:bg-dark-800" aria-label="Flight timeline">
                 <x-vms::timeline>
                     @foreach ($stacks as $stackIndex => $stack)
                         @php
@@ -130,7 +130,7 @@
                                             <span class="text-sm font-semibold text-dark-600 dark:text-dark-300">{{ $item->title }}</span>
                                         @endif
                                         @if ($isAlternate)
-                                            <x-ts-badge color="gray" light round class="vms-flight-pill self-center px-2.5! py-0.5! text-xs! font-semibold!">{{ $item->role->getLabel() }}</x-ts-badge>
+                                            <span class="vms-flight-pill self-center px-2.5 py-0.5 text-xs font-semibold">{{ $item->role->getLabel() }}</span>
                                         @endif
                                     </h2>
 
@@ -157,7 +157,7 @@
                                 @elseif ($kind === BriefingItemKind::Route)
                                     <div class="vms-briefing-route flex flex-wrap items-center gap-x-0.5 gap-y-1" aria-label="Filed route {{ $item->title }}">
                                         @foreach (preg_split('/\s+/', trim($item->title)) ?: [] as $token)
-                                            <x-ts-badge color="gray" light round class="vms-flight-pill border! border-gray-200! px-2.5! py-0.5! font-mono text-[11.5px]! font-semibold! dark:border-dark-700!">{{ $token }}</x-ts-badge>
+                                            <span class="vms-flight-pill border border-gray-200 px-2.5 py-0.5 font-mono text-[11.5px] font-semibold dark:border-dark-700">{{ $token }}</span>
                                         @endforeach
                                     </div>
                                 @elseif ($kind === BriefingItemKind::Notice)
@@ -165,7 +165,7 @@
                                 @else
                                     <div class="flex flex-wrap items-center gap-2.5 text-[13px] text-dark-600 dark:text-dark-300">
                                         @if ($kind === BriefingItemKind::Fix)
-                                            <x-ts-badge color="gray" light round class="vms-flight-pill border! border-gray-200! px-2.5! py-0.5! font-mono text-[11.5px]! font-semibold! dark:border-dark-700!">{{ $item->title }}</x-ts-badge>
+                                            <span class="vms-flight-pill border border-gray-200 px-2.5 py-0.5 font-mono text-[11.5px] font-semibold dark:border-dark-700">{{ $item->title }}</span>
                                             @if ($item->viaAirway)
                                                 <span class="font-mono text-[11.5px] text-dark-500 dark:text-dark-400">{{ $item->viaAirway }}</span>
                                             @endif
@@ -190,12 +190,10 @@
                         </x-vms::timeline.entry>
                     @endunless
                 </x-vms::timeline>
-            </x-ts-card>
+            </section>
         </div>
 
-        {{-- Sticky on the grid item: x-ts-card's own wrapper would hold the rail in place. --}}
-        <div class="min-[1100px]:sticky min-[1100px]:top-5">
-        <x-ts-card scope="airside.widget" role="complementary" aria-label="Before you fly" class="vms-briefing-rail grid gap-1 p-2!">
+        <aside class="vms-briefing-rail grid gap-1 rounded-(--vms-radius-lg) border border-gray-200 bg-white p-2 min-[1100px]:sticky min-[1100px]:top-5 dark:border-dark-700 dark:bg-dark-800" aria-label="Before you fly">
             <div class="px-4 pt-4 pb-3">
                 <h2 class="m-0 text-lg font-extrabold tracking-tight">Before you fly</h2>
                 <p class="m-0 mt-1 text-[13px] text-dark-500 dark:text-dark-400">{{ $done }} of 4 done.</p>
@@ -299,7 +297,6 @@
                     </li>
                 @endforeach
             </ol>
-        </x-ts-card>
-        </div>
+        </aside>
     </div>
 </div>

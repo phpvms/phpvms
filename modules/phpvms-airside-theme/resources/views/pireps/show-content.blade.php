@@ -38,7 +38,7 @@
         @endif
     </x-ts-card>
 
-    <x-ts-card scope="airside.widget" role="region" aria-labelledby="pirep-timeline-title" x-data="{ all: false }" class="vms-pirep-timeline p-0!">
+    <section class="vms-pirep-timeline rounded-(--vms-radius-lg) border border-gray-200 bg-white dark:border-dark-700 dark:bg-dark-800" aria-labelledby="pirep-timeline-title" x-data="{ all: false }">
         <div class="flex flex-wrap items-center justify-between gap-3 border-b border-gray-200 px-5 py-3.5 dark:border-dark-700">
             <h2 id="pirep-timeline-title" class="m-0 text-base font-extrabold tracking-tight">Timeline</h2>
             @if ($hidden > 0)
@@ -76,7 +76,7 @@
                 </x-vms::timeline>
             </div>
         @endif
-    </x-ts-card>
+    </section>
 
     @if (count($pirep->logs) > 0)
         <x-ts-card scope="airside.widget" role="region" aria-labelledby="pirep-log-title" class="px-5! py-4!">

@@ -16,12 +16,12 @@
                     {{ $flight->arr ?? '—' }}
                 </h4>
                 <div class="vms-next-flight-pills mt-3 flex flex-wrap items-center gap-1.5">
-                    <x-ts-badge color="gray" light round class="vms-flight-pill px-2! py-0.5! text-[11px]! font-medium!">{{ $flight->callsign }}</x-ts-badge>
+                    <span class="vms-flight-pill px-2 py-0.5 text-[11px] font-medium">{{ $flight->callsign }}</span>
                     @if (filled($flight->type))
-                        <x-ts-badge color="gray" light round class="vms-flight-pill px-2! py-0.5! text-[11px]! font-medium!">{{ $flight->type }}</x-ts-badge>
+                        <span class="vms-flight-pill px-2 py-0.5 text-[11px] font-medium">{{ $flight->type }}</span>
                     @endif
                     @if (filled($flight->routeCode))
-                        <x-ts-badge color="gray" light round class="vms-flight-pill px-2! py-0.5! text-[11px]! font-medium!">{{ $flight->routeCode }}</x-ts-badge>
+                        <span class="vms-flight-pill px-2 py-0.5 text-[11px] font-medium">{{ $flight->routeCode }}</span>
                     @endif
                 </div>
             </div>

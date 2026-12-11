@@ -6,8 +6,8 @@
             <h1 id="hero-title" class="vms-landing-title">Your next flight<br><span>starts here.</span></h1>
             <p class="vms-landing-lead">A virtual airline with a real schedule, a growing fleet and a crew to fly with.</p>
             <div class="vms-landing-actions">
-                <x-ts-button :href="url('/register')" round lg class="vms-pill vms-pill--dark vms-pill--lg px-7! py-[15px]! text-[15px]!">Join the crew</x-ts-button>
-                <x-ts-button :href="url('/flights')" round lg subtle color="black" class="vms-pill vms-pill--light vms-pill--lg px-7! py-[15px]! text-[15px]!">Explore our routes</x-ts-button>
+                <a href="{{ url('/register') }}" class="vms-pill vms-pill--dark vms-pill--lg">Join the crew</a>
+                <a href="{{ url('/flights') }}" class="vms-pill vms-pill--light vms-pill--lg">Explore our routes</a>
             </div>
         </div>
     </section>

@@ -47,15 +47,15 @@
                             <x-ts-button flat color="slate" class="justify-start! rounded-sm p-0! text-left text-base! font-bold! text-inherit! hover:bg-transparent!" aria-label="Show {{ $flight->callsign }} details" x-on:click.stop="$dispatch('flight-overview.open', { flightId: '{{ $flightId }}' })">{{ $flight->callsign }}</x-ts-button>
                         </x-slot:button>
                         @if ($flight->type)
-                            <x-ts-badge color="gray" light round class="vms-flight-pill px-2! py-0.5! text-[11px]! font-medium!">{{ $flight->type }}</x-ts-badge>
+                            <span class="vms-flight-pill px-2 py-0.5 text-[11px] font-medium">{{ $flight->type }}</span>
                         @endif
                         @if ($flight->routeCode)
-                            <x-ts-badge color="gray" light round class="vms-flight-pill px-2! py-0.5! text-[11px]! font-medium!">{{ $flight->routeCode }}</x-ts-badge>
+                            <span class="vms-flight-pill px-2 py-0.5 text-[11px] font-medium">{{ $flight->routeCode }}</span>
                         @endif
                         @if ($flight->primaryAction === 'overview')
-                            <x-ts-badge color="primary" light round class="vms-flight-pill vms-flight-pill--bid px-2! py-0.5! text-[11px]! font-semibold!">In your schedule</x-ts-badge>
+                            <span class="vms-flight-pill vms-flight-pill--bid px-2 py-0.5 text-[11px] font-semibold">In your schedule</span>
                         @elseif ($flight->primaryAction === 'unavailable')
-                            <x-ts-badge color="amber" light round class="vms-flight-pill vms-flight-pill--off px-2! py-0.5! text-[11px]! font-semibold!">Unavailable</x-ts-badge>
+                            <span class="vms-flight-pill vms-flight-pill--off px-2 py-0.5 text-[11px] font-semibold">Unavailable</span>
                         @endif
                     </x-vms::flights.summary>
 
@@ -68,11 +68,11 @@
                             <i class="vms-flight-line block h-px"></i>
                             <div class="absolute inset-0 flex items-center justify-center gap-1.5">
                                 @if ($flight->blockTime)
-                                    <x-ts-badge color="gray" light round class="vms-flight-leg-pill px-2! py-0.5! text-[11px]! font-medium! tabular-nums">{{ $flight->blockTime }}</x-ts-badge>
+                                    <span class="vms-flight-leg-pill px-2 py-0.5 text-[11px] font-medium tabular-nums">{{ $flight->blockTime }}</span>
                                 @endif
                                 <span class="vms-flight-plane px-1"><x-ts-icon name="phosphor.airplane.light" class="block size-4 rotate-90" /></span>
                                 @if ($flight->distanceNm !== null)
-                                    <x-ts-badge color="gray" light round class="vms-flight-leg-pill px-2! py-0.5! text-[11px]! font-medium! tabular-nums">{{ number_format($flight->distanceNm) }} nm</x-ts-badge>
+                                    <span class="vms-flight-leg-pill px-2 py-0.5 text-[11px] font-medium tabular-nums">{{ number_format($flight->distanceNm) }} nm</span>
                                 @endif
                             </div>
                         </div>

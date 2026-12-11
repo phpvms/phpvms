@@ -14,9 +14,7 @@
         ['Route', $pirep->route],
     ])->filter(fn (array $detail): bool => filled($detail[1]));
 @endphp
-{{-- Sticky on the grid item: x-ts-card's own wrapper would hold the rail in place. --}}
-<div class="min-[1100px]:sticky min-[1100px]:top-5">
-<x-ts-card scope="airside.widget" role="complementary" aria-label="Flight report" class="vms-pirep-rail grid gap-1 p-2!">
+<aside class="vms-pirep-rail grid gap-1 rounded-(--vms-radius-lg) border border-gray-200 bg-white p-2 min-[1100px]:sticky min-[1100px]:top-5 dark:border-dark-700 dark:bg-dark-800" aria-label="Flight report">
     <div class="flex items-end justify-between gap-3 px-4 pt-3.5 pb-2">
         <h2 class="m-0 text-lg font-extrabold tracking-tight">Flight report</h2>
         @if ($pirep->score !== null)
@@ -68,5 +66,4 @@
             </dl>
         </div>
     @endif
-</x-ts-card>
-</div>
+</aside>

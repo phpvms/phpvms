@@ -26,15 +26,14 @@
         default => 'Bid this tour',
     };
 @endphp
-{{-- The filter hides this wrapper: x-ts-card puts x-show on its inner body, which would leave a gap in the grid. --}}
-<div
-    {{ $attributes->class('grid') }}
+<article
+    {{ $attributes->class('vms-tour-card grid content-start overflow-hidden rounded-md') }}
     data-tour-id="{{ $tour->id }}"
     data-mine="{{ $tour->status !== null ? 'true' : 'false' }}"
     x-data="{ expanded: false }"
     x-show="filter === 'all' || @js($tour->status !== null)"
+    aria-label="{{ $tour->name }}"
 >
-<x-ts-card round="md" shadowless paddingless role="article" :aria-label="$tour->name" class="vms-tour-card grid content-start">
     <div class="relative aspect-[16/7]">
         @if ($tour->image)
             <img src="{{ $tour->image }}" alt="{{ $tour->name }}" class="size-full object-cover" loading="lazy" />
@@ -84,5 +83,4 @@
             <span class="text-[13px]">This tour's legs are still being set up.</span>
         @endif
     </div>
-</x-ts-card>
-</div>
+</article>
