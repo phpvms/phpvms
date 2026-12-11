@@ -39,7 +39,7 @@ export default defineConfig(({ mode }) => {
       }),
     ],
     server: {
-      ...(devHost && { host: "0.0.0.0" }),
+      ...(devHost && { host: "0.0.0.0", cors: true }),
       ...(env.VITE_DEV_PORT && { port: Number(env.VITE_DEV_PORT), strictPort: true }),
       ...(Object.keys(hmr).length > 0 && { hmr }),
       watch: {
