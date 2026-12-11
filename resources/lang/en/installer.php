@@ -87,8 +87,14 @@ return [
         'busy'                  => 'Another setup is running. Try again in a moment.',
     ],
     'setup_wizard' => [
-        'busy'              => 'Setup is already being saved. Try again in a moment.',
-        'title'             => 'Set up your airline',
+        'busy'         => 'Setup is already being saved. Try again in a moment.',
+        'title'        => 'Set up your airline',
+        'welcome_text' => 'Welcome to phpVMS. Add your airline in two short steps; you can change these details later under Airlines.',
+        'steps'        => [
+            'welcome' => 'Welcome',
+            'airline' => 'Airline',
+            'country' => 'Country',
+        ],
         'save'              => 'Finish setup',
         'failed'            => 'Setup could not be saved',
         'being_set_up'      => 'This site is being set up',

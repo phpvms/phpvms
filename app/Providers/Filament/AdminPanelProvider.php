@@ -31,6 +31,8 @@ class AdminPanelProvider extends BasePanelProvider
             ->routes(function (): void {
                 Route::get('/install', WebInstaller::class)->name('install');
                 Route::get('/first-user', CreateFirstUser::class)->name('first-user');
+                // The first-start wizard now opens as a modal on the dashboard.
+                Route::redirect('/setup', '/admin');
             })
             ->id('admin')
             ->path('admin')

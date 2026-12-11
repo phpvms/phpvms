@@ -8,7 +8,7 @@ use App\Contracts\Middleware;
 use App\Features\Setup\Enums\SiteState;
 use App\Features\Setup\Support\LivewireUpdate;
 use App\Features\Setup\Support\RequestSiteState;
-use App\Filament\Pages\SetupWizard;
+use App\Filament\Pages\Dashboard;
 use App\Filament\Pages\SystemUpdates;
 use App\Filament\Setup\CreateFirstUser;
 use App\Filament\Setup\WebInstaller;
@@ -20,7 +20,7 @@ use Throwable;
 
 /**
  * Sends a logged-in admin to the update page while core setup work is pending, then to the
- * setup wizard until setup is complete. Guests still get the login page, so nothing is queued for them.
+ * dashboard, where the onboarding wizard opens, until setup is complete. Guests still get the login page, so nothing is queued for them.
  * Registered after Filament's auth and as Livewire persistent middleware, so updates from a page
  * that was already open are gated too.
  */
@@ -32,7 +32,7 @@ class AdminGate implements Middleware
      * @var list<class-string>
      */
     public const array EXEMPT_COMPONENTS = [
-        SetupWizard::class,
+        Dashboard::class,
         WebInstaller::class,
         CreateFirstUser::class,
         SystemUpdates::class,
@@ -61,7 +61,7 @@ class AdminGate implements Middleware
         }
 
         if (!setting('general.setup_completed', true) && !self::isExempt($request)) {
-            return redirect(SetupWizard::getUrl(panel: 'admin'));
+            return redirect(Dashboard::getUrl(panel: 'admin'));
         }
 
         return $next($request);
@@ -74,7 +74,7 @@ class AdminGate implements Middleware
         $panel = Filament::getPanel('admin');
 
         // The update page stays reachable, or the update redirect and the wizard redirect would loop.
-        if (in_array($name, [SetupWizard::getRouteName($panel), SystemUpdates::getRouteName($panel), $panel->generateRouteName('auth.logout')], true)) {
+        if (in_array($name, [Dashboard::getRouteName($panel), SystemUpdates::getRouteName($panel), $panel->generateRouteName('auth.logout')], true)) {
             return true;
         }
 
