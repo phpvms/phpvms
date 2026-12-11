@@ -520,6 +520,16 @@ if (!function_exists('installed')) {
     }
 }
 
+if (!function_exists('is_local_env')) {
+    /**
+     * True in `local` and `demo`: demo only adds seed data, so it runs like local.
+     */
+    function is_local_env(): bool
+    {
+        return app()->environment(['local', 'demo']);
+    }
+}
+
 if (!function_exists('addon_path')) {
     /**
      * Get the path to the addon root, or to a path inside it.
