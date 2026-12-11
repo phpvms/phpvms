@@ -104,9 +104,9 @@ function fakeRegistry(string $registryId, string $version, string $zipPath, stri
     // first-match wins, so a shared wildcard would replay an exhausted stream on
     // the second install. Per-version URLs keep v1 and v2 independent.
     Http::fake([
-        sprintf('registry.test/v1/releases/*/%s/download', $version) => Http::response($body, 200, ['Registry-Signature' => $sig]),
-        sprintf('cdn.test/%s.zip', $version)                         => Http::response(File::get($zipPath), 200),
-        'registry.test/v1/packages'                                  => Http::response(['data' => []], 200),
+        sprintf('registry.test/v1/registry/releases/*/%s/download', $version) => Http::response($body, 200, ['Registry-Signature' => $sig]),
+        sprintf('cdn.test/%s.zip', $version)                                  => Http::response(File::get($zipPath), 200),
+        'registry.test/v1/registry/packages'                                  => Http::response(['data' => []], 200),
     ]);
 }
 
@@ -202,15 +202,15 @@ it('rejects a checksum mismatch', function (): void {
 
 it('fails clearly and refreshes the catalog on a yanked release (404)', function (): void {
     Http::fake([
-        'registry.test/v1/releases/*/download' => Http::response(['error' => 'not_found'], 404),
-        'registry.test/v1/packages'            => Http::response(['data' => []], 200),
+        'registry.test/v1/registry/releases/*/download' => Http::response(['error' => 'not_found'], 404),
+        'registry.test/v1/registry/packages'            => Http::response(['data' => []], 200),
     ]);
 
     runInstall('acme/demo', '1.0.0', false, $this->user->id);
 
     expect(Addon::where('registry_id', 'acme/demo')->exists())->toBeFalse();
     expect(InstallProgress::get('acme/demo')['message'])->toContain('no longer available');
-    Http::assertSent(fn ($request): bool => str_contains((string) $request->url(), '/v1/packages'));
+    Http::assertSent(fn ($request): bool => str_contains((string) $request->url(), '/v1/registry/packages'));
 });
 
 it('rolls back a fresh install when migrations fail', function (): void {

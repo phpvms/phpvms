@@ -16,7 +16,7 @@ use Throwable;
 /**
  * Read access to the phpVMS addon registry.
  *
- * Fetches the whole catalog once (`GET /v1/packages`) and caches it; search,
+ * Fetches the whole catalog once (`GET /v1/registry/packages`) and caches it; search,
  * filter, and sort run in-memory in the Livewire page. The cached payload is
  * stored without an expiry so a failed refresh can still serve the last-known
  * catalog (stale) — freshness is tracked by the stored `synced_at` against the
@@ -58,10 +58,10 @@ class RegistryClient
         $response = Http::timeout($this->timeout())
             ->connectTimeout(3)
             ->acceptJson()
-            ->post($this->url(sprintf('/v1/releases/%s/%s/%s/download', $author, $package, $version)), [
+            ->post($this->url(sprintf('/v1/registry/releases/%s/%s/%s/download', $author, $package, $version)), [
                 'va_global_id'   => (string) setting('va_global_id'),
                 'domain'         => $this->appDomain(),
-                'phpvms_version' => $this->versions->getCurrentVersion(false),
+                'phpvms_version' => $this->versions->getCurrentVersion(),
             ]);
 
         return [
@@ -190,7 +190,7 @@ class RegistryClient
                     $response = Http::timeout($this->timeout())
                         ->connectTimeout(3)
                         ->acceptJson()
-                        ->get($this->url(sprintf('/v1/releases/%s/%s', $author, $package)));
+                        ->get($this->url(sprintf('/v1/registry/releases/%s/%s', $author, $package)));
 
                     if (!$response->successful()) {
                         return null;
@@ -218,7 +218,7 @@ class RegistryClient
         $response = Http::timeout($this->timeout())
             ->connectTimeout(3)
             ->acceptJson()
-            ->get($this->url('/v1/packages'));
+            ->get($this->url('/v1/registry/packages'));
 
         if (!$response->successful()) {
             throw new RuntimeException(sprintf('Registry returned HTTP %d', $response->status()));
