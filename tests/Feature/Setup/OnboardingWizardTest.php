@@ -9,6 +9,7 @@ use App\Services\AirlineService;
 use Database\Seeders\RolesPermissionsSeeder;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
+use Filament\Forms\Components\DatePicker;
 use Livewire\Livewire;
 
 beforeEach(function (): void {
@@ -79,15 +80,15 @@ it('cannot be dismissed until setup is complete', function (): void {
 it('prefills every setting step with the current values', function (): void {
     updateSetting('general.site_name', 'Current Air');
     updateSetting('units.currency', 'EUR');
-    updateSetting('pilots.id_code', 'CUR');
+    updateSetting('pilots.auto_accept', false);
 
     Livewire::test(Dashboard::class)
         ->mountAction('onboarding')
         ->assertActionDataSet([
-            'general.site_name' => 'Current Air',
-            'units.currency'    => 'EUR',
-            'pilots.id_code'    => 'CUR',
-            'general.theme'     => setting('general.theme'),
+            'general.site_name'  => 'Current Air',
+            'units.currency'     => 'EUR',
+            'pilots.auto_accept' => false,
+            'general.theme'      => setting('general.theme'),
         ]);
 });
 
@@ -97,7 +98,7 @@ it('saves the wizard settings with the airline', function (): void {
             ...onboardingData(),
             'general'  => ['site_name' => 'Wizard Air', 'admin_email' => 'ops@example.com', 'invite_only_registrations' => true],
             'units'    => ['currency' => 'GBP', 'distance' => 'km'],
-            'pilots'   => ['id_code' => 'WIZ', 'id_length' => 5, 'auto_accept' => false],
+            'pilots'   => ['auto_accept' => false],
             'branding' => ['brand_color' => 'emerald'],
         ])
         ->assertHasNoActionErrors();
@@ -107,8 +108,6 @@ it('saves the wizard settings with the airline', function (): void {
         ->and(setting('general.admin_email'))->toBe('ops@example.com')
         ->and(setting('general.invite_only_registrations'))->toBeTrue()
         ->and(setting('units.currency'))->toBe('GBP')
-        ->and(setting('pilots.id_code'))->toBe('WIZ')
-        ->and(setting('pilots.id_length'))->toBe(5)
         ->and(setting('pilots.auto_accept'))->toBeFalse()
         ->and(setting('branding.brand_color'))->toBe('emerald');
 });
@@ -138,4 +137,36 @@ it('shows the six steps in order', function (): void {
         __('installer.setup_wizard.steps.look'),
         __('installer.setup_wizard.steps.next'),
     ]);
+});
+
+it('shows the start date format and opens the calendar from its icon', function (): void {
+    Livewire::test(Dashboard::class)
+        ->mountAction('onboarding')
+        ->assertSchemaComponentExists(
+            'general.start_date',
+            null,
+            fn (DatePicker $picker): bool => $picker->getPlaceholder() === 'MMM D, YYYY'
+                && str_contains((string) $picker->getExtraAttributes()['x-on:focus-input.stop'], 'trigger.click()'),
+        );
+});
+
+it('leaves the pilot ID fields and the custom colour out of the wizard', function (): void {
+    Livewire::test(Dashboard::class)
+        ->mountAction('onboarding')
+        ->assertSchemaComponentExists('pilots.auto_accept')
+        ->assertSchemaComponentDoesNotExist('pilots.id_code')
+        ->assertSchemaComponentDoesNotExist('pilots.id_length')
+        ->assertSchemaComponentExists('branding.brand_color')
+        ->assertSchemaComponentDoesNotExist('branding.custom_color');
+});
+
+it('shows a notice on the dashboard while registrations are off', function (): void {
+    updateSetting('general.setup_completed', true);
+    updateSetting('general.disable_registrations', true);
+
+    $this->get(Dashboard::getUrl())->assertOk()->assertSee(__('filament.dashboard.registrations_off'));
+
+    updateSetting('general.disable_registrations', false);
+
+    $this->get(Dashboard::getUrl())->assertOk()->assertDontSee(__('filament.dashboard.registrations_off'));
 });

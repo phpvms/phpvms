@@ -19,11 +19,13 @@ use App\Support\Settings\SettingsRegistry;
 use Filafly\Icons\Phosphor\Enums\Phosphor;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
+use Filament\Forms\Components\ColorPicker;
 use Filament\Forms\Components\Field;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Schemas\Components\Actions;
+use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\Text;
 use Filament\Schemas\Components\Wizard\Step;
 use Illuminate\Support\Arr;
@@ -40,7 +42,7 @@ final class OnboardingWizard
     private const array SETTINGS = [
         'site'   => ['general.site_name', 'general.admin_email', 'general.start_date'],
         'units'  => ['units.currency', 'units.distance', 'units.weight', 'units.speed', 'units.altitude', 'units.fuel', 'units.volume', 'units.temperature'],
-        'pilots' => ['pilots.id_code', 'pilots.id_length', 'pilots.auto_accept', 'general.invite_only_registrations', 'general.disable_registrations'],
+        'pilots' => ['pilots.auto_accept', 'general.invite_only_registrations', 'general.disable_registrations'],
     ];
 
     /** Settings with their own fields on the Look step. */
@@ -89,9 +91,9 @@ final class OnboardingWizard
 
             Step::make(__('installer.setup_wizard.steps.look'))
                 ->icon(Phosphor::PaletteLight)
-                ->columns(4)
                 ->schema([
-                    ...Branding::brandColorFields(),
+                    // The swatches only; the custom colour stays on the Branding page.
+                    ...array_filter(Branding::brandColorFields(), fn (Component $field): bool => !$field instanceof ColorPicker),
 
                     Select::make('general.theme')
                         ->label(__('filament.theme_current'))
@@ -133,7 +135,6 @@ final class OnboardingWizard
         }
 
         $values['branding.brand_color'] = app(BrandingSupport::class)->brandColor();
-        $values['branding.custom_color'] = Branding::customColorSeed();
 
         return Arr::undot($values);
     }
@@ -185,10 +186,10 @@ final class OnboardingWizard
     {
         $registry = app(SettingsRegistry::class);
 
-        return array_values(array_map(
+        return array_map(
             fn (string $key): Field => SettingFieldFactory::make($registry->find($key) ?? throw new LogicException("Unknown setting {$key}")),
             self::SETTINGS[$step],
-        ));
+        );
     }
 
     private static function link(string $name, string $url, Phosphor $icon): Action

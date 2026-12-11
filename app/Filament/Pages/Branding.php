@@ -383,7 +383,7 @@ class Branding extends Page
      * directly here (rather than the raw hex) would round the input through
      * Filament's generated ramp for a hex value, which is not what was typed.
      */
-    public static function customColorSeed(): string
+    private static function customColorSeed(): string
     {
         $branding = app(BrandingSupport::class);
         $stored = $branding->brandColor();
