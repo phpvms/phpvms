@@ -208,6 +208,109 @@
         @apply text-dark-500 dark:text-dark-400;
     }
 
+    /* Logbook: one ruled ledger. Rows share the column grid with the head from md up. */
+    .vms-logbook-ledger {
+        border-radius: var(--vms-radius-lg);
+        @apply border border-gray-200 bg-white text-dark-900 dark:border-dark-700 dark:bg-dark-800 dark:text-dark-50;
+    }
+
+    .vms-logbook-cols {
+        grid-template-columns: auto minmax(0, 1fr) auto;
+    }
+
+    @media (width >= 48rem) {
+        .vms-logbook-cols {
+            grid-template-columns: 3rem minmax(0, 11rem) minmax(0, 1fr) 4.5rem 3.5rem 7rem;
+        }
+    }
+
+    .vms-logbook-head,
+    .vms-logbook-muted,
+    .vms-logbook-date small,
+    .vms-logbook-label {
+        @apply text-dark-500 dark:text-dark-400;
+    }
+
+    .vms-logbook-head {
+        @apply border-b border-gray-200 dark:border-dark-700;
+    }
+
+    .vms-logbook-month {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+        @apply border-b border-gray-200 bg-gray-50 text-dark-700 dark:border-dark-700 dark:bg-dark-900 dark:text-dark-200;
+    }
+
+    .vms-logbook-month span {
+        @apply text-dark-500 dark:text-dark-400;
+    }
+
+    .vms-logbook-row {
+        color: inherit;
+        transition: background-color 0.15s;
+        @apply border-b border-gray-100 hover:bg-primary-50/60 dark:border-dark-700/60 dark:hover:bg-primary-950/40;
+    }
+
+    li:last-child > .vms-logbook-row {
+        border-bottom: 0;
+    }
+
+    .vms-logbook-row:focus-visible {
+        outline: 2px solid var(--vms-brand);
+        outline-offset: -2px;
+    }
+
+    .vms-logbook-row:hover .vms-logbook-ident,
+    .vms-logbook-arrow {
+        color: var(--vms-brand);
+    }
+
+    .vms-logbook-num {
+        font-family: var(--font-mono);
+        font-size: 13px;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+    }
+
+    /* Below md: date, flight and state on line one, route on line two, the numbers on line three. */
+    @media (width < 48rem) {
+        .vms-logbook-route,
+        .vms-logbook-nums {
+            grid-column: 1 / -1;
+        }
+
+        .vms-logbook-state {
+            grid-row: 1;
+            grid-column: 3;
+        }
+
+        .vms-logbook-label {
+            font-family: var(--font-sans);
+            font-size: 11px;
+        }
+    }
+
+    @media (width >= 48rem) {
+        .vms-logbook-num {
+            text-align: right;
+        }
+
+        .vms-logbook-label {
+            @apply sr-only;
+        }
+    }
+
+    .vms-logbook-pager a,
+    .vms-logbook-pager [aria-current] {
+        @apply text-dark-600 hover:bg-gray-100 dark:text-dark-300 dark:hover:bg-dark-800;
+    }
+
+    .vms-logbook-pager [aria-current] {
+        background: var(--vms-brand-soft);
+        color: var(--vms-brand);
+    }
+
     /* Flights list: filters. */
     .vms-flight-filters {
         border-radius: var(--vms-radius-lg);
