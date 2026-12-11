@@ -74,3 +74,22 @@ it('stores public uploads under storage/app/public, served from /storage', funct
         ->and($disk['url'])->toEndWith('/storage')
         ->and(config('filesystems.links'))->toHaveKey($this->publicPath.DIRECTORY_SEPARATOR.'storage');
 });
+
+// A failed copy must keep the original and fail the migration, so the rerun can finish it.
+it('keeps the original when a copy fails, then moves it on the rerun', function (string $failing): void {
+    $name = config('filesystems.public_files');
+    $broken = Mockery::mock($this->disk)->makePartial();
+    $broken->shouldReceive($failing)->andReturnFalse();
+    Storage::set($name, $broken);
+
+    expect(fn () => moveUploadsMigration()->up())->toThrow(RuntimeException::class, 'awards/wings.png')
+        ->and(File::get(public_path('uploads/awards/wings.png')))->toBe('award')
+        ->and($this->disk->exists('awards/wings.png'))->toBeFalse()
+        ->and($this->disk->exists('awards/.wings.png.tmp'))->toBeFalse();
+
+    Storage::set($name, $this->disk);
+    moveUploadsMigration()->up();
+
+    expect($this->disk->get('awards/wings.png'))->toBe('award')
+        ->and(File::exists(public_path('uploads/awards/wings.png')))->toBeFalse();
+})->with(['writeStream', 'move']);
