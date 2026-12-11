@@ -8,7 +8,6 @@ use App\Services\VersionService;
 use Illuminate\Contracts\Cache\Repository;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
-use InvalidArgumentException;
 use Modules\AddonManager\Support\RegistryCache;
 use RuntimeException;
 use Throwable;
@@ -49,27 +48,14 @@ class RegistryClient
      */
     public function mintDownload(string $registryId, string $version): array
     {
-        [$author, $package] = $this->splitRegistryId($registryId);
+        // The download route is keyed by the release id the catalog lists for
+        // its current version. A stale catalog (version moved on, or cached
+        // before release_id existed) maps to 404 so the job refreshes it.
+        $entry = $this->catalog()['entries'][$registryId] ?? null;
+        $releaseId = (string) ($entry['release_id'] ?? '');
 
-        if ($author === null || $package === null) {
-            throw new InvalidArgumentException('Invalid registry id: '.$registryId);
-        }
-
-        // The download route is keyed by release id; look up the exact version so
-        // a stale catalog can't mint a different release.
-        $release = Http::timeout($this->timeout())
-            ->connectTimeout(3)
-            ->acceptJson()
-            ->get($this->url(sprintf('/v1/registry/releases/%s/%s/%s', $author, $package, rawurlencode($version))));
-
-        $releaseId = $release->successful() ? (string) $release->json('id', '') : '';
-
-        if ($releaseId === '') {
-            return [
-                'status'    => $release->successful() ? 404 : $release->status(),
-                'body'      => $release->body(),
-                'signature' => null,
-            ];
+        if ($releaseId === '' || ($entry['version'] ?? null) !== $version) {
+            return ['status' => 404, 'body' => '', 'signature' => null];
         }
 
         $response = Http::timeout($this->timeout())
@@ -191,23 +177,24 @@ class RegistryClient
      */
     public function releaseMetadata(string $registryId): ?array
     {
-        [$author, $package] = $this->splitRegistryId($registryId);
+        // Read-only catalog lookup: the pane opens from an already-loaded list.
+        $addonId = (string) ($this->cachedCatalog()['entries'][$registryId]['addon_id'] ?? '');
 
-        if ($author === null || $package === null) {
+        if ($addonId === '') {
             return null;
         }
 
         return $this->cache()->remember(
             self::RELEASE_KEY_PREFIX.$registryId,
             now()->addMinutes(10),
-            function () use ($author, $package): ?array {
+            function () use ($addonId): ?array {
                 try {
                     // Detail-pane fetch on row selection: fail fast (short connect
                     // timeout) so an unreachable registry never stalls the UI.
                     $response = Http::timeout($this->timeout())
                         ->connectTimeout(3)
                         ->acceptJson()
-                        ->get($this->url(sprintf('/v1/registry/releases/%s/%s', $author, $package)));
+                        ->get($this->url(sprintf('/v1/registry/addons/%s/releases', rawurlencode($addonId))));
 
                     if (!$response->successful()) {
                         return null;
@@ -277,6 +264,8 @@ class RegistryClient
 
         return [
             'registry_id'   => $registryId,
+            'addon_id'      => (string) ($row['addon_id'] ?? $row['addonId'] ?? ''),
+            'release_id'    => (string) ($row['release_id'] ?? $row['releaseId'] ?? ''),
             'name'          => (string) ($row['name'] ?? $registryId),
             'description'   => (string) ($row['description'] ?? ''),
             'category'      => (string) ($row['category'] ?? ''),
@@ -322,22 +311,6 @@ class RegistryClient
     private function isFresh(string $syncedAt): bool
     {
         return now()->diffInSeconds($syncedAt, absolute: true) < $this->ttl();
-    }
-
-    /**
-     * Split a `author/package` registry id.
-     *
-     * @return array{0: ?string, 1: ?string}
-     */
-    private function splitRegistryId(string $registryId): array
-    {
-        $parts = explode('/', $registryId, 2);
-
-        if (count($parts) !== 2 || $parts[0] === '' || $parts[1] === '') {
-            return [null, null];
-        }
-
-        return [$parts[0], $parts[1]];
     }
 
     private function url(string $path): string
