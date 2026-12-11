@@ -2,19 +2,42 @@
 
 @section('title', $pirep->ident)
 
+@php
+    $record = \App\Models\Pirep::query()->with(['dpt_airport', 'arr_airport'])->findOrFail($pirep->id);
+    $addonTabs = \App\Features\Hooks\Facades\Hooks::filter(new \App\Hooks\Filters\FilterPirepDetailTabs($record));
+@endphp
+
 @section('content')
     <x-vms::page name="pirep-detail" label="PIREP detail">
-        <div class="grid gap-3">
-            <a href="{{ route('frontend.pireps.index') }}" wire:navigate class="w-fit text-xs no-underline">← Logbook</a>
+        <x-ts-link :href="route('frontend.pireps.index')" text="Back to logbook" icon="phosphor.arrow-left.light" sm navigate class="w-fit" wire:navigate />
 
-            @include('pireps.show-summary', ['pirep' => $pirep])
+        @include('pireps.show-summary', ['pirep' => $pirep])
 
-            <div class="grid grid-cols-1 gap-3 min-[860px]:grid-cols-[2fr_1fr]">
-                @include('pireps.show-content', ['pirep' => $pirep])
-                @include('pireps.show-details', ['pirep' => $pirep])
-            </div>
+        <x-ts-tab selected="summary" scroll-on-mobile shadowless paddingless class="vms-pirep-tabs">
+            <x-ts-tab.items tab="summary" title="Summary">
+                <div class="grid items-start gap-4 pt-4 min-[1100px]:grid-cols-[minmax(0,1fr)_22.5rem]">
+                    @include('pireps.show-content', ['pirep' => $pirep, 'record' => $record])
+                    @include('pireps.show-details', ['pirep' => $pirep])
+                </div>
 
-            <x-render-hook :hook="new \App\Hooks\Slots\SlotPirepDetail(\App\Models\Pirep::query()->findOrFail($pirep->id))" />
-        </div>
+                <x-render-hook :hook="new \App\Hooks\Slots\SlotPirepDetail($record)" />
+            </x-ts-tab.items>
+
+            <x-ts-tab.items tab="fields" title="PIREP fields">
+                @include('pireps.show-fields', ['pirep' => $pirep])
+            </x-ts-tab.items>
+
+            @foreach ($addonTabs as $tab)
+                <x-ts-tab.items :tab="$tab->id" :title="$tab->label" wire:key="pirep-tab-{{ $tab->id }}">
+                    <div class="pt-4">
+                        <x-render-hook :fills="[$tab->content]" />
+                    </div>
+                </x-ts-tab.items>
+            @endforeach
+        </x-ts-tab>
     </x-vms::page>
+@endsection
+
+@section('scripts')
+    @airsideVite(['resources/js/islands/route-map.ts'])
 @endsection

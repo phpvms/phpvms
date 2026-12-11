@@ -208,6 +208,11 @@
         @apply text-dark-500 dark:text-dark-400;
     }
 
+    /* PIREP detail: the score in the report rail takes the brand colour. */
+    .vms-pirep-score {
+        color: var(--vms-brand);
+    }
+
     /* Logbook: one ruled ledger. Rows share the column grid with the head from md up. */
     .vms-logbook-ledger {
         border-radius: var(--vms-radius-lg);
