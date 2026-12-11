@@ -166,7 +166,9 @@ class AirsideThemeServiceProvider extends AddonServiceProvider
             ->block('slots.wrapper-multi-slot', 'gap-x-5')
             ->block('slots.right', 'ml-auto flex items-center')
             ->block('button.icon.size', 'vms-shell-icon size-6')
-            ->block('collapse.icon.size', 'vms-shell-icon size-5');
+            ->block('collapse.icon.size', 'vms-shell-icon size-5')
+            // The rail toggle lives in the sidebar footer (shell.sidebar).
+            ->block('collapse.class', 'hidden');
 
         TallStackUi::customize()
             ->sideBar()
