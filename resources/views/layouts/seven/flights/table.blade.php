@@ -46,7 +46,7 @@
                         <div class="d-flex flex-column text-start">
                             <div class="fs-2" style="font-weight: 600">
                                 <a href="{{ route('frontend.airports.show', [$flight->dpt_airport_id]) }}">
-                                    {{ $flight->dpt_airport_id }}
+                                    {{ $flight->dpt_airport?->icao ?? $flight->dpt_airport_id }}
                                 </a>
                             </div>
                             <div class="fs-5 d-none d-md-flex">{{ $flight->dpt_airport->name }}</div>
@@ -57,7 +57,7 @@
                         <div class="d-flex flex-column text-end">
                             <div class="fs-2" style="font-weight: 600">
                                 <a href="{{ route('frontend.airports.show', [$flight->arr_airport_id]) }}">
-                                    {{ $flight->arr_airport_id }}
+                                    {{ $flight->arr_airport?->icao ?? $flight->arr_airport_id }}
                                 </a>
                             </div>
                             <div class="fs-5 d-none d-md-flex">{{ $flight->arr_airport->name }}</div>

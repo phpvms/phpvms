@@ -29,7 +29,7 @@
                 <td>{{ $user->airline->icao }}</td>
                 <td>
                     @if ($user->current_airport)
-                        {{ $user->curr_airport_id }}
+                        {{ $user->current_airport->icao }}
                     @else
                         -
                     @endif

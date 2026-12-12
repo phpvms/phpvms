@@ -31,8 +31,8 @@ final class TourLegData extends Data
             flightId: $flight->id,
             routeLeg: $flight->route_leg,
             ident: ($flight->airline->code ?? '').$flight->flight_number,
-            dpt: $flight->dpt_airport_id,
-            arr: $flight->arr_airport_id,
+            dpt: $flight->dpt_airport?->icao ?? $flight->dpt_airport_id,
+            arr: $flight->arr_airport?->icao ?? $flight->arr_airport_id,
             flown: isset($flownFlightIds[$flight->id]),
         );
     }

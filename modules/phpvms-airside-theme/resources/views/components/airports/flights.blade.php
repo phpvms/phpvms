@@ -19,8 +19,9 @@
             @endinteract
             @interact('column_other', $flight, $direction)
                 @php($otherId = $direction === 'inbound' ? $flight->dpt_airport_id : $flight->arr_airport_id)
-                {{ ($direction === 'inbound' ? $flight->dpt_airport : $flight->arr_airport)?->name }}
-                <a href="{{ route('frontend.airports.show', ['id' => $otherId]) }}" wire:navigate class="font-mono hover:underline">{{ $otherId }}</a>
+                @php($other = $direction === 'inbound' ? $flight->dpt_airport : $flight->arr_airport)
+                {{ $other?->name }}
+                <a href="{{ route('frontend.airports.show', ['id' => $otherId]) }}" wire:navigate class="font-mono hover:underline">{{ $other?->icao ?? $otherId }}</a>
             @endinteract
             @interact('column_dpt_time', $flight)
                 <span class="font-mono">{{ $flight->dpt_time }}</span>
