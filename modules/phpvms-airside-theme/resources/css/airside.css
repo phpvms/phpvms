@@ -163,8 +163,7 @@
         color: var(--vms-hero-ink);
     }
 
-    /* The rank card and chip badges keep their own light/dark surfaces, so their inks follow the primary scale. */
-    .vms-pilot-chips .vms-pilot-chip,
+    /* The rank card keeps its own light/dark surface, so its inks follow the primary scale. */
     .vms-rank {
         color: var(--color-primary-950);
     }
@@ -177,7 +176,6 @@
         color: var(--color-primary-200);
     }
 
-    .dark .vms-pilot-chips .vms-pilot-chip,
     .dark .vms-rank {
         color: var(--color-primary-50);
     }
@@ -1161,5 +1159,18 @@
         margin: 0;
         font-size: 13px;
         pointer-events: none;
+    }
+}
+
+/*
+ * A badge (vms-badge) inside a hero takes the hero's colours, by day and night. In the utilities
+ * layer so the hero scope outranks the badge's own colour utilities on specificity. The pilot state
+ * badge keeps its colour: it carries the state.
+ */
+@layer utilities {
+    :is(.vms-landing-hero, .vms-pilot-summary) .vms-badge:not(.vms-pilot-badge) {
+        border-color: var(--vms-hero-badge-border);
+        background-color: var(--vms-hero-badge-bg);
+        color: var(--vms-hero-ink);
     }
 }

@@ -20,6 +20,9 @@
         --vms-hero-ink-soft: #e6f4fb;
         --vms-hero-accent: #c0e1f3;
         --vms-hero-button-ink: #0d0f2b;
+        /* Badges in a hero: a dark translucent fill keeps --vms-hero-ink at 4.5:1 or more at the light end of the field. */
+        --vms-hero-badge-bg: color-mix(in srgb, var(--vms-hero-button-ink) 25%, transparent);
+        --vms-hero-badge-border: color-mix(in srgb, var(--vms-hero-ink) 20%, transparent);
         --phpvms-map-control-bg: var(--color-white);
         --phpvms-map-control-fg: var(--color-dark-700);
         --phpvms-map-control-bg-hover: var(--color-dark-100);

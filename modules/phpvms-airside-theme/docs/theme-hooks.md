@@ -113,7 +113,18 @@ The home page hero card: a field with rings (`x-vms::landing-hero-art`) fills it
 - **Element:** the `<section>`; its direct `<svg>` is the art.
 - **Parts:** `vms-landing-hero-art`, `vms-landing-hero-body`.
 - **State:** none.
-- **Variables:** `--vms-radius-xl`, `--vms-gutter` (length); `--vms-hero-to` (colour, behind the art); the `vms-pill--dark` and `vms-pill--light` inside it use `--vms-hero-ink`, `--vms-hero-ink-soft` (hover) and `--vms-hero-button-ink`.
+- **Variables:** `--vms-radius-xl`, `--vms-gutter` (length); `--vms-hero-to` (colour, behind the art); the `vms-pill--dark` and `vms-pill--light` inside it use `--vms-hero-ink`, `--vms-hero-ink-soft` (hover) and `--vms-hero-button-ink`; a `vms-badge` inside it uses `--vms-hero-badge-bg`, `--vms-hero-badge-border` and `--vms-hero-ink`.
+- **Stability:** draft.
+
+### `vms-badge`
+
+Every TallStackUI badge (`x-ts-badge`), added to its `wrapper.class` in `AirsideThemeServiceProvider::customizeBadge()`. It has no style of its own. Inside `vms-landing-hero` or `vms-pilot-summary` a badge takes the hero colours instead of its `color`: a dark translucent fill, a light hairline border and `--vms-hero-ink` text (5.6:1 or more on the hero field). `vms-pilot-badge` is excluded, so it keeps its state colour. The hero rule is in the `utilities` layer, so it outranks the badge's colour utilities on specificity.
+
+- **View:** any view that renders `x-ts-badge`.
+- **Element:** the badge `<span>`.
+- **Parts:** none.
+- **State:** none.
+- **Variables:** `--vms-hero-badge-bg` (colour, fill; default `--vms-hero-button-ink` at 25%), `--vms-hero-badge-border` (colour; default `--vms-hero-ink` at 20%), `--vms-hero-ink` (text).
 - **Stability:** draft.
 
 ### `vms-landing-hero-art`
@@ -537,13 +548,13 @@ The generated sky SVG, filling a positioned parent. Used by the dashboard hero.
 
 ### `vms-pilot-summary`
 
-The dashboard hero: the home hero's ring art (`x-vms::landing-hero-art`, pinned to the bottom and drawn with rings at stroke-opacity 0.12), greeting, chips and rank card. Its colours do not follow the colour scheme, except the rank card and chip text.
+The dashboard hero: the home hero's ring art (`x-vms::landing-hero-art`, pinned to the bottom and drawn with rings at stroke-opacity 0.12), greeting, chips and rank card. Its colours do not follow the colour scheme, except the rank card.
 
 - **View:** `resources/views/dashboard/index.blade.php`
 - **Element:** the `<section>`; its direct `<svg>` is the art.
 - **Parts:** `vms-landing-hero-art`, `vms-pilot-eyebrow`, `vms-pilot-greeting`, `vms-pilot-chips`, `vms-rank`.
 - **State:** none.
-- **Variables:** `--vms-radius-xl` (length); `--vms-hero-to` (colour, behind the art); `--vms-hero-ink` (greeting), `--vms-hero-ink-soft` (eyebrow, chips) and `--vms-hero-accent` (greeting second line); the rank card and chip text use the primary ramp (`--color-primary-950` and `-800`, `-50` and `-200` in dark mode).
+- **Variables:** `--vms-radius-xl` (length); `--vms-hero-to` (colour, behind the art); `--vms-hero-ink` (greeting), `--vms-hero-ink-soft` (eyebrow, chips) and `--vms-hero-accent` (greeting second line); badges use the `vms-badge` hero colours; the rank card uses the primary ramp (`--color-primary-950` and `-800`, `-50` and `-200` in dark mode).
 - **Stability:** draft.
 
 ### `vms-pilot-eyebrow`
@@ -581,7 +592,7 @@ The dashboard `<h1>`: "Good morning/afternoon/evening," and the pilot's name in 
 
 ### `vms-pilot-chips`
 
-The ident, callsign and current airport chips under the greeting.
+The ident, callsign and current airport chips under the greeting. Each chip is a `vms-badge`, so it takes the hero badge colours.
 
 - **View:** `resources/views/dashboard/index.blade.php`
 - **Element:** the `<p>`; each chip is a `<span>`.
