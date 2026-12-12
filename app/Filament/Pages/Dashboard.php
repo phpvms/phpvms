@@ -130,12 +130,11 @@ class Dashboard extends DynamicDashboard
     }
 
     /**
-     * shortcut: always true so the onboarding wizard can be tested on every visit;
-     * for first-start only, return `!setting('general.setup_completed', true)`.
+     * Opens on first start; dev environments always open it so the wizard can be tested.
      */
     protected function shouldOpenOnboarding(): bool
     {
-        return true;
+        return app()->environment('local', 'demo') || !setting('general.setup_completed', true);
     }
 
     public function onboardingAction(): Action
