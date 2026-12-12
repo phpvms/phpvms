@@ -29,7 +29,7 @@
             <div class="pp-eyebrow">{{ $eyebrow }}</div>
             <h2 class="pp-heading">
                 <span class="pp-ident">{{ $record->ident }}</span>
-                <span class="pp-route">{{ $record->dpt_airport_id }} → {{ $record->arr_airport_id }}</span>
+                <span class="pp-route">{{ $record->dpt_airport->icao }} → {{ $record->arr_airport->icao }}</span>
                 <span class="chip {{ $chipVariant }}">{{ $record->state->getLabel() }}</span>
             </h2>
         </div>
@@ -67,7 +67,7 @@
     <div class="pp-body">
         <section class="pp-flightstrip" aria-label="Route">
             <div class="pp-ap">
-                <b>{{ $record->dpt_airport_id }}</b>
+                <b>{{ $record->dpt_airport->icao }}</b>
                 <span>{{ $record->dpt_airport?->name }}</span>
                 <small>{{ $record->block_off_time ? 'Off '.$record->block_off_time->format('H:i').'Z' : $dash }}</small>
             </div>
@@ -78,7 +78,7 @@
                 <span class="pp-arc-mid">{{ $blockTime }}</span>
             </div>
             <div class="pp-ap pp-ap-end">
-                <b>{{ $record->arr_airport_id }}</b>
+                <b>{{ $record->arr_airport->icao }}</b>
                 <span>{{ $record->arr_airport?->name }}</span>
                 <small>{{ $record->block_on_time ? 'On '.$record->block_on_time->format('H:i').'Z' : $dash }}</small>
             </div>

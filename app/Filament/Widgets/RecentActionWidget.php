@@ -89,12 +89,12 @@ class RecentActionWidget extends TableWidget implements DynamicWidget
     {
         $records = [];
 
-        foreach (Pirep::query()->where('state', PirepState::PENDING)->with(['user:id,name', 'airline:id,icao,iata'])->oldest('submitted_at')->limit(self::LIMIT)->get() as $pirep) {
+        foreach (Pirep::query()->where('state', PirepState::PENDING)->with(['user:id,name', 'airline:id,icao,iata', 'dpt_airport:id,icao', 'arr_airport:id,icao'])->oldest('submitted_at')->limit(self::LIMIT)->get() as $pirep) {
             $records["pirep-{$pirep->id}"] = [
                 'color'   => 'warning',
                 'icon'    => Phosphor::ClockLight,
                 'strong'  => __('filament.dashboard.pirep_awaiting_review', ['ident' => $pirep->ident]),
-                'sub'     => "{$pirep->user?->name} · {$pirep->dpt_airport_id} → {$pirep->arr_airport_id}",
+                'sub'     => "{$pirep->user?->name} · {$pirep->dpt_airport->icao} → {$pirep->arr_airport->icao}",
                 'when'    => $this->age($pirep->submitted_at),
                 'sortKey' => $pirep->submitted_at,
                 'url'     => PirepResource::getUrl('view', ['record' => $pirep]),

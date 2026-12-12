@@ -115,7 +115,7 @@
             <div class="rec-mini">
                 <div><span>Career hours</span><b class="id">{{ number_format((float) ($pilot->flight_time / 60), 1) }}</b></div>
                 @if ($pilot->home_airport_id)
-                    <div><span>Home base</span><b class="id">{{ $pilot->home_airport_id }}</b></div>
+                    <div><span>Home base</span><b class="id">{{ $pilot->home_airport?->icao ?? $pilot->home_airport_id }}</b></div>
                 @endif
                 @if ($pilot->state)
                     <div><span>Status</span><b><span class="chip {{ $chipVariant($pilot->state->getColor()) }} chip--plain">{{ $pilot->state->getLabel() }}</span></b></div>

@@ -28,9 +28,9 @@
         <circle cx="6" cy="50" r="4" fill="none" stroke="#fff" stroke-width="1.5" vector-effect="non-scaling-stroke" />
         <circle cx="394" cy="50" r="4" fill="#fff" stroke="#fff" stroke-width="1.5" vector-effect="non-scaling-stroke" />
     </svg>
-    <span class="rec-arc__ap rec-arc__ap--l">{{ $record->dpt_airport_id }}@if ($record->dpt_airport?->name)<small>{{ $record->dpt_airport->name }}</small>@endif</span>
+    <span class="rec-arc__ap rec-arc__ap--l">{{ $record->dpt_airport->icao }}@if ($record->dpt_airport?->name)<small>{{ $record->dpt_airport->name }}</small>@endif</span>
     @if ($middle !== '')
         <span class="rec-arc__mid">{{ $middle }}</span>
     @endif
-    <span class="rec-arc__ap rec-arc__ap--r">{{ $record->arr_airport_id }}@if ($record->arr_airport?->name)<small>{{ $record->arr_airport->name }}</small>@endif</span>
+    <span class="rec-arc__ap rec-arc__ap--r">{{ $record->arr_airport->icao }}@if ($record->arr_airport?->name)<small>{{ $record->arr_airport->name }}</small>@endif</span>
 </span>

@@ -65,11 +65,14 @@ class ListFares extends ListRecords
                             ->where(fn (Builder $query) => $query
                                 ->where('flight_number', 'like', "%{$search}%")
                                 ->orWhere('dpt_airport_id', 'like', "%{$search}%")
-                                ->orWhere('arr_airport_id', 'like', "%{$search}%"))
+                                ->orWhere('arr_airport_id', 'like', "%{$search}%")
+                                ->orWhereRelation('dpt_airport', 'icao', 'like', "%{$search}%")
+                                ->orWhereRelation('arr_airport', 'icao', 'like', "%{$search}%"))
+                            ->with(['dpt_airport:id,icao', 'arr_airport:id,icao'])
                             ->limit(25)
                             ->get()
                             ->mapWithKeys(fn (Flight $flight): array => [
-                                $flight->id => $flight->ident.' · '.$flight->dpt_airport_id.' → '.$flight->arr_airport_id,
+                                $flight->id => $flight->ident.' · '.($flight->dpt_airport?->icao ?? $flight->dpt_airport_id).' → '.($flight->arr_airport?->icao ?? $flight->arr_airport_id),
                             ])
                             ->all()),
 

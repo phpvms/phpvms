@@ -110,7 +110,7 @@ class FaresTable
                         ->modalSubmitAction(false)
                         ->modalCancelActionLabel(__('common.close'))
                         ->modalContent(fn (Fare $record): Factory|View => view('filament.fares.override-map', [
-                            'fare' => $record->loadMissing(['subfleets', 'flights']),
+                            'fare' => $record->loadMissing(['subfleets', 'flights.dpt_airport', 'flights.arr_airport']),
                         ])),
                     EditAction::make(),
                     DeleteAction::make(),

@@ -90,7 +90,7 @@ class FlightResource extends Resource
     #[Override]
     public static function getGlobalSearchEloquentQuery(): Builder
     {
-        return parent::getGlobalSearchEloquentQuery()->with('airline');
+        return parent::getGlobalSearchEloquentQuery()->with(['airline', 'dpt_airport', 'arr_airport']);
     }
 
     /**
@@ -128,8 +128,8 @@ class FlightResource extends Resource
     public static function getGlobalSearchResultDetails(Model $record): array
     {
         return [
-            __('airports.departure') => $record->dpt_airport_id,
-            __('airports.arrival')   => $record->arr_airport_id,
+            __('airports.departure') => $record->dpt_airport?->icao ?? $record->dpt_airport_id,
+            __('airports.arrival')   => $record->arr_airport?->icao ?? $record->arr_airport_id,
         ];
     }
 
