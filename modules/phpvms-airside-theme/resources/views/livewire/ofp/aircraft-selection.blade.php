@@ -37,16 +37,17 @@
         <div class="grid gap-2" aria-label="Eligible aircraft">
             <span class="text-[13px] font-medium">Aircraft</span>
             @forelse ($this->aircraft as $aircraft)
-                <button
-                    type="button"
+                <x-ts-button
+                    subtle
+                    color="slate"
                     wire:key="aircraft-{{ $aircraft->id }}"
                     wire:click="chooseAircraft({{ $aircraft->id }})"
                     wire:loading.attr="disabled"
-                    class="grid gap-0.5 rounded-md px-3 py-2 text-left text-[13px]"
+                    class="grid! justify-items-start gap-0.5! rounded-md px-3! py-2! text-left text-[13px]!"
                 >
                     <strong class="font-mono">{{ $aircraft->registration }} · {{ $aircraft->icaoType }}</strong>
                     <span>{{ $aircraft->subfleetName }} · {{ $aircraft->airport?->icao }}</span>
-                </button>
+                </x-ts-button>
             @empty
                 <p class="text-[13px]">No eligible aircraft in this subfleet. Choose another subfleet.</p>
             @endforelse

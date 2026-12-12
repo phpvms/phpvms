@@ -19,23 +19,24 @@
 @endphp
 <div {{ $attributes->class('vms-select-menu relative min-w-0') }}
      x-data="selectMenu"
-     x-on:keydown.escape.stop="open && close()"
+     {{-- Stop Escape only while the list is open, so a closed menu lets Escape dismiss the drawer. --}}
+     x-on:keydown.escape="if (open) { $event.stopPropagation(); close() }"
      x-on:click.outside="open && close(false)">
-    <button type="button"
+    <x-ts-button subtle color="slate"
             x-ref="button"
-            class="vms-select-menu-button flex w-full items-center justify-between gap-2 rounded-md px-3 py-2 text-left text-sm disabled:cursor-not-allowed disabled:opacity-60"
+            class="vms-select-menu-button w-full justify-between! rounded-md px-3! py-2! text-left text-sm! disabled:opacity-60!"
             aria-haspopup="listbox"
             x-bind:aria-expanded="open"
             aria-controls="{{ $id }}-list"
-            @disabled($disabled)
+            :disabled="$disabled"
             x-on:click="toggle()"
             x-on:keydown.down.prevent="show()">
         <span class="truncate">{{ $placeholder }}</span>
         <x-ts-icon name="phosphor.caret-up-down.light" class="size-4 shrink-0" />
-    </button>
+    </x-ts-button>
 
     <div x-show="open" x-cloak class="vms-select-menu-panel absolute inset-x-0 top-full z-20 mt-1 grid gap-1 rounded-md p-1.5 shadow-lg">
-        <input type="search"
+        <x-ts-input type="search"
                x-ref="search"
                x-model="query"
                x-on:input="filter()"
@@ -49,7 +50,7 @@
                placeholder="{{ $searchPlaceholder }}"
                aria-label="{{ $searchPlaceholder }}"
                autocomplete="off"
-               class="w-full rounded-md px-2.5 py-1.5 text-sm" />
+               class="text-sm" />
         <ul x-ref="list" id="{{ $id }}-list" role="listbox" class="m-0 grid max-h-64 list-none gap-0.5 overflow-y-auto p-0">
             @foreach ($items as $index => $item)
                 <li id="{{ $id }}-{{ $index }}"

@@ -14,9 +14,7 @@
 
 <header class="vms-shell-topbar grid grid-cols-[1fr_auto] items-center gap-4 px-(--vms-gutter) py-5 md:grid-cols-[1fr_auto_1fr] md:px-7">
     <div class="flex items-center gap-3">
-        <button type="button" class="cursor-pointer md:hidden" x-on:click="$tsui.open.slide('vms-topbar-menu')" aria-label="Open menu">
-            <x-ts-icon name="phosphor.list.light" class="size-6 text-dark-600 dark:text-dark-300" />
-        </button>
+        <x-ts-button flat color="slate" icon="phosphor.list.light" class="p-0! md:hidden dark:text-dark-300!" x-on:click="$tsui.open.slide('vms-topbar-menu')" aria-label="Open menu" />
         <x-vms::shell.brand :shell="$shell" />
     </div>
 

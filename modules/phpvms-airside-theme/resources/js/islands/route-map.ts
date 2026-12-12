@@ -7,6 +7,7 @@ import {
   frameToRoute,
 } from "@airside/lib/map";
 import type { MapConfig, RouteLayer, RouteWaypointLayer } from "@airside/lib/map";
+import airportIconUrl from "@airside/lib/map/icons/airport.svg?url";
 import { greatCircle, readout } from "./flights/geo";
 import type { LonLat } from "./flights/geo";
 
@@ -29,6 +30,9 @@ import type { LonLat } from "./flights/geo";
  * from the departure through the fixes to the arrival, with a small dot at each
  * fix, instead of the great circle.
  *
+ * `track` is optional: the flown path of a PIREP, `[{ "lat", "lon" }, ...]`. With two or more
+ * points the line follows it as flown, with no fix dots, instead of the fixes or the great circle.
+ *
  * `map` is optional; without it the map package's default basemaps are used.
  * The island draws its own header, map and readout, so a page only needs the
  * wrapper and the script. Other pages may emit that markup and rely on this file.
@@ -49,6 +53,7 @@ interface RouteMapData {
   from: Endpoint;
   to?: Endpoint | null;
   fixes?: Fix[] | null;
+  track?: Fix[] | null;
   overlay?: boolean;
   cruiseLevel?: number | null;
   height?: number | null;
@@ -173,13 +178,16 @@ function mountIsland(root: HTMLElement): () => void {
     if (disposed) return;
 
     const fixes = (data.fixes ?? []).filter(hasPoint);
-    const points = to
+    const track = (data.track ?? []).filter(hasPoint);
+    const points = track.length > 1
+      ? track.map((point) => ({ lat: point.lat, lon: point.lon, altitude: 0 }))
+      : to
       ? (fixes.length > 0 ? [from, ...fixes.map((fix): LonLat => [fix.lon, fix.lat]), to] : greatCircle(from, to)).map(
           ([lon, lat]) => ({ lat, lon, altitude: 0 }),
         )
       : [{ lat: from[1], lon: from[0], altitude: 0 }];
 
-    if (to) {
+    if (to || track.length > 1) {
       const line = await createRoute(map, 0, { id: "route-map-line" });
       line.setData(points);
       layers.push(line);
@@ -191,7 +199,11 @@ function mountIsland(root: HTMLElement): () => void {
       layers.push(dots);
     }
 
-    const airports = createRouteWaypoints(map, { id: "route-map-airports", pointRadius: 6 });
+    const airports = createRouteWaypoints(map, {
+      id: "route-map-airports",
+      iconUrl: airportIconUrl,
+      iconSizePx: 22,
+    });
     airports.setData(
       [
         { lat: from[1], lon: from[0], ident: data.from.icao ?? null, kind: "sid" as const },

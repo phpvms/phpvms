@@ -11,7 +11,6 @@ use App\Features\Addons\Support\AddonAssetLinker;
 use App\Features\Addons\Support\BootCache;
 use App\Features\Addons\Support\BundledAddonLinker;
 use App\Features\Addons\Support\ThemeAddonRegistrar;
-use App\Features\Addons\Support\ThemeAssetLinker;
 use App\Features\Setup\Steps\StorageLink;
 use App\Features\Setup\Support\StepContext;
 use App\Http\Middleware\SetActiveTheme;
@@ -37,13 +36,11 @@ beforeEach(function (): void {
     Config::set('addons.paths.root', $this->work.'/addons');
     Config::set('addons.paths.bundled', $this->work.'/bundled');
     Config::set('addons.bundled', []);
-    Config::set('addons.paths.theme_assets', $this->work.'/public-disk/themes');
     Config::set('addons.paths.assets', $this->work.'/ext');
 
-    // The linkers read their base path when first resolved, and the registry
-    // holds them, so all three are rebuilt against the paths above.
+    // The linker reads its base path when first resolved, and the registry
+    // holds it, so both are rebuilt against the paths above.
     app()->forgetInstance(AddonAssetLinker::class);
-    app()->forgetInstance(ThemeAssetLinker::class);
     app()->forgetInstance(AddonRegistry::class);
 });
 
@@ -111,9 +108,9 @@ it('installs a theme addon into the addon root', function (): void {
 
 // ── Asset link ──────────────────────────────────────────────────────────────
 
-it('links the theme public folder into the public disk with a relative link', function (): void {
+it('links the theme public folder into public/ext with a relative link', function (): void {
     $addon = installThemeAddon($this->work);
-    $link = $this->work.'/public-disk/themes/testsky';
+    $link = $this->work.'/ext/testsky';
 
     expect(is_link($link))->toBeTrue()
         ->and(readlink($link))->not->toStartWith('/')
@@ -123,7 +120,7 @@ it('links the theme public folder into the public disk with a relative link', fu
 
 it('rebuilds a missing theme link on relink', function (): void {
     installThemeAddon($this->work);
-    $link = $this->work.'/public-disk/themes/testsky';
+    $link = $this->work.'/ext/testsky';
     unlink($link);
 
     app(AddonRegistry::class)->relinkAssets();
@@ -136,8 +133,8 @@ it('removes the theme link, and only the link, when the theme is deleted', funct
     $path = $addon->getPath();
 
     expect(app(AddonRegistry::class)->delete('Testsky'))->toBe(AddonDeleteOutcome::Removed)
-        ->and(file_exists($this->work.'/public-disk/themes/testsky'))->toBeFalse()
-        ->and(is_link($this->work.'/public-disk/themes/testsky'))->toBeFalse()
+        ->and(file_exists($this->work.'/ext/testsky'))->toBeFalse()
+        ->and(is_link($this->work.'/ext/testsky'))->toBeFalse()
         ->and(File::isDirectory($path))->toBeFalse();
 });
 
@@ -201,7 +198,7 @@ it('registers an enabled theme addon with the theme engine', function (): void {
 
     expect($entry['name'])->toBe('testsky')
         ->and($entry['kind'])->toBe('blade')
-        ->and($entry['asset-path'])->toBe('storage/themes/testsky')
+        ->and($entry['asset-path'])->toBe('storage/ext/testsky')
         ->and(realpath($themesPath.'/'.$entry['views-path']))->toBe(realpath($addon->getPath().'/resources/views'));
 });
 
@@ -253,17 +250,18 @@ it('refuses an update that renames the active theme', function (): void {
     expect(fn (): Addon => app(AddonRegistry::class)->update('Testsky', new ZipSource(themeAddonZip($this->work, 'renamed'))))
         ->toThrow(AddonInstallException::class, 'renames or removes the active theme');
 
-    expect(is_link($this->work.'/public-disk/themes/testsky'))->toBeTrue();
+    expect(is_link($this->work.'/ext/testsky'))->toBeTrue();
 });
 
-it('moves the asset link when an update renames an inactive theme', function (): void {
+it('keeps the asset link when an update renames an inactive theme', function (): void {
     installThemeAddon($this->work);
     updateSetting('general.theme', 'seven');
 
     app(AddonRegistry::class)->update('Testsky', new ZipSource(themeAddonZip($this->work, 'renamed')));
 
-    expect(is_link($this->work.'/public-disk/themes/testsky'))->toBeFalse()
-        ->and(is_link($this->work.'/public-disk/themes/renamed'))->toBeTrue();
+    // The link is named after the addon, not the theme.
+    expect(is_link($this->work.'/ext/testsky'))->toBeTrue()
+        ->and(file_exists($this->work.'/ext/renamed'))->toBeFalse();
 });
 
 it('refuses a second theme addon with the same theme name', function (): void {
@@ -362,14 +360,14 @@ it('records the new type when an update turns a module into a theme', function (
 
     expect($updated->type)->toBe('theme')
         ->and(realpath($updated->getPath()))->toBe(realpath($this->work.'/addons/acme-testsky'))
-        ->and(is_link($this->work.'/public-disk/themes/testsky'))->toBeTrue()
+        ->and(is_link($this->work.'/ext/testsky'))->toBeTrue()
         // Updated in place: the root holds one copy, so deleting the theme
         // cannot resurrect an older module copy.
         ->and(File::directories($this->work.'/addons'))->toHaveCount(1);
 });
 
 it('computes relative paths between directories', function (string $from, string $to, string $expected): void {
-    expect(ThemeAssetLinker::relativePath($from, $to))->toBe($expected);
+    expect(AddonAssetLinker::relativePath($from, $to))->toBe($expected);
 })->with([
     'sibling'  => ['/a/b/c', '/a/b/d', '../d'],
     'deeper'   => ['/a/b', '/a/b/c/d', 'c/d'],
@@ -437,7 +435,7 @@ it('restores the type and the theme link when reverting to the bundled copy', fu
 
     expect($registry->delete('Testsky'))->toBe(AddonDeleteOutcome::Reverted)
         ->and(Addon::query()->value('type'))->toBe('theme')
-        ->and(File::get($this->work.'/public-disk/themes/testsky/css/app.css'))->toBe('bundled');
+        ->and(File::get($this->work.'/ext/testsky/css/app.css'))->toBe('bundled');
 });
 
 it('refuses a theme name configured by hand in config/themes.php', function (): void {
@@ -465,7 +463,7 @@ it('removes the theme link when an update drops public/', function (): void {
 
     app(AddonRegistry::class)->update('Testsky', new ZipSource(themeAddonZip($this->work, version: '1.1.0', withPublic: false)));
 
-    expect(is_link($this->work.'/public-disk/themes/testsky'))->toBeFalse();
+    expect(is_link($this->work.'/ext/testsky'))->toBeFalse();
 });
 
 it('points the boot cache at the new copy after a same-version type change', function (): void {

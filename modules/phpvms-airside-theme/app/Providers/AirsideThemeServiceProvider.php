@@ -6,12 +6,17 @@ namespace Modules\PhpvmsAirsideTheme\Providers;
 
 use App\Contracts\Addons\AddonServiceProvider;
 use App\Features\Themes\ThemeOptions;
+use App\Filament\Pages\Theme;
 use App\Filament\Support\ExpandableEditor;
 use Filament\Forms\Components\CodeEditor;
 use Filament\Forms\Components\CodeEditor\Enums\Language;
 use Filament\Forms\Components\Select;
+use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Tabs\Tab;
+use Filament\Schemas\Components\Text;
+use Filament\Support\Enums\FontFamily;
 use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\Facades\File;
 use Modules\PhpvmsAirsideTheme\Support\AirsideVite;
 use Modules\PhpvmsAirsideTheme\Support\NavigationIcon;
 use Override;
@@ -166,7 +171,9 @@ class AirsideThemeServiceProvider extends AddonServiceProvider
             ->block('slots.wrapper-multi-slot', 'gap-x-5')
             ->block('slots.right', 'ml-auto flex items-center')
             ->block('button.icon.size', 'vms-shell-icon size-6')
-            ->block('collapse.icon.size', 'vms-shell-icon size-5');
+            ->block('collapse.icon.size', 'vms-shell-icon size-5')
+            // The rail toggle lives in the sidebar footer (shell.sidebar).
+            ->block('collapse.class', 'hidden');
 
         TallStackUi::customize()
             ->sideBar()
@@ -260,8 +267,17 @@ class AirsideThemeServiceProvider extends AddonServiceProvider
             Tab::make(__('airside::customize.tab_css'))->schema([
                 ThemeOptions::colorSchemeSelect('phpvms')
                     ->label(__('airside::customize.color_scheme')),
+                Section::make(__('airside::customize.scheme_tokens'))
+                    ->compact()
+                    ->collapsed()
+                    ->schema([
+                        Text::make(fn (Theme $livewire): string => $livewire->schemeCss)
+                            ->fontFamily(FontFamily::Mono)
+                            ->extraAttributes(['style' => 'white-space: pre-wrap']),
+                    ]),
                 ExpandableEditor::make(CodeEditor::make('custom_css')
                     ->label(__('airside::customize.custom_css'))
+                    ->default(fn (): string => trim(File::get($this->addonBasePath().'/resources/css/token-defaults.css')))
                     ->language(Language::Css)
                     ->meta('emit', 'css')),
             ]),

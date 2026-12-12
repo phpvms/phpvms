@@ -636,6 +636,7 @@ return [
     ],
 
     'dashboard' => [
+        'registrations_off'        => 'Registrations are turned off. New pilots cannot sign up until you turn them back on in Settings.',
         'account'                  => 'Account',
         'hours_flown'              => 'Flight Hours',
         'distance_flown'           => 'Distance Flown (nm)',

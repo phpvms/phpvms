@@ -47,7 +47,7 @@
                         </div>
                     </div>
                     @if ($planning)
-                        <span class="rounded-full bg-gray-100 px-2.5 py-1 text-xs font-semibold text-dark-600 uppercase dark:bg-dark-900 dark:text-dark-300" data-role="state-badge">ready</span>
+                        <x-ts-badge color="gray" light round class="px-2.5! py-1! text-xs! font-semibold! uppercase" data-role="state-badge">ready</x-ts-badge>
                     @endif
                 </header>
             @endif

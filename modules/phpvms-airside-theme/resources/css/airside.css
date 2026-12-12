@@ -1,3 +1,5 @@
+@import "./token-defaults.css";
+
 /*
  * airside's own styles and tokens. The stylesheet entry is styles.css, which
  * imports this file after the fonts and TallStackUI.
@@ -8,8 +10,6 @@
  * scheme replaces them at runtime (config/presets.php lists the schemes).
  */
 @theme {
-    --font-sans: "Manrope Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans", Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
-    --font-serif: "Noto Serif Variable", ui-serif, Georgia, serif;
     --color-primary-50: #f1f9fe;
     --color-primary-100: #c9e0f3;
     --color-primary-200: #a1c8e8;
@@ -46,21 +46,6 @@
 }
 
 @layer base {
-    /* Tokens. Custom CSS overrides these. */
-    :root {
-        --vms-brand: var(--color-primary-600);
-        --vms-brand-soft: color-mix(in oklab, var(--color-primary-600) 12%, white);
-        --vms-radius-xl: 28px;
-        --vms-radius-lg: 22px;
-        --vms-radius-md: 12px;
-        --vms-gutter: 20px;
-    }
-
-    .dark {
-        --vms-brand: var(--color-primary-400);
-        --vms-brand-soft: var(--color-primary-950);
-    }
-
     /* Form controls: TallStackUI's field classes carry no horizontal padding
        (its stylesheet loads @tailwindcss/forms in class strategy, which does
        not style bare controls). Utilities such as px-* still override this. */
@@ -159,37 +144,37 @@
         @apply bg-gray-100 text-dark-900 dark:bg-dark-900 dark:text-dark-50;
     }
 
-    /* Text on the sky: the dashboard hero. Literal colours, dark ink by day, light ink by night. */
+    /* Text on the sky: the dashboard hero. Inks come from the theme primary scale so a saved colour scheme carries through. */
     .vms-pilot-eyebrow,
     .vms-pilot-chips {
-        color: #3e5470;
+        color: var(--color-primary-800);
     }
 
     .vms-pilot-greeting,
     .vms-pilot-chips .vms-pilot-chip,
     .vms-rank {
-        color: #14213a;
+        color: var(--color-primary-950);
     }
 
     .vms-rank-label {
-        color: #3e5470;
+        color: var(--color-primary-800);
     }
 
     .dark .vms-pilot-eyebrow,
     .dark .vms-pilot-chips,
     .dark .vms-rank-label {
-        color: #b6c6dd;
+        color: var(--color-primary-200);
     }
 
     .dark .vms-pilot-greeting,
     .dark .vms-pilot-chips .vms-pilot-chip,
     .dark .vms-rank {
-        color: #eef4fc;
+        color: var(--color-primary-50);
     }
 
     /* The serif second line of a greeting, same treatment as the landing title. */
     .vms-pilot-greeting span {
-        color: #5d7ea3;
+        color: var(--vms-brand);
         font-family: var(--font-serif);
         font-weight: 200;
         letter-spacing: -0.03em;
@@ -206,6 +191,114 @@
     .vms-page-description,
     .vms-page-links {
         @apply text-dark-500 dark:text-dark-400;
+    }
+
+    /* PIREP detail: the score in the report rail takes the brand colour. */
+    .vms-pirep-score {
+        color: var(--vms-brand);
+    }
+
+    /* Logbook: one ruled ledger. Rows share the column grid with the head from md up. */
+    .vms-logbook-ledger {
+        border-radius: var(--vms-radius-lg);
+        @apply border border-gray-200 bg-white text-dark-900 dark:border-dark-700 dark:bg-dark-800 dark:text-dark-50;
+    }
+
+    .vms-logbook-cols {
+        grid-template-columns: auto minmax(0, 1fr) auto;
+    }
+
+    @media (width >= 48rem) {
+        .vms-logbook-cols {
+            grid-template-columns: 3rem minmax(0, 11rem) minmax(0, 1fr) 4.5rem 3.5rem 7rem;
+        }
+    }
+
+    .vms-logbook-head,
+    .vms-logbook-muted,
+    .vms-logbook-date small,
+    .vms-logbook-label {
+        @apply text-dark-500 dark:text-dark-400;
+    }
+
+    .vms-logbook-head {
+        @apply border-b border-gray-200 dark:border-dark-700;
+    }
+
+    .vms-logbook-month {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+        @apply border-b border-gray-200 bg-gray-50 text-dark-700 dark:border-dark-700 dark:bg-dark-900 dark:text-dark-200;
+    }
+
+    .vms-logbook-month span {
+        @apply text-dark-500 dark:text-dark-400;
+    }
+
+    .vms-logbook-row {
+        color: inherit;
+        transition: background-color 0.15s;
+        @apply border-b border-gray-100 hover:bg-primary-50/60 dark:border-dark-700/60 dark:hover:bg-primary-950/40;
+    }
+
+    li:last-child > .vms-logbook-row {
+        border-bottom: 0;
+    }
+
+    .vms-logbook-row:focus-visible {
+        outline: 2px solid var(--vms-brand);
+        outline-offset: -2px;
+    }
+
+    .vms-logbook-row:hover .vms-logbook-ident,
+    .vms-logbook-arrow {
+        color: var(--vms-brand);
+    }
+
+    .vms-logbook-num {
+        font-family: var(--font-mono);
+        font-size: 13px;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+    }
+
+    /* Below md: date, flight and state on line one, route on line two, the numbers on line three. */
+    @media (width < 48rem) {
+        .vms-logbook-route,
+        .vms-logbook-nums {
+            grid-column: 1 / -1;
+        }
+
+        .vms-logbook-state {
+            grid-row: 1;
+            grid-column: 3;
+        }
+
+        .vms-logbook-label {
+            font-family: var(--font-sans);
+            font-size: 11px;
+        }
+    }
+
+    @media (width >= 48rem) {
+        .vms-logbook-num {
+            text-align: right;
+        }
+
+        .vms-logbook-label {
+            @apply sr-only;
+        }
+    }
+
+    .vms-logbook-pager a,
+    .vms-logbook-pager [aria-current] {
+        @apply text-dark-600 hover:bg-gray-100 dark:text-dark-300 dark:hover:bg-dark-800;
+    }
+
+    .vms-logbook-pager [aria-current] {
+        background: var(--vms-brand-soft);
+        color: var(--vms-brand);
     }
 
     /* Flights list: filters. */
@@ -571,7 +664,7 @@
     }
 
     .dark .vms-pilot-greeting span {
-        color: #9db8dc;
+        color: var(--color-primary-300);
     }
 
     .vms-landing-actions {
@@ -920,6 +1013,39 @@
 
     .dark .clouds-bg .clouds-bg-clouds {
         opacity: 0.3;
+    }
+
+    /* The dashboard hero's sky follows the theme primary scale; the home hero keeps the fixed sky above. */
+    .vms-pilot-summary .clouds-bg .clouds-bg-top {
+        stop-color: var(--color-primary-300);
+    }
+
+    .vms-pilot-summary .clouds-bg .clouds-bg-mid {
+        stop-color: var(--color-primary-100);
+    }
+
+    .vms-pilot-summary .clouds-bg .clouds-bg-bottom {
+        stop-color: var(--color-primary-50);
+    }
+
+    .dark .vms-pilot-summary .clouds-bg .clouds-bg-top {
+        stop-color: color-mix(in oklab, var(--color-primary-950) 60%, black);
+    }
+
+    .dark .vms-pilot-summary .clouds-bg .clouds-bg-mid {
+        stop-color: var(--color-primary-950);
+    }
+
+    .dark .vms-pilot-summary .clouds-bg .clouds-bg-bottom {
+        stop-color: var(--color-primary-900);
+    }
+
+    .dark .vms-pilot-summary .clouds-bg .clouds-bg-light {
+        lighting-color: var(--color-primary-200);
+    }
+
+    .dark .vms-pilot-summary .clouds-bg .clouds-bg-glow {
+        stop-color: var(--color-primary-500);
     }
 
     @media (max-width: 960px) {

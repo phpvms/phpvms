@@ -2,7 +2,7 @@
 
 {{--
   The sidebar: brand, the admin-managed menu, and the pilot menu in the footer.
-  `collapsible` adds the rail toggle to the layout header (TallStackUI keeps
+  `collapsible` turns on the rail toggle, drawn in the footer (TallStackUI keeps
   the open state in localStorage under `side-bar`); `navigate-hover` puts
   wire:navigate.hover on every in-app item (prefetch on hover); external and
   new-window links use `href`, which the item renders as a plain anchor.
@@ -31,6 +31,14 @@
     <x-render-hook :hook="new \App\Hooks\Slots\SlotMenuItems(\App\Hooks\Slots\SlotMenuItems::SIDEBAR, auth()->user())" />
 
     <x-slot:footer>
-        <x-vms::shell.pilot-menu :shell="$shell" />
+        {{-- The rail toggle sits beside the account menu; on the collapsed rail it stacks above the avatar. Desktop only: below md the header's menu button opens the sidebar. --}}
+        <div class="flex items-center gap-1" x-bind:class="$store['tsui.side-bar'].collapsed && 'flex-col-reverse'">
+            <div class="w-full min-w-0 flex-1">
+                <x-vms::shell.pilot-menu :shell="$shell" />
+            </div>
+            <button type="button" x-show="$store['tsui.side-bar'].collapsible" x-cloak x-on:click="$store['tsui.side-bar'].toggle()" x-bind:aria-expanded="! $store['tsui.side-bar'].collapsed" aria-label="Toggle sidebar" class="vms-shell-item hidden size-10 shrink-0 cursor-pointer items-center justify-center rounded-full md:flex">
+                <x-vms::ui.icon name="sidebar-simple" class="vms-shell-icon size-5" />
+            </button>
+        </div>
     </x-slot:footer>
 </x-ts-side-bar>

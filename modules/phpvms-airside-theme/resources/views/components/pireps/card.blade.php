@@ -1,38 +1,59 @@
 @props(['pirep'])
 
 {{--
-  One logbook row (PirepCard). Prop: pirep (PirepListItemData). The whole card links to the PIREP.
+  One logbook line (PirepCard). Prop: pirep (PirepListItemData). The whole line links to the PIREP.
+  From md up the cells sit on the shared .vms-logbook-cols grid under the column heads; below md they wrap
+  into three short lines and the .vms-logbook-label spans show as inline labels.
 --}}
 @php
-    $filed = $pirep->submittedAt ? \Illuminate\Support\Carbon::parse($pirep->submittedAt)->format('d M Y') : null;
+    $filed = $pirep->submittedAt ? \Illuminate\Support\Carbon::parse($pirep->submittedAt) : null;
 @endphp
-<a href="{{ route('frontend.pireps.show', ['id' => $pirep->id]) }}" wire:navigate {{ $attributes->class('vms-pirep-card block rounded-md p-3 no-underline sm:p-4') }}>
-    <div class="mb-2 flex w-full items-center justify-between gap-2.5">
-        <span class="font-mono text-[13px] font-semibold">{{ $pirep->ident }}</span>
+<a href="{{ route('frontend.pireps.show', ['id' => $pirep->id]) }}" wire:navigate {{ $attributes->class('vms-logbook-row vms-logbook-cols grid items-center gap-x-4 gap-y-1.5 px-4 py-3 no-underline sm:px-5') }}>
+    <span class="vms-logbook-date flex items-baseline gap-1.5 md:flex-col md:gap-0">
+        @if ($filed)
+            <time datetime="{{ $pirep->submittedAt }}" class="contents">
+                <b class="text-lg leading-none font-bold tabular-nums">{{ $filed->format('d') }}</b>
+                <small class="text-[11px] font-medium uppercase">{{ $filed->format('D') }}</small>
+            </time>
+        @else
+            <b class="text-lg leading-none font-bold">—</b>
+        @endif
+    </span>
+
+    <span class="vms-logbook-flight flex min-w-0 items-center gap-2.5">
+        <span class="vms-flight-summary-logo grid size-8 shrink-0 place-items-center overflow-hidden rounded-md text-[11px] font-semibold">
+            @if ($pirep->airlineLogo)
+                <img src="{{ $pirep->airlineLogo }}" alt="{{ $pirep->airlineName ?? '' }}" class="size-full object-contain" />
+            @else
+                {{ $pirep->airlineName ? mb_strtoupper(mb_substr(trim($pirep->airlineName), 0, 2)) : 'VA' }}
+            @endif
+        </span>
+        <span class="grid min-w-0">
+            <b class="vms-logbook-ident font-mono text-[13px] font-semibold">{{ $pirep->ident }}</b>
+            <small class="vms-logbook-muted truncate text-xs">{{ $pirep->aircraft ?? '—' }}</small>
+        </span>
+    </span>
+
+    <span class="vms-logbook-route grid min-w-0">
+        <span class="flex min-w-0 items-center gap-2">
+            <b class="shrink-0 font-mono text-[15px] font-semibold">{{ $pirep->dpt }}</b>
+            <x-ts-icon name="phosphor.arrow-right.light" class="vms-logbook-arrow size-3.5 shrink-0" aria-hidden="true" />
+            <b class="truncate font-mono text-[15px] font-semibold">{{ $pirep->arr }}</b>
+            @if ($pirep->distance)
+                <span class="vms-logbook-muted shrink-0 font-mono text-xs tabular-nums">{{ $pirep->distance }}</span>
+            @endif
+        </span>
+        <small class="vms-logbook-muted truncate text-xs">
+            {{ $pirep->dptName ?? $pirep->dpt }} to {{ $pirep->arrName ?? $pirep->arr }}
+        </small>
+    </span>
+
+    <span class="vms-logbook-nums flex flex-wrap gap-x-4 md:contents">
+        <span class="vms-logbook-num"><span class="vms-logbook-label">Time </span>{{ $pirep->flightTime ?? '—' }}</span>
+        <span class="vms-logbook-num"><span class="vms-logbook-label">Score </span>{{ $pirep->score ?? '—' }}</span>
+    </span>
+
+    <span class="vms-logbook-state md:justify-self-end">
         <x-ts-badge :color="\Modules\PhpvmsAirsideTheme\Support\StateColor::tallstack($pirep->stateColor)" light data-state="{{ $pirep->stateColor }}">{{ $pirep->state }}</x-ts-badge>
-    </div>
-
-    <div class="flex items-center gap-3">
-        <span class="flex min-w-0 flex-col">
-            <span class="font-mono text-[13px] font-medium">{{ $pirep->dpt }}</span>
-            <span class="truncate text-[11px]">{{ $pirep->dptName ?? '' }}</span>
-        </span>
-        <span class="shrink-0" aria-hidden="true">→</span>
-        <span class="flex min-w-0 flex-col text-right">
-            <span class="font-mono text-[13px] font-medium">{{ $pirep->arr }}</span>
-            <span class="truncate text-[11px]">{{ $pirep->arrName ?? '' }}</span>
-        </span>
-    </div>
-
-    <x-vms::ui.stats
-        class="mt-2.5 pt-2.5"
-        :columns="5"
-        :items="[
-            ['label' => 'Aircraft', 'value' => $pirep->aircraft],
-            ['label' => 'Time', 'value' => $pirep->flightTime],
-            ['label' => 'Distance', 'value' => $pirep->distance],
-            ['label' => 'Score', 'value' => $pirep->score],
-            ['label' => 'Filed', 'value' => $filed],
-        ]"
-    />
+    </span>
 </a>

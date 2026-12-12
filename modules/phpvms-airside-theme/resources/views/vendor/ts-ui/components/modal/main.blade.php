@@ -79,12 +79,13 @@
                              (x-trap honours [autofocus]), so the close button does not; tabindex -1 keeps it out of the Tab order. --}}
                         <h3 id="{{ $titleId }}" tabindex="-1" autofocus class="{{ $customization['title.text'] }} focus:outline-none">{{ $title }}</h3>
                         {{-- airside eject: aria-label on the icon-only close button. --}}
-                        <button type="button" x-on:click="show = false" aria-label="Close" dusk="tallstackui_modal_close">
+                        <x-dynamic-component :component="TallStackUi::prefix('button')" flat color="slate" class="p-0!"
+                                             x-on:click="show = false" aria-label="Close" dusk="tallstackui_modal_close">
                             <x-dynamic-component :component="TallStackUi::prefix('icon')"
                                                  :icon="TallStackUi::icon('x-mark')"
                                                  internal
                                                  class="{{ $customization['title.close'] }}" />
-                        </button>
+                        </x-dynamic-component>
                     </div>
                 @endif
                 <div @class([

@@ -36,6 +36,8 @@ final class PirepListItemData extends Data
         public string $state,
         public string $stateColor,
         public ?string $submittedAt,
+        public ?string $airlineName = null,
+        public ?string $airlineLogo = null,
     ) {}
 
     public static function fromModel(Pirep $p): self
@@ -55,6 +57,8 @@ final class PirepListItemData extends Data
             state: $p->state->getLabel(),
             stateColor: self::stateColor($p->state),
             submittedAt: $p->submitted_at?->toIso8601String(),
+            airlineName: $p->airline?->name,
+            airlineLogo: $p->airline?->logo_url,
         );
     }
 

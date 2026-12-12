@@ -14,14 +14,14 @@ use Illuminate\Support\Facades\Blade;
 $manifest = dirname(__DIR__, 3).'/modules/phpvms-airside-theme/public/build/manifest.json';
 
 /**
- * Lay out public/ the way a deployment does: public/storage/themes/airside is
- * the theme's own public folder (the storage link plus ThemeAssetLinker).
+ * Lay out public/ the way a deployment does: public/storage/ext/airside is the
+ * theme's own public folder (AddonAssetLinker).
  */
 function deployedPublicPath(): string
 {
     $public = sys_get_temp_dir().'/airside-public-'.uniqid('', true);
-    mkdir($public.'/storage/themes', 0777, true);
-    symlink(base_path('modules/phpvms-airside-theme/public'), $public.'/storage/themes/airside');
+    mkdir($public.'/storage/ext', 0777, true);
+    symlink(base_path('modules/phpvms-airside-theme/public'), $public.'/storage/ext/airside');
     app()->usePublicPath($public);
 
     return $public;

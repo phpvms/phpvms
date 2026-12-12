@@ -15,7 +15,6 @@ use App\Features\Addons\Support\ManifestParser;
 use App\Features\Addons\Support\ManifestSchema;
 use App\Features\Addons\Support\ManifestSchemaValidator;
 use App\Features\Addons\Support\ThemeAddonRegistrar;
-use App\Features\Addons\Support\ThemeAssetLinker;
 use App\Features\Setup\Enums\RunStatus;
 use App\Features\Setup\Support\SetupRunState;
 use App\Support\RegistersApiScopes;
@@ -72,7 +71,6 @@ class AddonServiceProvider extends ServiceProvider
         // ── Phase 2 singletons ──────────────────────────────────────────────
         $this->app->singleton(AddonAutoLoader::class);
         $this->app->singleton(AddonAssetLinker::class, fn (): AddonAssetLinker => AddonAssetLinker::fromConfig());
-        $this->app->singleton(ThemeAssetLinker::class, fn (): ThemeAssetLinker => ThemeAssetLinker::fromConfig());
         $this->app->singleton(ThemeAddonRegistrar::class);
         $this->app->singleton(AddonRegistry::class);
 

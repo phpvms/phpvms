@@ -14,8 +14,8 @@
 #   phpvms:update --check says the database is current, so the addon cache below is built after the
 #   migrations. They wait up to PHPVMS_WORKER_WAIT_TIMEOUT seconds (default 300), then start anyway.
 #   The app container waits up to PHPVMS_UPDATE_WAIT seconds (default 300) for another update's lock.
-# - public/storage -> storage/app/public: the public disk, and theme addon
-#   assets under storage/app/public/themes.
+# - public/storage -> storage/app/public: the public disk, and every addon's
+#   assets under storage/app/public/ext (served as /storage/ext/<addon>).
 # - storage/app/addons/<name> -> ../../../modules/<name>: the bundled addons
 #   (phpvms:addons-link-bundled). The storage volume is filled from the image
 #   only once, so an addon bundled by a later image has no link until this
@@ -23,7 +23,8 @@
 # - bootstrap/cache/addons.php: the addon boot cache (addons:cache). It is not
 #   in the image, and Octane workers read it before they would build it, so
 #   without this the first workers start with no addons or theme addons.
-# - public/ext/<addon>: each enabled addon's public/ (addons:relink).
+# - storage/app/public/ext/<addon>: each enabled addon's public/ (addons:relink,
+#   also run by phpvms:update). It removes the links old images left in public/ext.
 #
 # The last two need the database, so a start without one logs the failure and
 # carries on.

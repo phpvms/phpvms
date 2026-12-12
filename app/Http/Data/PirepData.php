@@ -59,6 +59,7 @@ final class PirepData extends Data
         public array $fields,
         public array $fares,
         public array $logs,
+        public ?string $airlineLogo = null,
     ) {}
 
     public static function fromModel(Pirep $p): self
@@ -111,6 +112,7 @@ final class PirepData extends Data
                     message: (string) ($l->log ?? ''),
                 ))
                 ->all(),
+            airlineLogo: $p->airline?->logo_url,
         );
     }
 

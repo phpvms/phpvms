@@ -88,7 +88,9 @@ final class SettingFieldFactory
                 ->required(),
             SettingType::Date => DatePicker::make($definition->key)
                 ->format('Y-m-d')
-                ->native(false),
+                ->native(false)
+                // The display format as a pattern, e.g. "MMM D, YYYY".
+                ->placeholder(fn (DatePicker $component): string => convert_date_format($component->getDisplayFormat())->to('day.js')),
             SettingType::Enum => Select::make($definition->key)
                 ->options(self::enumOptions($definition))
                 ->selectablePlaceholder(false)

@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg
+    id="svg2"
+    viewBox="0 0 48 48"
+    version="1.0"
+    sodipodi:docname="waypoint.svg"
+    inkscape:version="1.1 (c68e22c387, 2021-05-23)"
+    xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+    xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+    xmlns="http://www.w3.org/2000/svg"
+    xmlns:svg="http://www.w3.org/2000/svg"
+    xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+    xmlns:cc="http://creativecommons.org/ns#"
+    xmlns:dc="http://purl.org/dc/elements/1.1/">
+    <sodipodi:namedview
+        id="namedview31"
+        bordercolor="#666666"
+        borderopacity="1.0"
+        inkscape:pageshadow="2"
+        inkscape:pageopacity="0.0"
+        inkscape:pagecheckerboard="true"
+        showgrid="false"
+        inkscape:snap-others="true"
+        inkscape:zoom="18.1875"
+        inkscape:cx="19.134021"
+        inkscape:cy="23.945017"
+        inkscape:window-width="2079"
+        inkscape:window-height="1155"
+        inkscape:window-x="1224"
+        inkscape:window-y="732"
+        inkscape:window-maximized="0"
+        inkscape:current-layer="svg2"
+        pagecolor="#ffffff"/>
+    <title
+        id="title2985">Air Traffic Control: waypoint triangle icon 1
+    </title>
+    <defs
+        id="defs5">
+        <filter
+            id="filter3184"
+            color-interpolation-filters="sRGB"
+            x="-0.94376353"
+            y="-0.23380545"
+            width="2.8875242"
+            height="1.4676134">
+            <feGaussianBlur
+                id="feGaussianBlur3186"
+                stdDeviation="1.5384349"/>
+        </filter>
+    </defs>
+    <path
+        id="path2386"
+        d="M 39.378326,38.753284 8.6221477,38.666028 24.068632,9.2477648 Z"
+        stroke="#002f64"
+        stroke-width="5.22739"
+        fill="#ffffff"
+        style="stroke-miterlimit:5;fill:#ffffff;fill-opacity:0;opacity:1"
+        sodipodi:nodetypes="cccc"/>
+    <metadata
+        id="metadata28">
+        <rdf:RDF>
+            <cc:Work
+                rdf:about="">
+                <dc:title>Air Traffic Control: waypoint triangle icon 1</dc:title>
+            </cc:Work>
+        </rdf:RDF>
+    </metadata>
+    <path
+        style="fill:none;fill-opacity:1;stroke-width:0.0549828"
+        d="m 22.640867,35.931501 -9.66154,-0.02772 5.48547,-10.446735 c 3.017009,-5.745705 5.509899,-10.489827 5.539756,-10.542495 0.04389,-0.07743 0.192465,0.169949 0.776031,1.292096 2.785957,5.357164 10.243471,19.742229 10.243471,19.758997 0,0.01134 -0.612371,0.01453 -1.360825,0.0071 -0.748453,-0.0074 -5.708517,-0.02599 -11.022363,-0.04124 z"
+        id="path25900"/>
+    <path
+        style="fill:none;fill-opacity:1;stroke-width:0.0549828"
+        d="m 22.640867,35.931501 -9.66154,-0.02772 5.48547,-10.446735 c 3.017009,-5.745705 5.509899,-10.489827 5.539756,-10.542495 0.04389,-0.07743 0.192465,0.169949 0.776031,1.292096 2.785957,5.357164 10.243471,19.742229 10.243471,19.758997 0,0.01134 -0.612371,0.01453 -1.360825,0.0071 -0.748453,-0.0074 -5.708517,-0.02599 -11.022363,-0.04124 z"
+        id="path25976"/>
+    <path
+        style="fill:none;fill-opacity:1;stroke-width:0.0549828"
+        d="m 22.640867,35.931501 -9.66154,-0.02772 5.48547,-10.446735 c 3.017009,-5.745705 5.509899,-10.489827 5.539756,-10.542495 0.04389,-0.07743 0.192465,0.169949 0.776031,1.292096 2.785957,5.357164 10.243471,19.742229 10.243471,19.758997 0,0.01134 -0.612371,0.01453 -1.360825,0.0071 -0.748453,-0.0074 -5.708517,-0.02599 -11.022363,-0.04124 z"
+        id="path26052"/>
+</svg>

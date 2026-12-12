@@ -6,6 +6,7 @@ use App\Contracts\Addons\AddonServiceProvider;
 use App\Enums\NavigationGroup as EnumsNavigationGroup;
 use App\Features\Addons\Support\BootCache;
 use App\Filament\Pages\Backups;
+use App\Filament\Pages\Dashboard;
 use App\Filament\Setup\CreateFirstUser;
 use App\Filament\Setup\WebInstaller;
 use App\Support\Branding;
@@ -31,6 +32,8 @@ class AdminPanelProvider extends BasePanelProvider
             ->routes(function (): void {
                 Route::get('/install', WebInstaller::class)->name('install');
                 Route::get('/first-user', CreateFirstUser::class)->name('first-user');
+                // The first-start wizard now opens as a modal on the dashboard.
+                Route::redirect('/setup', '/admin');
             })
             ->id('admin')
             ->path('admin')
@@ -40,6 +43,11 @@ class AdminPanelProvider extends BasePanelProvider
             ->renderHook(
                 PanelsRenderHook::CONTENT_START,
                 fn (): string => view('filament.shared.schedule-paused')->render(),
+            )
+            ->renderHook(
+                PanelsRenderHook::CONTENT_START,
+                fn (): string => view('filament.dashboard.partials.registrations-off')->render(),
+                scopes: Dashboard::class,
             )
             ->colors(fn (): array => [
                 'primary' => app(Branding::class)->brandPalette(),

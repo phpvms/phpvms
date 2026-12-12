@@ -27,7 +27,7 @@
         <x-slot:footer>
             <form method="post" action="{{ route('oauth.cancel') }}">
                 @csrf
-                <button type="submit">{{ __('auth.oauth_cancel') }}</button>
+                <x-ts-button submit flat sm color="slate" class="text-inherit!">{{ __('auth.oauth_cancel') }}</x-ts-button>
             </form>
         </x-slot:footer>
     </x-vms::auth.card>

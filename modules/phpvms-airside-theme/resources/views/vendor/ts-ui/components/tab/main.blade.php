@@ -14,15 +14,15 @@
      })"
      @class([$customization['base.wrapper'], $customization['shadowless'] => $shadowless, $customization['bordered'] => $bordered])>
     @if (!$scrollOnMobile)
-        <div class="{{ $customization['base.padding'] }}">
-            <select x-model="selected" class="{{ $customization['base.select'] }}" aria-label="Select a tab"
-                    x-on:change="change()">
+        <div class="{{ $customization['base.padding'] }} sm:hidden">
+            <x-dynamic-component :component="TallStackUi::prefix('select.native')" x-model="selected" aria-label="Select a tab"
+                                 x-on:change="change()" invalidate>
                 <template x-for="item in tabs">
                     <option x-bind:value="item.tab" x-text="item.title ?? item.tab"
                             x-bind:selected="item.tab === selected">
                     </option>
                 </template>
-            </select>
+            </x-dynamic-component>
         </div>
     @endif
     <ul role="tablist"

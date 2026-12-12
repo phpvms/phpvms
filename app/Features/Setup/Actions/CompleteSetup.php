@@ -17,7 +17,7 @@ use Throwable;
 
 /**
  * Saves the setup wizard in one transaction: the first airline, the admin's
- * airline, and the setup_completed flag.
+ * airline, the settings chosen in the wizard, and the setup_completed flag.
  * A failure in any part keeps nothing, so the gate stays closed.
  * Returns null when another request already completed setup.
  */
@@ -32,8 +32,9 @@ final readonly class CompleteSetup
 
     /**
      * @param array{icao: string, name: string, country: string} $airline
+     * @param array<string, mixed>                               $settings keyed by `group.name`
      */
-    public function handle(User $user, array $airline): ?Airline
+    public function handle(User $user, array $airline, array $settings = []): ?Airline
     {
         // A file lock, so two tabs submitting at once cannot both create an airline.
         if (!$this->lock->acquire(5)) {
@@ -48,7 +49,7 @@ final readonly class CompleteSetup
                 return null;
             }
 
-            return $this->complete($user, $airline);
+            return $this->complete($user, $airline, $settings);
         } finally {
             $this->lock->release();
         }
@@ -56,14 +57,15 @@ final readonly class CompleteSetup
 
     /**
      * @param array{icao: string, name: string, country: string} $airline
+     * @param array<string, mixed>                               $settings
      */
-    private function complete(User $user, array $airline): Airline
+    private function complete(User $user, array $airline, array $settings): Airline
     {
         try {
-            return $this->save($user, $airline);
+            return $this->save($user, $airline, $settings);
         } catch (Throwable $throwable) {
-            // The settings cache was written before the rollback.
-            $this->refresher->refresh(app(GeneralSettings::class));
+            // The settings caches were written before the rollback.
+            $this->refresher->refreshAll();
 
             throw $throwable;
         }
@@ -71,14 +73,17 @@ final readonly class CompleteSetup
 
     /**
      * @param array{icao: string, name: string, country: string} $airline
+     * @param array<string, mixed>                               $settings
      */
-    private function save(User $user, array $airline): Airline
+    private function save(User $user, array $airline, array $settings): Airline
     {
-        return DB::transaction(function () use ($user, $airline): Airline {
+        return DB::transaction(function () use ($user, $airline, $settings): Airline {
             $created = $this->airlines->createAirline($airline);
 
             $user->airline_id = $created->id;
             $user->save();
+
+            $this->settings->storeMany($settings, skipNull: false);
 
             // Last: the gate only opens once everything above is saved.
             $this->settings->store('general.setup_completed', true);

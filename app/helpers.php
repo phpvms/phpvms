@@ -311,11 +311,11 @@ if (!function_exists('addon_vite')) {
      */
     function addon_vite(string $addon, array|string $entrypoints): Vite
     {
-        $base = AddonAssetLinker::webBase().'/'.AddonAssetLinker::segment($addon);
+        $segment = AddonAssetLinker::segment($addon);
 
         return new Vite()
-            ->useHotFile(public_path($base.'/hot'))
-            ->useBuildDirectory($base.'/build')
+            ->useHotFile(AddonAssetLinker::assetsPath().'/'.$segment.'/hot')
+            ->useBuildDirectory(AddonAssetLinker::webBase().'/'.$segment.'/build')
             ->withEntryPoints((array) $entrypoints);
     }
 }

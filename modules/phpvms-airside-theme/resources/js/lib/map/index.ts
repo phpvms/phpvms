@@ -98,6 +98,8 @@ export type CreateRouteOptions = {
   phaseColors?: Record<string, string>;
   lineWidthPx?: number;
   id?: string;
+  /** Tier 1 only: a vertical line from each point down to the ground. Tier 0 is flat and ignores it. */
+  dropLines?: boolean;
 };
 
 /**

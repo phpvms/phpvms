@@ -4,13 +4,16 @@ declare(strict_types=1);
 
 namespace App\Features\Addons\Support;
 
+use FilesystemIterator;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
 use RuntimeException;
+use Symfony\Component\Filesystem\Path;
 
 /**
- * Manages per-addon public asset symlinks: {addon}/public → public/ext/{lower-name}.
+ * Manages per-addon public asset symlinks: {addon}/public → storage/app/public/ext/{lower-name},
+ * served through the public/storage link as /storage/ext/{lower-name}.
  *
  * Links are created at install/enable and rebuilt by `addons:relink` after a
  * deploy or container restart (ephemeral filesystems drop the symlinks).
@@ -26,31 +29,44 @@ class AddonAssetLinker
      */
     public static function fromConfig(): self
     {
-        return new self((string) config('addons.paths.assets', public_path('ext')));
+        return new self(self::assetsPath());
     }
 
     /**
-     * Symlink {addonPath}/public to {assetsBase}/{name}. No-op when the addon
-     * ships no public/ directory. Idempotent: replaces an existing link.
+     * Absolute path of the directory the addon links are created in.
+     */
+    public static function assetsPath(): string
+    {
+        return rtrim((string) config('addons.paths.assets', storage_path('app/public/ext')), '/');
+    }
+
+    /**
+     * Symlink {addonPath}/public to {assetsBase}/{name}. Idempotent: replaces
+     * an existing link, and removes it when the addon ships no public/.
      */
     public function link(string $name, string $addonPath): void
     {
         $source = realpath($addonPath.'/public');
+        $target = $this->target($name);
 
         if ($source === false || !is_dir($source)) {
+            // A version that dropped public/ must not leave the previous link
+            // dangling, but a real directory of that name is not ours to delete.
+            if (is_link($target) && !unlink($target)) {
+                throw new RuntimeException('Failed to remove addon asset link: '.$target);
+            }
+
             return;
         }
 
-        File::ensureDirectoryExists($this->assetsBase);
-
-        $target = $this->target($name);
-
         $this->unlink($name);
+
+        File::ensureDirectoryExists($this->assetsBase);
 
         // Relative, so the link survives the install being moved or synced to another path.
         $base = realpath($this->assetsBase) ?: $this->assetsBase;
 
-        if (!symlink(ThemeAssetLinker::relativePath($base, $source), $target)) {
+        if (!symlink(self::relativePath($base, $source), $target)) {
             throw new RuntimeException('Failed to create addon asset symlink: '.$target);
         }
     }
@@ -70,6 +86,30 @@ class AddonAssetLinker
             if (!File::deleteDirectory($target)) {
                 throw new RuntimeException('Failed to remove addon asset directory: '.$target);
             }
+        }
+    }
+
+    /**
+     * Remove the symlinks the old layout created under public/ext, and the
+     * folder once empty, so an upgraded install does not serve two copies.
+     * Only symlinks: anything else there was not made by the linker.
+     */
+    public function removeLegacyLinks(): void
+    {
+        $legacy = public_path('ext');
+
+        if ($legacy === rtrim($this->assetsBase, '/') || is_link($legacy) || !is_dir($legacy)) {
+            return;
+        }
+
+        foreach (new FilesystemIterator($legacy) as $entry) {
+            if (is_link($entry->getPathname()) && !unlink($entry->getPathname())) {
+                throw new RuntimeException('Failed to remove legacy addon asset link: '.$entry->getPathname());
+            }
+        }
+
+        if (!new FilesystemIterator($legacy)->valid()) {
+            rmdir($legacy);
         }
     }
 
@@ -101,14 +141,38 @@ class AddonAssetLinker
     }
 
     /**
-     * Web path of the addon assets base relative to public/ (e.g. 'ext'),
-     * derived from the same config the symlinks are built against.
+     * The path from directory $from to $to, both absolute.
+     */
+    public static function relativePath(string $from, string $to): string
+    {
+        return Path::makeRelative($to, $from) ?: '.';
+    }
+
+    /**
+     * Web path of the addon assets base relative to public/ (e.g. 'storage/ext'),
+     * derived from the same config the symlinks are built against: a base
+     * under public/ maps directly, one under a filesystems.links target
+     * (storage/app/public) maps through that link.
      */
     public static function webBase(): string
     {
-        $absolute = (string) config('addons.paths.assets', public_path('ext'));
-        $relative = trim(Str::after($absolute, public_path()), '/\\');
+        $absolute = self::assetsPath();
+        $roots = [public_path() => ''];
 
-        return $relative !== '' ? $relative : 'ext';
+        foreach ((array) config('filesystems.links', []) as $link => $target) {
+            if (str_starts_with((string) $link, public_path().'/')) {
+                $roots[rtrim((string) $target, '/')] = trim(Str::after((string) $link, public_path()), '/');
+            }
+        }
+
+        foreach ($roots as $root => $prefix) {
+            if (str_starts_with($absolute, $root.'/')) {
+                return trim($prefix.'/'.trim(substr($absolute, strlen($root)), '/'), '/');
+            }
+        }
+
+        // A base the web server cannot reach has no URL of its own; keep the
+        // default one rather than build it from an unrelated filesystem path.
+        return 'storage/ext';
     }
 }
