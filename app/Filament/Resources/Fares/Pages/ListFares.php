@@ -72,7 +72,7 @@ class ListFares extends ListRecords
                             ->limit(25)
                             ->get()
                             ->mapWithKeys(fn (Flight $flight): array => [
-                                $flight->id => $flight->ident.' · '.($flight->dpt_airport?->icao ?? $flight->dpt_airport_id).' → '.($flight->arr_airport?->icao ?? $flight->arr_airport_id),
+                                $flight->id => $flight->ident.' · '.($flight->dpt_airport->icao ?? $flight->dpt_airport_id).' → '.($flight->arr_airport->icao ?? $flight->arr_airport_id),
                             ])
                             ->all()),
 
