@@ -1992,8 +1992,8 @@ select on the Theme page, saved as `color_scheme`), which sets `--color-primary-
 | `--vms-radius-lg` | length | `22px` |
 | `--vms-radius-md` | length | `12px` |
 | `--vms-gutter` | length | `20px` |
-| `--vms-hero-from` | colour | `#2f33e0` (home hero field, start) |
-| `--vms-hero-to` | colour | `#2125c2` (home hero field, end) |
+| `--vms-hero-from` | colour | `#0a8bd3` (home hero field, start) |
+| `--vms-hero-to` | colour | `#056aa3` (home hero field, end) |
 | `--vms-hero-ink` | colour | `#ffffff` (hero title, button background, outlined button text) |
 | `--vms-hero-ink-soft` | colour | `#d2eaf7` (hero eyebrow, lead, button hover) |
 | `--vms-hero-accent` | colour | `#a6d4ee` (hero title `<span>`, arc) |

@@ -145,7 +145,12 @@
     }
 
     /* Text on the dashboard hero: the home hero's ink tokens, the same by day and night. */
+    .vms-pilot-summary {
+        background: var(--vms-hero-to);
+    }
+
     .vms-pilot-eyebrow,
+    .vms-pilot-chips,
     .vms-rank-label {
         color: var(--vms-hero-ink-soft);
     }
@@ -153,6 +158,15 @@
     .vms-pilot-greeting,
     .vms-rank {
         color: var(--vms-hero-ink);
+    }
+
+    /* The chip badges keep their own light/dark surfaces, so their emphasis follows the primary scale. */
+    .vms-pilot-chips .vms-pilot-chip {
+        color: var(--color-primary-950);
+    }
+
+    .dark .vms-pilot-chips .vms-pilot-chip {
+        color: var(--color-primary-50);
     }
 
     /* The serif second line of a greeting, same treatment as the landing title. */

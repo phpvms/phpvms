@@ -56,13 +56,13 @@
                 <h1 class="vms-pilot-greeting mt-3.5 text-[clamp(36px,4.6vw,60px)] leading-none font-extrabold tracking-[-0.045em]">{{ $greeting }}<br><span>{{ $pilotName }}.</span></h1>
                 <p class="vms-pilot-chips mt-5 flex flex-wrap gap-2 text-[13px]">
                     @if (filled($pilot['ident'] ?? null))
-                        <x-ts-badge color="secondary" light round class="vms-pilot-chip font-mono">{{ $pilot['ident'] }}</x-ts-badge>
+                        <x-ts-badge color="black" light round class="vms-pilot-chip font-mono">{{ $pilot['ident'] }}</x-ts-badge>
                     @endif
                     @if (filled($pilot['callsign'] ?? null))
-                        <x-ts-badge color="secondary" light round class="font-mono">{{ $pilot['callsign'] }}</x-ts-badge>
+                        <x-ts-badge color="black" light round class="font-mono">{{ $pilot['callsign'] }}</x-ts-badge>
                     @endif
                     @if (filled($currentAirport ?? null))
-                        <x-ts-badge color="secondary" light round>At <b class="vms-pilot-chip font-mono font-semibold">{{ $currentAirport }}</b></x-ts-badge>
+                        <x-ts-badge color="black" light round>At <b class="vms-pilot-chip font-mono font-semibold">{{ $currentAirport }}</b></x-ts-badge>
                     @endif
                 </p>
             </div>

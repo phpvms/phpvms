@@ -14,8 +14,8 @@
         --vms-radius-md: 12px;
         --vms-gutter: 20px;
         /* The home hero has its own colours, not the scheme's: field gradient, text, accent (title span and arc), button text. */
-        --vms-hero-from: #2f33e0;
-        --vms-hero-to: #2125c2;
+        --vms-hero-from: #0a8bd3;
+        --vms-hero-to: #056aa3;
         --vms-hero-ink: #ffffff;
         --vms-hero-ink-soft: #d2eaf7;
         --vms-hero-accent: #a6d4ee;
