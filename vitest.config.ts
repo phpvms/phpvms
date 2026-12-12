@@ -36,6 +36,7 @@ export default defineConfig({
       "resources/js/packages/infinite-select/**/*.test.ts",
       "resources/js/packages/passkeys/**/*.test.ts",
       "bin/*.test.mjs",
+      "modules/phpvms-airside-theme/resources/js/**/*.test.ts",
     ],
     environment: "happy-dom",
     globals: false,
