@@ -83,3 +83,23 @@ it('files a PIREP that names its airports by ICAO and returns ICAOs', function (
     expect([$pirep->dpt_airport_id, $pirep->arr_airport_id, $pirep->alt_airport_id])
         ->toBe(['okXYmcTgaLmK', 'qwERtyUIopAS', 'zxCVbnMLkjHG']);
 });
+
+it('searches flights by the airport ICAOs it returns', function (): void {
+    $flight = Flight::factory()->create([
+        'airline_id'     => $this->airline->id,
+        'dpt_airport_id' => $this->dpt->id,
+        'arr_airport_id' => $this->arr->id,
+    ]);
+
+    foreach ([
+        'dpt_airport_id=VHHH',
+        'arr_airport_id=WSSS',
+        'dep_icao=vhhh',
+        'dpt_airport_id=okXYmcTgaLmK',
+        'search=dpt_airport_id:VHHH',
+    ] as $query) {
+        $this->get('/api/flights/search?'.$query)
+            ->assertOk()
+            ->assertJsonPath('data.*.id', [$flight->id]);
+    }
+});

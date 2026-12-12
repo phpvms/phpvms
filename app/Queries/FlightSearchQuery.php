@@ -6,6 +6,7 @@ namespace App\Queries;
 
 use App\Http\Requests\SearchFlightsRequest;
 use App\Models\Flight;
+use App\Services\AirportService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 
@@ -112,6 +113,8 @@ class FlightSearchQuery
                     foreach ($clauses as [$field, $value, $mode]) {
                         if ($mode === 'like') {
                             $q->orWhere($field, $like, '%'.$value.'%');
+                        } elseif (str_ends_with((string) $field, '_airport_id')) {
+                            $q->orWhereIn($field, $this->airportIds($value));
                         } else {
                             $q->orWhere($field, '=', $value);
                         }
@@ -161,7 +164,7 @@ class FlightSearchQuery
             ? $request->input('dpt_airport_id')
             : strtoupper((string) $request->input('dep_icao'));
         if (filled($departure)) {
-            $query->fromAirport((string) $departure);
+            $query->whereIn('dpt_airport_id', $this->airportIds((string) $departure));
         }
 
         // arr_icao is the code, arr_airport_id the id. Same split as above.
@@ -169,8 +172,23 @@ class FlightSearchQuery
             ? $request->input('arr_airport_id')
             : strtoupper((string) $request->input('arr_icao'));
         if (filled($arrival)) {
-            $query->toAirport((string) $arrival);
+            $query->whereIn('arr_airport_id', $this->airportIds((string) $arrival));
         }
+    }
+
+    /**
+     * The value as given plus the id of the airport it names. The API returns
+     * airport ICAOs, and a catalog airport's id is not its ICAO (VHHH can be
+     * `okXYmcTgaLmK`), so a client that searches with a returned value still
+     * finds the flight.
+     *
+     * @return list<string>
+     */
+    private function airportIds(string $value): array
+    {
+        $id = app(AirportService::class)->findAirport($value)->id ?? null;
+
+        return array_values(array_unique(array_filter([$value, $id])));
     }
 
     /**
