@@ -586,7 +586,16 @@
         z-index: -1;
     }
 
+    .vms-landing-hero-field-start {
+        stop-color: var(--color-primary-500);
+    }
+
+    .vms-landing-hero-field-end {
+        stop-color: var(--color-primary-600);
+    }
+
     .vms-landing-hero-arc {
+        stroke: var(--color-primary-200);
         stroke-dasharray: 7000;
         animation: vms-landing-hero-draw 2.6s cubic-bezier(0.16, 1, 0.3, 1) 0.2s both;
     }

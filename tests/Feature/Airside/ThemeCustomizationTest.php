@@ -79,3 +79,9 @@ it('takes every airside colour from the scheme tokens, outside the @theme build 
         expect($css)->not->toMatch('/#[0-9a-f]{3,8}\b|rgba?\(/i');
     }
 });
+
+it('draws the home hero art in scheme colours', function (): void {
+    $art = file_get_contents(base_path('modules/phpvms-airside-theme/resources/views/components/landing-hero-art.blade.php'));
+
+    expect($art)->not->toMatch('/#[0-9a-f]{3,8}\b/i');
+});
