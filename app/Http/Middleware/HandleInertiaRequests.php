@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Services\MapConfigService;
 use App\Services\NavigationService;
 use App\Services\Theme\ActiveThemeService;
+use App\Support\Branding;
 use App\Support\Extensions\Facades\Extensions;
 use Igaster\LaravelTheme\Facades\Theme;
 use Illuminate\Http\Request;
@@ -76,7 +77,7 @@ class HandleInertiaRequests extends Middleware
         return [
             ...parent::share($request),
 
-            'appName' => config('app.name'),
+            'appName' => app(Branding::class)->name(),
 
             'theme' => $this->themes->revision($themeName)?->document,
 
