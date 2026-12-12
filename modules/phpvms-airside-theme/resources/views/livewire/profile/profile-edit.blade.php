@@ -17,7 +17,7 @@
                     </x-vms::form.field>
 
                     <x-vms::form.field inline label="Avatar" for="profile_avatar" error="form.avatar" :hint="'JPEG or PNG. Resized to '.$this->edit->avatarWidth.'x'.$this->edit->avatarHeight.'.'">
-                        <input type="file" id="profile_avatar" accept="image/jpeg,image/png" wire:model="form.avatar" />
+                        <x-ts-input type="file" id="profile_avatar" accept="image/jpeg,image/png" wire:model="form.avatar" invalidate />
                         <p class="text-xs" wire:loading wire:target="form.avatar">Uploading…</p>
                     </x-vms::form.field>
                 </div>
@@ -39,7 +39,7 @@
                             <div class="flex items-center justify-between gap-2 rounded-md px-3 py-1.5 text-[13px]" data-role="home-airport-selected">
                                 <span>{{ $airportLabel === '' ? 'No home airport selected' : $airportLabel }}</span>
                                 @if ($form->home_airport_id !== null)
-                                    <button type="button" class="text-xs" wire:click="clearAirport">Clear</button>
+                                    <x-ts-button scope="airside.bare" color="none" flat type="button" class="text-xs" wire:click="clearAirport">Clear</x-ts-button>
                                 @endif
                             </div>
 
@@ -49,7 +49,7 @@
                                 <ul class="absolute z-30 mt-1 max-h-56 w-full overflow-auto rounded-md border border-gray-200 bg-white py-1 text-[13px] text-dark-900 shadow-lg dark:border-dark-700 dark:bg-dark-800 dark:text-dark-50" data-role="airport-results">
                                     @forelse ($this->airportResults as $airport)
                                         <li wire:key="airport-{{ $airport['value'] }}">
-                                            <button type="button" class="block w-full cursor-pointer px-3 py-1.5 text-left hover:bg-gray-100 focus-visible:bg-gray-100 focus-visible:outline-none dark:hover:bg-dark-700 dark:focus-visible:bg-dark-700" wire:click="chooseAirport('{{ $airport['value'] }}')">{{ $airport['label'] }}</button>
+                                            <x-ts-button scope="airside.bare" color="none" flat type="button" class="block w-full cursor-pointer px-3 py-1.5 text-left hover:bg-gray-100 focus-visible:bg-gray-100 focus-visible:outline-none dark:hover:bg-dark-700 dark:focus-visible:bg-dark-700" wire:click="chooseAirport('{{ $airport['value'] }}')">{{ $airport['label'] }}</x-ts-button>
                                         </li>
                                     @empty
                                         <li class="px-3 py-1.5 text-dark-500 dark:text-dark-400">No airports found</li>
