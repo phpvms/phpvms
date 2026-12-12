@@ -575,7 +575,12 @@
         border-radius: var(--vms-radius-xl);
         overflow: hidden;
         isolation: isolate;
-        @apply bg-primary-500;
+        background: var(--color-primary-800);
+    }
+
+    /* The field is dark in every scheme so the white ink keeps AA contrast; dark ramps run light, hence 950 mixed with black. */
+    .dark .vms-landing-hero {
+        background: color-mix(in oklab, var(--color-primary-950) 60%, black);
     }
 
     .vms-landing-hero > svg {
@@ -587,15 +592,23 @@
     }
 
     .vms-landing-hero-field-start {
-        stop-color: var(--color-primary-500);
+        stop-color: color-mix(in oklab, var(--color-primary-700) 85%, black);
     }
 
     .vms-landing-hero-field-end {
-        stop-color: var(--color-primary-600);
+        stop-color: var(--color-primary-800);
+    }
+
+    .dark .vms-landing-hero-field-start {
+        stop-color: color-mix(in oklab, var(--color-primary-950) 80%, black);
+    }
+
+    .dark .vms-landing-hero-field-end {
+        stop-color: color-mix(in oklab, var(--color-primary-950) 60%, black);
     }
 
     .vms-landing-hero-arc {
-        stroke: var(--color-primary-200);
+        stroke: var(--color-white);
         stroke-dasharray: 7000;
         animation: vms-landing-hero-draw 2.6s cubic-bezier(0.16, 1, 0.3, 1) 0.2s both;
     }
@@ -623,7 +636,7 @@
         font-weight: 700;
         letter-spacing: 0.14em;
         text-transform: uppercase;
-        @apply text-primary-100;
+        @apply text-white/85;
     }
 
     .vms-landing-title {
@@ -636,7 +649,7 @@
     }
 
     .vms-landing-title span {
-        @apply text-primary-200;
+        @apply text-white/75;
         font-family: var(--font-serif);
         font-weight: 200;
         letter-spacing: -0.03em;
@@ -647,7 +660,7 @@
         margin-top: 26px;
         font-size: 20px;
         line-height: 1.55;
-        @apply text-primary-100;
+        @apply text-white/85;
     }
 
     .dark .vms-pilot-greeting span {
@@ -662,11 +675,15 @@
     }
 
     .vms-landing-hero .vms-pill--dark {
-        @apply bg-white text-primary-950;
+        @apply bg-white text-primary-800;
+    }
+
+    .dark .vms-landing-hero .vms-pill--dark {
+        color: color-mix(in oklab, var(--color-primary-950) 60%, black);
     }
 
     .vms-landing-hero .vms-pill--dark:hover {
-        @apply bg-primary-100;
+        @apply bg-white/85;
     }
 
     .vms-landing-hero .vms-pill--light {

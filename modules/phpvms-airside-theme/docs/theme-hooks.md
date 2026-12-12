@@ -118,7 +118,7 @@ The home page hero card: a primary-colour field with rings (`x-vms::landing-hero
 
 ### `vms-landing-hero-art`
 
-The home hero art SVG: a gradient field (`primary-500` to `primary-600`) with rings around the bottom-right corner. It fills the hero behind the text.
+The home hero art SVG: a dark gradient field (light: `primary-700` mixed with black to `primary-800`; dark: `primary-950` mixed with black), dark enough in every scheme for the white text with rings around the bottom-right corner. It fills the hero behind the text.
 
 - **View:** `resources/views/components/landing-hero-art.blade.php`
 - **Element:** the `<svg>`.
@@ -129,7 +129,7 @@ The home hero art SVG: a gradient field (`primary-500` to `primary-600`) with ri
 
 ### `vms-landing-hero-arc`
 
-The highlighted ring in the hero art, stroked `primary-200`. It draws in once on load; under `prefers-reduced-motion: reduce` it shows fully drawn.
+The highlighted ring in the hero art, stroked white. It draws in once on load; under `prefers-reduced-motion: reduce` it shows fully drawn.
 
 - **View:** `resources/views/components/landing-hero-art.blade.php`
 - **Element:** the `<circle>`.
