@@ -144,20 +144,20 @@
         @apply bg-gray-100 text-dark-900 dark:bg-dark-900 dark:text-dark-50;
     }
 
-    /* Text on the dashboard hero: the home hero's inks (vms-landing-*), the same by day and night. */
+    /* Text on the dashboard hero: the home hero's ink tokens, the same by day and night. */
     .vms-pilot-eyebrow,
     .vms-rank-label {
-        color: #d2eaf7;
+        color: var(--vms-hero-ink-soft);
     }
 
     .vms-pilot-greeting,
     .vms-rank {
-        color: #ffffff;
+        color: var(--vms-hero-ink);
     }
 
     /* The serif second line of a greeting, same treatment as the landing title. */
     .vms-pilot-greeting span {
-        color: #a6d4ee;
+        color: var(--vms-hero-accent);
         font-family: var(--font-serif);
         font-weight: 200;
         letter-spacing: -0.03em;
