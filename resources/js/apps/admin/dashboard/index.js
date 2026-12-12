@@ -235,7 +235,7 @@ function axisText(sel, size = 10) {
  * Every nth label, so an ordinal axis never draws more labels than fit.
  * `.ticks()` is a no-op on band and point scales, which draw every label.
  */
-function sparseTicks(labels, width, minSpacing = 48) {
+export function sparseTicks(labels, width, minSpacing = 48) {
   const step = Math.max(1, Math.ceil((labels.length * minSpacing) / Math.max(width, 1)));
   return labels.filter((_, i) => i % step === 0);
 }
@@ -443,14 +443,21 @@ function renderDoughnut(el, data) {
     .append("title")
     .text((d) => `${d.data[0]}: ${Number(d.data[1]).toLocaleString()}`);
 
-  const total = values.reduce((a, b) => a + b, 0);
+  const total = values.reduce((a, b) => a + b, 0).toLocaleString();
+  // Scale the total to fit the hole (~0.6em per glyph); below 10px it can't be read, so leave it out.
+  const hole = radius * 0.58;
+  const totalSize = Math.min(22, (hole * 1.6) / (total.length * 0.6), hole * 0.8);
+  if (totalSize < 10) return;
+
   g.append("text")
     .attr("text-anchor", "middle")
     .attr("dy", "-0.2em")
-    .attr("font-size", 22)
+    .attr("font-size", totalSize)
     .attr("font-weight", 600)
     .attr("fill", "currentColor")
-    .text(total.toLocaleString());
+    .text(total);
+  // The 10px caption sits ~16px below centre, so it needs a hole of 20px or more.
+  if (totalSize < 16) return;
   g.append("text")
     .attr("text-anchor", "middle")
     .attr("dy", "1.4em")
