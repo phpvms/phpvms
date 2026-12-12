@@ -84,7 +84,7 @@ class SimBriefController
         $aircraft_id = $request->input('aircraft_id');
 
         /** @var ?Flight $flight */
-        $flight = Flight::with(['airline', 'arr_airport', 'dpt_airport', 'fares', 'subfleets'])->find($flight_id);
+        $flight = Flight::with(['airline', 'alt_airport', 'arr_airport', 'dpt_airport', 'fares', 'subfleets'])->find($flight_id);
 
         if (!$flight) {
             flash()->error('Unknown flight');

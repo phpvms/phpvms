@@ -35,7 +35,7 @@
                                 <div class="d-flex flex-column text-start">
                                     <div class="fs-2" style="font-weight: 600">
                                         <a href="{{ route('frontend.airports.show', [$flight->dpt_airport_id]) }}">
-                                            {{ $flight->dpt_airport_id }}
+                                            {{ $flight->dpt_airport?->icao ?? $flight->dpt_airport_id }}
                                         </a>
                                     </div>
                                     <div class="fs-5 d-none d-md-flex">{{ $flight->dpt_airport->name }}</div>
@@ -46,7 +46,7 @@
                                 <div class="d-flex flex-column text-end">
                                     <div class="fs-2" style="font-weight: 600">
                                         <a href="{{ route('frontend.airports.show', [$flight->arr_airport_id]) }}">
-                                            {{ $flight->arr_airport_id }}
+                                            {{ $flight->arr_airport?->icao ?? $flight->arr_airport_id }}
                                         </a>
                                     </div>
                                     <div class="fs-5 d-none d-md-flex">{{ $flight->arr_airport->name }}</div>
@@ -112,20 +112,20 @@
                         <li class="nav-item" role="presentation">
                             <a class="nav-link active" id="dpt-tab" data-bs-toggle="tab" href="#dpt" role="tab"
                                 aria-controls="dpt" aria-selected="true">
-                                DPT: {{ $flight->dpt_airport_id }}
+                                DPT: {{ $flight->dpt_airport?->icao ?? $flight->dpt_airport_id }}
                             </a>
                         </li>
                         <li class="nav-item" role="presentation">
                             <a class="nav-link" id="arr-tab" data-bs-toggle="tab" href="#arr" role="tab"
                                 aria-controls="arr" aria-selected="false">
-                                ARR: {{ $flight->arr_airport_id }}
+                                ARR: {{ $flight->arr_airport?->icao ?? $flight->arr_airport_id }}
                             </a>
                         </li>
                         @if ($flight->alt_airport_id)
                             <li class="nav-item" role="presentation">
                                 <a class="nav-link" id="alt-tab" data-bs-toggle="tab" href="#alt" role="tab"
                                     aria-controls="alt" aria-selected="false">
-                                    ALT: {{ $flight->alt_airport_id }}
+                                    ALT: {{ $flight->alt_airport?->icao ?? $flight->alt_airport_id }}
                                 </a>
                             </li>
                         @endif
@@ -133,18 +133,18 @@
                     <div class="tab-content mt-3" id="weatherTabsContent">
                         <div class="tab-pane fade show active" id="dpt" role="tabpanel" aria-labelledby="dpt-tab">
                             <div class="d-flex flex-column gap-4">
-                                {{ Widget::Weather(['icao' => $flight->dpt_airport_id]) }}
+                                {{ Widget::Weather(['icao' => $flight->dpt_airport?->icao ?? $flight->dpt_airport_id]) }}
                             </div>
                         </div>
                         <div class="tab-pane fade" id="arr" role="tabpanel" aria-labelledby="arr-tab">
                             <div class="d-flex flex-column gap-4">
-                                {{ Widget::Weather(['icao' => $flight->arr_airport_id]) }}
+                                {{ Widget::Weather(['icao' => $flight->arr_airport?->icao ?? $flight->arr_airport_id]) }}
                             </div>
                         </div>
                         @if ($flight->alt_airport_id)
                             <div class="tab-pane fade" id="alt" role="tabpanel" aria-labelledby="alt-tab">
                                 <div class="d-flex flex-column gap-4">
-                                    {{ Widget::Weather(['icao' => $flight->alt_airport_id]) }}
+                                    {{ Widget::Weather(['icao' => $flight->alt_airport?->icao ?? $flight->alt_airport_id]) }}
                                 </div>
                             </div>
                         @endif

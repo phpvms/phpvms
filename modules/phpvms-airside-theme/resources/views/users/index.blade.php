@@ -66,7 +66,7 @@
                                     @endif
                                 </td>
                                 <td class="px-4 py-2 font-mono">{{ $user->airline?->icao }}</td>
-                                <td class="px-4 py-2 font-mono">{{ $user->current_airport ? $user->curr_airport_id : '-' }}</td>
+                                <td class="px-4 py-2 font-mono">{{ $user->current_airport?->icao ?? '-' }}</td>
                                 <td class="px-4 py-2 text-right font-mono">{{ $user->flights }}</td>
                                 <td class="px-4 py-2 text-right font-mono">@minutestotime($user->flight_time)</td>
                             </tr>

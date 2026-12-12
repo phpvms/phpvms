@@ -165,7 +165,7 @@ class LiveFlights extends Page implements HasTable
 
                         TextColumn::make('route')
                             ->icon(Phosphor::MapPinLight)
-                            ->state(fn (Pirep $record): string => $record->dpt_airport_id.' → '.$record->arr_airport_id),
+                            ->state(fn (Pirep $record): string => $record->dpt_airport->icao.' → '.$record->arr_airport->icao),
                     ])->space(1),
 
                     TextColumn::make('aircraft')

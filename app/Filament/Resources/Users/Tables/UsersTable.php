@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Users\Tables;
 
 use App\Enums\UserState;
 use App\Models\Airport;
+use App\Models\User;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
@@ -55,8 +56,9 @@ class UsersTable
                     ->dateTime('d/m/Y')
                     ->sortable(),
 
-                TextColumn::make('home_airport_id')
+                TextColumn::make('home_airport.icao')
                     ->label(__('airports.home'))
+                    ->default(fn (User $record): ?string => $record->home_airport_id)
                     ->toggleable()
                     ->sortable()
                     ->searchable(),

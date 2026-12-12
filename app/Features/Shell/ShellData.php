@@ -89,7 +89,7 @@ final class ShellData
 
             return [
                 'ident' => $pirep->ident,
-                'route' => $pirep->dpt_airport_id.' → '.$pirep->arr_airport_id,
+                'route' => $pirep->dpt_airport->icao.' → '.$pirep->arr_airport->icao,
                 'url'   => route('frontend.pireps.show', ['id' => $pirep->id]),
             ];
         });

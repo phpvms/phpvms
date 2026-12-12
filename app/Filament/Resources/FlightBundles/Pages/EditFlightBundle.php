@@ -173,7 +173,7 @@ class EditFlightBundle extends EditRecord
         return UserTour::query()
             ->where('bundle_id', $this->getRecord()->getKey())
             ->where('status', TourStatus::InProgress)
-            ->with(['user', 'flight.airline'])
+            ->with(['user', 'flight.airline', 'flight.dpt_airport', 'flight.arr_airport'])
             ->orderBy('started_at')
             ->get();
     }
