@@ -1995,6 +1995,6 @@ select on the Theme page, saved as `color_scheme`), which sets `--color-primary-
 | `--vms-hero-from` | colour | `#0a8bd3` (home hero field, start) |
 | `--vms-hero-to` | colour | `#056aa3` (home hero field, end) |
 | `--vms-hero-ink` | colour | `#ffffff` (hero title, button background, outlined button text) |
-| `--vms-hero-ink-soft` | colour | `#d2eaf7` (hero eyebrow, lead, button hover) |
-| `--vms-hero-accent` | colour | `#a6d4ee` (hero title `<span>`, arc) |
+| `--vms-hero-ink-soft` | colour | `#e6f4fb` (hero eyebrow, lead, button hover) |
+| `--vms-hero-accent` | colour | `#c0e1f3` (hero title `<span>`, arc) |
 | `--vms-hero-button-ink` | colour | `#0d0f2b` (hero button text) |
