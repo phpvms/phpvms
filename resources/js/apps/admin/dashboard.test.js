@@ -88,6 +88,72 @@ it("fits bar charts inside the resized widget", () => {
   expect(renderedChart.style.height).toBe("100%");
 });
 
+function financeChart(payload) {
+  const chart = document.createElement("div");
+  chart.dataset.dashboardChart = "finance";
+  chart.dataset.chartPayload = JSON.stringify(payload);
+  document.body.appendChild(chart);
+
+  return chart;
+}
+
+const financePayload = {
+  labels: ["Jan", "Feb", "Mar"],
+  revenue: [100, 200, 150],
+  costs: [40, 250, 50],
+  net: [60, -50, 100],
+  legend: { revenue: "Revenue", costs: "Expenses", net: "Net" },
+  currency: "USD",
+  note: null,
+};
+
+it("draws revenue and costs side by side with a net line", () => {
+  const chart = financeChart(financePayload);
+
+  bootstrap();
+
+  expect(chart.querySelectorAll("rect.finance-bar")).toHaveLength(6);
+  expect(chart.querySelectorAll("path.finance-net")).toHaveLength(1);
+
+  const legend = chart.querySelector(".finance-legend").textContent;
+  expect(legend).toContain("Revenue");
+  expect(legend).toContain("Expenses");
+  expect(legend).toContain("Net");
+});
+
+it("keeps state colours off the finance bars and colours net markers by sign", () => {
+  document.documentElement.style.setProperty("--ok", "#00ff00");
+  document.documentElement.style.setProperty("--bad", "#0000ff");
+  const chart = financeChart(financePayload);
+
+  bootstrap();
+
+  const barFills = Array.from(chart.querySelectorAll("rect.finance-bar"), (rect) =>
+    rect.getAttribute("fill"),
+  );
+  expect(barFills.join()).not.toMatch(/#00ff00|rgb\(0, 255, 0\)/);
+  expect(barFills.join()).not.toMatch(/#0000ff|rgb\(0, 0, 255\)/);
+  expect(new Set(barFills).size).toBe(2);
+
+  const markers = chart.querySelectorAll("circle.finance-net-marker");
+  expect(markers[0].getAttribute("fill")).toMatch(/#00ff00|rgb\(0, 255, 0\)/);
+  expect(markers[1].getAttribute("fill")).toMatch(/#0000ff|rgb\(0, 0, 255\)/);
+});
+
+it("shows the no-data state when every finance value is zero", () => {
+  const chart = financeChart({
+    ...financePayload,
+    revenue: [0, 0, 0],
+    costs: [0, 0, 0],
+    net: [0, 0, 0],
+  });
+
+  bootstrap();
+
+  expect(chart.querySelectorAll("rect.finance-bar")).toHaveLength(0);
+  expect(chart.textContent).toContain("No data");
+});
+
 it("serializes the package GridStack positions", () => {
   const canvas = document.createElement("div");
   const grid = document.createElement("div");
