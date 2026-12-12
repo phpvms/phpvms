@@ -222,17 +222,21 @@ final class FeedController extends Controller
             ->orderByDesc('completed_at')
             ->limit($limit)
             ->get()
-            ->map(fn (UserTour $tour): array => [
-                'ts'    => $tour->completed_at,
-                'event' => new ActivityEventData(
-                    id: 'tour:'.$tour->id,
-                    type: 'tour',
-                    title: 'Completed '.$tour->name,
-                    subtitle: null,
-                    timestamp: $tour->completed_at->toIso8601String(),
-                    icon: 'map',
-                ),
-            ]);
+            ->map(function (UserTour $tour): array {
+                $ts = $tour->completed_at ?? Carbon::now();
+
+                return [
+                    'ts'    => $ts,
+                    'event' => new ActivityEventData(
+                        id: 'tour:'.$tour->id,
+                        type: 'tour',
+                        title: 'Completed '.$tour->name,
+                        subtitle: null,
+                        timestamp: $ts->toIso8601String(),
+                        icon: 'map',
+                    ),
+                ];
+            });
     }
 
     /** "KJFK → EGLL", or null when neither endpoint is known. */
