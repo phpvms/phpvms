@@ -75,6 +75,8 @@ class FlightResource extends Resource
         $distance = Distance::make($res['distance'], config('phpvms.internal_units.distance'));
         $res['distance'] = $distance->getResponseUnits();
 
+        $res = array_merge($res, $this->airportIcaos());
+
         $res['airline'] = new AirlineResource($this->airline);
         $res['subfleets'] = SubfleetResource::collection($this->whenLoaded('subfleets'));
         $res['fields'] = $this->setFields();
