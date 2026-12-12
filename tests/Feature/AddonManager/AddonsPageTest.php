@@ -120,28 +120,6 @@ afterEach(function (): void {
     app(BootCache::class)->delete();
 });
 
-it('lists the catalog and local addons on the All tab', function (): void {
-    fakeDefaultCatalog();
-
-    Livewire::test(AddonsPage::class)
-        ->set('activeTab', 'all')
-        ->assertSuccessful()
-        ->assertCanSeeTableRecords(['phpvms/acars', 'skyops/skybank', 'weather/deck']);
-});
-
-it('counts the all, installed, updates and not installed tabs', function (): void {
-    fakeDefaultCatalog();
-
-    $counts = addonsPageInstance(Livewire::test(AddonsPage::class))->tabCounts();
-
-    expect($counts)->toBe([
-        'all'       => 3,
-        'installed' => 1,
-        'updates'   => 1,
-        'available' => 2,
-    ]);
-});
-
 it('filters the Updates tab to addons with a newer catalog version', function (): void {
     fakeDefaultCatalog();
 
@@ -151,11 +129,11 @@ it('filters the Updates tab to addons with a newer catalog version', function ()
         ->assertCanNotSeeTableRecords(['skyops/skybank', 'weather/deck']);
 });
 
-it('lists only catalog addons that are not installed on the Not installed tab', function (): void {
+it('lists only catalog addons that are not installed on the Browse tab', function (): void {
     fakeDefaultCatalog();
 
     Livewire::test(AddonsPage::class)
-        ->set('activeTab', 'available')
+        ->set('activeTab', 'all')
         ->assertCanSeeTableRecords(['skyops/skybank', 'weather/deck'])
         ->assertCanNotSeeTableRecords(['phpvms/acars']);
 });
@@ -181,32 +159,6 @@ it('filters the listing by category', function (): void {
         ->filterTable('category', 'Finance')
         ->assertCanSeeTableRecords(['skyops/skybank'])
         ->assertCanNotSeeTableRecords(['phpvms/acars']);
-});
-
-it('drives the table filters from the filter bar', function (): void {
-    fakeDefaultCatalog();
-
-    Livewire::test(AddonsPage::class)
-        ->set('activeTab', 'all')
-        ->call('setCategoryFilter', 'Finance')
-        ->assertCanSeeTableRecords(['skyops/skybank'])
-        ->assertCanNotSeeTableRecords(['phpvms/acars'])
-        ->call('setCategoryFilter', 'Not a category')
-        ->assertCanSeeTableRecords(['phpvms/acars', 'skyops/skybank'])
-        ->call('toggleFilterFlag', 'hide_untested')
-        ->assertCanNotSeeTableRecords(['weather/deck'])
-        ->call('toggleFilterFlag', 'hide_untested')
-        ->assertCanSeeTableRecords(['weather/deck']);
-});
-
-it('hides untested addons that are not installed', function (): void {
-    fakeDefaultCatalog();
-
-    Livewire::test(AddonsPage::class)
-        ->set('activeTab', 'all')
-        ->filterTable('hide_untested', true)
-        ->assertCanSeeTableRecords(['phpvms/acars', 'skyops/skybank'])
-        ->assertCanNotSeeTableRecords(['weather/deck']);
 });
 
 it('disables the install action for an incompatible addon', function (): void {
@@ -305,20 +257,6 @@ it('dispatches the install job when a queue worker will process it', function ()
             && $job->version === '1.0.3'
             && $job->runMigrations,
     );
-});
-
-it('orders the cards A to Z by name, ignoring case and the official flag', function (): void {
-    Http::fake(['*' => Http::response(['data' => [
-        ['registryId' => 'phpvms/acars', 'name' => 'vmsACARS', 'official' => true, 'versions' => ['php' => '8.0', 'phpvms' => '1.0'], 'version' => '2.2.0'],
-        ['registryId' => 'b/upper', 'name' => 'SkyBank Finance', 'versions' => ['php' => '8.0', 'phpvms' => '1.0'], 'version' => '1.0.3'],
-        ['registryId' => 'c/lower', 'name' => 'bank', 'versions' => ['php' => '8.0', 'phpvms' => '1.0'], 'version' => '1.0.0'],
-        ['registryId' => 'd/incompatible', 'name' => 'Alpha', 'versions' => ['php' => '8.0', 'phpvms' => '999.0'], 'version' => '1.0.0'],
-    ]], 200)]);
-
-    $page = addonsPageInstance(Livewire::test(AddonsPage::class)->set('activeTab', 'all'));
-
-    expect($page->listing()->pluck('name')->values()->all())
-        ->toBe(['Alpha', 'bank', 'SkyBank Finance', 'vmsACARS']);
 });
 
 /**

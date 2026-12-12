@@ -4,16 +4,15 @@ declare(strict_types=1);
 
 return [
     // Tabs and list controls
-    'browse_registry'   => 'Browse registry',
-    'updates'           => 'Updates',
-    'installed_tab'     => 'Installed',
-    'browse_tab'        => 'Browse',
-    'not_installed_tab' => 'Not installed',
-    'registry_tab'      => 'Registry',
-    'all_categories'    => 'All categories',
-    'search_addons'     => 'Search :count add-ons by name or publisher…',
-    'no_addons_found'   => 'No addons found.',
-    'select_an_addon'   => 'Select an addon to see its details.',
+    'browse_registry' => 'Browse registry',
+    'updates'         => 'Updates',
+    'installed_tab'   => 'Installed',
+    'browse_tab'      => 'Browse',
+    'registry_tab'    => 'Registry',
+    'all_categories'  => 'All categories',
+    'search_addons'   => 'Search :count add-ons by name or publisher…',
+    'no_addons_found' => 'No addons found.',
+    'select_an_addon' => 'Select an addon to see its details.',
 
     // Card grid, filters and peek
     'search_placeholder'     => 'Search by name, publisher or id…',

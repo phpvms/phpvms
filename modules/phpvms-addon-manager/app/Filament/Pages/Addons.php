@@ -115,7 +115,7 @@ class Addons extends Page implements HasTable
     }
 
     /**
-     * The Installed / Updates / Not installed tabs sit under the page's own
+     * The Installed and Updates tabs sit under the page's own
      * nav entry; Browse gets a second entry that opens its tab directly.
      */
     #[Override]
@@ -232,9 +232,6 @@ class Addons extends Page implements HasTable
                         ->icon(Phosphor::DownloadSimpleLight)
                         ->badge(fn (): ?string => $this->badge($this->tabCounts()['updates']))
                         ->badgeColor('warning'),
-                    'available' => Tab::make(__('addon-manager::addons.not_installed_tab'))
-                        ->icon(Phosphor::MagnifyingGlassLight)
-                        ->badge(fn (): ?string => $this->badge($this->tabCounts()['available'])),
                 ]),
 
             // The search box, category menu and toggles drive the table's own
@@ -441,7 +438,6 @@ class Addons extends Page implements HasTable
         $rows = match ($this->activeTab) {
             'installed' => $rows->where('installed', true),
             'updates'   => $rows->where('update_available', true),
-            'available' => $rows->where('in_catalog', true)->where('installed', false),
             default     => $rows->where('installed', false),
         };
 
@@ -493,7 +489,7 @@ class Addons extends Page implements HasTable
     }
 
     /**
-     * @return array{all: int, installed: int, updates: int, available: int}
+     * @return array{all: int, installed: int, updates: int}
      */
     public function tabCounts(): array
     {
@@ -503,7 +499,6 @@ class Addons extends Page implements HasTable
             'all'       => $all->where('installed', false)->count(),
             'installed' => $all->where('installed', true)->count(),
             'updates'   => $all->where('update_available', true)->count(),
-            'available' => $all->where('in_catalog', true)->where('installed', false)->count(),
         ];
     }
 
