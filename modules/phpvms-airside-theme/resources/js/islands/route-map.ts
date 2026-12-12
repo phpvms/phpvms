@@ -20,7 +20,7 @@ import type { LonLat } from "./flights/geo";
  * `<script type="application/json">`:
  *
  *   { "from": { "icao", "lat", "lon" }, "to": { "icao", "lat", "lon" } | null,
- *     "cruiseLevel": int | null, "height": int | null, "map": MapConfig | null,
+ *     "cruiseLevel": int | null, "height": int (px) | CSS length | null, "map": MapConfig | null,
  *     "fixes": [{ "ident", "lat", "lon" }, ...], "overlay": bool }
  *
  * `overlay: false` leaves out the EFIS header and the readout and sizes the map by
@@ -56,7 +56,7 @@ interface RouteMapData {
   track?: Fix[] | null;
   overlay?: boolean;
   cruiseLevel?: number | null;
-  height?: number | null;
+  height?: number | string | null;
   map?: MapConfig | null;
 }
 
@@ -102,7 +102,10 @@ function mountIsland(root: HTMLElement): () => void {
 
   const from: LonLat = [data.from.lon, data.from.lat];
   const to: LonLat | null = hasPoint(data.to) ? [data.to.lon, data.to.lat] : null;
-  const height = Number.isFinite(data.height) ? (data.height as number) : DEFAULT_HEIGHT;
+  // A number (or a bare numeric string) is pixels; any other string is a CSS length
+  // (`50vh`, `12.5rem`) and is kept as written.
+  const raw = String(data.height ?? "").trim();
+  const height = raw === "" ? `${DEFAULT_HEIGHT}px` : /^\d+(\.\d+)?$/.test(raw) ? `${raw}px` : raw;
 
   const bare = data.overlay === false;
   const header = element("div", "vms-route-map__head");
@@ -121,7 +124,7 @@ function mountIsland(root: HTMLElement): () => void {
 
   const mapElement = element("div", "vms-route-map__map");
   mapElement.dataset.role = "map";
-  if (!bare) mapElement.style.height = `${height}px`;
+  if (!bare) mapElement.style.height = height;
 
   const status = element("div", "vms-route-map__readout");
   status.dataset.role = "readout";
@@ -225,7 +228,7 @@ function mountIsland(root: HTMLElement): () => void {
 }
 
 function mountAll() {
-  for (const root of document.querySelectorAll<HTMLElement>(`[data-airside-island="${NAME}"]`)) {
+  for (const root of document.querySelectorAll<HTMLElement>(SELECTOR)) {
     if (root.dataset.mounted === "true") continue;
     root.dataset.mounted = "true";
     cleanups.set(root, mountIsland(root));
@@ -238,6 +241,17 @@ function unmountAll() {
     delete root.dataset.mounted;
   }
   cleanups.clear();
+}
+
+const SELECTOR = `[data-airside-island="${NAME}"]`;
+
+/** Whether the mutations added or removed a route-map island, at any depth. */
+function touchesIsland(records: MutationRecord[]): boolean {
+  return records.some((record) =>
+    [...record.addedNodes, ...record.removedNodes].some(
+      (node) => node instanceof Element && (node.matches(SELECTOR) || node.querySelector(SELECTOR) !== null),
+    ),
+  );
 }
 
 /** Dispose maps whose island Livewire removed, and mount any island it added. */
@@ -253,7 +267,9 @@ function sweep() {
 
 document.addEventListener("DOMContentLoaded", mountAll);
 // The root element, not the body: wire:navigate swaps the body.
-new MutationObserver(sweep).observe(document.documentElement, { childList: true, subtree: true });
+new MutationObserver((records) => {
+  if (touchesIsland(records)) sweep();
+}).observe(document.documentElement, { childList: true, subtree: true });
 document.addEventListener("livewire:navigated", mountAll);
 document.addEventListener("livewire:navigating", unmountAll);
 
