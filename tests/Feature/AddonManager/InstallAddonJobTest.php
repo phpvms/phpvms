@@ -11,6 +11,7 @@ use App\Features\Addons\Support\RegistrySignatureVerifier;
 use App\Models\Addon;
 use App\Models\User;
 use App\Services\CronService;
+use GuzzleHttp\Promise\PromiseInterface;
 use Illuminate\Queue\Middleware\WithoutOverlapping;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Cache;
@@ -102,12 +103,17 @@ function fakeRegistry(string $registryId, string $version, string $zipPath, stri
 
     // Version-specific stub URLs: Http::fake() accumulates stubs across calls and
     // first-match wins, so a shared wildcard would replay an exhausted stream on
-    // the second install. Per-version URLs keep v1 and v2 independent.
+    // the second install. Per-version URLs keep v1 and v2 independent. The catalog
+    // URL is shared, so its stub reads the version set here and is re-synced.
+    $GLOBALS['fakeRegistryCatalog'] = [['registry_id' => $registryId, 'version' => $version, 'release_id' => 'rel-'.$version]];
+
     Http::fake([
-        sprintf('registry.test/v1/releases/*/%s/download', $version) => Http::response($body, 200, ['Registry-Signature' => $sig]),
-        sprintf('cdn.test/%s.zip', $version)                         => Http::response(File::get($zipPath), 200),
-        'registry.test/v1/packages'                                  => Http::response(['data' => []], 200),
+        sprintf('registry.test/v1/registry/releases/rel-%s/download', $version) => Http::response($body, 200, ['Registry-Signature' => $sig]),
+        sprintf('cdn.test/%s.zip', $version)                                    => Http::response(File::get($zipPath), 200),
+        'registry.test/v1/registry/packages'                                    => fn (): PromiseInterface => Http::response(['data' => $GLOBALS['fakeRegistryCatalog']], 200),
     ]);
+
+    app(RegistryClient::class)->refresh();
 }
 
 function runInstall(string $registryId, string $version, bool $migrations, int $userId): void
@@ -202,15 +208,26 @@ it('rejects a checksum mismatch', function (): void {
 
 it('fails clearly and refreshes the catalog on a yanked release (404)', function (): void {
     Http::fake([
-        'registry.test/v1/releases/*/download' => Http::response(['error' => 'not_found'], 404),
-        'registry.test/v1/packages'            => Http::response(['data' => []], 200),
+        'registry.test/v1/registry/releases/*/download' => Http::response(['error' => 'not_found'], 404),
+        'registry.test/v1/registry/packages'            => Http::response(['data' => [['registry_id' => 'acme/demo', 'version' => '1.0.0', 'release_id' => 'rel-1.0.0']]], 200),
     ]);
 
     runInstall('acme/demo', '1.0.0', false, $this->user->id);
 
     expect(Addon::where('registry_id', 'acme/demo')->exists())->toBeFalse();
     expect(InstallProgress::get('acme/demo')['message'])->toContain('no longer available');
-    Http::assertSent(fn ($request): bool => str_contains((string) $request->url(), '/v1/packages'));
+    Http::assertSent(fn ($request): bool => str_contains((string) $request->url(), '/v1/registry/packages'));
+});
+
+it('does not mint when the catalog lists a different version', function (): void {
+    Http::fake([
+        'registry.test/v1/registry/packages' => Http::response(['data' => [['registry_id' => 'acme/demo', 'version' => '2.0.0', 'release_id' => 'rel-2.0.0']]], 200),
+    ]);
+
+    runInstall('acme/demo', '1.0.0', false, $this->user->id);
+
+    expect(InstallProgress::get('acme/demo')['message'])->toContain('no longer available');
+    Http::assertNotSent(fn ($request): bool => str_contains((string) $request->url(), '/download'));
 });
 
 it('rolls back a fresh install when migrations fail', function (): void {

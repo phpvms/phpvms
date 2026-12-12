@@ -8,7 +8,6 @@ use App\Services\VersionService;
 use Illuminate\Contracts\Cache\Repository;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
-use InvalidArgumentException;
 use Modules\AddonManager\Support\RegistryCache;
 use RuntimeException;
 use Throwable;
@@ -16,7 +15,7 @@ use Throwable;
 /**
  * Read access to the phpVMS addon registry.
  *
- * Fetches the whole catalog once (`GET /v1/packages`) and caches it; search,
+ * Fetches the whole catalog once (`GET /v1/registry/packages`) and caches it; search,
  * filter, and sort run in-memory in the Livewire page. The cached payload is
  * stored without an expiry so a failed refresh can still serve the last-known
  * catalog (stale) — freshness is tracked by the stored `synced_at` against the
@@ -49,19 +48,23 @@ class RegistryClient
      */
     public function mintDownload(string $registryId, string $version): array
     {
-        [$author, $package] = $this->splitRegistryId($registryId);
+        // The download route is keyed by the release id the catalog lists for
+        // its current version. A stale catalog (version moved on, or cached
+        // before release_id existed) maps to 404 so the job refreshes it.
+        $entry = $this->catalog()['entries'][$registryId] ?? null;
+        $releaseId = (string) ($entry['release_id'] ?? '');
 
-        if ($author === null || $package === null) {
-            throw new InvalidArgumentException('Invalid registry id: '.$registryId);
+        if ($releaseId === '' || ($entry['version'] ?? null) !== $version) {
+            return ['status' => 404, 'body' => '', 'signature' => null];
         }
 
         $response = Http::timeout($this->timeout())
             ->connectTimeout(3)
             ->acceptJson()
-            ->post($this->url(sprintf('/v1/releases/%s/%s/%s/download', $author, $package, $version)), [
+            ->post($this->url(sprintf('/v1/registry/releases/%s/download', rawurlencode($releaseId))), [
                 'va_global_id'   => (string) setting('va_global_id'),
                 'domain'         => $this->appDomain(),
-                'phpvms_version' => $this->versions->getCurrentVersion(false),
+                'phpvms_version' => $this->versions->getCurrentVersion(),
             ]);
 
         return [
@@ -174,23 +177,24 @@ class RegistryClient
      */
     public function releaseMetadata(string $registryId): ?array
     {
-        [$author, $package] = $this->splitRegistryId($registryId);
+        // Read-only catalog lookup: the pane opens from an already-loaded list.
+        $addonId = (string) ($this->cachedCatalog()['entries'][$registryId]['addon_id'] ?? '');
 
-        if ($author === null || $package === null) {
+        if ($addonId === '') {
             return null;
         }
 
         return $this->cache()->remember(
             self::RELEASE_KEY_PREFIX.$registryId,
             now()->addMinutes(10),
-            function () use ($author, $package): ?array {
+            function () use ($addonId): ?array {
                 try {
                     // Detail-pane fetch on row selection: fail fast (short connect
                     // timeout) so an unreachable registry never stalls the UI.
                     $response = Http::timeout($this->timeout())
                         ->connectTimeout(3)
                         ->acceptJson()
-                        ->get($this->url(sprintf('/v1/releases/%s/%s', $author, $package)));
+                        ->get($this->url(sprintf('/v1/registry/addons/%s/releases', rawurlencode($addonId))));
 
                     if (!$response->successful()) {
                         return null;
@@ -198,7 +202,21 @@ class RegistryClient
 
                     $data = $response->json();
 
-                    return is_array($data) ? $data : null;
+                    if (!is_array($data)) {
+                        return null;
+                    }
+
+                    // The pane reads `size`/`released_at`; the registry sends
+                    // `artifacts[].filesize` and `createdAt`.
+                    $data['releases'] = array_map(static fn (array $release): array => $release + array_filter([
+                        'size'        => $release['artifacts'][0]['filesize'] ?? null,
+                        'released_at' => $release['createdAt'] ?? null,
+                    ], static fn ($value): bool => $value !== null), array_filter(
+                        is_array($data['releases'] ?? null) ? $data['releases'] : [],
+                        is_array(...),
+                    ));
+
+                    return $data;
                 } catch (Throwable $throwable) {
                     Log::warning('RegistryClient: release metadata fetch failed: '.$throwable->getMessage());
 
@@ -218,7 +236,7 @@ class RegistryClient
         $response = Http::timeout($this->timeout())
             ->connectTimeout(3)
             ->acceptJson()
-            ->get($this->url('/v1/packages'));
+            ->get($this->url('/v1/registry/packages'));
 
         if (!$response->successful()) {
             throw new RuntimeException(sprintf('Registry returned HTTP %d', $response->status()));
@@ -260,6 +278,8 @@ class RegistryClient
 
         return [
             'registry_id'   => $registryId,
+            'addon_id'      => (string) ($row['addon_id'] ?? $row['addonId'] ?? ''),
+            'release_id'    => (string) ($row['release_id'] ?? $row['releaseId'] ?? ''),
             'name'          => (string) ($row['name'] ?? $registryId),
             'description'   => (string) ($row['description'] ?? ''),
             'category'      => (string) ($row['category'] ?? ''),
@@ -305,22 +325,6 @@ class RegistryClient
     private function isFresh(string $syncedAt): bool
     {
         return now()->diffInSeconds($syncedAt, absolute: true) < $this->ttl();
-    }
-
-    /**
-     * Split a `author/package` registry id.
-     *
-     * @return array{0: ?string, 1: ?string}
-     */
-    private function splitRegistryId(string $registryId): array
-    {
-        $parts = explode('/', $registryId, 2);
-
-        if (count($parts) !== 2 || $parts[0] === '' || $parts[1] === '') {
-            return [null, null];
-        }
-
-        return [$parts[0], $parts[1]];
     }
 
     private function url(string $path): string
