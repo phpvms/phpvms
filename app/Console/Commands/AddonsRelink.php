@@ -8,6 +8,7 @@ use App\Features\Addons\AddonRegistry;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use Throwable;
 
@@ -33,7 +34,10 @@ class AddonsRelink extends Command
     {
         try {
             return Schema::hasTable('addons');
-        } catch (Throwable) {
+        } catch (Throwable $throwable) {
+            // Logged, not printed: composer install must stay quiet without a database.
+            Log::warning('addons:relink skipped, database unreachable: '.$throwable->getMessage());
+
             return false;
         }
     }
