@@ -130,11 +130,11 @@ class Dashboard extends DynamicDashboard
     }
 
     /**
-     * Opens on first start; dev environments always open it so the wizard can be tested.
+     * Opens only on first install, until setup creates the first airline.
      */
     protected function shouldOpenOnboarding(): bool
     {
-        return app()->environment('local', 'demo') || !setting('general.setup_completed', true);
+        return !setting('general.setup_completed', true);
     }
 
     public function onboardingAction(): Action
