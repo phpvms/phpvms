@@ -23,9 +23,18 @@
  * No transform / plugin config — kept to plain `.test.ts`/`.test.js`/`.test.mjs`
  * files (no JSX), so no tree needs the preact plugin's esbuild config here.
  */
+import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitest/config";
 
 export default defineConfig({
+  // The airside islands import through the alias the theme's own vite.config.js defines.
+  resolve: {
+    alias: {
+      "@airside": fileURLToPath(
+        new URL("./modules/phpvms-airside-theme/resources/js", import.meta.url),
+      ),
+    },
+  },
   test: {
     include: [
       "resources/js/apps/admin/routeforge/**/*.test.ts",

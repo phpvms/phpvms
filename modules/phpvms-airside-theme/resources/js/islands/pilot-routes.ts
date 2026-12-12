@@ -12,6 +12,7 @@ import type { MapConfig } from "@airside/lib/map";
  * `[data-role="map"]` container and the zoom button.
  */
 const NAME = "pilot-routes";
+const SELECTOR = `[data-airside-island="${NAME}"]`;
 const FALLBACK_CONFIG: MapConfig = {
   basemapLight: CARTO_VOYAGER_URL,
   basemapDark: CARTO_DARK_MATTER_URL,
@@ -49,6 +50,9 @@ function mountIsland(root: HTMLElement): () => void {
 
   let disposed = false;
   let destroy: (() => void) | null = null;
+  let resizeTimer: number | undefined;
+  // A remount (mode change) reuses the same zoom button, so its listener must go with the map.
+  const listeners = new AbortController();
 
   void (async () => {
     const dark = document.documentElement.classList.contains("dark");
@@ -82,17 +86,22 @@ function mountIsland(root: HTMLElement): () => void {
     setInteractive(false);
     worldView();
 
-    zoom?.addEventListener("click", () => {
-      const expanded = root.classList.toggle("is-expanded");
-      zoom.setAttribute("aria-expanded", String(expanded));
-      zoom.setAttribute("aria-label", expanded ? "Collapse the routes map" : "Expand the routes map");
-      setInteractive(expanded);
-      // Resize once the height transition ends, then reset to the world view.
-      window.setTimeout(() => {
-        map.resize();
-        worldView();
-      }, 220);
-    });
+    zoom?.addEventListener(
+      "click",
+      () => {
+        const expanded = root.classList.toggle("is-expanded");
+        zoom.setAttribute("aria-expanded", String(expanded));
+        zoom.setAttribute("aria-label", expanded ? "Collapse the routes map" : "Expand the routes map");
+        setInteractive(expanded);
+        // Resize once the height transition ends, then reset to the world view.
+        window.clearTimeout(resizeTimer);
+        resizeTimer = window.setTimeout(() => {
+          map.resize();
+          worldView();
+        }, 220);
+      },
+      { signal: listeners.signal },
+    );
 
     if (!data || !Array.isArray(data.features) || data.features.length === 0) {
       showMessage(root, data ? "No routes flown yet." : "Routes could not be loaded.");
@@ -126,13 +135,15 @@ function mountIsland(root: HTMLElement): () => void {
 
   return () => {
     disposed = true;
+    listeners.abort();
+    window.clearTimeout(resizeTimer);
     destroy?.();
     destroy = null;
   };
 }
 
 function mountAll() {
-  for (const root of document.querySelectorAll<HTMLElement>(`[data-airside-island="${NAME}"]`)) {
+  for (const root of document.querySelectorAll<HTMLElement>(SELECTOR)) {
     if (root.dataset.mounted === "true") continue;
     root.dataset.mounted = "true";
     cleanups.set(root, mountIsland(root));
@@ -147,6 +158,15 @@ function unmountAll() {
   cleanups.clear();
 }
 
+/** Whether the mutations added or removed a routes island, at any depth. */
+function touchesIsland(records: MutationRecord[]): boolean {
+  return records.some((record) =>
+    [...record.addedNodes, ...record.removedNodes].some(
+      (node) => node instanceof Element && (node.matches(SELECTOR) || node.querySelector(SELECTOR) !== null),
+    ),
+  );
+}
+
 /** Dispose maps whose island was removed, and mount any island that was added. */
 function sweep() {
   for (const [root, cleanup] of cleanups) {
@@ -159,7 +179,9 @@ function sweep() {
 }
 
 document.addEventListener("DOMContentLoaded", mountAll);
-new MutationObserver(sweep).observe(document.documentElement, { childList: true, subtree: true });
+new MutationObserver((records) => {
+  if (touchesIsland(records)) sweep();
+}).observe(document.documentElement, { childList: true, subtree: true });
 document.addEventListener("livewire:navigated", mountAll);
 document.addEventListener("livewire:navigating", unmountAll);
 
