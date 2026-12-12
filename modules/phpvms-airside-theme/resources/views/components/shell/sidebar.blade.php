@@ -36,9 +36,9 @@
             <div class="w-full min-w-0 flex-1">
                 <x-vms::shell.pilot-menu :shell="$shell" />
             </div>
-            <button type="button" x-show="$store['tsui.side-bar'].collapsible" x-cloak x-on:click="$store['tsui.side-bar'].toggle()" x-bind:aria-expanded="! $store['tsui.side-bar'].collapsed" aria-label="Toggle sidebar" class="vms-shell-item hidden size-10 shrink-0 cursor-pointer items-center justify-center rounded-full md:flex">
+            <x-ts-button scope="airside.bare" color="none" flat type="button" x-show="$store['tsui.side-bar'].collapsible" x-cloak x-on:click="$store['tsui.side-bar'].toggle()" x-bind:aria-expanded="! $store['tsui.side-bar'].collapsed" aria-label="Toggle sidebar" class="vms-shell-item hidden size-10 shrink-0 cursor-pointer items-center justify-center rounded-full md:flex">
                 <x-vms::ui.icon name="sidebar-simple" class="vms-shell-icon size-5" />
-            </button>
+            </x-ts-button>
         </div>
     </x-slot:footer>
 </x-ts-side-bar>
