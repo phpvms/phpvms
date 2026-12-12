@@ -8,6 +8,7 @@ use App\Models\Addon;
 use App\Services\CronService;
 use Database\Seeders\RolesPermissionsSeeder;
 use Filament\Actions\Testing\TestAction;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Config;
@@ -329,7 +330,11 @@ it('opens an old ?tab=available link on the Browse tab with its count', function
         ->assertCanSeeTableRecords(['skyops/skybank', 'weather/deck'])
         ->assertCanNotSeeTableRecords(['phpvms/acars']);
 
-    expect(addonsPageInstance($component)->getSubheading()->render())->toContain('<b>2</b>');
+    $subheading = addonsPageInstance($component)->getSubheading();
+
+    expect($subheading)->toBeInstanceOf(Htmlable::class);
+    assert($subheading instanceof Htmlable);
+    expect($subheading->toHtml())->toContain('<b>2</b>');
 });
 
 it('drives the category filter from the filter bar on the Browse tab', function (): void {
