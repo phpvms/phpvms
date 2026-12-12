@@ -111,10 +111,10 @@ and focus.
 
 These apply to every view, component and `TallStackUi::customize()` block in airside.
 
-1. **One place for the look.** Colour, background, border, shadow, radius and
-   font family go in `resources/css/airside.css`, inside `@layer components`, on a
-   `vms-*` hook. They never go in Blade markup, in `customize()` blocks or in a
-   `style=""` attribute.
+1. **Colours come from TallStackUI's tokens.** airside sets its colours through
+   TallStackUI's colour tokens (`primary`, `secondary`, `dark`). It adds its own
+   colour option only where TallStackUI has none. airside's colours and
+   TallStackUI's are meant to complement each other.
 2. **What markup may carry.** Layout utilities (grid, flex, gap, padding, margin,
    sizing, position, responsive variants) and type utilities (size, weight,
    tracking, leading, `tabular-nums`). `customize()` blocks add hook classes plus
