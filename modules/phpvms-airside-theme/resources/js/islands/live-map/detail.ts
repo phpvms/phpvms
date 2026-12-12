@@ -4,6 +4,20 @@ import type { FlightDetail, LiveFlight } from "./types";
 /** Stands for the PIREP id in the `pirepUrl` pattern the Blade view generates. */
 export const PIREP_PLACEHOLDER = "__PIREP__";
 
+/**
+ * The PIREP page URL for `pirepId`, or null when the pattern does not resolve to an
+ * http(s) URL, so a `javascript:` value in the page config never reaches an href.
+ */
+export function pirepHref(pattern: string, pirepId: string): string | null {
+  try {
+    const url = new URL(pattern.replace(PIREP_PLACEHOLDER, encodeURIComponent(pirepId)), window.location.origin);
+
+    return url.protocol === "http:" || url.protocol === "https:" ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+
 const STAGE_ORDER = ["ground", "departing", "enroute", "arriving"];
 
 /**
@@ -188,8 +202,10 @@ export function createDetailOverlay(
       el.dataset.state = current < 0 ? "todo" : index < current ? "done" : index === current ? "current" : "todo";
     });
 
-    if (link instanceof HTMLAnchorElement) {
-      link.href = pirepUrl.replace(PIREP_PLACEHOLDER, encodeURIComponent(detail.pirepId));
+    const href = pirepHref(pirepUrl, detail.pirepId);
+
+    if (link instanceof HTMLAnchorElement && href) {
+      link.href = href;
     }
   }
 
