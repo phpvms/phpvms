@@ -122,7 +122,7 @@ The home hero art SVG: a gradient field (`--vms-hero-from` to `--vms-hero-to`) w
 
 - **View:** `resources/views/components/landing-hero-art.blade.php`
 - **Element:** the `<svg>`.
-- **Parts:** `vms-landing-hero-field-start`, `vms-landing-hero-field-end` (the gradient `<stop>`s), `vms-landing-hero-arc`.
+- **Parts:** `vms-landing-hero-field-start`, `vms-landing-hero-field-end` (the gradient `<stop>`s), `vms-landing-hero-rings` (the `<g>` of rings: white at stroke-opacity 0.08; the dashboard hero draws them at 0.12 because it shows fewer), `vms-landing-hero-arc`.
 - **State:** none.
 - **Variables:** `--vms-hero-from`, `--vms-hero-to` (colour).
 - **Stability:** draft.

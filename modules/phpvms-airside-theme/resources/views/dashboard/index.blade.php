@@ -69,11 +69,11 @@
             </div>
 
             <div class="vms-rank relative grid min-w-0 gap-2.5 rounded-(--vms-radius-lg) bg-white/95 p-6 backdrop-blur-md dark:bg-dark-800/95" aria-label="Rank progress">
-                <div class="flex flex-wrap justify-between gap-x-2.5 gap-y-0.5 text-xs text-dark-400">
+                <div class="flex flex-wrap justify-between gap-x-2.5 gap-y-0.5 text-xs text-dark-600 dark:text-dark-400">
                     <span class="vms-rank-label font-bold whitespace-nowrap tracking-[0.12em] uppercase">Rank progress</span>
                     <span>{{ $rank['from'] ?? '—' }}@if (($rank['to'] ?? null) !== null) <span aria-hidden="true">→</span> {{ $rank['to'] }}@endif</span>
                 </div>
-                <strong class="font-mono text-[26px] font-extrabold tracking-tight">{{ $number($rank['currentHours'] ?? null) }} <small class="text-sm font-medium tracking-normal text-dark-400">@if (($rank['targetHours'] ?? null) !== null)/ {{ $number($rank['targetHours']) }} @endif hrs</small></strong>
+                <strong class="font-mono text-[26px] font-extrabold tracking-tight">{{ $number($rank['currentHours'] ?? null) }} <small class="text-sm font-medium tracking-normal text-dark-600 dark:text-dark-400">@if (($rank['targetHours'] ?? null) !== null)/ {{ $number($rank['targetHours']) }} @endif hrs</small></strong>
                 @if (($rank['targetHours'] ?? null) !== null)
                     {{-- The native element: TallStackUI's bar renders role="progressbar" with no accessible name. --}}
                     <progress class="h-2 w-full appearance-none overflow-hidden rounded-full bg-dark-200 accent-primary-600 dark:bg-dark-700 [&::-moz-progress-bar]:bg-primary-600 [&::-webkit-progress-bar]:bg-dark-200 dark:[&::-webkit-progress-bar]:bg-dark-700 [&::-webkit-progress-value]:rounded-full [&::-webkit-progress-value]:bg-primary-600" value="{{ $rank['pct'] }}" max="100" aria-label="{{ $rank['from'] }} progress: {{ $rank['pct'] }}%">{{ $rank['pct'] }}%</progress>
