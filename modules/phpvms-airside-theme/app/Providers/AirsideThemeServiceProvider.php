@@ -200,6 +200,15 @@ class AirsideThemeServiceProvider extends AddonServiceProvider
             ->block('item.state.collapsed', 'relative')
             ->block('item.icon', 'vms-shell-icon size-5 shrink-0 transition-all');
 
+        // The settings section card (form.section): bordered, no shadow, and not clipped so the
+        // home airport results can drop out of it; no body padding, the rows carry it and the dividers.
+        TallStackUi::customize()
+            ->card(scope: 'airside.settings')
+            ->block('wrapper.second', 'flex w-full flex-col overflow-visible border border-gray-200 bg-white dark:border-dark-600 dark:bg-dark-800')
+            ->block('border.radius.lg', 'rounded-(--vms-radius-lg)')
+            ->block('body', 'grow divide-y divide-gray-200 p-0 dark:divide-dark-600')
+            ->block('footer.wrapper', 'rounded-b-(--vms-radius-lg) border-t border-gray-200 bg-gray-50 px-5 py-3 dark:border-dark-600 dark:bg-dark-900/40');
+
         // The dashboard widget card: a surface with no shadow, header and body padding as in the mockup.
         TallStackUi::customize()
             ->card(scope: 'airside.widget')

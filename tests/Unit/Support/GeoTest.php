@@ -88,3 +88,25 @@ test('haversineNm matches the cross-language parity fixture', function (): void 
             ));
     }
 });
+
+test('greatCircle densifies by distance and keeps both endpoints', function (): void {
+    // KSFO → EGLL, ~4650 nm: 32 segments of ~150 nm, so 33 points.
+    $points = Geo::greatCircle(37.6213, -122.379, 51.4775, -0.4614);
+
+    expect(count($points))->toBe(33)
+        ->and($points[0])->toBe([-122.379, 37.621])
+        ->and($points[array_key_last($points)])->toBe([-0.461, 51.477]);
+});
+
+test('greatCircle unwraps longitudes across the antimeridian', function (): void {
+    // RJAA (Tokyo) → KSFO crosses 180°: longitudes keep rising past 180 instead of jumping to -180.
+    $points = Geo::greatCircle(35.7647, 140.3864, 37.6213, -122.379);
+    $lons = array_column($points, 0);
+    $counter = count($lons);
+
+    for ($i = 1; $i < $counter; $i++) {
+        expect(abs($lons[$i] - $lons[$i - 1]))->toBeLessThan(180.0);
+    }
+
+    expect($lons[array_key_last($lons)])->toBe(237.621);
+});

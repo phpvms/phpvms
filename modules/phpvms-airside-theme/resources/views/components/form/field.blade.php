@@ -4,14 +4,10 @@
 @if ($inline)
     <div {{ $attributes->class('grid items-center gap-x-6 gap-y-1.5 py-3.5 sm:grid-cols-[minmax(0,1fr)_minmax(0,20rem)]') }}>
         <div class="grid gap-0.5">
-            <label @if ($for) for="{{ $for }}" @endif class="text-[13px] font-semibold">
-                {{ $label }}
-                @if ($required)
-                    <span aria-hidden="true">*</span>
-                @endif
-            </label>
+            {{-- A trailing asterisk is how x-ts-label marks a required field. --}}
+            <x-ts-label :id="$for" :label="$label.($required ? ' *' : '')" />
             @if ($hint)
-                <p class="text-xs leading-snug text-dark-500 dark:text-dark-400">{{ $hint }}</p>
+                <x-ts-hint :hint="$hint" />
             @endif
         </div>
 
@@ -19,9 +15,7 @@
             {{ $slot }}
 
             @if ($error)
-                @error($error)
-                    <p class="text-xs" role="alert">{{ $message }}</p>
-                @enderror
+                <x-ts-error :property="$error" />
             @endif
         </div>
     </div>

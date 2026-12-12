@@ -144,37 +144,20 @@
         @apply bg-gray-100 text-dark-900 dark:bg-dark-900 dark:text-dark-50;
     }
 
-    /* Text on the sky: the dashboard hero. Inks come from the theme primary scale so a saved colour scheme carries through. */
+    /* Text on the dashboard hero: the home hero's ink tokens, the same by day and night. */
     .vms-pilot-eyebrow,
-    .vms-pilot-chips {
-        color: var(--color-primary-800);
+    .vms-rank-label {
+        color: var(--vms-hero-ink-soft);
     }
 
     .vms-pilot-greeting,
-    .vms-pilot-chips .vms-pilot-chip,
     .vms-rank {
-        color: var(--color-primary-950);
-    }
-
-    .vms-rank-label {
-        color: var(--color-primary-800);
-    }
-
-    .dark .vms-pilot-eyebrow,
-    .dark .vms-pilot-chips,
-    .dark .vms-rank-label {
-        color: var(--color-primary-200);
-    }
-
-    .dark .vms-pilot-greeting,
-    .dark .vms-pilot-chips .vms-pilot-chip,
-    .dark .vms-rank {
-        color: var(--color-primary-50);
+        color: var(--vms-hero-ink);
     }
 
     /* The serif second line of a greeting, same treatment as the landing title. */
     .vms-pilot-greeting span {
-        color: var(--vms-brand);
+        color: var(--vms-hero-accent);
         font-family: var(--font-serif);
         font-weight: 200;
         letter-spacing: -0.03em;
@@ -650,10 +633,6 @@
         color: var(--vms-hero-ink-soft);
     }
 
-    .dark .vms-pilot-greeting span {
-        color: var(--color-primary-300);
-    }
-
     .vms-landing-actions {
         display: flex;
         flex-wrap: wrap;
@@ -1106,5 +1085,54 @@
         .vms-route-map--bare .vms-route-map__map {
             aspect-ratio: 4 / 3;
         }
+    }
+
+    /* The profile's routes map (islands/pilot-routes.ts): a fixed strip; expanded, a taller map you can pan and zoom. */
+    .vms-pilot-routes {
+        position: relative;
+        height: 220px;
+        overflow: hidden;
+        border: 1px solid var(--color-gray-200);
+        border-radius: var(--vms-radius-lg);
+        transition: height 200ms ease;
+    }
+
+    .dark .vms-pilot-routes {
+        border-color: var(--color-dark-600);
+    }
+
+    .vms-pilot-routes.is-expanded {
+        height: min(520px, 70vh);
+    }
+
+    .vms-pilot-routes__map {
+        position: absolute;
+        inset: 0;
+    }
+
+    .vms-pilot-routes__zoom {
+        position: absolute;
+        top: 0.5rem;
+        right: 0.5rem;
+        z-index: 2;
+    }
+
+    .vms-pilot-routes [data-icon="collapse"],
+    .vms-pilot-routes.is-expanded [data-icon="expand"] {
+        display: none;
+    }
+
+    .vms-pilot-routes.is-expanded [data-icon="collapse"] {
+        display: inline-flex;
+    }
+
+    .vms-pilot-routes__note {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        margin: 0;
+        font-size: 13px;
+        pointer-events: none;
     }
 }

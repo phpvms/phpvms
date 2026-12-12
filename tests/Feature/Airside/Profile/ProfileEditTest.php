@@ -231,3 +231,54 @@ it('keeps the previous avatar when the disk write fails', function (): void {
     expect($this->pilot->refresh()->getRawOriginal('avatar'))->toBe($previous)
         ->and($disk->exists($previous))->toBeTrue();
 })->skip(!extension_loaded('gd'), 'GD is not available');
+
+it('saves only the section whose Save button was pressed', function (): void {
+    $this->pilot->update(['name' => 'Old Name', 'simbrief_username' => 'old']);
+    $hash = $this->pilot->password;
+
+    Livewire::test(ProfileEdit::class)
+        ->set('form.name', 'New Name')
+        ->set('form.simbrief_username', 'new')
+        ->set('form.password', 'n3w-Passw0rd!')
+        ->set('form.password_confirmation', 'n3w-Passw0rd!')
+        ->call('save', 'integrations')
+        ->assertHasNoErrors();
+
+    $this->pilot->refresh();
+
+    expect($this->pilot->simbrief_username)->toBe('new')
+        ->and($this->pilot->name)->toBe('Old Name')
+        ->and($this->pilot->password)->toBe($hash);
+});
+
+it('rejects an unknown section', function (): void {
+    Livewire::test(ProfileEdit::class)->call('save', 'nope')->assertStatus(404);
+});
+
+it('changes the password when a required custom field elsewhere is still empty', function (): void {
+    UserField::query()->create(['name' => 'Callsign', 'internal' => false, 'active' => true, 'show_on_registration' => true, 'required' => true]);
+    $hash = $this->pilot->password;
+
+    Livewire::test(ProfileEdit::class, ['part' => 'password'])
+        ->set('form.password', 'n3w-Passw0rd!')
+        ->set('form.password_confirmation', 'n3w-Passw0rd!')
+        ->call('save', 'password')
+        ->assertHasNoErrors();
+
+    expect($this->pilot->refresh()->password)->not->toBe($hash);
+});
+
+it('lands back on the tab the section was saved from', function (string $part, string $section, string $fragment): void {
+    $component = Livewire::test(ProfileEdit::class, ['part' => $part]);
+
+    if ($section === 'password') {
+        $component->set('form.password', 'n3w-Passw0rd!')->set('form.password_confirmation', 'n3w-Passw0rd!');
+    }
+
+    $component->call('save', $section)
+        ->assertHasNoErrors()
+        ->assertRedirect(route('frontend.profile.index').$fragment);
+})->with([
+    'settings' => ['profile', 'integrations', '#settings'],
+    'security' => ['password', 'password', '#security'],
+]);

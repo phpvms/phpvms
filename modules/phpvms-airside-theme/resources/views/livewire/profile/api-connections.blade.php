@@ -1,5 +1,43 @@
 <div>
-    <x-vms::ui.drawer name="api-connections" wire:model="open" title="API connections" description="Applications and tokens that can access the API on your behalf.">
+    <div class="grid gap-10">
+        {{-- Authorized applications and active tokens are cards; the drawer creates a token. --}}
+        <x-vms::form.section id="authorized-apps" title="Authorized applications" description="Applications you signed in to with your phpvms account.">
+            @forelse ($this->connections->authorizedApps as $app)
+                <div class="flex items-center justify-between gap-3 px-5 py-3.5" wire:key="app-{{ $app->clientId }}">
+                    <div class="grid min-w-0 gap-0.5">
+                        <span class="text-sm font-medium">{{ $app->name }}</span>
+                        <span class="break-words font-mono text-xs text-dark-500 dark:text-dark-400">{{ implode(', ', $app->scopes) ?: 'No scopes' }}</span>
+                    </div>
+                    <div class="flex shrink-0 items-center gap-2">
+                        <x-ts-badge color="slate" light :text="$app->tokenCount.' '.($app->tokenCount === 1 ? 'token' : 'tokens')" />
+                        <x-ts-button sm outline color="red" type="button" data-prompt="{{ 'Revoke access for '.$app->name.'?' }}" data-confirm="Revoke" data-keep="Keep" x-on:click="$tsui.interaction('dialog').wireable($wire.$id).question($escapeHtml($el.dataset.prompt)).confirm($el.dataset.confirm, 'revokeApp', @js((string) $app->clientId)).cancel($el.dataset.keep).send()">Revoke</x-ts-button>
+                    </div>
+                </div>
+            @empty
+                <p class="m-0 px-5 py-4 text-[13px] text-dark-500 dark:text-dark-400">No applications have been authorized.</p>
+            @endforelse
+        </x-vms::form.section>
+
+        <x-vms::form.section id="active-tokens" title="Active tokens" description="Personal access tokens for your own scripts or ACARS client.">
+            <x-slot:actions>
+                <x-ts-button sm icon="plus" type="button" x-on:click="$dispatch('api-connections.open')">Create Tokens</x-ts-button>
+            </x-slot:actions>
+
+            @forelse ($this->connections->personalTokens as $token)
+                <div class="flex items-center justify-between gap-3 px-5 py-3.5" wire:key="token-{{ $token->id }}">
+                    <div class="grid min-w-0 gap-0.5">
+                        <span class="text-sm font-medium">{{ $token->name }}</span>
+                        <span class="break-words font-mono text-xs text-dark-500 dark:text-dark-400">{{ implode(', ', $token->scopes) ?: 'No scopes' }}</span>
+                    </div>
+                    <x-ts-button sm outline color="red" type="button" data-prompt="{{ 'Revoke '.$token->name.'? Anything using it stops working.' }}" data-confirm="Revoke" data-keep="Keep" x-on:click="$tsui.interaction('dialog').wireable($wire.$id).question($escapeHtml($el.dataset.prompt)).confirm($el.dataset.confirm, 'revokeToken', @js((string) $token->id)).cancel($el.dataset.keep).send()">Revoke</x-ts-button>
+                </div>
+            @empty
+                <p class="m-0 px-5 py-4 text-[13px] text-dark-500 dark:text-dark-400">No personal tokens yet.</p>
+            @endforelse
+        </x-vms::form.section>
+    </div>
+
+    <x-vms::ui.drawer name="api-connections" wire:model="open" title="Create a token" description="Use the API from your own scripts or ACARS client. Choose only the scopes you need.">
         @if ($open)
             <div class="grid gap-5">
                 @if ($plainTextToken)
@@ -11,9 +49,6 @@
                 @endif
 
                 <section class="grid gap-3" aria-label="Create a personal access token">
-                    <h3 class="text-sm font-semibold">Personal access tokens</h3>
-                    <p class="text-[13px]">Create a token to use the API from your own scripts or ACARS client. Choose only the scopes you need.</p>
-
                     <x-vms::form.field label="Token name" for="api_token_name" error="name" required>
                         <x-ts-input type="text" id="api_token_name" placeholder="My ACARS client" wire:model="name" invalidate />
                     </x-vms::form.field>
@@ -37,41 +72,6 @@
                     <div>
                         <x-ts-button sm type="button" wire:click="createToken" wire:loading.attr="disabled" wire:target="createToken">Create token</x-ts-button>
                     </div>
-                </section>
-
-                <section class="grid gap-3 pt-4" aria-label="Active tokens">
-                    <h3 class="text-sm font-semibold">Active tokens</h3>
-
-                    @forelse ($this->connections?->personalTokens ?? [] as $token)
-                        <div class="flex items-center justify-between gap-3" wire:key="token-{{ $token->id }}">
-                            <div class="grid min-w-0 gap-0.5">
-                                <span class="text-[13px] font-medium">{{ $token->name }}</span>
-                                <span class="break-words text-xs">{{ implode(', ', $token->scopes) ?: 'No scopes' }}</span>
-                            </div>
-                            <x-ts-button sm outline color="red" type="button" data-prompt="{{ 'Revoke '.$token->name.'? Anything using it stops working.' }}" data-confirm="Revoke" data-keep="Keep" x-on:click="$tsui.interaction('dialog').wireable($wire.$id).question($escapeHtml($el.dataset.prompt)).confirm($el.dataset.confirm, 'revokeToken', @js((string) $token->id)).cancel($el.dataset.keep).send()">Revoke</x-ts-button>
-                        </div>
-                    @empty
-                        <p class="text-[13px]">No personal tokens yet.</p>
-                    @endforelse
-                </section>
-
-                <section class="grid gap-3 pt-4" aria-label="Authorized applications">
-                    <h3 class="text-sm font-semibold">Authorized applications</h3>
-
-                    @forelse ($this->connections?->authorizedApps ?? [] as $app)
-                        <div class="flex items-center justify-between gap-3" wire:key="app-{{ $app->clientId }}">
-                            <div class="grid min-w-0 gap-0.5">
-                                <span class="text-[13px] font-medium">{{ $app->name }}</span>
-                                <span class="break-words text-xs">{{ implode(', ', $app->scopes) ?: 'No scopes' }}</span>
-                            </div>
-                            <div class="flex items-center gap-2">
-                                <x-ts-badge color="slate" light :text="$app->tokenCount.' '.($app->tokenCount === 1 ? 'token' : 'tokens')" />
-                                <x-ts-button sm outline color="red" type="button" data-prompt="{{ 'Revoke access for '.$app->name.'?' }}" data-confirm="Revoke" data-keep="Keep" x-on:click="$tsui.interaction('dialog').wireable($wire.$id).question($escapeHtml($el.dataset.prompt)).confirm($el.dataset.confirm, 'revokeApp', @js((string) $app->clientId)).cancel($el.dataset.keep).send()">Revoke</x-ts-button>
-                            </div>
-                        </div>
-                    @empty
-                        <p class="text-[13px]">No applications have been authorized.</p>
-                    @endforelse
                 </section>
             </div>
         @endif

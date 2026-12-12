@@ -14,7 +14,7 @@ return [
     // Nav rail
     'brand_tagline' => 'Fleet Ops',
     'nav_flights'   => 'Flights',
-    'nav_bids'      => 'My Bids',
+    'nav_bids'      => 'Bids',
     'nav_tours'     => 'Tours',
     'nav_logbook'   => 'Logbook',
     'on_duty'       => 'On duty',
@@ -27,7 +27,7 @@ return [
     'notifications'      => 'Notifications',
 
     // Sidebar account menu
-    'go_to_admin' => 'Go to Admin',
+    'go_to_admin' => 'Admin',
     'sign_in'     => 'Sign in',
     'sign_out'    => 'Sign out',
     'theme'       => 'Theme',
