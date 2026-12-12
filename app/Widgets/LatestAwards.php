@@ -13,7 +13,7 @@ class LatestAwards extends Widget
 
     public function run(): Factory|View
     {
-        $latest_awards = UserAward::with(['award', 'user'])->orderby('created_at', 'desc')->take($this->config['count'])->get();
+        $latest_awards = UserAward::with(['award', 'user.airline'])->orderby('created_at', 'desc')->take($this->config['count'])->get();
 
         return view('widgets.latest_awards', [
             'config' => $this->config,

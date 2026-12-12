@@ -12,15 +12,6 @@
     $stateColor = \Modules\PhpvmsAirsideTheme\Support\StateColor::tallstack($state['color'] ?? null);
     $stateLabel = $state['label'] ?? ($onLeave ? __('ui.on_leave') : 'Status unavailable');
 
-    // Static class names so Tailwind finds them: the badge dot and label take the state colour.
-    $badgeTone = match ($stateColor) {
-        'green' => 'text-green-700 dark:text-green-400',
-        'amber' => 'text-amber-700 dark:text-amber-400',
-        'red' => 'text-red-700 dark:text-red-400',
-        'sky' => 'text-sky-700 dark:text-sky-400',
-        default => 'text-slate-600 dark:text-slate-300',
-    };
-
     $promotion = match (true) {
         $rank === null => 'Rank target unavailable',
         $rank['to'] === null => 'Highest rank reached',
@@ -60,18 +51,18 @@
             <div class="relative min-w-0">
                 <div class="vms-pilot-eyebrow flex flex-wrap items-center gap-2.5 text-xs font-bold tracking-[0.14em] uppercase">
                     {{ __('common.dashboard') }}
-                    <span class="vms-pilot-badge inline-flex items-center gap-1.5 rounded-full bg-white/75 dark:bg-dark-800/75 px-2.5 py-1 text-[11.5px] font-semibold tracking-normal normal-case {{ $badgeTone }}"><span class="size-1.5 rounded-full bg-current" aria-hidden="true"></span>{{ $stateLabel }}</span>
+                    <x-ts-badge :color="$stateColor" light round class="vms-pilot-badge gap-1.5 tracking-normal normal-case"><span class="size-1.5 rounded-full bg-current" aria-hidden="true"></span>{{ $stateLabel }}</x-ts-badge>
                 </div>
                 <h1 class="vms-pilot-greeting mt-3.5 text-[clamp(36px,4.6vw,60px)] leading-none font-extrabold tracking-[-0.045em]">{{ $greeting }}<br><span>{{ $pilotName }}.</span></h1>
                 <p class="vms-pilot-chips mt-5 flex flex-wrap gap-2 text-[13px]">
                     @if (filled($pilot['ident'] ?? null))
-                        <span class="vms-pilot-chip rounded-full bg-white/70 px-3 py-1.5 font-mono font-semibold dark:bg-dark-800/70">{{ $pilot['ident'] }}</span>
+                        <x-ts-badge color="secondary" light round class="vms-pilot-chip font-mono">{{ $pilot['ident'] }}</x-ts-badge>
                     @endif
                     @if (filled($pilot['callsign'] ?? null))
-                        <span class="rounded-full bg-white/70 dark:bg-dark-800/70 px-3 py-1.5 font-mono">{{ $pilot['callsign'] }}</span>
+                        <x-ts-badge color="secondary" light round class="font-mono">{{ $pilot['callsign'] }}</x-ts-badge>
                     @endif
                     @if (filled($currentAirport ?? null))
-                        <span class="rounded-full bg-white/70 dark:bg-dark-800/70 px-3 py-1.5">At <b class="vms-pilot-chip font-mono font-semibold">{{ $currentAirport }}</b></span>
+                        <x-ts-badge color="secondary" light round>At <b class="vms-pilot-chip font-mono font-semibold">{{ $currentAirport }}</b></x-ts-badge>
                     @endif
                 </p>
             </div>

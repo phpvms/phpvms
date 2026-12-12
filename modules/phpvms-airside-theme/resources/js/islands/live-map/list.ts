@@ -1,6 +1,8 @@
 import { cloneTemplate, formatAltitude, setField } from "./dom";
 import type { LiveFlight } from "./types";
 
+const AIRBORNE = new Set(["departing", "enroute", "arriving"]);
+
 /**
  * The live flights list: one row per flight, plus the empty and error states
  * (LiveFlightList). Rows are kept by pirep id between polls, so a poll does not
@@ -16,8 +18,12 @@ export function createFlightList(
   stageOf: (flight: LiveFlight) => string | null,
 ) {
   const rows = new Map<string, HTMLElement>();
+  // The phase badge's ground and airborne class lists, read from the templates on first use.
+  let phaseClass: { ground: string; airborne: string } | null = null;
   let listbox: HTMLElement | null = null;
   let notice: HTMLElement | null = null;
+  // The one row in the tab order (roving tabindex); arrows move it.
+  let active: HTMLElement | null = null;
 
   // Start from an empty container, whatever an earlier mount left in it.
   container.replaceChildren();
@@ -30,6 +36,7 @@ export function createFlightList(
   function clearRows(): void {
     listbox?.remove();
     listbox = null;
+    active = null;
     rows.clear();
   }
 
@@ -71,6 +78,12 @@ export function createFlightList(
       listbox.setAttribute("role", "listbox");
       listbox.setAttribute("aria-label", "Live flights");
       listbox.className = "grid gap-0.5";
+      listbox.addEventListener("keydown", onKeydown);
+      listbox.addEventListener("focusin", (event) => {
+        if (event.target instanceof HTMLElement && event.target.getAttribute("role") === "option") {
+          setActive(event.target);
+        }
+      });
       container.append(listbox);
     }
 
@@ -102,7 +115,8 @@ export function createFlightList(
           .join(" · "),
       );
       setField(row, "phase", flight.status ?? "");
-      row.querySelector('[data-field="phase"]')?.toggleAttribute("hidden", !flight.status);
+      const phase = row.querySelector('[data-field="phase"]');
+      phase?.toggleAttribute("hidden", !flight.status);
       setField(row, "altitude", formatAltitude(flight.position?.altitude));
 
       const progress = row.querySelector('[data-field="progress"]');
@@ -119,6 +133,14 @@ export function createFlightList(
         delete row.dataset.stage;
       }
 
+      if (phase) {
+        phaseClass ??= {
+          ground: cloneTemplate(root, "row").querySelector('[data-field="phase"]')?.className ?? phase.className,
+          airborne: cloneTemplate(root, "phase-airborne").className,
+        };
+        phase.className = stage && AIRBORNE.has(stage) ? phaseClass.airborne : phaseClass.ground;
+      }
+
       row.setAttribute("aria-selected", String(flight.pirepId === state.selected));
 
       if (box.children[index] !== row) {
@@ -131,6 +153,37 @@ export function createFlightList(
         row.remove();
         rows.delete(pirepId);
       }
+    }
+
+    const options = [...box.children].filter((el): el is HTMLElement => el instanceof HTMLElement);
+    const keepActive = active && options.includes(active) ? active : null;
+
+    setActive(keepActive ?? options.find((el) => el.getAttribute("aria-selected") === "true") ?? options[0] ?? null);
+  }
+
+  function setActive(row: HTMLElement | null): void {
+    active = row;
+
+    for (const el of rows.values()) {
+      el.tabIndex = el === row ? 0 : -1;
+    }
+  }
+
+  // Up/Down move between rows; Enter and Space stay with the row's own button.
+  function onKeydown(event: KeyboardEvent): void {
+    if ((event.key !== "ArrowDown" && event.key !== "ArrowUp") || !listbox) {
+      return;
+    }
+
+    const options = [...listbox.children].filter((el): el is HTMLElement => el instanceof HTMLElement);
+    const index = active ? options.indexOf(active) : -1;
+    const next = options[Math.min(Math.max(index + (event.key === "ArrowDown" ? 1 : -1), 0), options.length - 1)];
+
+    event.preventDefault();
+
+    if (next) {
+      setActive(next);
+      next.focus();
     }
   }
 

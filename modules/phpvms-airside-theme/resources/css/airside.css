@@ -332,12 +332,6 @@
         outline-offset: -1px;
     }
 
-    .vms-flight-chip {
-        border-radius: 999px;
-        background: var(--vms-brand-soft);
-        color: var(--vms-brand);
-    }
-
     /* Flights list: cards. */
     .vms-flight-card {
         border-radius: var(--vms-radius-lg);
@@ -387,22 +381,6 @@
 
     .vms-flight-card[data-availability="unavailable"] .vms-flight-plane {
         @apply text-dark-400 dark:text-dark-500;
-    }
-
-    /* Small grey data pills; the status variants follow. */
-    .vms-flight-pill,
-    .vms-flight-leg-pill {
-        border-radius: 999px;
-        @apply bg-gray-100 text-dark-600 dark:bg-dark-900 dark:text-dark-300;
-    }
-
-    .vms-flight-pill--bid {
-        background: var(--vms-brand-soft);
-        color: var(--vms-brand);
-    }
-
-    .vms-flight-pill--off {
-        @apply bg-amber-50 text-amber-800 dark:bg-amber-950 dark:text-amber-300;
     }
 
     /*
@@ -852,14 +830,6 @@
         @apply border border-gray-200 bg-gray-50 dark:border-dark-700 dark:bg-dark-900;
     }
 
-    .vms-live-filter {
-        @apply border border-gray-200 bg-white text-dark-600 hover:text-dark-900 dark:border-dark-700 dark:bg-dark-800 dark:text-dark-300 dark:hover:text-dark-50;
-    }
-
-    .vms-live-filter[aria-pressed="true"] {
-        @apply border-primary-600 bg-primary-600 text-white hover:text-white dark:border-primary-400 dark:bg-primary-400 dark:text-dark-950 dark:hover:text-dark-950;
-    }
-
     /* Flight rows; the selected row takes the brand tint. */
     .vms-live-row {
         border-radius: var(--vms-radius-md);
@@ -874,16 +844,6 @@
 
     .vms-live-row-route {
         @apply text-dark-600 dark:text-dark-300;
-    }
-
-    /* The phase pill: neutral on the ground, brand once airborne. */
-    .vms-live-phase {
-        @apply bg-gray-100 text-dark-600 dark:bg-dark-700 dark:text-dark-200;
-    }
-
-    .vms-live-row:is([data-stage="departing"], [data-stage="enroute"], [data-stage="arriving"]) .vms-live-phase {
-        background: var(--vms-brand-soft);
-        color: var(--vms-brand);
     }
 
     /* Progress: a thin track with the flown part in the brand colour. */
