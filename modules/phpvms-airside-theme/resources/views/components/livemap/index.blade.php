@@ -46,7 +46,7 @@
             <x-ts-input type="search" icon="phosphor.magnifying-glass.light" placeholder="Callsign, pilot, airport" aria-label="Search live flights" data-live-search />
             <div class="flex flex-wrap gap-1" role="group" aria-label="Filter by stage">
                 @foreach ($filters as $key => $label)
-                    <button type="button" data-live-filter="{{ $key }}" aria-pressed="{{ $key === 'all' ? 'true' : 'false' }}" class="vms-live-filter cursor-pointer rounded-full px-2.5 py-1 text-xs font-semibold whitespace-nowrap">{{ $label }}</button>
+                    <x-ts-button color="secondary" flat round xs type="button" data-live-filter="{{ $key }}" aria-pressed="{{ $key === 'all' ? 'true' : 'false' }}" class="vms-live-filter whitespace-nowrap">{{ $label }}</x-ts-button>
                 @endforeach
             </div>
         </div>

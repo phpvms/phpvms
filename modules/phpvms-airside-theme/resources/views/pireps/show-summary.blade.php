@@ -17,16 +17,16 @@
         />
         <div class="flex flex-wrap gap-1.5">
             @if ($pirep->aircraft)
-                <span class="vms-flight-pill px-2.5 py-0.5 text-xs font-semibold">{{ $pirep->aircraft }}</span>
+                <x-ts-badge color="secondary" light round class="vms-flight-pill">{{ $pirep->aircraft }}</x-ts-badge>
             @endif
             @if ($pirep->pilotName)
-                <span class="vms-flight-pill px-2.5 py-0.5 text-xs font-semibold">{{ $pirep->pilotName }}@if ($pirep->pilotRank) · {{ $pirep->pilotRank }}@endif</span>
+                <x-ts-badge color="secondary" light round class="vms-flight-pill">{{ $pirep->pilotName }}@if ($pirep->pilotRank) · {{ $pirep->pilotRank }}@endif</x-ts-badge>
             @endif
             @if ($filed)
-                <span class="vms-flight-pill px-2.5 py-0.5 text-xs font-semibold tabular-nums">Filed {{ $filed }}</span>
+                <x-ts-badge color="secondary" light round class="vms-flight-pill tabular-nums">Filed {{ $filed }}</x-ts-badge>
             @endif
             @if ($source)
-                <span class="vms-flight-pill px-2.5 py-0.5 text-xs font-semibold">{{ $source }}</span>
+                <x-ts-badge color="secondary" light round class="vms-flight-pill">{{ $source }}</x-ts-badge>
             @endif
         </div>
     </div>
