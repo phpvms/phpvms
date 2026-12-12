@@ -68,7 +68,7 @@
                 </p>
             </div>
 
-            <div class="vms-rank relative grid min-w-0 gap-2.5 rounded-(--vms-radius-lg) bg-white/80 p-6 backdrop-blur-md dark:bg-dark-800/80" aria-label="Rank progress">
+            <div class="vms-rank relative grid min-w-0 gap-2.5 rounded-(--vms-radius-lg) bg-white/95 p-6 backdrop-blur-md dark:bg-dark-800/95" aria-label="Rank progress">
                 <div class="flex flex-wrap justify-between gap-x-2.5 gap-y-0.5 text-xs text-dark-400">
                     <span class="vms-rank-label font-bold whitespace-nowrap tracking-[0.12em] uppercase">Rank progress</span>
                     <span>{{ $rank['from'] ?? '—' }}@if (($rank['to'] ?? null) !== null) <span aria-hidden="true">→</span> {{ $rank['to'] }}@endif</span>
