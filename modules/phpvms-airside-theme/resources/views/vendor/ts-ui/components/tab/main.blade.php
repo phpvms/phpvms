@@ -12,7 +12,7 @@
              this.$nextTick(() => this.$refs.ul.querySelectorAll('[role=tab]')[next]?.focus());
          },
      })"
-     @class([$customization['base.wrapper'], $customization['shadowless'] => $shadowless, $customization['bordered'] => $bordered])>
+     {{ $attributes->only('class')->class([$customization['base.wrapper'], $customization['shadowless'] => $shadowless, $customization['bordered'] => $bordered]) }}>
     @if (!$scrollOnMobile)
         <div class="{{ $customization['base.padding'] }} sm:hidden">
             <x-dynamic-component :component="TallStackUi::prefix('select.native')" x-model="selected" aria-label="Select a tab"
