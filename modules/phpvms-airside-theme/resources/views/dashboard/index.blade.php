@@ -46,7 +46,8 @@
 <x-vms::layouts.app :title="__('common.dashboard')">
     <div class="grid gap-3.5">
         <section class="vms-pilot-summary relative grid items-end gap-8 overflow-hidden rounded-(--vms-radius-xl) p-6 sm:p-10 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-10" aria-label="Pilot summary">
-            <x-vms::landing-hero-art class="absolute inset-0 size-full" />
+            {{-- Full 16:10 art pinned to the bottom, so the short hero shows the ring centre instead of a slice through the middle. --}}
+            <x-vms::landing-hero-art class="absolute inset-x-0 bottom-0 aspect-[1600/1000] h-auto min-h-full w-full" />
 
             <div class="relative min-w-0">
                 <div class="vms-pilot-eyebrow flex flex-wrap items-center gap-2.5 text-xs font-bold tracking-[0.14em] uppercase">
@@ -56,26 +57,26 @@
                 <h1 class="vms-pilot-greeting mt-3.5 text-[clamp(36px,4.6vw,60px)] leading-none font-extrabold tracking-[-0.045em]">{{ $greeting }}<br><span>{{ $pilotName }}.</span></h1>
                 <p class="vms-pilot-chips mt-5 flex flex-wrap gap-2 text-[13px]">
                     @if (filled($pilot['ident'] ?? null))
-                        <x-ts-badge color="secondary" light round class="vms-pilot-chip font-mono">{{ $pilot['ident'] }}</x-ts-badge>
+                        <x-ts-badge color="black" light round class="vms-pilot-chip font-mono">{{ $pilot['ident'] }}</x-ts-badge>
                     @endif
                     @if (filled($pilot['callsign'] ?? null))
-                        <x-ts-badge color="secondary" light round class="font-mono">{{ $pilot['callsign'] }}</x-ts-badge>
+                        <x-ts-badge color="black" light round class="font-mono">{{ $pilot['callsign'] }}</x-ts-badge>
                     @endif
                     @if (filled($currentAirport ?? null))
-                        <x-ts-badge color="secondary" light round>At <b class="vms-pilot-chip font-mono font-semibold">{{ $currentAirport }}</b></x-ts-badge>
+                        <x-ts-badge color="black" light round>At <b class="vms-pilot-chip font-mono font-semibold">{{ $currentAirport }}</b></x-ts-badge>
                     @endif
                 </p>
             </div>
 
-            <div class="vms-rank relative grid min-w-0 gap-2.5 rounded-(--vms-radius-lg) bg-white/12 p-6 backdrop-blur-md" aria-label="Rank progress">
-                <div class="vms-rank-label flex flex-wrap justify-between gap-x-2.5 gap-y-0.5 text-xs">
+            <div class="vms-rank relative grid min-w-0 gap-2.5 rounded-(--vms-radius-lg) bg-white/95 p-6 backdrop-blur-md dark:bg-dark-800/95" aria-label="Rank progress">
+                <div class="flex flex-wrap justify-between gap-x-2.5 gap-y-0.5 text-xs text-dark-600 dark:text-dark-400">
                     <span class="vms-rank-label font-bold whitespace-nowrap tracking-[0.12em] uppercase">Rank progress</span>
                     <span>{{ $rank['from'] ?? '—' }}@if (($rank['to'] ?? null) !== null) <span aria-hidden="true">→</span> {{ $rank['to'] }}@endif</span>
                 </div>
-                <strong class="font-mono text-[26px] font-extrabold tracking-tight">{{ $number($rank['currentHours'] ?? null) }} <small class="vms-rank-label text-sm font-medium tracking-normal">@if (($rank['targetHours'] ?? null) !== null)/ {{ $number($rank['targetHours']) }} @endif hrs</small></strong>
+                <strong class="font-mono text-[26px] font-extrabold tracking-tight">{{ $number($rank['currentHours'] ?? null) }} <small class="text-sm font-medium tracking-normal text-dark-600 dark:text-dark-400">@if (($rank['targetHours'] ?? null) !== null)/ {{ $number($rank['targetHours']) }} @endif hrs</small></strong>
                 @if (($rank['targetHours'] ?? null) !== null)
                     {{-- The native element: TallStackUI's bar renders role="progressbar" with no accessible name. --}}
-                    <progress class="h-2 w-full appearance-none overflow-hidden rounded-full bg-white/20 accent-white [&::-moz-progress-bar]:bg-white [&::-webkit-progress-bar]:bg-white/20 [&::-webkit-progress-value]:rounded-full [&::-webkit-progress-value]:bg-white" value="{{ $rank['pct'] }}" max="100" aria-label="{{ $rank['from'] }} progress: {{ $rank['pct'] }}%">{{ $rank['pct'] }}%</progress>
+                    <progress class="h-2 w-full appearance-none overflow-hidden rounded-full bg-dark-200 accent-primary-600 dark:bg-dark-700 [&::-moz-progress-bar]:bg-primary-600 [&::-webkit-progress-bar]:bg-dark-200 dark:[&::-webkit-progress-bar]:bg-dark-700 [&::-webkit-progress-value]:rounded-full [&::-webkit-progress-value]:bg-primary-600" value="{{ $rank['pct'] }}" max="100" aria-label="{{ $rank['from'] }} progress: {{ $rank['pct'] }}%">{{ $rank['pct'] }}%</progress>
                 @endif
                 <p class="vms-rank-label flex justify-between gap-2.5 text-[13px]">
                     @if (($rank['targetHours'] ?? null) !== null)

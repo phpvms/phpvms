@@ -122,7 +122,7 @@ The home hero art SVG: a gradient field (`--vms-hero-from` to `--vms-hero-to`) w
 
 - **View:** `resources/views/components/landing-hero-art.blade.php`
 - **Element:** the `<svg>`.
-- **Parts:** `vms-landing-hero-field-start`, `vms-landing-hero-field-end` (the gradient `<stop>`s), `vms-landing-hero-arc`.
+- **Parts:** `vms-landing-hero-field-start`, `vms-landing-hero-field-end` (the gradient `<stop>`s), `vms-landing-hero-rings` (the `<g>` of rings: white at stroke-opacity 0.08; the dashboard hero draws them at 0.12 because it shows fewer), `vms-landing-hero-arc`.
 - **State:** none.
 - **Variables:** `--vms-hero-from`, `--vms-hero-to` (colour).
 - **Stability:** draft.
@@ -537,13 +537,13 @@ The generated sky SVG, filling a positioned parent. Used by the dashboard hero.
 
 ### `vms-pilot-summary`
 
-The dashboard hero: sky background, greeting and rank card.
+The dashboard hero: the home hero's ring art (`x-vms::landing-hero-art`, pinned to the bottom and drawn with rings at stroke-opacity 0.12), greeting, chips and rank card. Its colours do not follow the colour scheme, except the rank card and chip text.
 
 - **View:** `resources/views/dashboard/index.blade.php`
-- **Element:** the `<section>`.
-- **Parts:** `vms-sky`, `vms-pilot-eyebrow`, `vms-pilot-greeting`, `vms-pilot-chips`, `vms-rank`.
+- **Element:** the `<section>`; its direct `<svg>` is the art.
+- **Parts:** `vms-landing-hero-art`, `vms-pilot-eyebrow`, `vms-pilot-greeting`, `vms-pilot-chips`, `vms-rank`.
 - **State:** none.
-- **Variables:** `--vms-radius-xl` (length).
+- **Variables:** `--vms-radius-xl` (length); `--vms-hero-to` (colour, behind the art); `--vms-hero-ink` (greeting), `--vms-hero-ink-soft` (eyebrow, chips) and `--vms-hero-accent` (greeting second line); the rank card and chip text use the primary ramp (`--color-primary-950` and `-800`, `-50` and `-200` in dark mode).
 - **Stability:** draft.
 
 ### `vms-pilot-eyebrow`
@@ -1992,9 +1992,9 @@ select on the Theme page, saved as `color_scheme`), which sets `--color-primary-
 | `--vms-radius-lg` | length | `22px` |
 | `--vms-radius-md` | length | `12px` |
 | `--vms-gutter` | length | `20px` |
-| `--vms-hero-from` | colour | `#2f33e0` (home hero field, start) |
-| `--vms-hero-to` | colour | `#2125c2` (home hero field, end) |
+| `--vms-hero-from` | colour | `#0a8bd3` (home hero field, start) |
+| `--vms-hero-to` | colour | `#056aa3` (home hero field, end) |
 | `--vms-hero-ink` | colour | `#ffffff` (hero title, button background, outlined button text) |
-| `--vms-hero-ink-soft` | colour | `#d2eaf7` (hero eyebrow, lead, button hover) |
-| `--vms-hero-accent` | colour | `#a6d4ee` (hero title `<span>`, arc) |
+| `--vms-hero-ink-soft` | colour | `#e6f4fb` (hero eyebrow, lead, button hover) |
+| `--vms-hero-accent` | colour | `#c0e1f3` (hero title `<span>`, arc) |
 | `--vms-hero-button-ink` | colour | `#0d0f2b` (hero button text) |

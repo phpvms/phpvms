@@ -145,14 +145,41 @@
     }
 
     /* Text on the dashboard hero: the home hero's ink tokens, the same by day and night. */
+    .vms-pilot-summary {
+        background: var(--vms-hero-to);
+    }
+
+    /* The short hero shows few rings, so they are drawn stronger than on the home hero. */
+    .vms-pilot-summary .vms-landing-hero-rings {
+        stroke-opacity: 0.12;
+    }
+
     .vms-pilot-eyebrow,
-    .vms-rank-label {
+    .vms-pilot-chips {
         color: var(--vms-hero-ink-soft);
     }
 
-    .vms-pilot-greeting,
-    .vms-rank {
+    .vms-pilot-greeting {
         color: var(--vms-hero-ink);
+    }
+
+    /* The rank card and chip badges keep their own light/dark surfaces, so their inks follow the primary scale. */
+    .vms-pilot-chips .vms-pilot-chip,
+    .vms-rank {
+        color: var(--color-primary-950);
+    }
+
+    .vms-rank-label {
+        color: var(--color-primary-800);
+    }
+
+    .dark .vms-rank-label {
+        color: var(--color-primary-200);
+    }
+
+    .dark .vms-pilot-chips .vms-pilot-chip,
+    .dark .vms-rank {
+        color: var(--color-primary-50);
     }
 
     /* The serif second line of a greeting, same treatment as the landing title. */
