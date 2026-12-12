@@ -3,8 +3,8 @@
 namespace App\Http\Controllers\Frontend;
 
 use App\Contracts\Controller;
-use App\Models\Airport;
 use App\Models\Flight;
+use App\Services\AirportService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -17,7 +17,6 @@ class AirportController extends Controller
      */
     public function show(string $id, Request $request): RedirectResponse|View
     {
-        $id = strtoupper($id);
         // Support retrieval of deleted relationships
         $with_flights = [
             'airline'     => fn ($query) => $query->withTrashed(),
@@ -25,12 +24,16 @@ class AirportController extends Controller
             'dpt_airport' => fn ($query) => $query->withTrashed(),
         ];
 
-        $airport = Airport::with('files')->find($id);
+        // The stored id first (a catalog id is case-sensitive), then the ICAO for older links.
+        $airport = app(AirportService::class)->findAirport($id);
         if (!$airport) {
             Flash::error('Airport not found!');
 
             return redirect(route('frontend.dashboard.index'));
         }
+
+        $airport->load('files');
+        $id = $airport->id;
 
         $inbound_flights = Flight::with($with_flights)
             ->where('arr_airport_id', $id)

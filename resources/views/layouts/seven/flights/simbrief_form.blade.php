@@ -88,12 +88,12 @@
                     <div class="col-sm-4">
                       <label for="dorig">Departure Airport</label>
                       <input id="dorig" type="text" class="form-control" maxlength="8" value="{{ $flight->dpt_airport?->icao ?? $flight->dpt_airport_id }}" disabled>
-                      <input name="orig" type="hidden" maxlength="8" value="{{ $flight->dpt_airport_id }}">
+                      <input name="orig" type="hidden" maxlength="8" value="{{ $flight->dpt_airport?->icao ?? $flight->dpt_airport_id }}">
                     </div>
                     <div class="col-sm-4">
                       <label for="ddest">Arrival Airport</label>
                       <input id="ddest" type="text" class="form-control" maxlength="8" value="{{ $flight->arr_airport?->icao ?? $flight->arr_airport_id }}" disabled>
-                      <input name="dest" type="hidden" maxlength="8" value="{{ $flight->arr_airport_id }}">
+                      <input name="dest" type="hidden" maxlength="8" value="{{ $flight->arr_airport?->icao ?? $flight->arr_airport_id }}">
                     </div>
                     <div class="col-sm-4">
                       <label for="altn">Alternate Airport</label>
