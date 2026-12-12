@@ -51,11 +51,15 @@
             </div>
 
             {{-- Home airport: type to search; the chosen airport's id is what the form posts. --}}
-            <div class="grid gap-1.5" x-data="airsideAirportSearch(@js((bool) $hubs_only))" @click.outside="results = []">
+            @php
+                $oldAirportId = (string) old('home_airport_id', '');
+                $oldAirportLabel = $oldAirportId !== '' ? (string) \App\Models\Airport::find($oldAirportId)?->description : '';
+            @endphp
+            <div class="grid gap-1.5" x-data="airsideAirportSearch(@js(url('api/airports/search')), @js((bool) $hubs_only), @js($oldAirportId), @js($oldAirportLabel))" @click.outside="results = []">
                 <label for="home_airport_search" class="text-[13px] font-medium">@lang('airports.home')</label>
-                <input type="hidden" name="home_airport_id" :value="selected" value="{{ old('home_airport_id') }}" />
+                <input type="hidden" name="home_airport_id" :value="selected" value="{{ $oldAirportId }}" />
                 <div class="relative">
-                    <x-ts-input type="search" id="home_airport_search" autocomplete="off" x-model="query" x-on:input.debounce.250ms="search()" x-bind:placeholder="selectedLabel" invalidate />
+                    <x-ts-input type="search" id="home_airport_search" autocomplete="off" x-model="query" x-on:input="invalidate()" x-on:input.debounce.250ms="search()" x-bind:placeholder="selectedLabel" invalidate />
                     <ul x-show="results.length" x-cloak class="absolute z-10 mt-1 max-h-56 w-full overflow-auto rounded-md text-[13px]">
                         <template x-for="airport in results" :key="airport.id">
                             <li><x-ts-button flat color="slate" class="w-full justify-start! rounded-none! px-3! py-1.5! text-left text-[13px]! font-normal! text-inherit!" x-text="airport.description" x-on:click="choose(airport)" /></li>
@@ -160,7 +164,7 @@
 
             <div>
                 <input type="hidden" name="opt_in" value="0" />
-                <x-ts-checkbox name="opt_in" value="1" :label="__('profile.opt-in-descrip')" invalidate />
+                <x-ts-checkbox name="opt_in" value="1" :checked="(bool) old('opt_in')" :label="__('profile.opt-in-descrip')" invalidate />
             </div>
 
             <x-ts-button submit block id="register_button" x-bind:disabled="! accepted" disabled>{{ __('auth.register') }}</x-ts-button>
