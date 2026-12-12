@@ -95,11 +95,13 @@ class ProfileEdit extends Component
             $this->form->keepOnly($section, $this->edit());
         }
 
-        $this->form->save($this->pilot());
+        $this->form->save($this->pilot(), $section);
 
         Flash::success('Profile updated successfully!');
 
-        $this->redirectRoute('frontend.profile.index', navigate: true);
+        // A card save lands back on its tab; the page opens it from the fragment.
+        $tab = $section === null ? '' : ($this->part === 'password' ? '#security' : '#settings');
+        $this->redirect(route('frontend.profile.index').$tab, navigate: true);
     }
 
     public function render(): View

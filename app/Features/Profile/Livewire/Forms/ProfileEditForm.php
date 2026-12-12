@@ -86,14 +86,21 @@ class ProfileEditForm extends Form
     }
 
     /**
-     * Validate and save. Throws a validation exception, with errors under
-     * `form.*`, when the input is not valid.
+     * Validate and save, the whole form or with a section key only that section's
+     * properties, so a stored value elsewhere cannot block it. Throws a validation
+     * exception, with errors under `form.*`, when the input is not valid.
      */
-    public function save(User $user): User
+    public function save(User $user, ?string $section = null): User
     {
         $this->normalize();
 
-        $this->validate($this->rulesFor($user));
+        $only = $section === null ? null : self::SECTIONS[$section];
+        $rules = $this->rulesFor($user);
+        if ($only !== null) {
+            $rules = array_filter($rules, fn (string $key): bool => in_array(explode('.', $key)[0], $only, true), ARRAY_FILTER_USE_KEY);
+        }
+
+        $this->validate($rules);
 
         $payload = [
             'name'              => $this->name,
@@ -105,6 +112,10 @@ class ProfileEditForm extends Form
             'simbrief_username' => $this->simbrief_username,
             'opt_in'            => $this->opt_in,
         ];
+
+        if ($only !== null) {
+            $payload = array_intersect_key($payload, array_flip($only));
+        }
 
         if ($this->password !== null) {
             $payload['password'] = $this->password;
