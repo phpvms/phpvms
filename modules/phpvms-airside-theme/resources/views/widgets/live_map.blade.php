@@ -9,7 +9,8 @@
         'map' => $shell->map()->toArray(),
         'stages' => \Modules\PhpvmsAirsideTheme\Support\LiveMapStages::map(),
         'pirepUrl' => route('frontend.pireps.show', ['id' => '__PIREP__']),
-        'flights' => $pireps->map(fn ($pirep) => \App\Http\Data\MapLiveFlightData::fromModel($pirep))->filter()->values()->toArray(),
+        // The same newest-first 500 as GET /api/map/live (MapController::$maxLiveFlights), so a poll never drops seeded rows.
+        'flights' => $pireps->take(500)->map(fn ($pirep) => \App\Http\Data\MapLiveFlightData::fromModel($pirep))->filter()->values()->toArray(),
     ];
 @endphp
 <div class="vms-widget grid gap-4" data-airside-island="live-map" style="width: {{ $config['width'] }}">
