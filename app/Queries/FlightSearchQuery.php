@@ -166,7 +166,8 @@ class FlightSearchQuery
             $query->whereIn('dpt_airport_id', $this->airportIds((string) $departure));
         }
 
-        // arr_icao is the code, arr_airport_id the id. Same split as above.
+        // Same as above: arr_airport_id as given, arr_icao uppercased; both
+        // match the value or the id of the airport it names.
         $arrival = $request->filled('arr_airport_id')
             ? $request->input('arr_airport_id')
             : strtoupper((string) $request->input('arr_icao'));
