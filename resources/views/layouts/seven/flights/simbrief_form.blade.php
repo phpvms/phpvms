@@ -97,7 +97,7 @@
                     </div>
                     <div class="col-sm-4">
                       <label for="altn">Alternate Airport</label>
-                      <input name="altn" type="text" class="form-control" maxlength="8" value="{{ $flight->alt_airport_id ?? 'AUTO' }}">
+                      <input name="altn" type="text" class="form-control" maxlength="8" value="{{ $flight->alt_airport?->icao ?? $flight->alt_airport_id ?? 'AUTO' }}">
                     </div>
                   </div>
                   <br>

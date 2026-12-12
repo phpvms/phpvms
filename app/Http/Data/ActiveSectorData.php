@@ -26,8 +26,8 @@ final class ActiveSectorData extends Data
         return new self(
             pirepId: $pirep->id,
             ident: $pirep->ident,
-            departureIcao: $pirep->dpt_airport->icao,
-            arrivalIcao: $pirep->arr_airport->icao,
+            departureIcao: $pirep->dpt_airport->icao ?? $pirep->dpt_airport_id,
+            arrivalIcao: $pirep->arr_airport->icao ?? $pirep->arr_airport_id,
             state: match ($pirep->state) {
                 PirepState::IN_PROGRESS => 'in_progress',
                 PirepState::PAUSED      => 'paused',

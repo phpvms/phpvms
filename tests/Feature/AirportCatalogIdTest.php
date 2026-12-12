@@ -4,10 +4,16 @@ declare(strict_types=1);
 
 require_once __DIR__.'/Airside/Ofp/Support.php';
 
+use App\Enums\FlightType;
+use App\Enums\PirepState;
 use App\Filament\Forms\Components\AirportSelect;
+use App\Http\Data\ActiveSectorData;
+use App\Http\Data\PirepData;
+use App\Http\Data\PirepListItemData;
 use App\Models\Aircraft;
 use App\Models\Airport;
 use App\Models\Flight;
+use App\Models\Pirep;
 use App\Models\Subfleet;
 use App\Models\User;
 use Igaster\LaravelTheme\Facades\Theme;
@@ -109,4 +115,38 @@ it('does not offer a lookup result for an airport already stored under a generat
 
     expect($results)->toHaveKey('okXYmcTgaLmK')
         ->and($results)->not->toHaveKey('From Airport Lookup');
+});
+
+it('keeps the stored airport id in PIREP data when the airport row is missing', function (): void {
+    $pirep = Pirep::factory()->create([
+        'state'          => PirepState::IN_PROGRESS,
+        'flight_type'    => FlightType::SCHED_PAX,
+        'dpt_airport_id' => '',
+        'arr_airport_id' => 'ZZZZ',
+    ])->load(['airline', 'aircraft', 'dpt_airport', 'arr_airport', 'user']);
+
+    expect(PirepListItemData::fromModel($pirep))
+        ->dpt->toBe('')
+        ->arr->toBe('ZZZZ')
+        ->and(PirepData::fromModel($pirep)->dpt)->toBe('')
+        ->and(ActiveSectorData::fromModel($pirep)->departureIcao)->toBe('');
+});
+
+it('sends SimBrief the alternate airport ICAO from the seven form', function (): void {
+    useSevenTheme();
+    updateSetting('simbrief.api_key', 'test-key');
+    $subfleet = Subfleet::factory()->create();
+    $aircraft = Aircraft::factory()->create(['subfleet_id' => $subfleet->id, 'airport_id' => $this->airport->id]);
+    $flight = Flight::factory()->create([
+        'dpt_airport_id' => $this->airport->id,
+        'arr_airport_id' => $this->airport->id,
+        'alt_airport_id' => $this->airport->id,
+    ]);
+    $flight->subfleets()->attach($subfleet);
+    $user = User::factory()->create(['simbrief_username' => 'pilot', 'curr_airport_id' => $this->airport->id]);
+
+    $this->actingAs($user)
+        ->get(route('frontend.simbrief.generate', ['flight_id' => $flight->id, 'aircraft_id' => $aircraft->id]))
+        ->assertOk()
+        ->assertSee('<input name="altn" type="text" class="form-control" maxlength="8" value="VHHH">', false);
 });
