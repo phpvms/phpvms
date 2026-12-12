@@ -130,12 +130,11 @@ class Dashboard extends DynamicDashboard
     }
 
     /**
-     * shortcut: always true so the onboarding wizard can be tested on every visit;
-     * for first-start only, return `!setting('general.setup_completed', true)`.
+     * Opens only on first install, until setup creates the first airline.
      */
     protected function shouldOpenOnboarding(): bool
     {
-        return true;
+        return !setting('general.setup_completed', true);
     }
 
     public function onboardingAction(): Action
