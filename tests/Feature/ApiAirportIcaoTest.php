@@ -103,3 +103,12 @@ it('searches flights by the airport ICAOs it returns', function (): void {
             ->assertJsonPath('data.*.id', [$flight->id]);
     }
 });
+
+it('measures the distance between airports named by ICAO', function (): void {
+    $this->dpt->update(['lat' => 22.3089, 'lon' => 113.9146]);
+    $this->arr->update(['lat' => 1.3502, 'lon' => 103.9944]);
+
+    $this->get('/api/airports/VHHH/distance/WSSS')
+        ->assertOk()
+        ->assertJsonPath('data.distance.nmi', fn ($nmi): bool => $nmi > 1350 && $nmi < 1420);
+});

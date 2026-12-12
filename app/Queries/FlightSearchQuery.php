@@ -155,11 +155,10 @@ class FlightSearchQuery
      */
     private function applyAirportFilters(Builder $query, SearchFlightsRequest $request): void
     {
-        // dep_icao names a code, so it is uppercased to match how codes are
-        // stored; dpt_airport_id names an id and is matched as given. The two
-        // are interchangeable only for as long as an airport id *is* its ICAO
-        // -- once ids become generated nanoids, folding the case of one would
-        // stop it matching.
+        // dpt_airport_id may be an id or an ICAO and is passed on as given;
+        // dep_icao is a code, so it is uppercased first. Both then match the
+        // value itself or the id of the airport it names (airportIds()), so a
+        // catalog airport is found by its id or its ICAO.
         $departure = $request->filled('dpt_airport_id')
             ? $request->input('dpt_airport_id')
             : strtoupper((string) $request->input('dep_icao'));

@@ -28,9 +28,9 @@ use Override;
  *   flight_type      PIREP flight_type code; '0' is treated as no filter
  *   route_code       Exact match
  *   dpt_airport_id   Airport id or ICAO
- *   dep_icao         Departure ICAO, uppercased before match. Resolves to the
- *                    same airport as dpt_airport_id only while an id is an
- *                    ICAO; used when dpt_airport_id is absent
+ *   dep_icao         Departure ICAO, uppercased before match. Resolved the
+ *                    same way as dpt_airport_id; used when dpt_airport_id is
+ *                    absent
  *   arr_airport_id   Airport id or ICAO
  *   arr_icao         Arrival ICAO, uppercased before match
  *   dgt              distance >= dgt (kilometres / miles per setting)
