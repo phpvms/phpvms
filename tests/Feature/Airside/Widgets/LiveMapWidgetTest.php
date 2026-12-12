@@ -20,7 +20,7 @@ beforeEach(function (): void {
  */
 function liveMapWidgetConfig(): array
 {
-    $html = (new LiveMap())->run()->render();
+    $html = new LiveMap()->run()->render();
 
     preg_match('#<script type="application/json">(.*?)</script>#s', $html, $match);
 
@@ -29,6 +29,8 @@ function liveMapWidgetConfig(): array
 
 it('gives the island the zoom, stages, first poll and a subfolder-safe PIREP URL', function (): void {
     updateSetting('livemap.default_zoom', 7);
+    // Pin scheme and root, so the expected URL does not depend on the environment's APP_URL.
+    URL::forceScheme('https');
     URL::forceRootUrl('https://localhost/vms');
 
     $config = liveMapWidgetConfig();
