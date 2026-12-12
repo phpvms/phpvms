@@ -1,6 +1,9 @@
 import { cloneTemplate, formatAltitude, setField } from "./dom";
 import type { FlightDetail, LiveFlight } from "./types";
 
+/** Stands for the PIREP id in the `pirepUrl` pattern the Blade view generates. */
+export const PIREP_PLACEHOLDER = "__PIREP__";
+
 const STAGE_ORDER = ["ground", "departing", "enroute", "arriving"];
 
 /**
@@ -57,13 +60,15 @@ function initials(name: string): string {
  * compact template shows the callsign and route as a link. Fields a template does not
  * have are skipped.
  *
- * `root` is the island root and `container` the overlay element.
+ * `root` is the island root and `container` the overlay element. `pirepUrl` is the
+ * generated PIREP page URL with `__PIREP__` in place of the id.
  */
 export function createDetailOverlay(
   root: HTMLElement,
   container: HTMLElement,
   onClose: () => void,
   stageOfPhase: (phase: string) => string | null,
+  pirepUrl: string,
 ) {
   let card: HTMLElement | null = null;
 
@@ -184,7 +189,7 @@ export function createDetailOverlay(
     });
 
     if (link instanceof HTMLAnchorElement) {
-      link.href = `/pireps/${encodeURIComponent(detail.pirepId)}`;
+      link.href = pirepUrl.replace(PIREP_PLACEHOLDER, encodeURIComponent(detail.pirepId));
     }
   }
 

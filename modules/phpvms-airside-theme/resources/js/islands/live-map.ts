@@ -1,13 +1,16 @@
+import { appUrl } from "@airside/lib/app-url";
 import type { MapConfig } from "@airside/lib/map";
-import { createDetailOverlay } from "./live-map/detail";
+import { createDetailOverlay, PIREP_PLACEHOLDER } from "./live-map/detail";
 import { createFlightList } from "./live-map/list";
 import { createLiveMap } from "./live-map/map";
 import type { FlightDetail, LiveFlight } from "./live-map/types";
 
 /**
  * The live map island: mounts on `[data-airside-island="live-map"]`, polls
- * `GET /api/map/live` every max(interval, 5) seconds, and on selection loads
- * `GET /api/map/pirep/{id}`. Config comes from the child JSON script.
+ * `GET /api/map/live` max(interval, 5) seconds after the last poll finished, and
+ * on selection loads `GET /api/map/pirep/{id}`, both under the app's base URL.
+ * Config comes from the child JSON script; `flights` there is a first poll the
+ * page already made, so the island waits one interval before its own.
  *
  * The counts (`[data-live-stat]`), the stage filter (`[data-live-filter]`) and
  * the search (`[data-live-search]`) are optional: the live map page has them,
@@ -86,6 +89,9 @@ interface LiveMapConfig {
   initialCenter: { lat: number; lon: number } | null;
   stages?: Record<string, string>;
   updateIntervalSeconds?: number | string;
+  zoom?: number;
+  pirepUrl?: string;
+  flights?: LiveFlight[];
 }
 
 function mount(root: HTMLElement): () => void {
@@ -140,7 +146,13 @@ function mount(root: HTMLElement): () => void {
   const stageOf = (flight: LiveFlight | null | undefined): string | null => (flight?.phase ? (stages[flight.phase] ?? null) : null);
 
   const list = createFlightList(root, listEl, select, stageOf);
-  const overlay = createDetailOverlay(root, overlayEl, deselect, (phase) => stages[phase] ?? null);
+  const overlay = createDetailOverlay(
+    root,
+    overlayEl,
+    deselect,
+    (phase) => stages[phase] ?? null,
+    config.pirepUrl ?? appUrl(`pireps/${PIREP_PLACEHOLDER}`),
+  );
   const liveMap = createLiveMap(mapEl, config, select);
 
   function applyFilters() {
@@ -196,7 +208,7 @@ function mount(root: HTMLElement): () => void {
 
   async function fetchFlights() {
     try {
-      const flights = await getJson<LiveFlight[]>("/api/map/live");
+      const flights = await getJson<LiveFlight[]>(appUrl("api/map/live"));
 
       if (disposed) {
         return;
@@ -229,7 +241,7 @@ function mount(root: HTMLElement): () => void {
     render();
 
     try {
-      const detail = await getJson<FlightDetail>(`/api/map/pirep/${encodeURIComponent(pirepId)}`);
+      const detail = await getJson<FlightDetail>(appUrl(`api/map/pirep/${encodeURIComponent(pirepId)}`));
 
       // A later selection replaces this one.
       if (disposed || state.selected !== pirepId) {
@@ -283,17 +295,33 @@ function mount(root: HTMLElement): () => void {
   searchEl?.addEventListener("input", onSearch);
   document.addEventListener("keydown", onKeydown);
 
-  render();
-  fetchFlights();
   // A near-zero setting must not hammer the endpoint.
-  const timer = setInterval(
-    fetchFlights,
-    Math.max(Number(config.updateIntervalSeconds) || 0, MIN_INTERVAL_SECONDS) * 1000,
-  );
+  const intervalMs = Math.max(Number(config.updateIntervalSeconds) || 0, MIN_INTERVAL_SECONDS) * 1000;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+
+  // The next poll is scheduled once this one settles, so polls never overlap.
+  async function poll(): Promise<void> {
+    await fetchFlights();
+
+    if (!disposed) {
+      timer = setTimeout(poll, intervalMs);
+    }
+  }
+
+  if (config.flights) {
+    state.all = config.flights;
+    state.loading = false;
+    applyFilters();
+    render();
+    timer = setTimeout(poll, intervalMs);
+  } else {
+    render();
+    poll();
+  }
 
   return () => {
     disposed = true;
-    clearInterval(timer);
+    clearTimeout(timer);
     filterEls.forEach((el) => el.removeEventListener("click", onFilter));
     searchEl?.removeEventListener("input", onSearch);
     document.removeEventListener("keydown", onKeydown);

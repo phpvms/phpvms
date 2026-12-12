@@ -56,7 +56,7 @@ function tokenColor(token: string, fallback: string): string {
  */
 export function createLiveMap(
   el: HTMLElement,
-  config: { map: MapConfig; initialCenter: { lat: number; lon: number } | null },
+  config: { map: MapConfig; initialCenter: { lat: number; lon: number } | null; zoom?: number },
   onSelect: (pirepId: string) => void,
 ) {
   let disposed = false;
@@ -101,7 +101,15 @@ export function createLiveMap(
     }
 
     destroyMap = result.destroy;
+
+    // Listen before the style loads, so a pan during loading cancels the opening camera.
+    let userTookControl = false;
+    const stopGuard = onUserTakesControl(result.map, () => {
+      userTookControl = true;
+    });
+
     await whenLoaded(result.map);
+    stopGuard();
 
     if (disposed) {
       return;
@@ -115,7 +123,14 @@ export function createLiveMap(
     map.on("mouseenter", MARKER_LAYER, onEnter);
     map.on("mouseleave", MARKER_LAYER, onLeave);
 
-    frameInitially(map);
+    if (!userTookControl) {
+      frameInitially(map);
+    }
+
+    // A flight selected while the map loaded: ensureRoute() skipped it, so draw it now.
+    if (selectedId) {
+      showTrack();
+    }
   }
 
   // The selected flight's ring: its own source and layer under the markers, in the brand colour.
@@ -171,20 +186,22 @@ export function createLiveMap(
       return;
     }
 
-    let userTookControl = false;
-    const stopGuard = onUserTakesControl(instance, () => {
-      userTookControl = true;
+    instance.jumpTo({
+      center: [config.initialCenter.lon, config.initialCenter.lat],
+      zoom: config.zoom ?? GLOBE_OVERVIEW_ZOOM,
+      pitch: 0,
     });
+  }
 
-    if (!userTookControl) {
-      instance.jumpTo({
-        center: [config.initialCenter.lon, config.initialCenter.lat],
-        zoom: GLOBE_OVERVIEW_ZOOM,
-        pitch: 0,
-      });
-    }
+  // Draw the stored track, and frame it when there is one.
+  function showTrack(): void {
+    ensureRoute()?.then(() => {
+      route?.setData(flown);
 
-    stopGuard();
+      if (map && flown.length > 0) {
+        frameToRoute(map, flown, { pitch: 45 });
+      }
+    });
   }
 
   // The flown track is a Tier 1 route; its three.js code loads on the first selection only.
@@ -253,13 +270,7 @@ export function createLiveMap(
         phase: point.phase ?? undefined,
       }));
 
-      ensureRoute()?.then(() => {
-        route?.setData(flown);
-
-        if (map && flown.length > 0) {
-          frameToRoute(map, flown, { pitch: 45 });
-        }
-      });
+      showTrack();
     },
 
     destroy(): void {

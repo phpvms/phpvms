@@ -14,6 +14,7 @@
         'initialCenter' => $initialCenter,
         'map' => $map,
         'stages' => \Modules\PhpvmsAirsideTheme\Support\LiveMapStages::map(),
+        'pirepUrl' => route('frontend.pireps.show', ['id' => '__PIREP__']),
     ];
     $filters = ['all' => 'All', 'departing' => 'Departing', 'enroute' => 'En route', 'arriving' => 'Arriving', 'ground' => 'Ground'];
     $stats = ['all' => 'Live', 'airborne' => 'Airborne', 'arriving' => 'Arriving', 'ground' => 'Ground'];
