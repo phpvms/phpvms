@@ -18,6 +18,8 @@ export function createFlightList(
   const rows = new Map<string, HTMLElement>();
   let listbox: HTMLElement | null = null;
   let notice: HTMLElement | null = null;
+  // The one row in the tab order (roving tabindex); arrows move it.
+  let active: HTMLElement | null = null;
 
   // Start from an empty container, whatever an earlier mount left in it.
   container.replaceChildren();
@@ -30,6 +32,7 @@ export function createFlightList(
   function clearRows(): void {
     listbox?.remove();
     listbox = null;
+    active = null;
     rows.clear();
   }
 
@@ -71,6 +74,12 @@ export function createFlightList(
       listbox.setAttribute("role", "listbox");
       listbox.setAttribute("aria-label", "Live flights");
       listbox.className = "grid gap-0.5";
+      listbox.addEventListener("keydown", onKeydown);
+      listbox.addEventListener("focusin", (event) => {
+        if (event.target instanceof HTMLElement && event.target.getAttribute("role") === "option") {
+          setActive(event.target);
+        }
+      });
       container.append(listbox);
     }
 
@@ -131,6 +140,37 @@ export function createFlightList(
         row.remove();
         rows.delete(pirepId);
       }
+    }
+
+    const options = [...box.children].filter((el): el is HTMLElement => el instanceof HTMLElement);
+    const keepActive = active && options.includes(active) ? active : null;
+
+    setActive(keepActive ?? options.find((el) => el.getAttribute("aria-selected") === "true") ?? options[0] ?? null);
+  }
+
+  function setActive(row: HTMLElement | null): void {
+    active = row;
+
+    for (const el of rows.values()) {
+      el.tabIndex = el === row ? 0 : -1;
+    }
+  }
+
+  // Up/Down move between rows; Enter and Space stay with the row's own button.
+  function onKeydown(event: KeyboardEvent): void {
+    if ((event.key !== "ArrowDown" && event.key !== "ArrowUp") || !listbox) {
+      return;
+    }
+
+    const options = [...listbox.children].filter((el): el is HTMLElement => el instanceof HTMLElement);
+    const index = active ? options.indexOf(active) : -1;
+    const next = options[Math.min(Math.max(index + (event.key === "ArrowDown" ? 1 : -1), 0), options.length - 1)];
+
+    event.preventDefault();
+
+    if (next) {
+      setActive(next);
+      next.focus();
     }
   }
 
