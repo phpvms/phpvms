@@ -13,14 +13,25 @@
         --vms-radius-lg: 22px;
         --vms-radius-md: 12px;
         --vms-gutter: 20px;
-        --phpvms-map-control-bg: #fff;
-        --phpvms-map-control-fg: #333;
-        --phpvms-map-control-bg-hover: #f2f2f2;
-        --phpvms-map-control-accent: #0284c7;
+        /* The home hero has its own colours, not the scheme's: field gradient, text, accent (title span and arc), button text. */
+        --vms-hero-from: #2f33e0;
+        --vms-hero-to: #2125c2;
+        --vms-hero-ink: #ffffff;
+        --vms-hero-ink-soft: #d2eaf7;
+        --vms-hero-accent: #a6d4ee;
+        --vms-hero-button-ink: #0d0f2b;
+        --phpvms-map-control-bg: var(--color-white);
+        --phpvms-map-control-fg: var(--color-dark-700);
+        --phpvms-map-control-bg-hover: var(--color-dark-100);
+        --phpvms-map-control-accent: var(--color-primary-600);
     }
 
     .dark {
         --vms-brand: var(--color-primary-400);
         --vms-brand-soft: var(--color-primary-950);
+        --phpvms-map-control-bg: var(--color-dark-800);
+        --phpvms-map-control-fg: var(--color-dark-100);
+        --phpvms-map-control-bg-hover: var(--color-dark-700);
+        --phpvms-map-control-accent: var(--color-primary-400);
     }
 }
