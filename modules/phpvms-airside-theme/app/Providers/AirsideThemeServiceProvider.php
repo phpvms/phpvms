@@ -121,6 +121,28 @@ class AirsideThemeServiceProvider extends AddonServiceProvider
     }
 
     /**
+     * `airside.pill` (badge) and `airside.bare` (button) render TallStackUI's
+     * element and behaviour with no layout classes of their own, for pills and
+     * buttons a `vms-*` hook styles. Views pair the scope with `color="none"`:
+     * TallStackUI has no colour of that name, so it adds no colour utilities,
+     * which would otherwise beat the hooks (utilities outrank `@layer components`).
+     */
+    private function customizeBareComponents(): void
+    {
+        $badge = TallStackUi::customize()->badge(scope: 'airside.pill');
+
+        foreach (['wrapper.class', 'wrapper.sizes.xs', 'wrapper.sizes.sm', 'wrapper.sizes.md', 'wrapper.sizes.lg', 'icon-spacing.left', 'icon-spacing.right', 'border.radius.xs', 'border.radius.sm', 'border.radius.md', 'border.radius.lg', 'border.radius.xl', 'border.radius.full'] as $block) {
+            $badge->block($block, '');
+        }
+
+        $button = TallStackUi::customize()->button(scope: 'airside.bare');
+
+        foreach (['wrapper.class', 'wrapper.sizes.xs', 'wrapper.sizes.sm', 'wrapper.sizes.md', 'wrapper.sizes.lg', 'border.radius.xs', 'border.radius.sm', 'border.radius.md', 'border.radius.lg', 'border.radius.xl', 'border.radius.full'] as $block) {
+            $button->block($block, '');
+        }
+    }
+
+    /**
      * Sidebar width. TallStackUI ships `w-72`; the pilot menu is short, so the
      * rail takes 16rem and the layout's content padding follows it. The
      * collapsed rail is 4rem: every icon centre sits 2rem from the left edge,
@@ -246,6 +268,7 @@ class AirsideThemeServiceProvider extends AddonServiceProvider
         $this->customizeSidebarWidth();
         $this->customizeShell();
         $this->customizeAvatar();
+        $this->customizeBareComponents();
     }
 
     #[Override]

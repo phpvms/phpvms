@@ -10,7 +10,7 @@
     <div class="flex flex-wrap items-center gap-2.5">
         <div class="vms-flight-chips flex min-w-0 flex-1 flex-wrap gap-1.5" aria-label="Active filters">
             @foreach ($active as $chip)
-                <span wire:key="chip-{{ $loop->index }}" class="vms-flight-chip inline-flex items-center px-3 py-1 text-[11.5px] font-medium">{{ $chip }}</span>
+                <x-ts-badge scope="airside.pill" color="none" wire:key="chip-{{ $loop->index }}" class="vms-flight-chip inline-flex items-center px-3 py-1 text-[11.5px] font-medium">{{ $chip }}</x-ts-badge>
             @endforeach
         </div>
         <x-ts-button type="button" sm round light x-on:click="open = ! open" x-bind:aria-expanded="open ? 'true' : 'false'" aria-controls="flight-filter-form">Filters</x-ts-button>
