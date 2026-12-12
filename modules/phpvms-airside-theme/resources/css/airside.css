@@ -155,22 +155,30 @@
     }
 
     .vms-pilot-eyebrow,
-    .vms-pilot-chips,
-    .vms-rank-label {
+    .vms-pilot-chips {
         color: var(--vms-hero-ink-soft);
     }
 
-    .vms-pilot-greeting,
-    .vms-rank {
+    .vms-pilot-greeting {
         color: var(--vms-hero-ink);
     }
 
-    /* The chip badges keep their own light/dark surfaces, so their emphasis follows the primary scale. */
-    .vms-pilot-chips .vms-pilot-chip {
+    /* The rank card and chip badges keep their own light/dark surfaces, so their inks follow the primary scale. */
+    .vms-pilot-chips .vms-pilot-chip,
+    .vms-rank {
         color: var(--color-primary-950);
     }
 
-    .dark .vms-pilot-chips .vms-pilot-chip {
+    .vms-rank-label {
+        color: var(--color-primary-800);
+    }
+
+    .dark .vms-rank-label {
+        color: var(--color-primary-200);
+    }
+
+    .dark .vms-pilot-chips .vms-pilot-chip,
+    .dark .vms-rank {
         color: var(--color-primary-50);
     }
 
