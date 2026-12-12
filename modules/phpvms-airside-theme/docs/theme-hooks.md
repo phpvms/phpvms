@@ -107,35 +107,35 @@ The footer card of the landing layout: app name, copyright and the phpvms credit
 
 ### `vms-landing-hero`
 
-The home page hero card: a primary-colour field with rings (`x-vms::landing-hero-art`) fills it, the text sits at the bottom. Below 960px it is 560px tall.
+The home page hero card: a field with rings (`x-vms::landing-hero-art`) fills it, the text sits at the bottom. Below 960px it is 560px tall.
 
 - **View:** `resources/views/home.blade.php`
 - **Element:** the `<section>`; its direct `<svg>` is the art.
 - **Parts:** `vms-landing-hero-art`, `vms-landing-hero-body`.
 - **State:** none.
-- **Variables:** `--vms-radius-xl`, `--vms-gutter` (length).
+- **Variables:** `--vms-radius-xl`, `--vms-gutter` (length); `--vms-hero-to` (colour, behind the art); the `vms-pill--dark` and `vms-pill--light` inside it use `--vms-hero-ink`, `--vms-hero-ink-soft` (hover) and `--vms-hero-button-ink`.
 - **Stability:** draft.
 
 ### `vms-landing-hero-art`
 
-The home hero art SVG: a dark gradient field (light: `primary-700` mixed with black to `primary-800`; dark: `primary-950` mixed with black), dark enough in every scheme for the white text with rings around the bottom-right corner. It fills the hero behind the text.
+The home hero art SVG: a gradient field (`--vms-hero-from` to `--vms-hero-to`) with rings around the bottom-right corner. Its colours do not follow the colour scheme. It fills the hero behind the text.
 
 - **View:** `resources/views/components/landing-hero-art.blade.php`
 - **Element:** the `<svg>`.
 - **Parts:** `vms-landing-hero-field-start`, `vms-landing-hero-field-end` (the gradient `<stop>`s), `vms-landing-hero-arc`.
 - **State:** none.
-- **Variables:** none.
+- **Variables:** `--vms-hero-from`, `--vms-hero-to` (colour).
 - **Stability:** draft.
 
 ### `vms-landing-hero-arc`
 
-The highlighted ring in the hero art, stroked white. It draws in once on load; under `prefers-reduced-motion: reduce` it shows fully drawn.
+The highlighted ring in the hero art, stroked `--vms-hero-accent`. It draws in once on load; under `prefers-reduced-motion: reduce` it shows fully drawn.
 
 - **View:** `resources/views/components/landing-hero-art.blade.php`
 - **Element:** the `<circle>`.
 - **Parts:** none.
 - **State:** `prefers-reduced-motion: reduce`.
-- **Variables:** none.
+- **Variables:** `--vms-hero-accent` (colour).
 - **Stability:** draft.
 
 ### `vms-landing-hero-body`
@@ -157,7 +157,7 @@ The small uppercase line above the hero title.
 - **Element:** the `<p>`.
 - **Parts:** none.
 - **State:** none.
-- **Variables:** none.
+- **Variables:** `--vms-hero-ink-soft` (colour).
 - **Stability:** draft.
 
 ### `vms-landing-title`
@@ -168,7 +168,7 @@ The hero `<h1>`. A child `<span>` is set in the serif face (`--font-serif`, weig
 - **Element:** the `<h1>`.
 - **Parts:** none.
 - **State:** none.
-- **Variables:** `--font-serif` (font).
+- **Variables:** `--font-serif` (font); `--vms-hero-ink` (colour), `--vms-hero-accent` (colour, the `<span>`).
 - **Stability:** draft.
 
 ### `vms-landing-lead`
@@ -179,7 +179,7 @@ The hero intro paragraph.
 - **Element:** the `<p>`.
 - **Parts:** none.
 - **State:** none.
-- **Variables:** none.
+- **Variables:** `--vms-hero-ink-soft` (colour).
 - **Stability:** draft.
 
 ### `vms-landing-actions`
@@ -1975,9 +1975,9 @@ The route map island without its header and readout (the flight briefing, `overl
 
 The tokens are declared in `@layer base` in `resources/css/airside.css`
 (`:root` for light, `.dark` for dark). Colours are not tokens: parts set them
-with `vms-*` hook classes (`@apply` in `@layer components`), and the hero text
-on the sky uses literal colours in its own rules (`vms-landing-*`, `vms-pilot-*`,
-`vms-rank`). Custom CSS overrides the tokens and the hooks.
+with `vms-*` hook classes (`@apply` in `@layer components`), the home hero
+(`vms-landing-*`) reads its own `--vms-hero-*` colours, and the text on the sky
+uses literal colours in its own rules (`vms-pilot-*`, `vms-rank`). Custom CSS overrides the tokens and the hooks.
 
 Brand and neutral colours come from the saved colour scheme (the Colour scheme
 select on the Theme page, saved as `color_scheme`), which sets `--color-primary-*`,
@@ -1992,3 +1992,9 @@ select on the Theme page, saved as `color_scheme`), which sets `--color-primary-
 | `--vms-radius-lg` | length | `22px` |
 | `--vms-radius-md` | length | `12px` |
 | `--vms-gutter` | length | `20px` |
+| `--vms-hero-from` | colour | `#2f33e0` (home hero field, start) |
+| `--vms-hero-to` | colour | `#2125c2` (home hero field, end) |
+| `--vms-hero-ink` | colour | `#ffffff` (hero title, button background, outlined button text) |
+| `--vms-hero-ink-soft` | colour | `#d2eaf7` (hero eyebrow, lead, button hover) |
+| `--vms-hero-accent` | colour | `#a6d4ee` (hero title `<span>`, arc) |
+| `--vms-hero-button-ink` | colour | `#0d0f2b` (hero button text) |

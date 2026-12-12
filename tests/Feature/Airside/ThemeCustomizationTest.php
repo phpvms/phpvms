@@ -71,16 +71,19 @@ it('emits a global head row inside head for airside and for a child theme', func
     }
 });
 
-it('takes every airside colour from the scheme tokens, outside the @theme build fallback', function (): void {
+it('takes every airside colour from the scheme tokens, outside the @theme build fallback and the hero tokens', function (): void {
     $dir = base_path('modules/phpvms-airside-theme/resources/css');
     $airside = preg_replace('/@theme\s*\{[^}]*\}/', '', file_get_contents($dir.'/airside.css'));
+    // The home hero keeps its own colours, so only its --vms-hero-* defaults may be literal.
+    $tokens = preg_replace('/^\s*--vms-hero-[a-z-]+:\s*#[0-9a-f]{6};$/mi', '', file_get_contents($dir.'/token-defaults.css'), -1, $heroDefaults);
+    expect($heroDefaults)->toBe(6);
 
-    foreach ([$airside, file_get_contents($dir.'/token-defaults.css')] as $css) {
+    foreach ([$airside, $tokens] as $css) {
         expect($css)->not->toMatch('/#[0-9a-f]{3,8}\b|rgba?\(/i');
     }
 });
 
-it('draws the home hero art in scheme colours', function (): void {
+it('takes the home hero art colours from CSS, not the SVG', function (): void {
     $art = file_get_contents(base_path('modules/phpvms-airside-theme/resources/views/components/landing-hero-art.blade.php'));
 
     expect($art)->not->toMatch('/#[0-9a-f]{3,8}\b/i');

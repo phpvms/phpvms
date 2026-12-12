@@ -133,6 +133,9 @@ These apply to every view, component and `TallStackUi::customize()` block in air
      (SVG `fill`/`stroke`, `color-mix()`);
    - `var(--vms-radius-md|lg|xl)`: field, card and page-block radius;
    - `var(--vms-gutter)`: page and shell spacing.
+   - `var(--vms-hero-*)`: the home hero's own colours (field, text, accent, button
+     text). They do not follow the colour scheme; a site changes them in the Custom
+     CSS box.
    Tokens are defined only in `@layer base` (`:root` and `.dark`) in `airside.css`.
    Add a new token only for a value a site would want to change everywhere at once.
 5. **Plain properties where `@apply` does not fit.** Use plain CSS for a token
