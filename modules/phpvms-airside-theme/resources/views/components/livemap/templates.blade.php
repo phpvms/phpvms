@@ -23,6 +23,11 @@
     </button>
 </template>
 
+{{-- The phase badge once airborne (departing, enroute, arriving); the island copies its classes. --}}
+<template data-tpl="phase-airborne">
+    <x-ts-badge color="primary" light round class="vms-live-phase whitespace-nowrap"></x-ts-badge>
+</template>
+
 <template data-tpl="empty">
     @isset($empty)
         {{ $empty }}

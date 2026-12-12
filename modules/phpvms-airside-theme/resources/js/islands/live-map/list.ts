@@ -1,6 +1,8 @@
 import { cloneTemplate, formatAltitude, setField } from "./dom";
 import type { LiveFlight } from "./types";
 
+const AIRBORNE = new Set(["departing", "enroute", "arriving"]);
+
 /**
  * The live flights list: one row per flight, plus the empty and error states
  * (LiveFlightList). Rows are kept by pirep id between polls, so a poll does not
@@ -16,6 +18,8 @@ export function createFlightList(
   stageOf: (flight: LiveFlight) => string | null,
 ) {
   const rows = new Map<string, HTMLElement>();
+  // The phase badge's ground and airborne class lists, read from the templates on first use.
+  let phaseClass: { ground: string; airborne: string } | null = null;
   let listbox: HTMLElement | null = null;
   let notice: HTMLElement | null = null;
   // The one row in the tab order (roving tabindex); arrows move it.
@@ -111,7 +115,8 @@ export function createFlightList(
           .join(" · "),
       );
       setField(row, "phase", flight.status ?? "");
-      row.querySelector('[data-field="phase"]')?.toggleAttribute("hidden", !flight.status);
+      const phase = row.querySelector('[data-field="phase"]');
+      phase?.toggleAttribute("hidden", !flight.status);
       setField(row, "altitude", formatAltitude(flight.position?.altitude));
 
       const progress = row.querySelector('[data-field="progress"]');
@@ -126,6 +131,14 @@ export function createFlightList(
         row.dataset.stage = stage;
       } else {
         delete row.dataset.stage;
+      }
+
+      if (phase) {
+        phaseClass ??= {
+          ground: cloneTemplate(root, "row").querySelector('[data-field="phase"]')?.className ?? phase.className,
+          airborne: cloneTemplate(root, "phase-airborne").className,
+        };
+        phase.className = stage && AIRBORNE.has(stage) ? phaseClass.airborne : phaseClass.ground;
       }
 
       row.setAttribute("aria-selected", String(flight.pirepId === state.selected));

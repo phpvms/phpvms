@@ -1,6 +1,7 @@
 import { appUrl } from "@airside/lib/app-url";
 import type { MapConfig } from "@airside/lib/map";
 import { createDetailOverlay, PIREP_PLACEHOLDER } from "./live-map/detail";
+import { cloneTemplate } from "./live-map/dom";
 import { createFlightList } from "./live-map/list";
 import { createLiveMap } from "./live-map/map";
 import type { FlightDetail, LiveFlight } from "./live-map/types";
@@ -105,6 +106,10 @@ function mount(root: HTMLElement): () => void {
   const countEl = root.querySelector("[data-live-count]");
   const searchEl = root.querySelector("[data-live-search]");
   const filterEls = [...root.querySelectorAll("[data-live-filter]")];
+  // TallStackUI colours are utilities, so the pressed look swaps whole class lists rather than a CSS state rule.
+  const filterClass = filterEls.length
+    ? { pressed: cloneTemplate(root, "filter-pressed").className, idle: cloneTemplate(root, "filter-idle").className }
+    : null;
   const statEls = [...root.querySelectorAll("[data-live-stat]")];
 
   if (
@@ -193,7 +198,13 @@ function mount(root: HTMLElement): () => void {
 
     for (const el of filterEls) {
       if (el instanceof HTMLElement) {
-        el.setAttribute("aria-pressed", String(el.dataset.liveFilter === state.filter));
+        const pressed = el.dataset.liveFilter === state.filter;
+
+        el.setAttribute("aria-pressed", String(pressed));
+
+        if (filterClass) {
+          el.className = pressed ? filterClass.pressed : filterClass.idle;
+        }
       }
     }
 

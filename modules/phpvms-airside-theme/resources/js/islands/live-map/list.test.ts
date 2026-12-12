@@ -45,3 +45,28 @@ describe("createFlightList", () => {
     expect(document.activeElement).toBe(options[0]);
   });
 });
+
+describe("phase badge", () => {
+  it("takes the airborne classes while departing, en route or arriving", () => {
+    document.body.innerHTML = `
+      <div id="root">
+        <div id="list"></div>
+        <template data-tpl="row"><button type="button" role="option"><span data-field="phase" class="phase ground"></span></button></template>
+        <template data-tpl="phase-airborne"><span class="phase airborne"></span></template>
+      </div>`;
+
+    const root = document.getElementById("root") as HTMLElement;
+    const container = document.getElementById("list") as HTMLElement;
+    let stage: string | null = "enroute";
+    const list = createFlightList(root, container, vi.fn(), () => stage);
+    const flights: LiveFlight[] = [{ pirepId: "a", status: "Cruise", position: { lat: 0, lon: 0 } }];
+    const phase = () => container.querySelector('[data-field="phase"]') as HTMLElement;
+
+    list.render({ all: flights, flights, loading: false, loadError: false, selected: null });
+    expect(phase().className).toBe("phase airborne");
+
+    stage = "arrived";
+    list.render({ all: flights, flights, loading: false, loadError: false, selected: null });
+    expect(phase().className).toBe("phase ground");
+  });
+});
