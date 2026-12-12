@@ -6,6 +6,7 @@ namespace App\Queries;
 
 use App\Http\Requests\SearchFlightsRequest;
 use App\Models\Flight;
+use App\Services\AirportService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 
@@ -112,6 +113,8 @@ class FlightSearchQuery
                     foreach ($clauses as [$field, $value, $mode]) {
                         if ($mode === 'like') {
                             $q->orWhere($field, $like, '%'.$value.'%');
+                        } elseif (str_ends_with((string) $field, '_airport_id')) {
+                            $q->orWhereIn($field, $this->airportIds($value));
                         } else {
                             $q->orWhere($field, '=', $value);
                         }
@@ -152,25 +155,40 @@ class FlightSearchQuery
      */
     private function applyAirportFilters(Builder $query, SearchFlightsRequest $request): void
     {
-        // dep_icao names a code, so it is uppercased to match how codes are
-        // stored; dpt_airport_id names an id and is matched as given. The two
-        // are interchangeable only for as long as an airport id *is* its ICAO
-        // -- once ids become generated nanoids, folding the case of one would
-        // stop it matching.
+        // dpt_airport_id may be an id or an ICAO and is passed on as given;
+        // dep_icao is a code, so it is uppercased first. Both then match the
+        // value itself or the id of the airport it names (airportIds()), so a
+        // catalog airport is found by its id or its ICAO.
         $departure = $request->filled('dpt_airport_id')
             ? $request->input('dpt_airport_id')
             : strtoupper((string) $request->input('dep_icao'));
         if (filled($departure)) {
-            $query->fromAirport((string) $departure);
+            $query->whereIn('dpt_airport_id', $this->airportIds((string) $departure));
         }
 
-        // arr_icao is the code, arr_airport_id the id. Same split as above.
+        // Same as above: arr_airport_id as given, arr_icao uppercased; both
+        // match the value or the id of the airport it names.
         $arrival = $request->filled('arr_airport_id')
             ? $request->input('arr_airport_id')
             : strtoupper((string) $request->input('arr_icao'));
         if (filled($arrival)) {
-            $query->toAirport((string) $arrival);
+            $query->whereIn('arr_airport_id', $this->airportIds((string) $arrival));
         }
+    }
+
+    /**
+     * The value as given plus the id of the airport it names. The API returns
+     * airport ICAOs, and a catalog airport's id is not its ICAO (VHHH can be
+     * `okXYmcTgaLmK`), so a client that searches with a returned value still
+     * finds the flight.
+     *
+     * @return list<string>
+     */
+    private function airportIds(string $value): array
+    {
+        $id = app(AirportService::class)->findAirport($value)->id ?? null;
+
+        return array_values(array_unique(array_filter([$value, $id])));
     }
 
     /**

@@ -343,14 +343,14 @@ class AirportService extends Service
      */
     public function calculateDistance(string $fromIcao, string $toIcao): ?Distance
     {
-        $from = Airport::find($fromIcao, ['lat', 'lon']);
-        $to = Airport::find($toIcao, ['lat', 'lon']);
+        $from = $this->findAirport($fromIcao);
+        $to = $this->findAirport($toIcao);
 
-        if (!$from) {
+        if (!$from instanceof Airport) {
             throw new AirportNotFound($fromIcao);
         }
 
-        if (!$to) {
+        if (!$to instanceof Airport) {
             throw new AirportNotFound($toIcao);
         }
 

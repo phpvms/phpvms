@@ -69,7 +69,7 @@ class AcarsController extends Controller
     public function live_flights()
     {
         // No filtering: the join is the whole membership test.
-        $pireps = Pirep::onLiveMap()->get();
+        $pireps = Pirep::onLiveMap()->with('alt_airport')->get();
 
         return PirepResource::collection($pireps);
     }

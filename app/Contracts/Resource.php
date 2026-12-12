@@ -57,4 +57,25 @@ class Resource extends JsonResource
             }
         });
     }
+
+    /**
+     * Set the `{dpt,arr,alt}_airport_id` fields to ICAO codes. An airport added
+     * from the catalog keeps the catalog id (VHHH can be `okXYmcTgaLmK`), and
+     * API clients such as vmsACARS read these fields as ICAOs. The airport
+     * relations are eager loaded for these, so drop them from the response to
+     * keep its shape.
+     */
+    protected function withAirportIcaos(array $res): array
+    {
+        foreach (['dpt', 'arr', 'alt'] as $leg) {
+            unset($res[$leg.'_airport']);
+            $id = $this->resource->{$leg.'_airport_id'};
+            if (filled($id)) {
+                $this->resource->loadMissing($leg.'_airport');
+                $res[$leg.'_airport_id'] = $this->resource->{$leg.'_airport'}?->icao ?: $id;
+            }
+        }
+
+        return $res;
+    }
 }

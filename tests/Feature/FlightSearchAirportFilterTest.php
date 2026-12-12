@@ -9,11 +9,10 @@ use App\Queries\FlightSearchQuery;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * `dpt_airport_id` and `dep_icao` resolve to the same airport today only
- * because an airport id *is* its ICAO. They are not the same kind of value,
- * and the difference shows up in case handling: a code can be folded to match
- * how codes are stored, an id cannot. Asserted so the id parameter does not
- * quietly acquire code semantics again once ids become generated nanoids.
+ * `dpt_airport_id` matches the value as given or the id of the airport it
+ * names, so a catalog airport is found by its id or its ICAO. The value as
+ * given is never case-folded -- a generated id is case-sensitive -- while
+ * `dep_icao` is a code and is uppercased before it is resolved the same way.
  */
 function flightIdsMatching(array $params): array
 {
@@ -21,10 +20,10 @@ function flightIdsMatching(array $params): array
 }
 
 /**
- * Whether the fold happened is a property of the query we build, not of the
- * rows that come back: mysql's default `utf8mb4_unicode_ci` matches `kjfk`
- * against a stored `KJFK` on its own, so a row-level assertion would only
- * hold on postgres. The binding is what this code decides, so assert that.
+ * Whether the value as given was folded is a property of the query we build,
+ * not of the rows that come back: the ICAO resolution and mysql's default
+ * `utf8mb4_unicode_ci` can both match `kjfk` to a stored `KJFK`. The binding
+ * is what this code decides, so assert that the raw value is still in it.
  */
 function flightSearchBindings(array $params): array
 {
