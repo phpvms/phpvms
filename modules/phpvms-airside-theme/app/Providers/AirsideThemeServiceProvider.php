@@ -121,6 +121,15 @@ class AirsideThemeServiceProvider extends AddonServiceProvider
     }
 
     /**
+     * Badges get a `vms-badge` hook, so a hero can restyle any badge inside it.
+     * The rest is TallStackUI's shipped `wrapper.class`, unchanged.
+     */
+    private function customizeBadge(): void
+    {
+        TallStackUi::customize()->badge()->block('wrapper.class', 'vms-badge outline-hidden inline-flex items-center border px-2 py-0.5 font-semibold');
+    }
+
+    /**
      * Sidebar width. TallStackUI ships `w-72`; the pilot menu is short, so the
      * rail takes 16rem and the layout's content padding follows it. The
      * collapsed rail is 4rem: every icon centre sits 2rem from the left edge,
@@ -255,6 +264,7 @@ class AirsideThemeServiceProvider extends AddonServiceProvider
         $this->customizeSidebarWidth();
         $this->customizeShell();
         $this->customizeAvatar();
+        $this->customizeBadge();
     }
 
     #[Override]
