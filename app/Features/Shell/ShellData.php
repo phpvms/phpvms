@@ -12,6 +12,7 @@ use App\Models\Pirep;
 use App\Models\User;
 use App\Services\MapConfigService;
 use App\Services\NavigationService;
+use App\Support\Branding;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 
@@ -36,7 +37,7 @@ final class ShellData
 
     public function appName(): string
     {
-        return (string) config('app.name');
+        return app(Branding::class)->name();
     }
 
     /**
