@@ -176,6 +176,7 @@ class UserController extends Controller
     public function pireps(SearchPirepsRequest $request, PirepSearchQuery $searchQuery): AnonymousResourceCollection
     {
         $query = $searchQuery->build($request)
+            ->with('alt_airport')
             ->where('user_id', $this->getUserId($request));
 
         if (filled($request->query('state'))) {

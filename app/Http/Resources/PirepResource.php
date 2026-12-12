@@ -69,7 +69,7 @@ class PirepResource extends Resource
             $res['block_off_time'] = $this->block_off_time->toIso8601ZuluString();
         }
 
-        $res = array_merge($res, $this->airportIcaos());
+        $res = $this->withAirportIcaos($res);
 
         $res['aircraft'] = new AircraftResource($this->aircraft);
         $res['airline'] = new AirlineResource($this->airline);

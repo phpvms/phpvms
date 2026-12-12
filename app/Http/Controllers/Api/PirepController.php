@@ -68,7 +68,7 @@ class PirepController extends Controller
         // The API hands out airport ICAOs and clients post them back; store the id.
         foreach (['dpt_airport_id', 'arr_airport_id', 'alt_airport_id'] as $key) {
             if (filled($attrs[$key] ?? null)) {
-                $attrs[$key] = $this->airportSvc->findAirport((string) $attrs[$key])?->id ?? $attrs[$key];
+                $attrs[$key] = $this->airportSvc->findAirport((string) $attrs[$key])->id ?? $attrs[$key];
             }
         }
 
@@ -168,8 +168,12 @@ class PirepController extends Controller
             'aircraft',
             'arr_airport',
             'dpt_airport',
+            'alt_airport',
             'comments',
             'flight',
+            'flight.dpt_airport',
+            'flight.arr_airport',
+            'flight.alt_airport',
             'simbrief',
             'position',
             'user',

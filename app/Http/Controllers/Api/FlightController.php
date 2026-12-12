@@ -61,6 +61,9 @@ class FlightController extends Controller
         $flight = Flight::query()
             ->with([
                 'airline',
+                'dpt_airport',
+                'arr_airport',
+                'alt_airport',
                 'fares',
                 'field_values',
                 'simbrief' => fn ($query) => $query->with('aircraft')->where('user_id', $user->id),
@@ -111,6 +114,9 @@ class FlightController extends Controller
 
         $with = [
             'airline',
+            'dpt_airport',
+            'arr_airport',
+            'alt_airport',
             'fares',
             'field_values',
             'simbrief' => fn ($q) => $q->with('aircraft')->where('user_id', $user->id),
