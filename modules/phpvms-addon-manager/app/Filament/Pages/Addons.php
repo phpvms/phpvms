@@ -271,6 +271,11 @@ class Addons extends Page implements HasTable
      */
     public function mount(): void
     {
+        // The Not installed tab became Browse; keep old `?tab=available` links working.
+        if ($this->activeTab === 'available') {
+            $this->activeTab = 'all';
+        }
+
         app(AddonDiscoveryService::class)->discoverNewAddons();
     }
 

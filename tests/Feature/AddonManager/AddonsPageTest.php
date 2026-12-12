@@ -307,3 +307,53 @@ it('tints every monogram plate, by category or by id', function (): void {
 
     expect($again['skyops/skybank']['tint'])->toBe($rows['skyops/skybank']['tint']);
 });
+
+it('counts the browse, installed and updates tabs', function (): void {
+    fakeDefaultCatalog();
+
+    $counts = addonsPageInstance(Livewire::test(AddonsPage::class))->tabCounts();
+
+    expect($counts)->toBe([
+        'all'       => 2,
+        'installed' => 1,
+        'updates'   => 1,
+    ]);
+});
+
+it('opens an old ?tab=available link on the Browse tab with its count', function (): void {
+    fakeDefaultCatalog();
+
+    $component = Livewire::withQueryParams(['tab' => 'available'])
+        ->test(AddonsPage::class)
+        ->assertSet('activeTab', 'all')
+        ->assertCanSeeTableRecords(['skyops/skybank', 'weather/deck'])
+        ->assertCanNotSeeTableRecords(['phpvms/acars']);
+
+    expect(addonsPageInstance($component)->getSubheading()->render())->toContain('<b>2</b>');
+});
+
+it('drives the category filter from the filter bar on the Browse tab', function (): void {
+    fakeDefaultCatalog();
+
+    Livewire::test(AddonsPage::class)
+        ->set('activeTab', 'all')
+        ->call('setCategoryFilter', 'Finance')
+        ->assertCanSeeTableRecords(['skyops/skybank'])
+        ->assertCanNotSeeTableRecords(['weather/deck'])
+        ->call('setCategoryFilter', 'Not a category')
+        ->assertCanSeeTableRecords(['skyops/skybank', 'weather/deck']);
+});
+
+it('orders the Browse cards A to Z by name, ignoring case and the official flag', function (): void {
+    Http::fake(['*' => Http::response(['data' => [
+        ['registryId' => 'a/official', 'name' => 'vmsTOOLS', 'official' => true, 'versions' => ['php' => '8.0', 'phpvms' => '1.0'], 'version' => '2.2.0'],
+        ['registryId' => 'b/upper', 'name' => 'SkyBank Finance', 'versions' => ['php' => '8.0', 'phpvms' => '1.0'], 'version' => '1.0.3'],
+        ['registryId' => 'c/lower', 'name' => 'bank', 'versions' => ['php' => '8.0', 'phpvms' => '1.0'], 'version' => '1.0.0'],
+        ['registryId' => 'd/incompatible', 'name' => 'Alpha', 'versions' => ['php' => '8.0', 'phpvms' => '999.0'], 'version' => '1.0.0'],
+    ]], 200)]);
+
+    $page = addonsPageInstance(Livewire::test(AddonsPage::class)->set('activeTab', 'all'));
+
+    expect($page->listing()->pluck('name')->values()->all())
+        ->toBe(['Alpha', 'bank', 'SkyBank Finance', 'vmsTOOLS']);
+});
