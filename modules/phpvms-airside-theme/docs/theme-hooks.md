@@ -537,13 +537,13 @@ The generated sky SVG, filling a positioned parent. Used by the dashboard hero.
 
 ### `vms-pilot-summary`
 
-The dashboard hero: sky background, greeting and rank card.
+The dashboard hero: the home hero's ring art (`x-vms::landing-hero-art`, pinned to the bottom and drawn with rings at stroke-opacity 0.12), greeting, chips and rank card. Its colours do not follow the colour scheme, except the rank card and chip text.
 
 - **View:** `resources/views/dashboard/index.blade.php`
-- **Element:** the `<section>`.
-- **Parts:** `vms-sky`, `vms-pilot-eyebrow`, `vms-pilot-greeting`, `vms-pilot-chips`, `vms-rank`.
+- **Element:** the `<section>`; its direct `<svg>` is the art.
+- **Parts:** `vms-landing-hero-art`, `vms-pilot-eyebrow`, `vms-pilot-greeting`, `vms-pilot-chips`, `vms-rank`.
 - **State:** none.
-- **Variables:** `--vms-radius-xl` (length).
+- **Variables:** `--vms-radius-xl` (length); `--vms-hero-to` (colour, behind the art); `--vms-hero-ink` (greeting), `--vms-hero-ink-soft` (eyebrow, chips) and `--vms-hero-accent` (greeting second line); the rank card and chip text use the primary ramp (`--color-primary-950` and `-800`, `-50` and `-200` in dark mode).
 - **Stability:** draft.
 
 ### `vms-pilot-eyebrow`
