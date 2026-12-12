@@ -29,6 +29,9 @@ class ProfileEdit extends Component
 
     public ProfileEditForm $form;
 
+    /** Which sections to show: `profile` (the Settings tab) or `password` (the Security tab). */
+    public string $part = 'profile';
+
     public string $airportSearch = '';
 
     public string $airportLabel = '';
@@ -82,8 +85,16 @@ class ProfileEdit extends Component
         $this->airportSearch = '';
     }
 
-    public function save(): void
+    /**
+     * Save the whole form, or with a section key (see ProfileEditForm::SECTIONS) only that section.
+     */
+    public function save(?string $section = null): void
     {
+        if ($section !== null) {
+            abort_unless(array_key_exists($section, ProfileEditForm::SECTIONS), 404);
+            $this->form->keepOnly($section, $this->edit());
+        }
+
         $this->form->save($this->pilot());
 
         Flash::success('Profile updated successfully!');

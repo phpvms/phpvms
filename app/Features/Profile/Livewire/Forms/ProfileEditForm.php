@@ -59,6 +59,32 @@ class ProfileEditForm extends Form
             ->all();
     }
 
+    /** The settings sections and the properties each one saves. */
+    public const array SECTIONS = [
+        'account'      => ['avatar', 'name', 'email'],
+        'airline'      => ['airline_id', 'home_airport_id', 'country', 'timezone'],
+        'integrations' => ['simbrief_username', 'opt_in'],
+        'fields'       => ['fields'],
+        'password'     => ['password', 'password_confirmation'],
+    ];
+
+    /**
+     * Keep the edits in one section and put the stored values back everywhere
+     * else, so saving that section does not also save the other sections.
+     */
+    public function keepOnly(string $section, ProfileEditData $stored): void
+    {
+        $keep = self::SECTIONS[$section] ?? [];
+        $kept = collect($keep)->mapWithKeys(fn (string $property): array => [$property => $this->{$property}])->all();
+
+        $this->fillFrom($stored);
+        $this->reset(array_diff(['avatar', 'password', 'password_confirmation'], $keep));
+
+        foreach ($kept as $property => $value) {
+            $this->{$property} = $value;
+        }
+    }
+
     /**
      * Validate and save. Throws a validation exception, with errors under
      * `form.*`, when the input is not valid.

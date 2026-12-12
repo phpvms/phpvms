@@ -6,6 +6,8 @@ namespace App\Http\Controllers\Frontend;
 
 use App\Contracts\Controller;
 use App\Enums\PirepState;
+use App\Features\Tour\Enums\TourStatus;
+use App\Features\Tour\Models\UserTour;
 use App\Http\Data\ActivityEventData;
 use App\Http\Data\ActivityFeedData;
 use App\Models\Flight;
@@ -36,6 +38,34 @@ final class FeedController extends Controller
             flyingNow: $this->flyingNow(),
             events: $this->events(),
         );
+    }
+
+    /**
+     * One pilot's activity for their profile: accepted flights, awards, completed
+     * tours and the day they joined, newest first, capped.
+     *
+     * @return list<ActivityEventData>
+     */
+    public function forUser(User $user, int $limit = 20): array
+    {
+        $joined = $user->created_at ?? Carbon::now();
+
+        return $this->pireps($user, $limit)
+            ->concat($this->awards($user, $limit))
+            ->concat($this->tours($user, $limit))
+            ->push(['ts' => $joined, 'event' => new ActivityEventData(
+                id: 'pilot:'.$user->id,
+                type: 'pilot_joined',
+                title: 'Joined',
+                subtitle: null,
+                timestamp: $joined->toIso8601String(),
+                icon: 'user-plus',
+            )])
+            ->sortByDesc(fn (array $e): int => $e['ts']->getTimestamp())
+            ->take($limit)
+            ->map(fn (array $e): ActivityEventData => $e['event'])
+            ->values()
+            ->all();
     }
 
     /** Distinct pilots with a live flight right now (in progress or paused). */
@@ -69,14 +99,15 @@ final class FeedController extends Controller
      *
      * @return Collection<int, array{ts: Carbon, event: ActivityEventData}>
      */
-    private function pireps(): Collection
+    private function pireps(?User $user = null, int $limit = self::LIMIT): Collection
     {
         return Pirep::with(['user', 'airline', 'dpt_airport', 'arr_airport'])
             ->where('state', PirepState::ACCEPTED)
+            ->when($user, fn ($query) => $query->where('user_id', $user->id))
             ->orderByDesc('submitted_at')
-            ->limit(self::LIMIT)
+            ->limit($limit)
             ->get()
-            ->map(function (Pirep $p): array {
+            ->map(function (Pirep $p) use ($user): array {
                 $ts = Carbon::make($p->submitted_at) ?? $p->created_at ?? Carbon::now();
 
                 return [
@@ -84,7 +115,7 @@ final class FeedController extends Controller
                     'event' => new ActivityEventData(
                         id: 'pirep:'.$p->id,
                         type: 'pirep',
-                        title: ($p->user->name ?? 'A pilot').' filed '.$p->ident,
+                        title: ($user instanceof User ? 'Filed ' : ($p->user->name ?? 'A pilot').' filed ').$p->ident,
                         subtitle: $this->route($p->dpt_airport?->icao, $p->arr_airport?->icao),
                         timestamp: $ts->toIso8601String(),
                         icon: 'plane-arrival',
@@ -153,13 +184,14 @@ final class FeedController extends Controller
      *
      * @return Collection<int, array{ts: Carbon, event: ActivityEventData}>
      */
-    private function awards(): Collection
+    private function awards(?User $user = null, int $limit = self::LIMIT): Collection
     {
         return UserAward::with(['user', 'award'])
+            ->when($user, fn ($query) => $query->where('user_id', $user->id))
             ->orderByDesc('created_at')
-            ->limit(self::LIMIT)
+            ->limit($limit)
             ->get()
-            ->map(function (UserAward $ua): array {
+            ->map(function (UserAward $ua) use ($user): array {
                 $ts = $ua->created_at ?? Carbon::now();
 
                 return [
@@ -167,13 +199,40 @@ final class FeedController extends Controller
                     'event' => new ActivityEventData(
                         id: 'award:'.$ua->id,
                         type: 'award',
-                        title: ($ua->user->name ?? 'A pilot').' earned '.($ua->award->name ?? 'an award'),
+                        title: ($user instanceof User ? 'Earned ' : ($ua->user->name ?? 'A pilot').' earned ').($ua->award->name ?? 'an award'),
                         subtitle: null,
                         timestamp: $ts->toIso8601String(),
                         icon: 'award',
                     ),
                 ];
             });
+    }
+
+    /**
+     * A pilot's completed tours → "Completed {tour}".
+     *
+     * @return Collection<int, array{ts: Carbon, event: ActivityEventData}>
+     */
+    private function tours(User $user, int $limit): Collection
+    {
+        return UserTour::query()
+            ->where('user_id', $user->id)
+            ->where('status', TourStatus::Completed)
+            ->whereNotNull('completed_at')
+            ->orderByDesc('completed_at')
+            ->limit($limit)
+            ->get()
+            ->map(fn (UserTour $tour): array => [
+                'ts'    => $tour->completed_at,
+                'event' => new ActivityEventData(
+                    id: 'tour:'.$tour->id,
+                    type: 'tour',
+                    title: 'Completed '.$tour->name,
+                    subtitle: null,
+                    timestamp: $tour->completed_at->toIso8601String(),
+                    icon: 'map',
+                ),
+            ]);
     }
 
     /** "KJFK → EGLL", or null when neither endpoint is known. */

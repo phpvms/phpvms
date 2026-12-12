@@ -16,10 +16,10 @@ use Livewire\Attributes\On;
 use Livewire\Component;
 
 /**
- * The API connections drawer: create a personal access token (its plaintext is
- * shown once), list active tokens and authorized apps, and revoke either.
+ * API connections: the authorized apps and active tokens cards, with revoke,
+ * and a drawer that creates a personal access token (its plaintext is shown once).
  *
- * The lists load only while the drawer is open, and again after every change.
+ * The lists reload after every change.
  */
 class ApiConnections extends Component
 {
@@ -48,9 +48,9 @@ class ApiConnections extends Component
     }
 
     #[Computed]
-    public function connections(): ?ApiConnectionsData
+    public function connections(): ApiConnectionsData
     {
-        return $this->open ? ApiConnectionsData::fromUser($this->pilot()) : null;
+        return ApiConnectionsData::fromUser($this->pilot());
     }
 
     public function createToken(): void
