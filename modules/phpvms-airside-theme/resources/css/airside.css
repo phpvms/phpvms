@@ -151,7 +151,7 @@
 
     /* The short hero shows few rings, so they are drawn stronger than on the home hero. */
     .vms-pilot-summary .vms-landing-hero-rings {
-        stroke-opacity: 0.2;
+        stroke-opacity: 0.12;
     }
 
     .vms-pilot-eyebrow,
