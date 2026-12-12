@@ -46,7 +46,8 @@
 <x-vms::layouts.app :title="__('common.dashboard')">
     <div class="grid gap-3.5">
         <section class="vms-pilot-summary relative grid items-end gap-8 overflow-hidden rounded-(--vms-radius-xl) p-6 sm:p-10 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-10" aria-label="Pilot summary">
-            <x-vms::landing-hero-art class="absolute inset-0 size-full" />
+            {{-- Full 16:10 art pinned to the bottom, so the short hero shows the ring centre instead of a slice through the middle. --}}
+            <x-vms::landing-hero-art class="absolute inset-x-0 bottom-0 aspect-[1600/1000] h-auto min-h-full w-full" />
 
             <div class="relative min-w-0">
                 <div class="vms-pilot-eyebrow flex flex-wrap items-center gap-2.5 text-xs font-bold tracking-[0.14em] uppercase">

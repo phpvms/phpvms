@@ -149,6 +149,11 @@
         background: var(--vms-hero-to);
     }
 
+    /* The short hero shows few rings, so they are drawn stronger than on the home hero. */
+    .vms-pilot-summary .vms-landing-hero-rings {
+        stroke-opacity: 0.2;
+    }
+
     .vms-pilot-eyebrow,
     .vms-pilot-chips,
     .vms-rank-label {

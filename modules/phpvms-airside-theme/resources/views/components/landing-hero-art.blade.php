@@ -10,7 +10,7 @@
         </linearGradient>
     </defs>
     <rect width="1600" height="1000" fill="url(#vms-hero-field)"/>
-    <g fill="none" stroke="white" stroke-opacity=".08">
+    <g class="vms-landing-hero-rings" fill="none" stroke="white" stroke-opacity=".08">
         <circle cx="1520" cy="1120" r="260"/>
         <circle cx="1520" cy="1120" r="400"/>
         <circle cx="1520" cy="1120" r="540"/>
