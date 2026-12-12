@@ -16,7 +16,7 @@
             <span data-field="meta" class="vms-live-muted block truncate text-xs"></span>
         </span>
         <span class="grid justify-items-end gap-1">
-            <x-ts-badge scope="airside.pill" color="none" data-field="phase" class="vms-live-phase rounded-full px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap"></x-ts-badge>
+            <span data-field="phase" class="vms-live-phase rounded-full px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap"></span>
             <span data-field="altitude" class="vms-live-muted text-xs whitespace-nowrap tabular-nums"></span>
         </span>
         <progress data-field="progress" max="100" value="0" class="vms-live-progress col-span-2 h-[3px] w-full" aria-label="Progress"></progress>

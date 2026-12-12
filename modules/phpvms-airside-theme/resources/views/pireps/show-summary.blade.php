@@ -17,16 +17,16 @@
         />
         <div class="flex flex-wrap gap-1.5">
             @if ($pirep->aircraft)
-                <x-ts-badge scope="airside.pill" color="none" class="vms-flight-pill px-2.5 py-0.5 text-xs font-semibold">{{ $pirep->aircraft }}</x-ts-badge>
+                <span class="vms-flight-pill px-2.5 py-0.5 text-xs font-semibold">{{ $pirep->aircraft }}</span>
             @endif
             @if ($pirep->pilotName)
-                <x-ts-badge scope="airside.pill" color="none" class="vms-flight-pill px-2.5 py-0.5 text-xs font-semibold">{{ $pirep->pilotName }}@if ($pirep->pilotRank) · {{ $pirep->pilotRank }}@endif</x-ts-badge>
+                <span class="vms-flight-pill px-2.5 py-0.5 text-xs font-semibold">{{ $pirep->pilotName }}@if ($pirep->pilotRank) · {{ $pirep->pilotRank }}@endif</span>
             @endif
             @if ($filed)
-                <x-ts-badge scope="airside.pill" color="none" class="vms-flight-pill px-2.5 py-0.5 text-xs font-semibold tabular-nums">Filed {{ $filed }}</x-ts-badge>
+                <span class="vms-flight-pill px-2.5 py-0.5 text-xs font-semibold tabular-nums">Filed {{ $filed }}</span>
             @endif
             @if ($source)
-                <x-ts-badge scope="airside.pill" color="none" class="vms-flight-pill px-2.5 py-0.5 text-xs font-semibold">{{ $source }}</x-ts-badge>
+                <span class="vms-flight-pill px-2.5 py-0.5 text-xs font-semibold">{{ $source }}</span>
             @endif
         </div>
     </div>

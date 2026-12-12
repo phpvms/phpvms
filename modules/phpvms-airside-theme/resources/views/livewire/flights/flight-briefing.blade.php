@@ -58,22 +58,22 @@
         />
         <div class="flex flex-wrap gap-1.5">
             @if ($summary->type)
-                <x-ts-badge scope="airside.pill" color="none" class="vms-flight-pill px-2.5 py-0.5 text-xs font-semibold">{{ $summary->type }}</x-ts-badge>
+                <span class="vms-flight-pill px-2.5 py-0.5 text-xs font-semibold">{{ $summary->type }}</span>
             @endif
             @if ($summary->distanceNm !== null)
-                <x-ts-badge scope="airside.pill" color="none" class="vms-flight-pill px-2.5 py-0.5 text-xs font-semibold tabular-nums">{{ number_format($summary->distanceNm) }} nm</x-ts-badge>
+                <span class="vms-flight-pill px-2.5 py-0.5 text-xs font-semibold tabular-nums">{{ number_format($summary->distanceNm) }} nm</span>
             @endif
             @if ($summary->blockTime)
-                <x-ts-badge scope="airside.pill" color="none" class="vms-flight-pill px-2.5 py-0.5 text-xs font-semibold tabular-nums">{{ $summary->blockTime }} block</x-ts-badge>
+                <span class="vms-flight-pill px-2.5 py-0.5 text-xs font-semibold tabular-nums">{{ $summary->blockTime }} block</span>
             @endif
             @if ($flight->cruiseLevel !== null)
-                <x-ts-badge scope="airside.pill" color="none" class="vms-flight-pill px-2.5 py-0.5 font-mono text-xs font-medium">FL{{ $flight->cruiseLevel }}</x-ts-badge>
+                <span class="vms-flight-pill px-2.5 py-0.5 font-mono text-xs font-medium">FL{{ $flight->cruiseLevel }}</span>
             @endif
             @if ($summary->routeCode)
-                <x-ts-badge scope="airside.pill" color="none" class="vms-flight-pill px-2.5 py-0.5 text-xs font-semibold">{{ $summary->routeCode }}</x-ts-badge>
+                <span class="vms-flight-pill px-2.5 py-0.5 text-xs font-semibold">{{ $summary->routeCode }}</span>
             @endif
             @if ($ofp)
-                <x-ts-badge scope="airside.pill" color="none" class="vms-flight-pill vms-flight-pill--bid inline-flex items-center gap-1.5 px-2.5 py-0.5 text-xs font-semibold"><x-ts-icon name="phosphor.file-text.light" class="size-3.5" />OFP ready</x-ts-badge>
+                <span class="vms-flight-pill vms-flight-pill--bid inline-flex items-center gap-1.5 px-2.5 py-0.5 text-xs font-semibold"><x-ts-icon name="phosphor.file-text.light" class="size-3.5" />OFP ready</span>
             @endif
         </div>
     </header>
@@ -130,7 +130,7 @@
                                             <span class="text-sm font-semibold text-dark-600 dark:text-dark-300">{{ $item->title }}</span>
                                         @endif
                                         @if ($isAlternate)
-                                            <x-ts-badge scope="airside.pill" color="none" class="vms-flight-pill self-center px-2.5 py-0.5 text-xs font-semibold">{{ $item->role->getLabel() }}</x-ts-badge>
+                                            <span class="vms-flight-pill self-center px-2.5 py-0.5 text-xs font-semibold">{{ $item->role->getLabel() }}</span>
                                         @endif
                                     </h2>
 
@@ -157,7 +157,7 @@
                                 @elseif ($kind === BriefingItemKind::Route)
                                     <div class="vms-briefing-route flex flex-wrap items-center gap-x-0.5 gap-y-1" aria-label="Filed route {{ $item->title }}">
                                         @foreach (preg_split('/\s+/', trim($item->title)) ?: [] as $token)
-                                            <x-ts-badge scope="airside.pill" color="none" class="vms-flight-pill border border-gray-200 px-2.5 py-0.5 font-mono text-[11.5px] font-semibold dark:border-dark-700">{{ $token }}</x-ts-badge>
+                                            <span class="vms-flight-pill border border-gray-200 px-2.5 py-0.5 font-mono text-[11.5px] font-semibold dark:border-dark-700">{{ $token }}</span>
                                         @endforeach
                                     </div>
                                 @elseif ($kind === BriefingItemKind::Notice)
@@ -165,7 +165,7 @@
                                 @else
                                     <div class="flex flex-wrap items-center gap-2.5 text-[13px] text-dark-600 dark:text-dark-300">
                                         @if ($kind === BriefingItemKind::Fix)
-                                            <x-ts-badge scope="airside.pill" color="none" class="vms-flight-pill border border-gray-200 px-2.5 py-0.5 font-mono text-[11.5px] font-semibold dark:border-dark-700">{{ $item->title }}</x-ts-badge>
+                                            <span class="vms-flight-pill border border-gray-200 px-2.5 py-0.5 font-mono text-[11.5px] font-semibold dark:border-dark-700">{{ $item->title }}</span>
                                             @if ($item->viaAirway)
                                                 <span class="font-mono text-[11.5px] text-dark-500 dark:text-dark-400">{{ $item->viaAirway }}</span>
                                             @endif

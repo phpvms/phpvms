@@ -15,22 +15,19 @@
                     <p class="text-[13px]">Create a token to use the API from your own scripts or ACARS client. Choose only the scopes you need.</p>
 
                     <x-vms::form.field label="Token name" for="api_token_name" error="name" required>
-                        <x-ts-input type="text" id="api_token_name" placeholder="My ACARS client" wire:model="name" invalidate />
+                        <input type="text" id="api_token_name" placeholder="My ACARS client" wire:model="name" />
                     </x-vms::form.field>
 
                     <fieldset class="grid gap-2">
                         <legend class="mb-1 text-[13px] font-medium">Select scopes</legend>
                         @foreach ($this->connections?->scopes ?? [] as $scope)
-                            <div wire:key="scope-{{ $scope->value }}">
-                                <x-ts-checkbox id="api-scope-{{ $scope->value }}" value="{{ $scope->value }}" wire:model="scopes">
-                                    <x-slot:label>
-                                        <span class="grid gap-0.5">
-                                            <span class="font-mono text-[13px]">{{ $scope->value }}</span>
-                                            <span class="text-xs">{{ $scope->label }}</span>
-                                        </span>
-                                    </x-slot:label>
-                                </x-ts-checkbox>
-                            </div>
+                            <label class="flex items-start gap-2" wire:key="scope-{{ $scope->value }}">
+                                <input type="checkbox" class="mt-0.5" value="{{ $scope->value }}" wire:model="scopes" />
+                                <span class="grid gap-0.5">
+                                    <span class="font-mono text-[13px]">{{ $scope->value }}</span>
+                                    <span class="text-xs">{{ $scope->label }}</span>
+                                </span>
+                            </label>
                         @endforeach
                     </fieldset>
 

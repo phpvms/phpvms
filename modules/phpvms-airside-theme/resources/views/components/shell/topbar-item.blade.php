@@ -25,10 +25,10 @@
     <li>
         <x-ts-dropdown position="bottom-start" width="sm">
             <x-slot:action>
-                <x-ts-button scope="airside.bare" color="none" flat type="button" x-on:click="show = !show" class="vms-shell-link" :aria-current="$opened ? 'page' : null" aria-haspopup="menu" x-bind:aria-expanded="show ? 'true' : 'false'">
+                <button type="button" x-on:click="show = !show" class="vms-shell-link" @if ($opened) aria-current="page" @endif aria-haspopup="menu">
                     {{ $item['label'] }}
                     <x-ts-icon name="phosphor.caret-down.light" class="size-3.5 text-dark-400" />
-                </x-ts-button>
+                </button>
             </x-slot:action>
 
             @foreach (\Modules\PhpvmsAirsideTheme\Support\NavigationRows::leaves($children, $key) as $leaf)
