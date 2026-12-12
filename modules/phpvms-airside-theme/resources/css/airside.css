@@ -575,7 +575,7 @@
         border-radius: var(--vms-radius-xl);
         overflow: hidden;
         isolation: isolate;
-        background: #067ec1;
+        @apply bg-primary-500;
     }
 
     .vms-landing-hero > svg {
@@ -614,7 +614,7 @@
         font-weight: 700;
         letter-spacing: 0.14em;
         text-transform: uppercase;
-        color: #d2eaf7;
+        @apply text-primary-100;
     }
 
     .vms-landing-title {
@@ -623,11 +623,11 @@
         line-height: 0.94;
         font-weight: 800;
         letter-spacing: -0.05em;
-        color: #ffffff;
+        @apply text-white;
     }
 
     .vms-landing-title span {
-        color: #a6d4ee;
+        @apply text-primary-200;
         font-family: var(--font-serif);
         font-weight: 200;
         letter-spacing: -0.03em;
@@ -638,7 +638,7 @@
         margin-top: 26px;
         font-size: 20px;
         line-height: 1.55;
-        color: #d2eaf7;
+        @apply text-primary-100;
     }
 
     .dark .vms-pilot-greeting span {
@@ -653,17 +653,15 @@
     }
 
     .vms-landing-hero .vms-pill--dark {
-        background: #ffffff;
-        color: #0d0f2b;
+        @apply bg-white text-primary-950;
     }
 
     .vms-landing-hero .vms-pill--dark:hover {
-        background: #d2eaf7;
+        @apply bg-primary-100;
     }
 
     .vms-landing-hero .vms-pill--light {
-        background: rgba(255, 255, 255, 0.14);
-        color: #ffffff;
+        @apply bg-white/14 text-white;
     }
 
     .vms-landing-stories {
@@ -907,26 +905,27 @@
 
     /*
      * The generated sky (x-vms::sky): gradient, glow, cloud lighting and the
-     * opacity of the cloud and wisp layers. Day by default, night under .dark.
+     * opacity of the cloud and wisp layers, on the primary scale. Day by default,
+     * night under .dark.
      */
     .clouds-bg .clouds-bg-top {
-        stop-color: #9ccaf3;
+        stop-color: var(--color-primary-300);
     }
 
     .clouds-bg .clouds-bg-mid {
-        stop-color: #cde4fa;
+        stop-color: var(--color-primary-100);
     }
 
     .clouds-bg .clouds-bg-bottom {
-        stop-color: #eef5fd;
+        stop-color: var(--color-primary-50);
     }
 
     .clouds-bg .clouds-bg-light {
-        lighting-color: #ffffff;
+        lighting-color: var(--color-white);
     }
 
     .clouds-bg .clouds-bg-glow {
-        stop-color: #ffffff;
+        stop-color: var(--color-white);
         stop-opacity: 0.6;
     }
 
@@ -943,23 +942,23 @@
     }
 
     .dark .clouds-bg .clouds-bg-top {
-        stop-color: #08122b;
+        stop-color: color-mix(in oklab, var(--color-primary-950) 60%, black);
     }
 
     .dark .clouds-bg .clouds-bg-mid {
-        stop-color: #12234a;
+        stop-color: var(--color-primary-950);
     }
 
     .dark .clouds-bg .clouds-bg-bottom {
-        stop-color: #1c3361;
+        stop-color: var(--color-primary-900);
     }
 
     .dark .clouds-bg .clouds-bg-light {
-        lighting-color: #8fa6cc;
+        lighting-color: var(--color-primary-200);
     }
 
     .dark .clouds-bg .clouds-bg-glow {
-        stop-color: #4c6fb0;
+        stop-color: var(--color-primary-500);
         stop-opacity: 0.22;
     }
 
@@ -973,39 +972,6 @@
 
     .dark .clouds-bg .clouds-bg-clouds {
         opacity: 0.3;
-    }
-
-    /* The dashboard hero's sky follows the theme primary scale; the home hero keeps the fixed sky above. */
-    .vms-pilot-summary .clouds-bg .clouds-bg-top {
-        stop-color: var(--color-primary-300);
-    }
-
-    .vms-pilot-summary .clouds-bg .clouds-bg-mid {
-        stop-color: var(--color-primary-100);
-    }
-
-    .vms-pilot-summary .clouds-bg .clouds-bg-bottom {
-        stop-color: var(--color-primary-50);
-    }
-
-    .dark .vms-pilot-summary .clouds-bg .clouds-bg-top {
-        stop-color: color-mix(in oklab, var(--color-primary-950) 60%, black);
-    }
-
-    .dark .vms-pilot-summary .clouds-bg .clouds-bg-mid {
-        stop-color: var(--color-primary-950);
-    }
-
-    .dark .vms-pilot-summary .clouds-bg .clouds-bg-bottom {
-        stop-color: var(--color-primary-900);
-    }
-
-    .dark .vms-pilot-summary .clouds-bg .clouds-bg-light {
-        lighting-color: var(--color-primary-200);
-    }
-
-    .dark .vms-pilot-summary .clouds-bg .clouds-bg-glow {
-        stop-color: var(--color-primary-500);
     }
 
     @media (max-width: 960px) {

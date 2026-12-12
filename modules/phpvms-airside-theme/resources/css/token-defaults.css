@@ -13,14 +13,18 @@
         --vms-radius-lg: 22px;
         --vms-radius-md: 12px;
         --vms-gutter: 20px;
-        --phpvms-map-control-bg: #fff;
-        --phpvms-map-control-fg: #333;
-        --phpvms-map-control-bg-hover: #f2f2f2;
-        --phpvms-map-control-accent: #0284c7;
+        --phpvms-map-control-bg: var(--color-white);
+        --phpvms-map-control-fg: var(--color-dark-700);
+        --phpvms-map-control-bg-hover: var(--color-dark-100);
+        --phpvms-map-control-accent: var(--color-primary-600);
     }
 
     .dark {
         --vms-brand: var(--color-primary-400);
         --vms-brand-soft: var(--color-primary-950);
+        --phpvms-map-control-bg: var(--color-dark-800);
+        --phpvms-map-control-fg: var(--color-dark-100);
+        --phpvms-map-control-bg-hover: var(--color-dark-700);
+        --phpvms-map-control-accent: var(--color-primary-400);
     }
 }

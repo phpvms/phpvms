@@ -70,3 +70,12 @@ it('emits a global head row inside head for airside and for a child theme', func
             ->toBeLessThan(strpos($html, '</head>'));
     }
 });
+
+it('takes every airside colour from the scheme tokens, outside the @theme build fallback', function (): void {
+    $dir = base_path('modules/phpvms-airside-theme/resources/css');
+    $airside = preg_replace('/@theme\s*\{[^}]*\}/', '', file_get_contents($dir.'/airside.css'));
+
+    foreach ([$airside, file_get_contents($dir.'/token-defaults.css')] as $css) {
+        expect($css)->not->toMatch('/#[0-9a-f]{3,8}\b|rgba?\(/i');
+    }
+});
