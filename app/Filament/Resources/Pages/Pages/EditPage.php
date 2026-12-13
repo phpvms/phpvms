@@ -37,15 +37,16 @@ class EditPage extends EditRecord
     }
 
     /**
-     * A restore writes the draft from the revisions table, which is a separate
-     * component. Reload the field so a later save does not write the old draft
-     * back over the restored one.
+     * A restore writes the draft pair from the revisions table, which is a
+     * separate component. Reload the field so a later save does not write the
+     * old draft back over the restored one. Re-hydrating the Builder also reads
+     * the restored legacy body, so both representations move together.
      */
     #[On(PageRevisionsRelationManager::RESTORED_EVENT)]
-    public function refreshDraftBody(): void
+    public function refreshDraftSections(): void
     {
         $this->getRecord()->refresh();
-        $this->refreshFormData(['draft_body']);
+        $this->refreshFormData(['draft_sections']);
     }
 
     /**

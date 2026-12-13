@@ -12,6 +12,7 @@ use App\Models\Page;
 use App\Services\PageService;
 use Database\Seeders\RolesPermissionsSeeder;
 use Filament\Actions\Testing\TestAction;
+use Illuminate\Support\Str;
 use Livewire\Livewire;
 
 beforeEach(function (): void {
@@ -20,20 +21,31 @@ beforeEach(function (): void {
 });
 
 it('saves edits to the draft and leaves the live page alone', function (): void {
+    // A body-only page: the editor shows its text as one Rich text row, and
+    // editing it materialises the document while the legacy body stays put.
     $page = Page::factory()->published()->create([
         'body'       => 'Live copy',
         'draft_body' => 'Live copy',
     ]);
 
+    $state = Livewire::test(EditPage::class, ['record' => $page->getRouteKey()])
+        ->get('data')['draft_sections'];
+
+    $state = array_values($state);
+    $state[0]['data']['html'] = '<p>Work in progress</p>';
+
     Livewire::test(EditPage::class, ['record' => $page->getRouteKey()])
-        ->fillForm(['draft_body' => 'Work in progress'])
+        ->fillForm(['draft_sections' => $state])
         ->call('save')
         ->assertHasNoFormErrors();
 
-    // RichEditor stores markup, so the draft comes back wrapped. What matters
-    // is that it changed and that `body` -- what visitors see -- did not.
-    expect($page->refresh()->draft_body)->toContain('Work in progress')
-        ->and($page->body)->toBe('Live copy');
+    $saved = $page->refresh();
+
+    expect($saved->draft_sections)->toHaveCount(1)
+        ->and($saved->draft_sections[0]['options']['html'])->toContain('Work in progress')
+        ->and($saved->draft_body)->toBe('Live copy')
+        // `body` -- what visitors see -- did not change.
+        ->and($saved->body)->toBe('Live copy');
 });
 
 it('publishes the draft from the edit page', function (): void {
@@ -180,24 +192,57 @@ it('restores a revision to the draft through the relation manager', function ():
 });
 
 it('reloads the edit form draft after a restore, so saving keeps it', function (): void {
-    // HTML bodies, as the rich editor stores them: from Filament 5.11 it reports
-    // a plain-text body wrapped in a paragraph.
     $this->actingAs(createAdminUser());
-    $page = Page::factory()->create(['draft_body' => '<p>First</p>']);
+
+    $first = [adminSectionInstance('core.news', ['heading' => 'First', 'count' => 2])];
+    $second = [adminSectionInstance('core.news', ['heading' => 'Second', 'count' => 2])];
+
+    $page = Page::factory()->create(['draft_body' => null, 'draft_sections' => $first]);
     app(PageService::class)->publish($page);
-    $page->forceFill(['draft_body' => '<p>Second</p>'])->save();
+    $page->forceFill(['draft_sections' => $second])->save();
     app(PageService::class)->publish($page);
 
-    $edit = Livewire::test(EditPage::class, ['record' => $page->getRouteKey()])
-        ->assertSchemaStateSet(['draft_body' => '<p>Second</p>']);
+    $edit = Livewire::test(EditPage::class, ['record' => $page->getRouteKey()]);
 
     // What the relation manager does on the same page.
-    app(PageService::class)->restoreRevision($page, $page->revisions()->where('body', '<p>First</p>')->firstOrFail());
+    app(PageService::class)->restoreRevision($page, $page->revisions()->reorder('id')->firstOrFail());
     $edit->dispatch(PageRevisionsRelationManager::RESTORED_EVENT);
 
     $edit->call('save')->assertHasNoFormErrors();
 
-    expect($page->refresh()->draft_body)->toBe('<p>First</p>');
+    // The restored document survived the save, and the live page did not move.
+    expect($page->refresh()->draft_sections)->toBe($first)
+        ->and($page->sections)->toBe($second);
+});
+
+it('reloads a restored legacy revision into the editor without migrating it', function (): void {
+    $this->actingAs(createAdminUser());
+
+    $sections = [adminSectionInstance('core.news', ['heading' => 'Live news', 'count' => 2])];
+
+    // A body-only page that went live before revisions existed, then gained a
+    // section document.
+    $page = Page::factory()->published()->create([
+        'body'           => '<p>Legacy body</p>',
+        'sections'       => null,
+        'draft_body'     => null,
+        'draft_sections' => $sections,
+    ]);
+
+    app(PageService::class)->publish($page);
+
+    $legacy = $page->revisions()->where('body', '<p>Legacy body</p>')->firstOrFail();
+
+    $edit = Livewire::test(EditPage::class, ['record' => $page->getRouteKey()]);
+
+    app(PageService::class)->restoreRevision($page, $legacy);
+    $edit->dispatch(PageRevisionsRelationManager::RESTORED_EVENT);
+
+    $edit->call('save')->assertHasNoFormErrors();
+
+    expect($page->refresh()->draft_body)->toBe('<p>Legacy body</p>')
+        ->and($page->draft_sections)->toBeNull()
+        ->and($page->sections)->toBe($sections);
 });
 
 it('dispatches the restore event from the relation manager', function (): void {
@@ -212,3 +257,19 @@ it('dispatches the restore event from the relation manager', function (): void {
         ->callAction(TestAction::make('restore')->table($page->revisions()->firstOrFail()))
         ->assertDispatched(PageRevisionsRelationManager::RESTORED_EVENT);
 });
+
+/**
+ * One canonical section instance for the page-admin tests.
+ *
+ * @param  array<string, mixed>                                                          $options
+ * @return array{id: string, type: string, enabled: bool, options: array<string, mixed>}
+ */
+function adminSectionInstance(string $typeId, array $options, bool $enabled = true): array
+{
+    return [
+        'id'      => (string) Str::uuid(),
+        'type'    => $typeId,
+        'enabled' => $enabled,
+        'options' => $options,
+    ];
+}

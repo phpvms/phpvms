@@ -38,6 +38,9 @@ class RichTextSection extends SectionType
         return [
             RichEditor::make('html')
                 ->label(__('filament.page_sections.rich_text_content'))
+                // The option is stored as HTML, not as the editor's JSON
+                // document, so the renderer and the sanitizer see one shape.
+                ->json(false)
                 ->required(),
         ];
     }
