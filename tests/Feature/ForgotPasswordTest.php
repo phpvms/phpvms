@@ -21,3 +21,17 @@ test('a known and an unknown email get the same reset link answer', function ():
 
     Notification::assertSentTo($user, ResetPassword::class);
 });
+
+test('a known and an unknown email get the same throttle answer', function (): void {
+    Notification::fake();
+    $user = User::factory()->create();
+
+    foreach ([$user->email, 'nobody@example.com'] as $email) {
+        $this->from('/password/reset')->post(route('password.email'), ['email' => $email])
+            ->assertSessionHasNoErrors();
+
+        $this->from('/password/reset')->post(route('password.email'), ['email' => $email])
+            ->assertRedirect('/password/reset')
+            ->assertSessionHasErrors(['email' => 'Please wait before retrying.']);
+    }
+});

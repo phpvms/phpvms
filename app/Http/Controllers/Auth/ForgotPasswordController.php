@@ -6,6 +6,8 @@ use App\Contracts\Controller;
 use Illuminate\Foundation\Auth\SendsPasswordResetEmails;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 /**
@@ -13,9 +15,7 @@ use Illuminate\View\View;
  */
 class ForgotPasswordController extends Controller
 {
-    use SendsPasswordResetEmails {
-        sendResetLinkFailedResponse as traitSendResetLinkFailedResponse;
-    }
+    use SendsPasswordResetEmails;
 
     /**
      * ForgotPasswordController constructor.
@@ -31,15 +31,33 @@ class ForgotPasswordController extends Controller
     }
 
     /**
-     * An unknown email gets the same success answer as a known one, so the
-     * form does not reveal which emails have accounts.
+     * Every email gets the same answers, so the form does not reveal which
+     * emails have accounts: the throttle is keyed on the submitted email and
+     * IP, not only on real accounts, and an unknown email gets the success
+     * message.
      */
-    protected function sendResetLinkFailedResponse(Request $request, $response)
+    public function sendResetLinkEmail(Request $request)
     {
-        if ($response === Password::INVALID_USER) {
+        $this->validateEmail($request);
+
+        $key = 'password-reset:'.Str::lower($request->input('email')).'|'.$request->ip();
+        $seconds = (int) config('auth.passwords.'.config('auth.defaults.passwords').'.throttle');
+
+        if ($seconds > 0) {
+            if (RateLimiter::tooManyAttempts($key, 1)) {
+                return $this->sendResetLinkFailedResponse($request, Password::RESET_THROTTLED);
+            }
+
+            RateLimiter::hit($key, $seconds);
+        }
+
+        $response = $this->broker()->sendResetLink($this->credentials($request));
+
+        // The broker throttles real accounts only, so its throttle would reveal one.
+        if (in_array($response, [Password::RESET_LINK_SENT, Password::INVALID_USER, Password::RESET_THROTTLED], true)) {
             return $this->sendResetLinkResponse($request, Password::RESET_LINK_SENT);
         }
 
-        return $this->traitSendResetLinkFailedResponse($request, $response);
+        return $this->sendResetLinkFailedResponse($request, $response);
     }
 }
