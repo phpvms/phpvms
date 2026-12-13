@@ -45,3 +45,13 @@ test('the reset form gives an unknown email the invalid token error', function (
     ])->assertRedirect('/password/reset/a-token')
         ->assertSessionHasErrors(['email' => 'This password reset token is invalid.']);
 });
+
+test('a mixed-case email still gets the reset link', function (): void {
+    Notification::fake();
+    $user = User::factory()->create(['email' => 'pilot@example.com']);
+
+    $this->post(route('password.email'), ['email' => ' Pilot@Example.COM '])
+        ->assertSessionHasNoErrors();
+
+    Notification::assertSentTo($user, ResetPassword::class);
+});

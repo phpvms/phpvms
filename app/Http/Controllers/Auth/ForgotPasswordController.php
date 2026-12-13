@@ -7,7 +7,6 @@ use Illuminate\Foundation\Auth\SendsPasswordResetEmails;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\RateLimiter;
-use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 /**
@@ -40,7 +39,7 @@ class ForgotPasswordController extends Controller
     {
         $this->validateEmail($request);
 
-        $key = 'password-reset:'.Str::lower($request->input('email')).'|'.$request->ip();
+        $key = 'password-reset:'.$this->credentials($request)['email'].'|'.$request->ip();
         $seconds = (int) config('auth.passwords.'.config('auth.defaults.passwords').'.throttle');
 
         if ($seconds > 0) {
@@ -59,5 +58,14 @@ class ForgotPasswordController extends Controller
         }
 
         return $this->sendResetLinkFailedResponse($request, $response);
+    }
+
+    /**
+     * Emails are stored lowercased (User::email()), so a mixed-case address must
+     * still find its account: the success message above would hide the miss.
+     */
+    protected function credentials(Request $request): array
+    {
+        return ['email' => mb_strtolower(trim((string) $request->input('email')))];
     }
 }

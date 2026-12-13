@@ -64,6 +64,16 @@ class ResetPasswordController extends Controller
     }
 
     /**
+     * Emails are stored lowercased (User::email()), so a mixed-case address must
+     * still find its account instead of getting the invalid token error.
+     */
+    protected function credentials(Request $request): array
+    {
+        return ['email' => mb_strtolower(trim((string) $request->input('email')))]
+            + $request->only('password', 'password_confirmation', 'token');
+    }
+
+    /**
      * Create a new controller instance.
      */
     public function __construct()
