@@ -150,7 +150,7 @@ it('takes the owner from a homepage draft to live news without another publish',
     $this->get(route('frontend.pages.preview', ['page' => $home->id]))
         ->assertOk()
         ->assertSee('SECOND-FEED')
-        ->assertSee(__('filament.page_sections.news_empty_preview'))
+        ->assertSee(__('filament.page_section_editor.news_empty_preview'))
         ->assertDontSee('HIDDEN-FEED');
 
     // Publish, then add two news items: the next requests show both without

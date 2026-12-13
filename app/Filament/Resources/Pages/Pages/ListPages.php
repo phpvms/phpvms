@@ -39,7 +39,7 @@ class ListPages extends ListRecords
     private function createHomepageAction(): Action
     {
         return Action::make('createHomepage')
-            ->label(__('filament.page_sections.create_homepage'))
+            ->label(__('filament.page_section_editor.create_homepage'))
             ->icon(Phosphor::HouseLight)
             ->color('gray')
             ->visible(fn (): bool => $this->canCreateHomepage())
@@ -57,7 +57,7 @@ class ListPages extends ListRecords
     {
         if (!$this->canCreateHomepage()) {
             Notification::make()
-                ->title(__('filament.page_sections.homepage_claimed'))
+                ->title(__('filament.page_section_editor.homepage_claimed'))
                 ->danger()
                 ->send();
 
@@ -68,7 +68,7 @@ class ListPages extends ListRecords
             $page = app(PageService::class)->createHomepageDraft();
         } catch (ValidationException $validationException) {
             Notification::make()
-                ->title(collect($validationException->errors())->flatten()->first() ?? __('filament.page_sections.homepage_claimed'))
+                ->title(collect($validationException->errors())->flatten()->first() ?? __('filament.page_section_editor.homepage_claimed'))
                 ->danger()
                 ->send();
 
@@ -76,7 +76,7 @@ class ListPages extends ListRecords
         }
 
         Notification::make()
-            ->title(__('filament.page_sections.homepage_created'))
+            ->title(__('filament.page_section_editor.homepage_created'))
             ->success()
             ->send();
 

@@ -120,25 +120,25 @@ final readonly class SectionFormState
                 ->schema([
                     Hidden::make(self::INSTANCE_KEY),
                     Toggle::make(self::ENABLED_KEY)
-                        ->label(__('filament.page_sections.visible'))
-                        ->helperText(__('filament.page_sections.hidden_helper'))
+                        ->label(__('filament.page_section_editor.visible'))
+                        ->helperText(__('filament.page_section_editor.hidden_helper'))
                         ->default(true),
                     ...$type->fields(),
                 ]);
         }
 
         $blocks[] = Block::make(self::UNAVAILABLE_BLOCK)
-            ->label(fn (?array $state): string => __('filament.page_sections.unavailable_section', [
+            ->label(fn (?array $state): string => __('filament.page_section_editor.unavailable_section', [
                 'type' => (string) ($state[self::TYPE_KEY] ?? ''),
             ]))
             ->schema([
                 Hidden::make(self::INSTANCE_KEY),
                 Hidden::make(self::TYPE_KEY),
                 Toggle::make(self::ENABLED_KEY)
-                    ->label(__('filament.page_sections.visible'))
+                    ->label(__('filament.page_section_editor.visible'))
                     ->default(true),
                 Placeholder::make('unavailable_hint')
-                    ->content(__('filament.page_sections.unavailable_helper')),
+                    ->content(__('filament.page_section_editor.unavailable_helper')),
             ]);
 
         return $blocks;
@@ -231,14 +231,14 @@ final readonly class SectionFormState
 
         foreach ($builderState as $block) {
             if (!is_array($block)) {
-                throw $this->invalid('filament.page_sections.invalid_document');
+                throw $this->invalid('filament.page_section_editor.invalid_document');
             }
 
             $blockName = $block['type'] ?? null;
             $data = $block['data'] ?? [];
 
             if (!is_string($blockName) || !is_array($data)) {
-                throw $this->invalid('filament.page_sections.invalid_document');
+                throw $this->invalid('filament.page_section_editor.invalid_document');
             }
 
             $instances[] = $blockName === self::UNAVAILABLE_BLOCK
@@ -285,7 +285,7 @@ final readonly class SectionFormState
 
         // A new, invented type must never reach the document.
         if (!$type instanceof SectionType) {
-            throw $this->invalid('filament.page_sections.unknown_type');
+            throw $this->invalid('filament.page_section_editor.unknown_type');
         }
 
         // A row the author just added has no identifier yet; one is minted
@@ -320,11 +320,11 @@ final readonly class SectionFormState
         $original = $this->originalInstance($id);
 
         if ($original === null) {
-            throw $this->invalid('filament.page_sections.unknown_instance');
+            throw $this->invalid('filament.page_section_editor.unknown_instance');
         }
 
         if (($data[self::TYPE_KEY] ?? null) !== $original['type']) {
-            throw $this->invalid('filament.page_sections.unknown_instance');
+            throw $this->invalid('filament.page_section_editor.unknown_instance');
         }
 
         // A placeholder carries no options. Anything extra is a payload the
@@ -332,7 +332,7 @@ final readonly class SectionFormState
         $extra = array_diff(array_keys($data), [self::INSTANCE_KEY, self::ENABLED_KEY, self::TYPE_KEY, self::LEGACY_KEY]);
 
         if ($extra !== []) {
-            throw $this->invalid('filament.page_sections.unavailable_payload');
+            throw $this->invalid('filament.page_section_editor.unavailable_payload');
         }
 
         return [
@@ -394,14 +394,14 @@ final readonly class SectionFormState
 
         if ($id === null || $id === '') {
             if ($required) {
-                throw $this->invalid('filament.page_sections.invalid_instance');
+                throw $this->invalid('filament.page_section_editor.invalid_instance');
             }
 
             return (string) Str::uuid();
         }
 
         if (!is_string($id) || !Str::isUuid($id)) {
-            throw $this->invalid('filament.page_sections.invalid_instance');
+            throw $this->invalid('filament.page_section_editor.invalid_instance');
         }
 
         return $id;
@@ -426,7 +426,7 @@ final readonly class SectionFormState
         $known = array_unique([...array_keys($type->defaults()), ...array_keys($type->rules())]);
 
         if (array_diff(array_keys($options), $known) !== []) {
-            throw $this->invalid('filament.page_sections.invalid_options');
+            throw $this->invalid('filament.page_section_editor.invalid_options');
         }
     }
 
@@ -466,7 +466,7 @@ final readonly class SectionFormState
 
         foreach ($instances as $instance) {
             if (isset($seen[$instance['id']])) {
-                throw $this->invalid('filament.page_sections.duplicate_instance');
+                throw $this->invalid('filament.page_section_editor.duplicate_instance');
             }
 
             $seen[$instance['id']] = true;
@@ -490,7 +490,7 @@ final readonly class SectionFormState
             try {
                 self::forRecord($record)->documentFrom(is_array($value) ? $value : []);
             } catch (ValidationException $validationException) {
-                $fail(collect($validationException->errors())->flatten()->first() ?? __('filament.page_sections.invalid_document'));
+                $fail(collect($validationException->errors())->flatten()->first() ?? __('filament.page_section_editor.invalid_document'));
             }
         };
     }

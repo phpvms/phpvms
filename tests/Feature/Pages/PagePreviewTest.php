@@ -103,7 +103,7 @@ it('previews the draft section document while the published one stays live', fun
         ->get(route('frontend.pages.preview', ['page' => $page->id]))
         ->assertOk()
         ->assertSee('DRAFT-SECTION-TEXT')
-        ->assertSee(__('filament.page_sections.news_empty_preview'))
+        ->assertSee(__('filament.page_section_editor.news_empty_preview'))
         ->assertDontSee('LIVE-SECTION-TEXT');
 
     auth()->logout();
@@ -112,7 +112,7 @@ it('previews the draft section document while the published one stays live', fun
         ->assertOk()
         ->assertSee('LIVE-SECTION-TEXT')
         ->assertDontSee('DRAFT-SECTION-TEXT')
-        ->assertDontSee(__('filament.page_sections.news_empty_preview'));
+        ->assertDontSee(__('filament.page_section_editor.news_empty_preview'));
 
     expect($page->refresh()->sections)->toBe($published);
 });

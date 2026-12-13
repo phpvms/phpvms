@@ -32,7 +32,7 @@ class NewsSection extends SectionType
 
     public function label(): string
     {
-        return __('filament.page_sections.news');
+        return __('filament.page_section_editor.news');
     }
 
     public function view(): string
@@ -44,14 +44,14 @@ class NewsSection extends SectionType
     {
         return [
             TextInput::make('heading')
-                ->label(__('filament.page_sections.news_heading'))
-                ->helperText(__('filament.page_sections.news_heading_helper'))
+                ->label(__('filament.page_section_editor.news_heading'))
+                ->helperText(__('filament.page_section_editor.news_heading_helper'))
                 ->string()
                 ->maxLength(120),
 
             TextInput::make('count')
-                ->label(__('filament.page_sections.news_count'))
-                ->helperText(__('filament.page_sections.news_count_helper'))
+                ->label(__('filament.page_section_editor.news_count'))
+                ->helperText(__('filament.page_section_editor.news_count_helper'))
                 ->integer()
                 ->minValue(1)
                 ->maxValue(self::MAX_COUNT)

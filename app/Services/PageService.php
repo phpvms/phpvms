@@ -290,7 +290,7 @@ class PageService extends Service
      */
     public function homepageDraftName(): string
     {
-        $base = (string) __('filament.page_sections.homepage_name');
+        $base = (string) __('filament.page_section_editor.homepage_name');
         $name = $base;
         $suffix = 2;
 
@@ -316,7 +316,7 @@ class PageService extends Service
     {
         if (!$this->pathIsAvailable(self::ROOT_PATH)) {
             throw ValidationException::withMessages([
-                'path' => __('filament.page_sections.homepage_claimed'),
+                'path' => __('filament.page_section_editor.homepage_claimed'),
             ]);
         }
 
@@ -338,7 +338,7 @@ class PageService extends Service
                         'id'      => (string) Str::uuid(),
                         'type'    => 'core.rich-text',
                         'enabled' => true,
-                        'options' => ['html' => '<p>'.__('filament.page_sections.homepage_welcome').'</p>'],
+                        'options' => ['html' => '<p>'.__('filament.page_section_editor.homepage_welcome').'</p>'],
                     ],
                     [
                         'id'      => (string) Str::uuid(),

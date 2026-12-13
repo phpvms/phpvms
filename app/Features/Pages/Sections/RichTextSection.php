@@ -25,7 +25,7 @@ class RichTextSection extends SectionType
 
     public function label(): string
     {
-        return __('filament.page_sections.rich_text');
+        return __('filament.page_section_editor.rich_text');
     }
 
     public function view(): string
@@ -37,7 +37,7 @@ class RichTextSection extends SectionType
     {
         return [
             RichEditor::make('html')
-                ->label(__('filament.page_sections.rich_text_content'))
+                ->label(__('filament.page_section_editor.rich_text_content'))
                 // The option is stored as HTML, not as the editor's JSON
                 // document, so the renderer and the sanitizer see one shape.
                 ->json(false)

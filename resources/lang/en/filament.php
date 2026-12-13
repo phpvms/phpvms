@@ -125,6 +125,7 @@ return [
     'flight_load_factor_variance_hint'            => 'Percentage of how much the load can vary (+/-), leave blank to use the default value.',
     'scheduling'                                  => 'Scheduling',
     'flight_enabled_hint'                         => 'Disabled flights stay bookable by admins and by the API.',
+    'page_sections'                               => 'Page sections',
     'details_tab'                                 => 'Details',
     'record_switch'                               => 'Switch record',
     'flight_days_hint'                            => 'Nothing selected means the flight operates every day.',
@@ -689,7 +690,7 @@ return [
         'unpublished_changes' => 'Unpublished changes',
         'preview'             => 'Preview',
     ],
-    'page_sections' => [
+    'page_section_editor' => [
         'sections'            => 'Sections',
         'sections_helper'     => 'Add sections in the order they should appear. Each one is saved with the draft.',
         'add_section'         => 'Add section',

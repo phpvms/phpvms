@@ -11,7 +11,7 @@
       @if (filled($heading))
         <p class="vms-section-eyebrow">{{ $heading }}</p>
       @endif
-      <p>{{ __('filament.page_sections.news_empty_preview') }}</p>
+      <p>{{ __('filament.page_section_editor.news_empty_preview') }}</p>
     </div>
   @endif
 @else
@@ -21,7 +21,7 @@
         @if (filled($heading))
           <p class="vms-section-eyebrow">{{ $heading }}</p>
         @endif
-        <h2 id="page-sections-news-title" class="vms-section-title">{{ __('filament.page_sections.news') }}</h2>
+        <h2 id="page-sections-news-title" class="vms-section-title">{{ __('filament.page_section_editor.news') }}</h2>
       </div>
     </div>
     <div class="vms-news-grid">

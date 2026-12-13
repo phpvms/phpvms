@@ -121,9 +121,9 @@ class PageForm
                 Section::make(__('common.content'))
                     ->schema([
                         Builder::make('draft_sections')
-                            ->label(__('filament.page_sections.sections'))
-                            ->helperText(__('filament.page_sections.sections_helper'))
-                            ->addActionLabel(__('filament.page_sections.add_section'))
+                            ->label(__('filament.page_section_editor.sections'))
+                            ->helperText(__('filament.page_section_editor.sections_helper'))
+                            ->addActionLabel(__('filament.page_section_editor.add_section'))
                             ->blockNumbers(false)
                             ->collapsible(false)
                             ->columnSpanFull()

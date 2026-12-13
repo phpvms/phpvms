@@ -80,7 +80,7 @@ it('omits an empty feed from the page and shows a preview hint instead', functio
     $preview = view('page-sections.news', [...$data, 'preview' => true])->render();
 
     expect($public)->toBe('')
-        ->and($preview)->toContain(__('filament.page_sections.news_empty_preview'))
+        ->and($preview)->toContain(__('filament.page_section_editor.news_empty_preview'))
         ->and($preview)->not->toContain('data-page-section="core.news"');
 });
 
