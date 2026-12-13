@@ -24,6 +24,8 @@ use App\Features\Hooks\Listeners\FilterListener;
 use App\Features\Hooks\Listeners\GateListener;
 use App\Features\Hooks\Listeners\RenderListener;
 use App\Features\Hooks\RenderHook;
+use App\Features\Pages\Sections\SectionRegistry;
+use App\Features\Pages\Sections\SectionType;
 use App\Features\Themes\ThemeOptions;
 use App\Features\Tiles\Tile;
 use App\Features\Tiles\Tiles;
@@ -105,7 +107,7 @@ use Throwable;
  * for the addon's own routes.
  *
  * Lazy declarations (`registerAppTiles`, `registerMetrics`,
- * `registerScopes`, `registerSchedule`) run when core first resolves the
+ * `registerScopes`, `registerSchedule`, `registerPageSections`) run when core first resolves the
  * matching registry in a process, or at once when it is already resolved.
  * The registry-backed ones return data, which core applies as a whole, so a
  * method that throws leaves none of its entries registered.
@@ -319,6 +321,23 @@ abstract class AddonServiceProvider extends ServiceProvider
      * @return list<Scope>
      */
     public function registerScopes(): array
+    {
+        return [];
+    }
+
+    /**
+     * Page section types, as a list of {@see SectionType} definitions. Called
+     * when the section catalog is first used. A non-SectionType entry, or a
+     * throwing method, registers none of the addon's types and quarantines the
+     * addon.
+     *
+     * An addon's types are available in every request. A theme's are keyed by
+     * the theme it belongs to and only resolve while that theme is the
+     * effective frontend theme.
+     *
+     * @return list<SectionType>
+     */
+    public function registerPageSections(): array
     {
         return [];
     }
@@ -686,6 +705,31 @@ abstract class AddonServiceProvider extends ServiceProvider
                     foreach ($builders as $build) {
                         $tiles->register($build);
                     }
+                });
+            });
+        }
+
+        if ($this->overrides('registerPageSections')) {
+            $this->callAfterResolving(SectionRegistry::class, function (SectionRegistry $registry): void {
+                $this->guard('registerPageSections', function () use ($registry): void {
+                    $types = $this->registerPageSections();
+
+                    $this->requireListOf($types, SectionType::class, 'registerPageSections');
+
+                    $entry = $this->bootEntry();
+                    $owner = $entry->namespace ?? $this->addonNamespace();
+
+                    if ($entry?->type === 'theme') {
+                        $registry->registerForTheme(
+                            ThemeAddonRegistrar::themeName($entry->path, $entry->name),
+                            $types,
+                            $owner,
+                        );
+
+                        return;
+                    }
+
+                    $registry->registerAll($types, $owner);
                 });
             });
         }
