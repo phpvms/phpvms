@@ -14,10 +14,11 @@ return [
     |
     */
 
-    'password' => 'As senhas devem ter pelo menos seis caracteres e corresponder à confirmação.',
-    'reset'    => 'Sua senha foi alterada!',
-    'sent'     => 'Se existir uma conta com esse email, enviamos um link de redefinição de senha.',
-    'token'    => 'Este token de redefinição de senha é inválido.',
-    'user'     => 'Não conseguimos encontrar um usuário com esse endereço de email.',
-    'confirm'  => 'Confirmar Senha',
+    'password'  => 'As senhas devem ter pelo menos seis caracteres e corresponder à confirmação.',
+    'reset'     => 'Sua senha foi alterada!',
+    'sent'      => 'Se existir uma conta com esse email, enviamos um link de redefinição de senha.',
+    'token'     => 'Este token de redefinição de senha é inválido.',
+    'throttled' => 'Aguarde antes de tentar novamente.',
+    'user'      => 'Não conseguimos encontrar um usuário com esse endereço de email.',
+    'confirm'   => 'Confirmar Senha',
 ];

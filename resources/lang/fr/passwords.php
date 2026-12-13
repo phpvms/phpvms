@@ -14,10 +14,11 @@ return [
     |
     */
 
-    'password' => 'Les mots de passe doivent comporter au moins six caractères et correspondre à la confirmation.',
-    'reset'    => 'Votre mot de passe a été réinitialisé!',
-    'sent'     => 'Si un compte existe pour cette adresse email, nous vous avons envoyé un lien de réinitialisation du mot de passe.',
-    'token'    => 'Ce jeton de réinitialisation de mot de passe est invalide.',
-    'user'     => "Nous ne trouvons pas d'utilisateurs avec cette adresse email.",
-    'confirm'  => 'Confirmer votre mot de passe.',
+    'password'  => 'Les mots de passe doivent comporter au moins six caractères et correspondre à la confirmation.',
+    'reset'     => 'Votre mot de passe a été réinitialisé!',
+    'sent'      => 'Si un compte existe pour cette adresse email, nous vous avons envoyé un lien de réinitialisation du mot de passe.',
+    'token'     => 'Ce jeton de réinitialisation de mot de passe est invalide.',
+    'throttled' => 'Veuillez patienter avant de réessayer.',
+    'user'      => "Nous ne trouvons pas d'utilisateurs avec cette adresse email.",
+    'confirm'   => 'Confirmer votre mot de passe.',
 ];
