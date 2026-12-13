@@ -6,6 +6,7 @@ namespace App\Services;
 
 use App\Contracts\Service;
 use App\Enums\PageStatus;
+use App\Enums\PageType;
 use App\Models\Page;
 use App\Models\PageRevision;
 use App\Models\User;
@@ -13,6 +14,7 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\MethodNotAllowedHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
@@ -280,6 +282,75 @@ class PageService extends Service
     private function sameDocument(?array $left, ?array $right): bool
     {
         return json_encode($left) === json_encode($right);
+    }
+
+    /**
+     * The first free name for a homepage draft, so an unrelated page that is
+     * already called "Home" does not block creating one.
+     */
+    public function homepageDraftName(): string
+    {
+        $base = (string) __('filament.page_sections.homepage_name');
+        $name = $base;
+        $suffix = 2;
+
+        while (Page::query()->where('name', $name)->orWhere('slug', Str::slug($name))->exists()) {
+            $name = $base.' '.$suffix;
+            $suffix++;
+        }
+
+        return $name;
+    }
+
+    /**
+     * Start a public homepage draft that claims the root.
+     *
+     * The content is a starter Rich text paragraph and a News section, left as
+     * a draft so the author can shape it before anything goes live. Nothing
+     * else changes: the stock Home stays as the fallback while this page is a
+     * draft, and no menu item is created.
+     *
+     * @throws ValidationException When another page already holds the root.
+     */
+    public function createHomepageDraft(): Page
+    {
+        if (!$this->pathIsAvailable(self::ROOT_PATH)) {
+            throw ValidationException::withMessages([
+                'path' => __('filament.page_sections.homepage_claimed'),
+            ]);
+        }
+
+        $name = $this->homepageDraftName();
+
+        try {
+            return Page::create([
+                'name'           => $name,
+                'path'           => self::ROOT_PATH,
+                'type'           => PageType::PAGE,
+                'public'         => true,
+                'enabled'        => true,
+                'status'         => PageStatus::DRAFT,
+                'body'           => null,
+                'draft_body'     => null,
+                'sections'       => null,
+                'draft_sections' => [
+                    [
+                        'id'      => (string) Str::uuid(),
+                        'type'    => 'core.rich-text',
+                        'enabled' => true,
+                        'options' => ['html' => '<p>'.__('filament.page_sections.homepage_welcome').'</p>'],
+                    ],
+                    [
+                        'id'      => (string) Str::uuid(),
+                        'type'    => 'core.news',
+                        'enabled' => true,
+                        'options' => ['heading' => null, 'count' => 3],
+                    ],
+                ],
+            ]);
+        } catch (UniqueConstraintViolationException $uniqueConstraintViolationException) {
+            throw $this->toPathValidationException($uniqueConstraintViolationException);
+        }
     }
 
     /**

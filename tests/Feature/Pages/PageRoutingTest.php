@@ -7,10 +7,13 @@ use App\Http\Middleware\InstalledCheck;
 use App\Models\Page;
 use App\Models\User;
 use App\Services\PageService;
+use Database\Seeders\RolesPermissionsSeeder;
+use Igaster\LaravelTheme\Facades\Theme;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Route as RoutingRoute;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Str;
 
 /**
  * `InstalledCheck` answers every request with the "not set up" page while
@@ -269,4 +272,118 @@ it('treats a path that only a POST route answers as taken', function (): void {
     $path = (string) parse_url(route('oauth.cancel'), PHP_URL_PATH);
 
     expect(app(PageService::class)->pathIsReserved($path))->toBeTrue();
+});
+
+// ─── Authored homepage ────────────────────────────────────────────────────────
+
+/**
+ * @param  array<string, mixed>                                                          $options
+ * @return array{id: string, type: string, enabled: bool, options: array<string, mixed>}
+ */
+function homeSectionInstance(string $type, array $options, bool $enabled = true): array
+{
+    return [
+        'id'      => (string) Str::uuid(),
+        'type'    => $type,
+        'enabled' => $enabled,
+        'options' => $options,
+    ];
+}
+
+function useHomeTheme(string $theme): void
+{
+    updateSetting('general.theme', $theme);
+    Theme::set($theme);
+}
+
+it('serves a section-based root in the airside landing shell', function (): void {
+    $this->withoutVite();
+    anInstalledSite();
+    useHomeTheme('airside');
+
+    Page::factory()->published()->claiming('/')->create([
+        'name'     => 'Welcome',
+        'body'     => null,
+        'sections' => [homeSectionInstance('core.rich-text', ['html' => '<p>HOME-SECTION-TEXT</p>'])],
+    ]);
+
+    $this->get('/')
+        ->assertOk()
+        // The landing shell: its body class, not the ordinary page layout's.
+        ->assertSee('class="vms-landing', false)
+        ->assertSee('HOME-SECTION-TEXT');
+});
+
+it('keeps the ordinary page view for a body-only root', function (): void {
+    $this->withoutVite();
+    anInstalledSite();
+    useHomeTheme('airside');
+
+    Page::factory()->published()->claiming('/')->create([
+        'name'     => 'Body Home',
+        'body'     => 'BODY-ONLY-HOME',
+        'sections' => null,
+    ]);
+
+    $this->get('/')
+        ->assertOk()
+        ->assertSee('class="vms-shell', false)
+        ->assertSee('BODY-ONLY-HOME');
+});
+
+it('previews an authored root draft in the landing shell', function (): void {
+    $this->withoutVite();
+    $this->seed(RolesPermissionsSeeder::class);
+    useHomeTheme('airside');
+
+    $page = Page::factory()->published()->claiming('/')->create([
+        'body'           => null,
+        'sections'       => [homeSectionInstance('core.rich-text', ['html' => '<p>LIVE-HOME-TEXT</p>'])],
+        'draft_body'     => null,
+        'draft_sections' => [homeSectionInstance('core.rich-text', ['html' => '<p>DRAFT-HOME-TEXT</p>'])],
+    ]);
+
+    $this->actingAs(createAdminUser())
+        ->get(route('frontend.pages.preview', ['page' => $page->id]))
+        ->assertOk()
+        ->assertSee('class="vms-landing', false)
+        ->assertSee('DRAFT-HOME-TEXT')
+        ->assertDontSee('LIVE-HOME-TEXT');
+
+    auth()->logout();
+
+    $this->get('/')->assertOk()->assertSee('LIVE-HOME-TEXT')->assertDontSee('DRAFT-HOME-TEXT');
+});
+
+it('renders a section-based root on Seven with its own layout', function (): void {
+    anInstalledSite();
+    useHomeTheme('seven');
+
+    Page::factory()->published()->claiming('/')->create([
+        'name'     => 'Seven Home',
+        'body'     => null,
+        'sections' => [homeSectionInstance('core.rich-text', ['html' => '<p>SEVEN-HOME-TEXT</p>'])],
+    ]);
+
+    $this->get('/')
+        ->assertOk()
+        // Seven ships no landing shell, so the section document renders inside
+        // the ordinary page layout (no airside landing body class).
+        ->assertDontSee('class="vms-landing', false)
+        ->assertSee('SEVEN-HOME-TEXT');
+});
+
+it('falls through to stock Home for a private section-based root', function (): void {
+    $this->withoutVite();
+    $user = anInstalledSite();
+    useHomeTheme('airside');
+
+    Page::factory()->published()->private()->claiming('/')->create([
+        'body'     => null,
+        'sections' => [homeSectionInstance('core.rich-text', ['html' => '<p>MEMBERS-HOME-TEXT</p>'])],
+    ]);
+
+    $this->get('/')->assertOk()->assertViewIs('home')->assertDontSee('MEMBERS-HOME-TEXT');
+
+    $this->actingAs($user)->get('/')->assertOk()->assertSee('class="vms-landing', false)->assertSee('MEMBERS-HOME-TEXT');
 });

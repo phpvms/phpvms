@@ -8,10 +8,12 @@ use App\Exceptions\PageNotFound;
 use App\Exceptions\Unauthorized;
 use App\Models\Page;
 use App\Services\PageService;
+use App\View\Components\PageSections;
 use Exception;
+use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\View\View;
+use Illuminate\Support\Facades\View as ViewFacade;
 
 class PageController extends Controller
 {
@@ -69,7 +71,7 @@ class PageController extends Controller
         $page->setAttribute('body', $page->draft_body);
         $page->setAttribute('sections', $page->draft_sections);
 
-        return view('pages.index', ['page' => $page, 'preview' => true]);
+        return ViewFacade::make(PageSections::wrapperFor($page), ['page' => $page, 'preview' => true]);
     }
 
     /**
@@ -82,6 +84,6 @@ class PageController extends Controller
             throw new Unauthorized(new Exception('You must be logged in to view this page'));
         }
 
-        return view('pages.index', ['page' => $page]);
+        return ViewFacade::make(PageSections::wrapperFor($page), ['page' => $page]);
     }
 }

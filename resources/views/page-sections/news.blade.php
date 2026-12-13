@@ -7,7 +7,12 @@
 
 @if ($news->isEmpty())
   @if ($preview)
-    <p class="vms-page-sections-empty" data-page-section-hint="core.news">{{ __('filament.page_sections.news_empty_preview') }}</p>
+    <div class="vms-page-sections-empty" data-page-section-hint="core.news">
+      @if (filled($heading))
+        <p class="vms-section-eyebrow">{{ $heading }}</p>
+      @endif
+      <p>{{ __('filament.page_sections.news_empty_preview') }}</p>
+    </div>
   @endif
 @else
   <section class="vms-landing-news" data-page-section="core.news" aria-labelledby="page-sections-news-title">
