@@ -20,22 +20,24 @@ use Illuminate\Support\Carbon;
 use Override;
 
 /**
- * @property int         $id
- * @property string      $name
- * @property string      $slug
- * @property string|null $path
- * @property string|null $icon
- * @property PageType    $type
- * @property bool        $public
- * @property bool        $enabled
- * @property PageStatus  $status
- * @property string|null $body
- * @property string|null $draft_body
- * @property Carbon|null $published_at
- * @property string|null $link
- * @property Carbon|null $created_at
- * @property Carbon|null $updated_at
- * @property bool        $new_window
+ * @property int                                                                                            $id
+ * @property string                                                                                         $name
+ * @property string                                                                                         $slug
+ * @property string|null                                                                                    $path
+ * @property string|null                                                                                    $icon
+ * @property PageType                                                                                       $type
+ * @property bool                                                                                           $public
+ * @property bool                                                                                           $enabled
+ * @property PageStatus                                                                                     $status
+ * @property string|null                                                                                    $body
+ * @property string|null                                                                                    $draft_body
+ * @property array<int, array{id: string, type: string, enabled: bool, options: array<string, mixed>}>|null $draft_sections
+ * @property array<int, array{id: string, type: string, enabled: bool, options: array<string, mixed>}>|null $sections
+ * @property Carbon|null                                                                                    $published_at
+ * @property string|null                                                                                    $link
+ * @property Carbon|null                                                                                    $created_at
+ * @property Carbon|null                                                                                    $updated_at
+ * @property bool                                                                                           $new_window
  * @property-read mixed $url
  * @property-read Collection<int, PageRevision> $revisions
  *
@@ -88,6 +90,8 @@ class Page extends Model
         'public',
         'body',
         'draft_body',
+        'draft_sections',
+        'sections',
         'link',
         'enabled',
         'status',
@@ -144,6 +148,11 @@ class Page extends Model
             'enabled'      => 'boolean',
             'new_window'   => 'boolean',
             'published_at' => 'datetime',
+
+            // Null means "this stage still uses the body"; an empty array is an
+            // authoritative empty page. The cast keeps that distinction.
+            'draft_sections' => 'array',
+            'sections'       => 'array',
         ];
     }
 

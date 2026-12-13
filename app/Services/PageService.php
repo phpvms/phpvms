@@ -138,25 +138,32 @@ class PageService extends Service
     /**
      * Promote the draft to live content and record what was published.
      *
-     * The revision is written from the draft rather than from the outgoing body
-     * so that the list an author reads is a list of things that were live, and
-     * restoring one puts back exactly what visitors saw.
+     * The revision is written from the promoted row rather than from the
+     * caller's in-memory draft so that the list an author reads is a list of
+     * things that were live, and restoring one puts back exactly what visitors
+     * saw. Publication is serialised on the Page row itself: the row is locked
+     * and re-read inside the transaction, so two editors publishing the same
+     * page cannot interleave into a half-written document.
      *
      * Content that went live before revisions existed (a migrated page) has no
-     * revision of its own, so the outgoing body is retained first; otherwise the
-     * first publish after upgrade would destroy it.
+     * revision of its own, so the outgoing representation is retained first;
+     * otherwise the first publish after upgrade would destroy it.
      *
      * @throws ValidationException When another page holds the path or a route answers it.
      */
     public function publish(Page $page, ?User $by = null): Page
     {
         return DB::transaction(function () use ($page, $by): Page {
-            $this->assertPathUnclaimed($page);
-            $this->retainOutgoingContent($page);
+            /** @var Page $locked */
+            $locked = Page::query()->whereKey($page->getKey())->lockForUpdate()->firstOrFail();
+
+            $this->assertPathUnclaimed($locked);
+            $this->retainOutgoingContent($locked);
 
             try {
-                $page->forceFill([
-                    'body'         => $page->draft_body,
+                $locked->forceFill([
+                    'body'         => $locked->draft_body,
+                    'sections'     => $locked->draft_sections,
                     'status'       => PageStatus::PUBLISHED,
                     'published_at' => now(),
                 ])->save();
@@ -165,9 +172,10 @@ class PageService extends Service
             }
 
             PageRevision::create([
-                'page_id'      => $page->id,
-                'body'         => $page->body,
-                'published_at' => $page->published_at,
+                'page_id'      => $locked->id,
+                'body'         => $locked->body,
+                'sections'     => $locked->sections,
+                'published_at' => $locked->published_at,
                 'published_by' => $by?->id,
             ]);
 
@@ -232,25 +240,46 @@ class PageService extends Service
     }
 
     /**
-     * Write the currently published body as a revision unless the latest
-     * revision already holds it.
+     * Write the currently published representation as a revision unless the
+     * latest revision already holds it. Null and an empty list are different
+     * documents, so they are compared by their encoded form.
      */
     private function retainOutgoingContent(Page $page): void
     {
-        if ($page->status !== PageStatus::PUBLISHED || !filled($page->body)) {
+        if ($page->status !== PageStatus::PUBLISHED) {
             return;
         }
 
-        if ($page->revisions()->first()?->body === $page->body) {
+        if (blank($page->body) && $page->sections === null) {
+            return;
+        }
+
+        $latest = $page->revisions()->first();
+
+        if ($latest instanceof PageRevision
+            && $latest->body === $page->body
+            && $this->sameDocument($latest->sections, $page->sections)) {
             return;
         }
 
         PageRevision::create([
             'page_id'      => $page->id,
             'body'         => $page->body,
+            'sections'     => $page->sections,
             'published_at' => $page->published_at,
             'published_by' => null,
         ]);
+    }
+
+    /**
+     * Whether two section documents hold the same representation and content.
+     *
+     * @param array<int, mixed>|null $left
+     * @param array<int, mixed>|null $right
+     */
+    private function sameDocument(?array $left, ?array $right): bool
+    {
+        return json_encode($left) === json_encode($right);
     }
 
     /**
@@ -271,12 +300,18 @@ class PageService extends Service
     /**
      * Copy a revision back onto the draft.
      *
-     * Deliberately does not publish. Restoring is how an author gets a known-good
-     * version in front of them; making it live is a second, separate decision.
+     * Both representations are copied: a legacy revision restores a body and no
+     * section document, a section revision restores its document. Either way the
+     * publication stays exactly as it was -- restoring is how an author gets a
+     * known-good version in front of them; making it live is a second, separate
+     * decision.
      */
     public function restoreRevision(Page $page, PageRevision $revision): Page
     {
-        $page->forceFill(['draft_body' => $revision->body])->save();
+        $page->forceFill([
+            'draft_body'     => $revision->body,
+            'draft_sections' => $revision->sections,
+        ])->save();
 
         return $page->refresh();
     }

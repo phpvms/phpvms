@@ -9,6 +9,7 @@ use App\Models\PageRevision;
 use App\Models\User;
 use App\Services\PageService;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 beforeEach(function (): void {
@@ -210,4 +211,157 @@ it('cannot reach a state where a draft holds a path a live page claims', functio
     // Previously publish() had to catch this; the unique index now stops it earlier.
     expect(fn () => Page::factory()->claiming('/about')->create(['draft_body' => 'Mine']))
         ->toThrow(UniqueConstraintViolationException::class);
+});
+
+// ─── Section documents ────────────────────────────────────────────────────────
+
+/**
+ * @param  array<string, mixed>                                                          $options
+ * @return array{id: string, type: string, enabled: bool, options: array<string, mixed>}
+ */
+function publishedSection(string $type = 'core.news', array $options = ['count' => 3]): array
+{
+    return [
+        'id'      => (string) Str::uuid(),
+        'type'    => $type,
+        'enabled' => true,
+        'options' => $options,
+    ];
+}
+
+it('publishes each competing section snapshot as one complete attributed document', function (): void {
+    $authorA = User::factory()->create();
+    $authorB = User::factory()->create();
+    $first = [publishedSection('core.news', ['count' => 2])];
+    $second = [publishedSection('core.rich-text', ['html' => '<p>B</p>']), publishedSection('core.news', ['count' => 5])];
+
+    $page = Page::factory()->create(['draft_body' => null, 'draft_sections' => $first]);
+    $this->pages->publish($page, $authorA);
+
+    // The second editor loaded the page before the first publish and saves their
+    // own document; publication is last-write-wins but both versions survive.
+    Page::find($page->id)->forceFill(['draft_sections' => $second])->save();
+    $this->pages->publish($page->refresh(), $authorB);
+
+    $oldest = $page->revisions()->reorder('id')->first();
+    $newest = $page->revisions()->first();
+
+    expect($page->refresh()->sections)->toBe($second)
+        ->and($page->revisions()->count())->toBe(2)
+        ->and($oldest->sections)->toBe($first)
+        ->and($oldest->published_by)->toBe($authorA->id)
+        ->and($newest->sections)->toBe($second)
+        ->and($newest->published_by)->toBe($authorB->id);
+});
+
+it('publishes an empty section document as authoritative', function (): void {
+    $published = [publishedSection()];
+
+    $page = Page::factory()->published()->create([
+        'body'           => 'Legacy live copy',
+        'sections'       => $published,
+        'draft_body'     => null,
+        'draft_sections' => [],
+    ]);
+
+    $this->pages->publish($page);
+
+    expect($page->refresh()->sections)->toBe([])
+        ->and($page->body)->toBeNull()
+        // The outgoing document is recoverable, empty lists included.
+        ->and($page->revisions()->where('body', 'Legacy live copy')->first()->sections)->toBe($published)
+        ->and($page->revisions()->latest('id')->first()->sections)->toBe([]);
+});
+
+it('retains an unrecorded outgoing section document before the first publish', function (): void {
+    $outgoing = [publishedSection('core.news', ['heading' => 'Old', 'count' => 1])];
+    $incoming = [publishedSection('core.rich-text', ['html' => '<p>New</p>'])];
+
+    // A page that already went live with a document but has no revision yet.
+    $page = Page::factory()->published()->create([
+        'body'           => null,
+        'sections'       => $outgoing,
+        'draft_body'     => null,
+        'draft_sections' => $incoming,
+    ]);
+
+    expect($page->revisions()->count())->toBe(0);
+
+    $this->pages->publish($page);
+
+    $retained = $page->revisions()->reorder('id')->first();
+
+    expect($page->refresh()->sections)->toBe($incoming)
+        ->and($page->revisions()->count())->toBe(2)
+        ->and($retained->sections)->toBe($outgoing)
+        ->and($retained->published_by)->toBeNull();
+});
+
+it('writes no section snapshot when the publish is rolled back', function (): void {
+    $page = Page::factory()->claiming('/livemap')->create([
+        'body'           => null,
+        'sections'       => null,
+        'draft_body'     => null,
+        'draft_sections' => [publishedSection()],
+    ]);
+
+    expect(fn () => $this->pages->publish($page))->toThrow(ValidationException::class);
+
+    expect($page->refresh()->sections)->toBeNull()
+        ->and($page->status)->toBe(PageStatus::DRAFT)
+        ->and($page->revisions()->count())->toBe(0);
+});
+
+it('restores a section revision into the draft without changing the publication', function (): void {
+    $first = [publishedSection('core.news', ['count' => 2])];
+    $second = [publishedSection('core.rich-text', ['html' => '<p>Two</p>'])];
+
+    $page = Page::factory()->create(['draft_body' => null, 'draft_sections' => $first]);
+    $this->pages->publish($page);
+    $page->forceFill(['draft_sections' => $second])->save();
+    $this->pages->publish($page);
+
+    $oldest = $page->revisions()->reorder('id')->first();
+
+    $this->pages->restoreRevision($page, $oldest);
+
+    expect($page->refresh()->draft_sections)->toBe($first)
+        ->and($page->sections)->toBe($second);
+});
+
+it('restores an older legacy revision over a section publication', function (): void {
+    $sections = [publishedSection()];
+
+    // A migrated body-only page that has never had a revision.
+    $page = Page::factory()->published()->create([
+        'body'           => 'Original body',
+        'sections'       => null,
+        'draft_body'     => null,
+        'draft_sections' => $sections,
+    ]);
+
+    $this->pages->publish($page);
+
+    $legacy = $page->revisions()->where('body', 'Original body')->firstOrFail();
+
+    $this->pages->restoreRevision($page, $legacy);
+
+    expect($page->refresh()->draft_body)->toBe('Original body')
+        ->and($page->draft_sections)->toBeNull()
+        // Restoring stages the old content; the publication is untouched.
+        ->and($page->body)->toBeNull()
+        ->and($page->sections)->toBe($sections);
+});
+
+it('publishes a sections-only draft with an empty body', function (): void {
+    $sections = [publishedSection()];
+
+    $page = Page::factory()->create(['draft_body' => null, 'draft_sections' => $sections]);
+
+    $this->pages->publish($page);
+
+    expect($page->refresh()->body)->toBeNull()
+        ->and($page->sections)->toBe($sections)
+        ->and($page->revisions()->first()->body)->toBeNull()
+        ->and($page->revisions()->first()->sections)->toBe($sections);
 });

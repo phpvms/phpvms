@@ -19,13 +19,14 @@ use Override;
  * work, so versioning keystrokes would only add noise to the list an author has
  * to read when recovering.
  *
- * @property int         $id
- * @property int         $page_id
- * @property string|null $body
- * @property Carbon|null $published_at
- * @property int|null    $published_by
- * @property Carbon|null $created_at
- * @property Carbon|null $updated_at
+ * @property int                                                                                            $id
+ * @property int                                                                                            $page_id
+ * @property string|null                                                                                    $body
+ * @property array<int, array{id: string, type: string, enabled: bool, options: array<string, mixed>}>|null $sections
+ * @property Carbon|null                                                                                    $published_at
+ * @property int|null                                                                                       $published_by
+ * @property Carbon|null                                                                                    $created_at
+ * @property Carbon|null                                                                                    $updated_at
  * @property-read Page   $page
  * @property-read ?User  $author
  *
@@ -45,6 +46,7 @@ class PageRevision extends Model
     protected $fillable = [
         'page_id',
         'body',
+        'sections',
         'published_at',
         'published_by',
     ];
@@ -54,6 +56,11 @@ class PageRevision extends Model
     {
         return [
             'published_at' => 'datetime',
+
+            // A revision is a snapshot of what went live, so the section
+            // document is stored exactly as published; null is the body-only
+            // legacy shape.
+            'sections' => 'array',
         ];
     }
 
