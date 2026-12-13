@@ -59,14 +59,17 @@ class PageController extends Controller
     /**
      * Render the draft of a page for an authorised author.
      *
-     * Reuses the live page view with the draft swapped in for the body. The
-     * swap is in memory only and the model is never saved.
+     * Reuses the live page view with the draft pair swapped in for the published
+     * one. Both representations move together, so a legacy draft still renders
+     * its body and a section draft renders its document. The swap is in memory
+     * only and the model is never saved.
      */
     public function preview(Page $page): View
     {
         $page->setAttribute('body', $page->draft_body);
+        $page->setAttribute('sections', $page->draft_sections);
 
-        return view('pages.index', ['page' => $page]);
+        return view('pages.index', ['page' => $page, 'preview' => true]);
     }
 
     /**

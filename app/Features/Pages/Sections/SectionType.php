@@ -35,7 +35,8 @@ abstract class SectionType
      * The trusted Blade view that renders this section.
      *
      * A theme may override the same view name through normal theme view
-     * lookup; the definition and its options stay this type's.
+     * lookup; the definition and its options stay this type's. Core view paths
+     * are the fallback when the active theme ships no override.
      */
     abstract public function view(): string;
 

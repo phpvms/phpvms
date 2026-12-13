@@ -25,7 +25,7 @@ class ProbePageSectionType extends SectionType
 
     public function view(): string
     {
-        return 'page-sections.probe';
+        return 'page-sections.news';
     }
 }
 
