@@ -35,3 +35,13 @@ test('a known and an unknown email get the same throttle answer', function (): v
             ->assertSessionHasErrors(['email' => 'Please wait before retrying.']);
     }
 });
+
+test('the reset form gives an unknown email the invalid token error', function (): void {
+    $this->from('/password/reset/a-token')->post(route('password.update'), [
+        'token'                 => 'a-token',
+        'email'                 => 'nobody@example.com',
+        'password'              => 'a-new-password',
+        'password_confirmation' => 'a-new-password',
+    ])->assertRedirect('/password/reset/a-token')
+        ->assertSessionHasErrors(['email' => 'This password reset token is invalid.']);
+});

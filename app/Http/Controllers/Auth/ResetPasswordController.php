@@ -8,6 +8,7 @@ use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Contracts\Auth\CanResetPassword;
 use Illuminate\Foundation\Auth\ResetsPasswords;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 
@@ -16,7 +17,9 @@ use Illuminate\View\View;
  */
 class ResetPasswordController extends Controller
 {
-    use ResetsPasswords;
+    use ResetsPasswords {
+        sendResetFailedResponse as traitSendResetFailedResponse;
+    }
 
     protected $redirectTo = '/login';
 
@@ -45,6 +48,19 @@ class ResetPasswordController extends Controller
         $user->save();
 
         event(new PasswordReset($user));
+    }
+
+    /**
+     * An unknown email gets the invalid token error, the same as a bad or expired
+     * token for a real account, so the form does not reveal which emails have accounts.
+     */
+    protected function sendResetFailedResponse(Request $request, $response)
+    {
+        if ($response === Password::INVALID_USER) {
+            $response = Password::INVALID_TOKEN;
+        }
+
+        return $this->traitSendResetFailedResponse($request, $response);
     }
 
     /**
