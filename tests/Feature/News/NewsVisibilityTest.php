@@ -6,6 +6,7 @@ use App\Features\Dashboard\Livewire\LatestNews;
 use App\Features\Pages\Sections\SectionRegistry;
 use App\Models\News;
 use App\Models\User;
+use App\Services\NewsService;
 
 it('fills an empty slug from the subject and keeps it unique', function (): void {
     $user = User::factory()->create();
@@ -79,4 +80,29 @@ it('uses the visible scope in the news section for guests and members', function
 
     expect($data['news']->pluck('id')->all())->toEqualCanonicalizing([$public->id, $private->id])
         ->and($data['news']->pluck('id')->all())->not->toContain($draft->id);
+});
+
+it('publishes news added through the service unless a draft is requested', function (): void {
+    $author = User::factory()->create();
+
+    $published = app(NewsService::class)->addNews([
+        'user_id' => $author->id,
+        'subject' => 'Service Announcement',
+        'body'    => '<p>Body</p>',
+        'public'  => true,
+    ]);
+
+    $draft = app(NewsService::class)->addNews([
+        'user_id'      => $author->id,
+        'subject'      => 'Service Draft',
+        'body'         => '<p>Body</p>',
+        'public'       => true,
+        'published_at' => null,
+    ]);
+
+    expect($published->published_at)->not->toBeNull()
+        ->and($published->published_at?->isFuture())->toBeFalse()
+        ->and(News::visible()->whereKey($published->id)->exists())->toBeTrue()
+        ->and($draft->published_at)->toBeNull()
+        ->and(News::visible()->whereKey($draft->id)->exists())->toBeFalse();
 });
