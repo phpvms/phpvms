@@ -7,7 +7,7 @@ namespace App\Features\OAuth;
 use App\Contracts\Service;
 use App\Features\OAuth\Helpers\OAuthConnectionService;
 use App\Models\UserOAuthToken;
-use GuzzleHttp\Exception\ClientException;
+use GuzzleHttp\Exception\GuzzleException;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
@@ -69,7 +69,7 @@ class OAuthService extends Service
                 'expires_at'    => now()->addSeconds($updatedToken->expiresIn),
             ]);
             Log::debug('OAuth token refresh for user_id '.$token->user_id.' and connection '.$token->connection_id);
-        } catch (ClientException|ValidationException $exception) {
+        } catch (GuzzleException|ValidationException $exception) {
             Log::error('Error updating OAuth tokens: '.$exception->getMessage(), ['exception' => $exception, 'token_id' => $token->id]);
         }
 
