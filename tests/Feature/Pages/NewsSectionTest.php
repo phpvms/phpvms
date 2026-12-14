@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Features\Pages\Sections\SectionOptions;
 use App\Features\Pages\Sections\SectionRegistry;
 use App\Features\Pages\Sections\SectionType;
 use App\Models\News;
@@ -29,12 +30,12 @@ it('registers core.news with heading and count fields', function (): void {
 it('starts a new instance with a count of three', function (): void {
     $type = newsSection();
 
-    expect($type->defaults()['count'])->toBe(3)
+    expect(SectionOptions::defaults($type)['count'])->toBe(3)
         ->and($type->normalizeOptions([])['count'])->toBe(3);
 });
 
 it('validates the count bounds and integer type', function (): void {
-    $rules = newsSection()->rules();
+    $rules = SectionOptions::rules(newsSection());
 
     foreach ([0, 11, 'three', 3.5, -1] as $bad) {
         expect(Validator::make(['count' => $bad, 'heading' => 'News'], $rules)->fails())->toBeTrue();

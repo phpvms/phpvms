@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Features\Pages\Sections\SectionOptions;
 use App\Features\Pages\Sections\SectionRegistry;
 use App\Features\Pages\Sections\SectionType;
 use Illuminate\Support\Facades\Validator;
@@ -48,7 +49,7 @@ it('removes unsafe markup from a changed rich text value', function (): void {
 });
 
 it('validates that the rich text option is a string', function (): void {
-    $rules = richTextSection()->rules();
+    $rules = SectionOptions::rules(richTextSection());
 
     $valid = Validator::make(['html' => '<p>Fine</p>'], $rules);
     $invalid = Validator::make(['html' => ['<p>Nested</p>']], $rules);

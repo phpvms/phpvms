@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Features\Pages\Sections;
 
 use Filament\Forms\Components\Field;
+use Filament\Forms\Components\RichEditor;
 use Throwable;
 
 /**
@@ -94,10 +95,20 @@ final class SectionOptions
     private static function rulesFor(Field $field): array
     {
         try {
-            return $field->getValidationRules();
+            $rules = $field->getValidationRules();
         } catch (Throwable) {
             return [];
         }
+
+        // A rich editor configured to store HTML rather than its own JSON
+        // document hands the option over as a string; the field's own rules
+        // describe the editor's state, so the stored-shape rule follows from
+        // that configuration.
+        if ($field instanceof RichEditor && !$field->isJson() && !in_array('string', $rules, true)) {
+            $rules[] = 'string';
+        }
+
+        return $rules;
     }
 
     /**

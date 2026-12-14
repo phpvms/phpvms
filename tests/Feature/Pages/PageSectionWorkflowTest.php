@@ -12,6 +12,7 @@ use App\Models\NavigationItem;
 use App\Models\News;
 use App\Models\Page;
 use Database\Seeders\RolesPermissionsSeeder;
+use Filament\Forms\Components\TextInput;
 use Igaster\LaravelTheme\Facades\Theme;
 use Illuminate\Support\Str;
 use Livewire\Livewire;
@@ -42,14 +43,12 @@ class WorkflowSectionType extends SectionType
         return 'page-sections.news';
     }
 
-    public function defaults(): array
+    public function fields(): array
     {
-        return ['heading' => null, 'count' => 2];
-    }
-
-    public function rules(): array
-    {
-        return ['heading' => ['nullable', 'string'], 'count' => ['required', 'integer', 'min:1', 'max:5']];
+        return [
+            TextInput::make('heading')->string()->maxLength(120),
+            TextInput::make('count')->integer()->minValue(1)->maxValue(5)->default(2),
+        ];
     }
 
     public function normalizeOptions(array $options): array
@@ -67,7 +66,7 @@ class WorkflowSectionProvider extends AddonServiceProvider
 
     public function registerPageSections(): array
     {
-        return [new WorkflowSectionType()];
+        return [WorkflowSectionType::class];
     }
 }
 

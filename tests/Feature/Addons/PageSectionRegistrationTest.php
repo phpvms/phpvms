@@ -7,25 +7,56 @@ use App\Features\Pages\Sections\SectionRegistry;
 use App\Features\Pages\Sections\SectionType;
 
 /**
- * A plain definition, so the test does not depend on the core types.
+ * A plain definition, so the test does not depend on the core types. Providers
+ * declare classes, so the ID comes from the class rather than a constructor.
  */
 class ProbePageSectionType extends SectionType
 {
-    public function __construct(private readonly string $typeId) {}
-
     public function id(): string
     {
-        return $this->typeId;
+        return 'probe.news';
     }
 
     public function label(): string
     {
-        return 'Probe '.$this->typeId;
+        return 'Probe '.$this->id();
     }
 
     public function view(): string
     {
         return 'page-sections.news';
+    }
+}
+
+class ProbeKeptSectionType extends ProbePageSectionType
+{
+    public function id(): string
+    {
+        return 'probe.kept';
+    }
+}
+
+class ProbeHeroSectionType extends ProbePageSectionType
+{
+    public function id(): string
+    {
+        return 'probe.hero';
+    }
+}
+
+class ProbeAlphaSectionType extends ProbePageSectionType
+{
+    public function id(): string
+    {
+        return 'alpha.hero';
+    }
+}
+
+class ProbeBetaSectionType extends ProbePageSectionType
+{
+    public function id(): string
+    {
+        return 'beta.hero';
     }
 }
 
@@ -35,7 +66,12 @@ class ProbePageSectionType extends SectionType
  */
 trait ProbesPageSectionRegistration
 {
-    /** @var list<mixed> */
+    /*
+     * Untyped on purpose: a provider is third-party code, and these tests feed
+     * it a bad entry to prove the declaration is checked at run time.
+     *
+     * @var list<mixed>
+     */
     public array $sectionTypes = [];
 
     protected function addonNamespace(): string
@@ -60,13 +96,13 @@ class ProbeDuplicatePageSectionProvider extends AddonServiceProvider
 
     public function registerPageSections(): array
     {
-        return [new ProbePageSectionType('probe.hero'), new ProbePageSectionType('probe.hero')];
+        return [ProbeHeroSectionType::class, ProbeHeroSectionType::class];
     }
 }
 
 it('makes the section types an enabled addon declares available', function (): void {
     $provider = new ProbePageSectionProvider(app());
-    $provider->sectionTypes = [new ProbePageSectionType('probe.news')];
+    $provider->sectionTypes = [ProbePageSectionType::class];
     $provider->boot();
 
     $registry = app(SectionRegistry::class);
@@ -77,7 +113,7 @@ it('makes the section types an enabled addon declares available', function (): v
 
 it("drops an addon's types once it is disabled", function (): void {
     $provider = new ProbePageSectionProvider(app());
-    $provider->sectionTypes = [new ProbePageSectionType('probe.news')];
+    $provider->sectionTypes = [ProbePageSectionType::class];
     $provider->boot();
 
     $registry = app(SectionRegistry::class);
@@ -93,7 +129,7 @@ it("drops an addon's types once it is disabled", function (): void {
 
 it('registers no type when an addon declares a non-section entry', function (): void {
     $provider = new ProbePageSectionProvider(app());
-    $provider->sectionTypes = [new ProbePageSectionType('probe.kept'), 'probe.broken'];
+    $provider->sectionTypes = [ProbeKeptSectionType::class, 'probe.broken'];
     $provider->boot();
 
     expect(app(SectionRegistry::class)->has('probe.kept'))->toBeFalse();
@@ -116,8 +152,8 @@ it("resolves only the active theme's types", function (): void {
     }));
 
     $registry = app(SectionRegistry::class);
-    $registry->registerForTheme('alpha', [new ProbePageSectionType('alpha.hero')], 'alpha');
-    $registry->registerForTheme('beta', [new ProbePageSectionType('beta.hero')], 'beta');
+    $registry->registerForTheme('alpha', [ProbeAlphaSectionType::class], 'alpha');
+    $registry->registerForTheme('beta', [ProbeBetaSectionType::class], 'beta');
 
     expect($registry->has('alpha.hero'))->toBeTrue()
         ->and($registry->has('beta.hero'))->toBeFalse();
