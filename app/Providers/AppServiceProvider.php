@@ -17,6 +17,7 @@ use App\Features\Hooks\Facades\Hooks;
 use App\Features\Hooks\RenderHook;
 use App\Features\OAuth\Helpers\OAuthConnectionService;
 use App\Features\OAuth\Helpers\SocialiteProviderRegistry;
+use App\Features\Pages\Sections\HtmlSection;
 use App\Features\Pages\Sections\NewsSection;
 use App\Features\Pages\Sections\RichTextSection;
 use App\Features\Pages\Sections\SectionRegistry;
@@ -556,7 +557,7 @@ class AppServiceProvider extends ServiceProvider
 
             // Public-capable core types. Addons and the active theme add theirs
             // through registerPageSections().
-            $registry->registerAll([RichTextSection::class, NewsSection::class], 'core');
+            $registry->registerAll([RichTextSection::class, NewsSection::class, HtmlSection::class], 'core');
 
             return $registry;
         });
