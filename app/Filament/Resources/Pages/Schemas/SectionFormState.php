@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Filament\Resources\Pages\Schemas;
 
 use App\Features\Pages\Sections\RichTextSection;
+use App\Features\Pages\Sections\SectionOptions;
 use App\Features\Pages\Sections\SectionRegistry;
 use App\Features\Pages\Sections\SectionType;
 use App\Models\Page;
@@ -189,9 +190,11 @@ final readonly class SectionFormState
             if ($type instanceof SectionType) {
                 $options = $instance['options'] ?? [];
 
+                // A document saved before an option existed still shows the
+                // field's own default for it.
                 $state[] = [
                     'type' => self::blockName($typeId),
-                    'data' => [...$data, ...(is_array($options) ? $options : [])],
+                    'data' => [...$data, ...SectionOptions::defaults($type), ...(is_array($options) ? $options : [])],
                 ];
 
                 continue;
@@ -295,6 +298,10 @@ final readonly class SectionFormState
             $type,
             Arr::except($data, [self::INSTANCE_KEY, self::ENABLED_KEY, self::TYPE_KEY, self::LEGACY_KEY]),
         );
+
+        // An option the client left out is the field's default, exactly as the
+        // editor would have submitted it.
+        $options = [...SectionOptions::defaults($type), ...$options];
 
         $this->assertValidOptions($type, $options);
 
@@ -408,13 +415,16 @@ final readonly class SectionFormState
     }
 
     /**
+     * The rules are the fields' own, so the server checks what the editor
+     * declares and nothing has to be restated on the type.
+     *
      * @param array<string, mixed> $options
      *
      * @throws ValidationException
      */
     private function assertValidOptions(SectionType $type, array $options): void
     {
-        $validator = Validator::make($options, $type->rules());
+        $validator = Validator::make($options, SectionOptions::rules($type));
 
         if ($validator->fails()) {
             throw ValidationException::withMessages([
@@ -422,10 +432,8 @@ final readonly class SectionFormState
             ]);
         }
 
-        // Only values the type declares may reach its normalizer.
-        $known = array_unique([...array_keys($type->defaults()), ...array_keys($type->rules())]);
-
-        if (array_diff(array_keys($options), $known) !== []) {
+        // Only values the fields declare may reach the type's normalizer.
+        if (array_diff(array_keys($options), SectionOptions::names($type)) !== []) {
             throw $this->invalid('filament.page_section_editor.invalid_options');
         }
     }

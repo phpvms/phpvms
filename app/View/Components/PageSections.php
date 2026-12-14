@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\View\Components;
 
+use App\Features\Pages\Sections\SectionOptions;
 use App\Features\Pages\Sections\SectionRegistry;
 use App\Features\Pages\Sections\SectionType;
 use App\Models\Page;
@@ -119,12 +120,17 @@ class PageSections extends Component
                 continue;
             }
 
-            $options = $instance['options'] ?? [];
+            $options = is_array($instance['options'] ?? null) ? $instance['options'] : [];
+
+            // An option an older document never stored still renders with the
+            // default its field declares.
+            $options = [...SectionOptions::defaults($type), ...$options];
+
             $sections->push([
                 'id'   => (string) ($instance['id'] ?? ''),
                 'type' => $type,
                 'view' => $type->view(),
-                'data' => $type->renderData(is_array($options) ? $options : [], $this->preview),
+                'data' => $type->renderData($options, $this->preview),
             ]);
         }
 

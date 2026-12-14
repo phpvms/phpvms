@@ -55,23 +55,8 @@ class NewsSection extends SectionType
                 ->integer()
                 ->minValue(1)
                 ->maxValue(self::MAX_COUNT)
-                ->default(self::DEFAULT_COUNT),
-        ];
-    }
-
-    public function defaults(): array
-    {
-        return [
-            'heading' => null,
-            'count'   => self::DEFAULT_COUNT,
-        ];
-    }
-
-    public function rules(): array
-    {
-        return [
-            'heading' => ['nullable', 'string', 'max:120'],
-            'count'   => ['required', 'integer', 'min:1', 'max:'.self::MAX_COUNT],
+                ->default(self::DEFAULT_COUNT)
+                ->required(),
         ];
     }
 

@@ -556,7 +556,7 @@ class AppServiceProvider extends ServiceProvider
 
             // Public-capable core types. Addons and the active theme add theirs
             // through registerPageSections().
-            $registry->registerAll([new RichTextSection(), new NewsSection()], 'core');
+            $registry->registerAll([RichTextSection::class, NewsSection::class], 'core');
 
             return $registry;
         });

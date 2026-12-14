@@ -45,16 +45,6 @@ class RichTextSection extends SectionType
         ];
     }
 
-    public function defaults(): array
-    {
-        return ['html' => ''];
-    }
-
-    public function rules(): array
-    {
-        return ['html' => ['required', 'string']];
-    }
-
     /**
      * Sanitize a changed value with Filament's HTML sanitizer.
      *

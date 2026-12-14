@@ -18,6 +18,10 @@ use Throwable;
  * theme, so an installed-but-inactive theme cannot put its types in the editor
  * or the page.
  *
+ * Providers hand over class names, not objects: the registry resolves each one
+ * through the container, so a section type may take constructor dependencies
+ * and core never has to know the provider's wiring.
+ *
  * The first definition of an ID wins. A later claim is recorded as a conflict
  * and changes nothing: a bad provider must not be able to replace a working
  * type, and a batch of definitions is applied whole or not at all.
@@ -65,12 +69,22 @@ final class SectionRegistry
     /**
      * Register one definition. Returns false and records the conflict when the
      * ID is already claimed; the existing definition is left alone.
+     *
+     * @param class-string<SectionType>|SectionType $type
      */
-    public function register(SectionType $type, string $owner = 'core'): bool
+    public function register(SectionType|string $type, string $owner = 'core'): bool
     {
-        $id = $type->id();
+        $definition = $this->resolve($type);
 
-        if (!$this->isValid($type)) {
+        if (!$definition instanceof SectionType) {
+            $this->conflicts[is_string($type) ? $type : 'invalid'] = $owner;
+
+            return false;
+        }
+
+        $id = $definition->id();
+
+        if (!$this->isValid($definition)) {
             $this->conflicts[$id] = $owner;
 
             return false;
@@ -82,7 +96,7 @@ final class SectionRegistry
             return false;
         }
 
-        $this->definitions[$id] = $type;
+        $this->definitions[$id] = $definition;
         $this->owners[$id] = $owner;
 
         return true;
@@ -91,36 +105,16 @@ final class SectionRegistry
     /**
      * Register a batch whole or not at all.
      *
-     * @param array<int, mixed> $types
+     * @param array<int, class-string<SectionType>|SectionType> $types
      */
     public function registerAll(array $types, string $owner = 'core'): bool
     {
-        $batch = [];
-
-        foreach ($types as $type) {
-            if (!$type instanceof SectionType || !$this->isValid($type)) {
-                $this->conflicts[$type instanceof SectionType ? $type->id() : 'invalid'] = $owner;
-
-                return false;
+        return $this->registerBatch($types, $owner, write: function (array $batch) use ($owner): void {
+            foreach ($batch as $id => $type) {
+                $this->definitions[$id] = $type;
+                $this->owners[$id] = $owner;
             }
-
-            $id = $type->id();
-
-            if (isset($this->definitions[$id]) || isset($batch[$id])) {
-                $this->conflicts[$id] = $owner;
-
-                return false;
-            }
-
-            $batch[$id] = $type;
-        }
-
-        foreach ($batch as $id => $type) {
-            $this->definitions[$id] = $type;
-            $this->owners[$id] = $owner;
-        }
-
-        return true;
+        });
     }
 
     /**
@@ -128,36 +122,89 @@ final class SectionRegistry
      * theme is the effective frontend theme, and they never replace a global
      * definition of the same ID.
      *
-     * @param array<int, mixed> $types
+     * @param array<int, class-string<SectionType>|SectionType> $types
      */
     public function registerForTheme(string $theme, array $types, ?string $owner = null): bool
     {
         $owner ??= $theme;
+
+        return $this->registerBatch(
+            $types,
+            $owner,
+            write: function (array $batch) use ($theme): void {
+                foreach ($batch as $id => $type) {
+                    $this->themeDefinitions[$theme][$id] = $type;
+                }
+            },
+            claimed: fn (string $id): bool => isset($this->themeDefinitions[$theme][$id]),
+        );
+    }
+
+    /**
+     * Resolve and check a batch before writing any of it, so a bad entry leaves
+     * the catalog exactly as it was.
+     *
+     * @param array<int, mixed>                          $types
+     * @param callable(array<string, SectionType>): void $write
+     * @param (callable(string): bool)|null              $claimed Additional per-batch collision check.
+     */
+    private function registerBatch(array $types, string $owner, callable $write, ?callable $claimed = null): bool
+    {
         $batch = [];
 
         foreach ($types as $type) {
-            if (!$type instanceof SectionType || !$this->isValid($type)) {
-                $this->conflicts[$type instanceof SectionType ? $type->id() : 'invalid'] = $owner;
+            $definition = $this->resolve($type);
+
+            if (!$definition instanceof SectionType || !$this->isValid($definition)) {
+                $this->conflicts[$definition instanceof SectionType ? $definition->id() : 'invalid'] = $owner;
 
                 return false;
             }
 
-            $id = $type->id();
+            $id = $definition->id();
 
-            if (isset($this->definitions[$id]) || isset($this->themeDefinitions[$theme][$id]) || isset($batch[$id])) {
+            if (isset($this->definitions[$id])
+                || isset($batch[$id])
+                || ($claimed !== null && $claimed($id))) {
                 $this->conflicts[$id] = $owner;
 
                 return false;
             }
 
-            $batch[$id] = $type;
+            $batch[$id] = $definition;
         }
 
-        foreach ($batch as $id => $type) {
-            $this->themeDefinitions[$theme][$id] = $type;
-        }
+        $write($batch);
 
         return true;
+    }
+
+    /**
+     * Turn a declared class name into its definition.
+     *
+     * A string that is not a SectionType, or that the container cannot build,
+     * is not a definition: the caller records a conflict and the catalog keeps
+     * whatever it already had.
+     *
+     * @param class-string<SectionType>|SectionType $type
+     */
+    private function resolve(SectionType|string $type): ?SectionType
+    {
+        if ($type instanceof SectionType) {
+            return $type;
+        }
+
+        if (!class_exists($type) || !is_subclass_of($type, SectionType::class)) {
+            return null;
+        }
+
+        try {
+            $definition = app($type);
+        } catch (Throwable) {
+            return null;
+        }
+
+        return $definition instanceof SectionType ? $definition : null;
     }
 
     /**

@@ -326,16 +326,16 @@ abstract class AddonServiceProvider extends ServiceProvider
     }
 
     /**
-     * Page section types, as a list of {@see SectionType} definitions. Called
-     * when the section catalog is first used. A non-SectionType entry, or a
-     * throwing method, registers none of the addon's types and quarantines the
-     * addon.
+     * Page section types, as a list of {@see SectionType} class names. Called
+     * when the section catalog is first used, and each class is resolved through
+     * the container. A class that is not a SectionType, or a throwing method,
+     * registers none of the addon's types and quarantines the addon.
      *
      * An addon's types are available in every request. A theme's are keyed by
      * the theme it belongs to and only resolve while that theme is the
      * effective frontend theme.
      *
-     * @return list<SectionType>
+     * @return list<class-string<SectionType>>
      */
     public function registerPageSections(): array
     {
@@ -683,6 +683,25 @@ abstract class AddonServiceProvider extends ServiceProvider
     }
 
     /**
+     * The same check for a declaration that names classes instead of handing
+     * over instances, so a bad entry registers none of them and quarantines the
+     * addon.
+     *
+     * @param array<mixed> $items
+     * @param class-string $class
+     *
+     * @throws InvalidArgumentException
+     */
+    private function requireClassListOf(array $items, string $class, string $method): void
+    {
+        foreach ($items as $item) {
+            if (!is_string($item) || !class_exists($item) || !is_a($item, $class, true)) {
+                throw new InvalidArgumentException(sprintf('%s() must return a list of %s class names.', $method, $class));
+            }
+        }
+    }
+
+    /**
      * Wire the declarations that apply when core first uses a registry.
      * Wired only when the method is overridden.
      */
@@ -714,7 +733,7 @@ abstract class AddonServiceProvider extends ServiceProvider
                 $this->guard('registerPageSections', function () use ($registry): void {
                     $types = $this->registerPageSections();
 
-                    $this->requireListOf($types, SectionType::class, 'registerPageSections');
+                    $this->requireClassListOf($types, SectionType::class, 'registerPageSections');
 
                     $entry = $this->bootEntry();
                     $owner = $entry->namespace ?? $this->addonNamespace();

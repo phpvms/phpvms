@@ -4,14 +4,15 @@ declare(strict_types=1);
 
 namespace App\Features\Pages\Sections;
 
-use Filament\Schemas\Components\Component;
+use Filament\Forms\Components\Field;
 
 /**
  * One kind of page section a provider can offer.
  *
  * A definition is PHP code, never data: it says what the type is called, which
- * options it accepts, how those options are validated and normalised, and which
- * trusted Blade view renders it. The registry only ever hands out definitions
+ * options it accepts (as Filament fields, which carry the defaults and the
+ * validation), how those options are normalised, and which trusted Blade view
+ * renders it. The registry only ever hands out definitions
  * that came from core, an enabled addon or the active theme, so the view name
  * is server-owned and the renderer does not have to trust the stored document.
  */
@@ -44,29 +45,13 @@ abstract class SectionType
      * The Filament fields for this type's options, keyed the way the options
      * object is keyed.
      *
-     * @return array<int, Component>
+     * The fields are also the option contract: their defaults are the values a
+     * new instance starts with, and their validation rules are what the server
+     * checks on save. A type does not declare either anywhere else.
+     *
+     * @return array<int, Field>
      */
     public function fields(): array
-    {
-        return [];
-    }
-
-    /**
-     * The option values a new instance starts with.
-     *
-     * @return array<string, mixed>
-     */
-    public function defaults(): array
-    {
-        return [];
-    }
-
-    /**
-     * Laravel validation rules for the options object, keyed by option name.
-     *
-     * @return array<string, mixed>
-     */
-    public function rules(): array
     {
         return [];
     }
