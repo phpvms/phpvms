@@ -14,9 +14,10 @@ use Illuminate\Support\Facades\Schema;
  * snapshots taken at publish time. A page with no rows at a stage keeps using
  * its HTML body. Foreign keys are declared at CREATE TABLE time so SQLite gets
  * them too; pages.id and page_revisions.id are bigIncrements, so the FK columns
- * match their parent key exactly. The table itself keeps the connection's
- * default charset/collation/engine; options is long text (HTML sections can
- * exceed TEXT's 64 KB on MySQL) holding one section's JSON-encoded values.
+ * match their parent key exactly. Charset and collation are pinned to match
+ * page_revisions so a site's DB_CHARSET cannot change them (the engine keeps
+ * the connection default); options is long text (HTML sections can exceed
+ * TEXT's 64 KB on MySQL) holding one section's JSON-encoded values.
  */
 return new class() extends Migration
 {
@@ -27,6 +28,9 @@ return new class() extends Migration
         }
 
         Schema::create('page_sections', function (Blueprint $table): void {
+            $table->charset = 'utf8mb4';
+            $table->collation = 'utf8mb4_unicode_ci';
+
             $table->uuid('id')->primary();
             $table->unsignedBigInteger('page_id');
             $table->unsignedBigInteger('page_revision_id')->nullable();
