@@ -309,8 +309,12 @@ final class SectionRegistry
      */
     private function isValid(SectionType $type): bool
     {
+        // A view name is one or more dot-separated segments, or a Laravel
+        // view namespace (`acme::page-sections.notice`) followed by the same.
+        // No slashes or dot-dot paths: the view name is server-owned, but a
+        // provider must still not be able to point it at an arbitrary file.
         return preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*(?:\.[a-z0-9]+(?:-[a-z0-9]+)*)+$/', $type->id()) === 1
-            && preg_match('/^[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*$/', $type->view()) === 1;
+            && preg_match('/^(?:[A-Za-z0-9_.-]+::)?[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*$/', $type->view()) === 1;
     }
 
     /**

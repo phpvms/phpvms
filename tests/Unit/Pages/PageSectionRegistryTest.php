@@ -83,6 +83,16 @@ it('rejects a definition whose view name is not a trusted view', function (): vo
         ->and($registry->all())->toBe([]);
 });
 
+it('accepts a namespaced view name and keeps the rest of the batch', function (): void {
+    $registry = new SectionRegistry();
+    $namespaced = sectionTypeDefinition('acme.notice', 'acme::page-sections.notice');
+    $plain = sectionTypeDefinition('acme.hero');
+
+    expect($registry->registerAll([$namespaced, $plain], 'acme'))->toBeTrue()
+        ->and($registry->find('acme.notice'))->toBe($namespaced)
+        ->and($registry->find('acme.hero'))->toBe($plain);
+});
+
 it('registers a batch whole or not at all', function (): void {
     $registry = new SectionRegistry();
     $registry->register(sectionTypeDefinition('core.news'));
