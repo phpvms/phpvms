@@ -7,13 +7,13 @@ namespace App\Features\OAuth;
 use App\Contracts\Service;
 use App\Features\OAuth\Helpers\OAuthConnectionService;
 use App\Models\UserOAuthToken;
-use GuzzleHttp\Exception\GuzzleException;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\AbstractProvider;
+use Laravel\Socialite\Two\Token;
+use Throwable;
 
 class OAuthService extends Service
 {
@@ -62,16 +62,33 @@ class OAuthService extends Service
             /** @var AbstractProvider $driver */
             $driver = Socialite::driver($this->connections->driverFor($connection));
 
+            /** @var Token|array<string, mixed>|null $updatedToken */
             $updatedToken = $driver->refreshToken($token->refresh_token);
 
+            // The OpenID Connect driver returns the provider's raw answer.
+            if (!is_object($updatedToken)) {
+                $updatedToken = new Token(
+                    (string) ($updatedToken['access_token'] ?? ''),
+                    (string) ($updatedToken['refresh_token'] ?? ''),
+                    (int) ($updatedToken['expires_in'] ?? 0),
+                    [],
+                );
+            }
+
+            if (blank($updatedToken->token)) {
+                throw new InvalidArgumentException('The provider returned no access token.');
+            }
+
             $token->update([
-                'token'         => $updatedToken->token,
-                'refresh_token' => $updatedToken->refreshToken,
-                'expires_at'    => now()->addSeconds($updatedToken->expiresIn),
+                'token' => $updatedToken->token,
+                // Providers may leave it out when the current one stays valid.
+                'refresh_token' => $updatedToken->refreshToken ?: $token->refresh_token,
+                'expires_at'    => $updatedToken->expiresIn > 0 ? now()->addSeconds($updatedToken->expiresIn) : null,
             ]);
             Log::debug('OAuth token refresh for user_id '.$token->user_id.' and connection '.$token->connection_id);
-        } catch (GuzzleException|InvalidArgumentException|ValidationException $exception) {
-            Log::error('Error updating OAuth tokens: '.$exception->getMessage(), ['exception' => $exception, 'token_id' => $token->id]);
+        } catch (Throwable $throwable) {
+            // Whatever went wrong with this token, the others still need refreshing.
+            Log::error('Error updating OAuth tokens: '.$throwable->getMessage(), ['exception' => $throwable, 'token_id' => $token->id]);
         }
 
         return $token->refresh();
