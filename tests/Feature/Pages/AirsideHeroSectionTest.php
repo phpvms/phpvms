@@ -6,6 +6,7 @@ use App\Features\Pages\Sections\SectionRegistry;
 use App\Features\Pages\Sections\SectionType;
 use App\Filament\Resources\Pages\Schemas\SectionFormState;
 use App\Models\Page;
+use Filament\Forms\Components\Textarea;
 use Igaster\LaravelTheme\Facades\Theme;
 use Illuminate\Support\Str;
 
@@ -132,4 +133,87 @@ it('renders a hero on the page under Airside and skips it under Seven', function
 
     useHeroTheme('seven');
     $this->get('/hero-page')->assertOk()->assertDontSee('HERO-ON-AIRSIDE');
+});
+
+// ─── Stock home hero parity ───────────────────────────────────────────────────
+
+it('offers an eyebrow and a multi-line HTML title', function (): void {
+    useHeroTheme('airside');
+
+    $type = airsideHero();
+    $fields = collect($type->fields())->keyBy(fn ($field): string => $field->getName());
+
+    expect($fields->keys()->all())->toBe(['eyebrow', 'title', 'text', 'buttons'])
+        ->and($fields['title'])->toBeInstanceOf(Textarea::class)
+        ->and($fields['text'])->toBeInstanceOf(Textarea::class);
+});
+
+it('renders the eyebrow and the HTML title and text unescaped', function (): void {
+    useHeroTheme('airside');
+
+    $type = airsideHero();
+
+    $data = $type->renderData($type->normalizeOptions([
+        'eyebrow' => 'Now hiring pilots',
+        'title'   => 'Your next flight<br><span>starts here.</span>',
+        'text'    => 'A virtual airline with <strong>a real schedule</strong>.',
+        'buttons' => [
+            ['label' => 'Join the crew', 'url' => '/register', 'style' => 'primary'],
+            ['label' => 'Explore our routes', 'url' => '/flights', 'style' => 'secondary'],
+        ],
+    ]), false);
+
+    $html = view($type->view(), $data)->render();
+
+    expect($html)->toContain('vms-landing-eyebrow')
+        ->and($html)->toContain('Now hiring pilots')
+        ->and($html)->toContain('vms-landing-title')
+        ->and($html)->toContain('Your next flight<br><span>starts here.</span>')
+        ->and($html)->toContain('vms-landing-lead')
+        ->and($html)->toContain('<strong>a real schedule</strong>')
+        ->and($html)->toContain('vms-landing-actions')
+        ->and($html)->toContain('href="/register"')
+        ->and($html)->toContain('href="/flights"');
+});
+
+it('rebuilds the stock Airside home hero with the same markup and classes', function (): void {
+    useHeroTheme('airside');
+
+    $type = airsideHero();
+
+    $data = $type->renderData($type->normalizeOptions([
+        'eyebrow' => 'Now hiring pilots',
+        'title'   => 'Your next flight<br><span>starts here.</span>',
+        'text'    => 'A virtual airline with a real schedule, a growing fleet and a crew to fly with.',
+        'buttons' => [
+            ['label' => 'Join the crew', 'url' => '/register', 'style' => 'primary'],
+            ['label' => 'Explore our routes', 'url' => '/flights', 'style' => 'secondary'],
+        ],
+    ]), false);
+
+    $section = view($type->view(), $data)->render();
+
+    $stock = view('home');
+    $stockHero = Str::before(Str::after($stock->render(), '<section class="vms-landing-hero"'), '</section>');
+
+    foreach ([
+        'vms-landing-hero',
+        'vms-landing-hero-art',
+        'vms-landing-hero-body',
+        'vms-landing-eyebrow',
+        'vms-landing-title',
+        'vms-landing-lead',
+        'vms-landing-actions',
+        'vms-pill--dark',
+        'vms-pill--light',
+        'vms-pill--lg',
+    ] as $class) {
+        expect($stockHero)->toContain($class)
+            ->and($section)->toContain($class);
+    }
+
+    // The second line's accent is a <span> inside the title, which the theme's
+    // own `.vms-landing-title span` rule styles — the same as the stock hero.
+    expect($stockHero)->toContain('<span>starts here.</span>')
+        ->and($section)->toContain('<span>starts here.</span>');
 });

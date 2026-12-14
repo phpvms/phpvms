@@ -40,15 +40,26 @@ class HeroSection extends SectionType
     public function fields(): array
     {
         return [
-            TextInput::make('title')
-                ->label(__('filament.page_section_editor.hero_title'))
+            TextInput::make('eyebrow')
+                ->label(__('filament.page_section_editor.hero_eyebrow'))
+                ->helperText(__('filament.page_section_editor.hero_eyebrow_helper'))
                 ->string()
-                ->maxLength(120),
+                ->maxLength(80),
+
+            // Multi-line and HTML so the second line can use the stock hero's
+            // accent: a <span> inside the title, styled by the theme's
+            // `.vms-landing-title span` rule.
+            Textarea::make('title')
+                ->label(__('filament.page_section_editor.hero_title'))
+                ->helperText(__('filament.page_section_editor.hero_title_helper'))
+                ->rows(3)
+                ->maxLength(500),
 
             Textarea::make('text')
                 ->label(__('filament.page_section_editor.hero_text'))
+                ->helperText(__('filament.page_section_editor.hero_text_helper'))
                 ->rows(3)
-                ->maxLength(600),
+                ->maxLength(1000),
 
             Repeater::make('buttons')
                 ->label(__('filament.page_section_editor.hero_buttons'))
@@ -85,8 +96,9 @@ class HeroSection extends SectionType
     }
 
     /**
-     * Plain-text title and text, a list of usable buttons whatever keys the
-     * repeater submitted, and no half-filled rows.
+     * The eyebrow as plain text; title and text kept as the HTML the author
+     * wrote; a list of usable buttons whatever keys the repeater submitted; and
+     * no half-filled rows.
      */
     public function normalizeOptions(array $options): array
     {
@@ -112,8 +124,9 @@ class HeroSection extends SectionType
         }
 
         return [
-            'title'   => trim(strip_tags((string) ($options['title'] ?? ''))),
-            'text'    => trim(strip_tags((string) ($options['text'] ?? ''))),
+            'eyebrow' => trim(strip_tags((string) ($options['eyebrow'] ?? ''))),
+            'title'   => trim((string) ($options['title'] ?? '')),
+            'text'    => trim((string) ($options['text'] ?? '')),
             'buttons' => $buttons,
         ];
     }
@@ -121,6 +134,7 @@ class HeroSection extends SectionType
     public function renderData(array $options, bool $preview): array
     {
         return [
+            'eyebrow' => (string) ($options['eyebrow'] ?? ''),
             'title'   => (string) ($options['title'] ?? ''),
             'text'    => (string) ($options['text'] ?? ''),
             'buttons' => is_array($options['buttons'] ?? null) ? $options['buttons'] : [],

@@ -4,19 +4,24 @@
   (--vms-hero-*) that colour all of it. Buttons are TallStackUI buttons carrying
   the theme's pill classes; the hero's ink styling is in airside.css.
 --}}
-@props(['title' => null, 'text' => null, 'buttons' => []])
+@props(['eyebrow' => null, 'title' => null, 'text' => null, 'buttons' => []])
 
-@if (filled($title) || filled($text) || $buttons !== [])
+@if (filled($eyebrow) || filled($title) || filled($text) || $buttons !== [])
   <section class="vms-landing-hero" data-page-section="airside.hero">
     <x-vms::landing-hero-art />
 
     <div class="vms-landing-hero-body">
+      @if (filled($eyebrow))
+        <p class="vms-landing-eyebrow">{{ $eyebrow }}</p>
+      @endif
+
       @if (filled($title))
-        <h1 class="vms-landing-title">{{ $title }}</h1>
+        {{-- Authored HTML: the stock hero's second line is a <span> here. --}}
+        <h1 class="vms-landing-title">{!! $title !!}</h1>
       @endif
 
       @if (filled($text))
-        <p class="vms-landing-lead">{{ $text }}</p>
+        <p class="vms-landing-lead">{!! $text !!}</p>
       @endif
 
       @if ($buttons !== [])
