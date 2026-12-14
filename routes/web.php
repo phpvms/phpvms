@@ -17,6 +17,7 @@ use App\Http\Controllers\Frontend\FlightController;
 use App\Http\Controllers\Frontend\HomeController;
 use App\Http\Controllers\Frontend\LanguageController;
 use App\Http\Controllers\Frontend\LiveMapController;
+use App\Http\Controllers\Frontend\NewsController;
 use App\Http\Controllers\Frontend\PageController;
 use App\Http\Controllers\Frontend\PirepController;
 use App\Http\Controllers\Frontend\ProfileController;
@@ -144,6 +145,7 @@ Route::group([
     Route::get('pilots/{id}', [ProfileController::class, 'show'])->name('pilots.show.public');
 
     Route::get('page/{slug}', [PageController::class, 'show'])->name('pages.show');
+    Route::get('news/{news:slug}', [NewsController::class, 'show'])->name('news.show');
 
     Route::get('profile/{id}', [ProfileController::class, 'show'])->name('profile.show.public');
 
