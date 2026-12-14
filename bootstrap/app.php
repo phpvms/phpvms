@@ -8,6 +8,7 @@ use App\Exceptions\Converters\ValidationException;
 use App\Exceptions\SiteUnavailable;
 use App\Exceptions\Unauthenticated;
 use App\Http\Middleware\ApiAuth;
+use App\Http\Middleware\ApiAuthOptional;
 use App\Http\Middleware\CheckApiScope;
 use App\Http\Middleware\DisableActivityLoggingByDefault;
 use App\Http\Middleware\InstalledCheck;
@@ -76,6 +77,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->alias([
             'api.auth'           => ApiAuth::class,
+            'api.auth.optional'  => ApiAuthOptional::class,
             'scope'              => CheckApiScope::class,
             'scopes'             => CheckApiScope::class,
             'role'               => RoleMiddleware::class,
