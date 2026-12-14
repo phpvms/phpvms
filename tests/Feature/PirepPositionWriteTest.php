@@ -271,3 +271,19 @@ test('a batch written while the flight is filed does not put it back on the map'
 
     expect(positionRow($pirep))->toBeNull();
 });
+
+test('decimal speeds are rounded into the integer columns, keyed or not', function (): void {
+    [$pirep] = prefileFlight();
+    $at = Carbon::now('UTC');
+
+    test()->post('/api/pireps/'.$pirep->id.'/acars/positions', ['positions' => [
+        point($at->copy(), 40.64, -73.78, ['id' => 'keyed-point', 'gs' => 245.37, 'ias' => 230.12]),
+        point($at->copy()->addSeconds(10), 40.65, -73.77, ['gs' => 246.55, 'ias' => 231.45]),
+        point($at->copy()->addSeconds(20), 40.66, -73.76, ['gs' => 245.0, 'ias' => 230.0]),
+    ]])->assertStatus(200)->assertJson(['count' => 3]);
+
+    $rows = DB::table('acars')->where('pirep_id', $pirep->id)->orderBy('created_at')->get(['gs', 'ias']);
+
+    expect($rows->map(fn ($r): array => [(float) $r->gs, (float) $r->ias])->all())
+        ->toBe([[245.0, 230.0], [247.0, 231.0], [245.0, 230.0]]);
+});

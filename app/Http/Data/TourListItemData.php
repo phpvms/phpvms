@@ -42,7 +42,7 @@ final class TourListItemData extends Data
     {
         $sequence = $bundle->tourLegSequence();
         $flights = $sequence['flights'];
-        $flights->loadMissing('airline');
+        $flights->loadMissing(['airline', 'dpt_airport', 'arr_airport']);
 
         $flownFlightIds = [];
         foreach ($userTour->legs ?? [] as $leg) {

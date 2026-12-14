@@ -2,7 +2,8 @@
 
 declare(strict_types=1);
 
-use App\Filament\Pages\SetupWizard;
+use App\Filament\Pages\Dashboard;
+use App\Filament\Pages\Settings;
 use App\Http\Middleware\AdminGate;
 use App\Http\Middleware\InstalledCheck;
 use App\Models\Page;
@@ -26,7 +27,7 @@ it('sends admin pages to the wizard until setup is complete', function (): void 
     updateSetting('general.setup_completed', false);
     $this->actingAs(createAdminUser(['airline_id' => null]));
 
-    $this->get('/admin')->assertRedirect(SetupWizard::getUrl(panel: 'admin'));
+    $this->get(Settings::getUrl(panel: 'admin'))->assertRedirect(Dashboard::getUrl(panel: 'admin'));
 
     updateSetting('general.setup_completed', true);
 
@@ -37,7 +38,7 @@ it('keeps the wizard and logout reachable while setup is incomplete', function (
     updateSetting('general.setup_completed', false);
     $this->actingAs(createAdminUser(['airline_id' => null]));
 
-    $this->get(SetupWizard::getUrl(panel: 'admin'))->assertOk();
+    $this->get(Dashboard::getUrl(panel: 'admin'))->assertOk();
 
     $this->post(Filament::getPanel('admin')->getLogoutUrl())
         ->assertRedirect()
@@ -72,7 +73,7 @@ it('gates a Livewire update from a page that was already open', function (): voi
     };
 
     // Opened while setup is complete, then setup is reset underneath it.
-    $page = $snapshot($this->get('/admin')->assertOk());
+    $page = $snapshot($this->get(Settings::getUrl(panel: 'admin'))->assertOk());
     $payload = ['components' => [$page]];
     $headers = ['X-Livewire' => 'true'];
 
@@ -84,7 +85,7 @@ it('gates a Livewire update from a page that was already open', function (): voi
     // The package keeps per-request state that a real request starts without.
     Livewire::flushState();
 
-    $this->postJson($update, $payload, $headers)->assertRedirect(SetupWizard::getUrl(panel: 'admin'));
+    $this->postJson($update, $payload, $headers)->assertRedirect(Dashboard::getUrl(panel: 'admin'));
 });
 
 /** @return array{snapshot: string, updates: array<mixed>, calls: array<mixed>} */
@@ -100,7 +101,7 @@ it('ignores a forged components parameter on a public page', function (): void {
     $this->actingAs(createAdminUser(['airline_id' => null]));
     updateSetting('general.setup_completed', false);
 
-    $wizard = pageComponent($this->get(SetupWizard::getUrl(panel: 'admin'))->assertOk()->getContent());
+    $wizard = pageComponent($this->get(Dashboard::getUrl(panel: 'admin'))->assertOk()->getContent());
 
     $this->get('/?'.http_build_query(['components' => [$wizard]]))->assertStatus(503);
 });
@@ -108,15 +109,19 @@ it('ignores a forged components parameter on a public page', function (): void {
 it('lets a Livewire batch of only exempt components through and gates one that mixes in another', function (): void {
     $this->actingAs(createAdminUser(['airline_id' => null]));
 
-    $dashboard = pageComponent($this->get('/admin')->assertOk()->getContent());
+    $settings = pageComponent($this->get(Settings::getUrl(panel: 'admin'))->assertOk()->getContent());
     updateSetting('general.setup_completed', false);
-    $wizard = pageComponent($this->get(SetupWizard::getUrl(panel: 'admin'))->assertOk()->getContent());
+    // The Dashboard component itself, not the first snapshot on the page (Filament's topbar).
+    preg_match_all('/wire:snapshot="([^"]+)"/', (string) $this->get(Dashboard::getUrl(panel: 'admin'))->assertOk()->getContent(), $matches);
+    $wizard = collect($matches[1])
+        ->map(fn (string $raw): array => ['snapshot' => htmlspecialchars_decode($raw, ENT_QUOTES), 'updates' => [], 'calls' => []])
+        ->first(fn (array $component): bool => app('livewire.factory')->resolveComponentClass(json_decode($component['snapshot'], true)['memo']['name']) === Dashboard::class);
 
     $headers = ['X-Livewire' => 'true'];
     $update = Livewire::getUpdateUri();
 
     Livewire::flushState();
-    $this->postJson($update, ['components' => [$dashboard, $wizard]], $headers)->assertRedirect(SetupWizard::getUrl(panel: 'admin'));
+    $this->postJson($update, ['components' => [$settings, $wizard]], $headers)->assertRedirect(Dashboard::getUrl(panel: 'admin'));
 
     Livewire::flushState();
     $this->postJson($update, ['components' => [$wizard]], $headers)->assertOk();

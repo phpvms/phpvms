@@ -1,6 +1,6 @@
 <x-vms::layouts.landing :title="__('home.welcome.title')">
     <section class="vms-landing-hero" aria-labelledby="hero-title">
-        <x-vms::sky />
+        <x-vms::landing-hero-art />
         <div class="vms-landing-hero-body">
             <p class="vms-landing-eyebrow">Now hiring pilots</p>
             <h1 id="hero-title" class="vms-landing-title">Your next flight<br><span>starts here.</span></h1>

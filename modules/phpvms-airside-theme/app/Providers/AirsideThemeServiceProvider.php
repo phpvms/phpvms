@@ -6,12 +6,17 @@ namespace Modules\PhpvmsAirsideTheme\Providers;
 
 use App\Contracts\Addons\AddonServiceProvider;
 use App\Features\Themes\ThemeOptions;
+use App\Filament\Pages\Theme;
 use App\Filament\Support\ExpandableEditor;
 use Filament\Forms\Components\CodeEditor;
 use Filament\Forms\Components\CodeEditor\Enums\Language;
 use Filament\Forms\Components\Select;
+use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Tabs\Tab;
+use Filament\Schemas\Components\Text;
+use Filament\Support\Enums\FontFamily;
 use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\Facades\File;
 use Modules\PhpvmsAirsideTheme\Support\AirsideVite;
 use Modules\PhpvmsAirsideTheme\Support\NavigationIcon;
 use Override;
@@ -116,6 +121,15 @@ class AirsideThemeServiceProvider extends AddonServiceProvider
     }
 
     /**
+     * Badges get a `vms-badge` hook, so a hero can restyle any badge inside it.
+     * The rest is TallStackUI's shipped `wrapper.class`, unchanged.
+     */
+    private function customizeBadge(): void
+    {
+        TallStackUi::customize()->badge()->block('wrapper.class', 'vms-badge outline-hidden inline-flex items-center border px-2 py-0.5 font-semibold');
+    }
+
+    /**
      * Sidebar width. TallStackUI ships `w-72`; the pilot menu is short, so the
      * rail takes 16rem and the layout's content padding follows it. The
      * collapsed rail is 4rem: every icon centre sits 2rem from the left edge,
@@ -166,7 +180,9 @@ class AirsideThemeServiceProvider extends AddonServiceProvider
             ->block('slots.wrapper-multi-slot', 'gap-x-5')
             ->block('slots.right', 'ml-auto flex items-center')
             ->block('button.icon.size', 'vms-shell-icon size-6')
-            ->block('collapse.icon.size', 'vms-shell-icon size-5');
+            ->block('collapse.icon.size', 'vms-shell-icon size-5')
+            // The rail toggle lives in the sidebar footer (shell.sidebar).
+            ->block('collapse.class', 'hidden');
 
         TallStackUi::customize()
             ->sideBar()
@@ -192,6 +208,15 @@ class AirsideThemeServiceProvider extends AddonServiceProvider
             ->block('item.state.normal', 'vms-shell-item')
             ->block('item.state.collapsed', 'relative')
             ->block('item.icon', 'vms-shell-icon size-5 shrink-0 transition-all');
+
+        // The settings section card (form.section): bordered, no shadow, and not clipped so the
+        // home airport results can drop out of it; no body padding, the rows carry it and the dividers.
+        TallStackUi::customize()
+            ->card(scope: 'airside.settings')
+            ->block('wrapper.second', 'flex w-full flex-col overflow-visible border border-gray-200 bg-white dark:border-dark-600 dark:bg-dark-800')
+            ->block('border.radius.lg', 'rounded-(--vms-radius-lg)')
+            ->block('body', 'grow divide-y divide-gray-200 p-0 dark:divide-dark-600')
+            ->block('footer.wrapper', 'rounded-b-(--vms-radius-lg) border-t border-gray-200 bg-gray-50 px-5 py-3 dark:border-dark-600 dark:bg-dark-900/40');
 
         // The dashboard widget card: a surface with no shadow, header and body padding as in the mockup.
         TallStackUi::customize()
@@ -239,6 +264,7 @@ class AirsideThemeServiceProvider extends AddonServiceProvider
         $this->customizeSidebarWidth();
         $this->customizeShell();
         $this->customizeAvatar();
+        $this->customizeBadge();
     }
 
     #[Override]
@@ -260,8 +286,17 @@ class AirsideThemeServiceProvider extends AddonServiceProvider
             Tab::make(__('airside::customize.tab_css'))->schema([
                 ThemeOptions::colorSchemeSelect('phpvms')
                     ->label(__('airside::customize.color_scheme')),
+                Section::make(__('airside::customize.scheme_tokens'))
+                    ->compact()
+                    ->collapsed()
+                    ->schema([
+                        Text::make(fn (Theme $livewire): string => $livewire->schemeCss)
+                            ->fontFamily(FontFamily::Mono)
+                            ->extraAttributes(['style' => 'white-space: pre-wrap']),
+                    ]),
                 ExpandableEditor::make(CodeEditor::make('custom_css')
                     ->label(__('airside::customize.custom_css'))
+                    ->default(fn (): string => trim(File::get($this->addonBasePath().'/resources/css/token-defaults.css')))
                     ->language(Language::Css)
                     ->meta('emit', 'css')),
             ]),

@@ -39,4 +39,46 @@ final class Geo
 
         return self::EARTH_RADIUS_NM * $c;
     }
+
+    /**
+     * The great circle from A to B as [lon, lat] points, one every ~150 nm (2 to 65 points),
+     * rounded to 3 decimals. Longitudes are unwrapped past ±180 so a line across the
+     * antimeridian stays continuous on a web map.
+     *
+     * @return list<array{0: float, 1: float}>
+     */
+    public static function greatCircle(float $latA, float $lonA, float $latB, float $lonB): array
+    {
+        $steps = max(1, min(64, (int) ceil(self::haversineNm($latA, $lonA, $latB, $lonB) / 150)));
+
+        [$phi1, $lambda1, $phi2, $lambda2] = array_map(deg2rad(...), [$latA, $lonA, $latB, $lonB]);
+        $d = 2 * asin(min(1.0, sqrt(sin(($phi2 - $phi1) / 2) ** 2 + cos($phi1) * cos($phi2) * sin(($lambda2 - $lambda1) / 2) ** 2)));
+
+        $points = [];
+        $previous = null;
+
+        for ($i = 0; $i <= $steps; $i++) {
+            if ($d === 0.0) {
+                [$lat, $lon] = $i === 0 ? [$latA, $lonA] : [$latB, $lonB];
+            } else {
+                $f = $i / $steps;
+                $a = sin((1 - $f) * $d) / sin($d);
+                $b = sin($f * $d) / sin($d);
+                $x = $a * cos($phi1) * cos($lambda1) + $b * cos($phi2) * cos($lambda2);
+                $y = $a * cos($phi1) * sin($lambda1) + $b * cos($phi2) * sin($lambda2);
+                $z = $a * sin($phi1) + $b * sin($phi2);
+                $lat = rad2deg(atan2($z, sqrt($x ** 2 + $y ** 2)));
+                $lon = rad2deg(atan2($y, $x));
+            }
+
+            if ($previous !== null) {
+                $lon += 360 * round(($previous - $lon) / 360);
+            }
+
+            $previous = $lon;
+            $points[] = [round($lon, 3), round($lat, 3)];
+        }
+
+        return $points;
+    }
 }

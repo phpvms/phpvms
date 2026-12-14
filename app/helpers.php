@@ -311,11 +311,11 @@ if (!function_exists('addon_vite')) {
      */
     function addon_vite(string $addon, array|string $entrypoints): Vite
     {
-        $base = AddonAssetLinker::webBase().'/'.AddonAssetLinker::segment($addon);
+        $segment = AddonAssetLinker::segment($addon);
 
         return new Vite()
-            ->useHotFile(public_path($base.'/hot'))
-            ->useBuildDirectory($base.'/build')
+            ->useHotFile(AddonAssetLinker::assetsPath().'/'.$segment.'/hot')
+            ->useBuildDirectory(AddonAssetLinker::webBase().'/'.$segment.'/build')
             ->withEntryPoints((array) $entrypoints);
     }
 }
@@ -517,6 +517,16 @@ if (!function_exists('installed')) {
         } catch (Throwable) {
             return false;
         }
+    }
+}
+
+if (!function_exists('is_local_env')) {
+    /**
+     * True in `local` and `demo`: demo only adds seed data, so it runs like local.
+     */
+    function is_local_env(): bool
+    {
+        return app()->environment(['local', 'demo']);
     }
 }
 

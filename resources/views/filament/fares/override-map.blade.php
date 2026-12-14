@@ -92,7 +92,7 @@
             <div class="fare-map__node">
                 <div class="fare-map__node-title">
                     <span class="font-mono font-semibold">{{ $flight->ident }}</span>
-                    <span class="font-mono text-[11px] text-(--ink-4)">{{ $flight->dpt_airport_id }} → {{ $flight->arr_airport_id }}</span>
+                    <span class="font-mono text-[11px] text-(--ink-4)">{{ $flight->dpt_airport?->icao ?? $flight->dpt_airport_id }} → {{ $flight->arr_airport?->icao ?? $flight->arr_airport_id }}</span>
                 </div>
                 <div class="fare-map__chips">
                     @foreach (FareTrace::FIELDS as $field)

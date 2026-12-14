@@ -59,7 +59,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->prependToGroup('api', RespectAlternateVerbs::class);
 
         // Before any StartSession, panel or web group (Livewire updates): file sessions while the database is fresh, admin routing by site state.
-        $middleware->prepend(SetupGate::class);
+        // TrustProxies first, so its redirects keep the proxy's https scheme and host.
+        $middleware->prepend([TrustProxies::class, SetupGate::class]);
 
         // Public API routes answer "not installed" before setup too.
         $middleware->appendToGroup('api', InstalledCheck::class);

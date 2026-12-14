@@ -24,7 +24,8 @@ export function mapDots({
     init(this: { $el: Element }) {
       const svg = this.$el as SVGSVGElement;
       const box = svg.viewBox.baseVal;
-      const ctx = document.createElement("canvas").getContext("2d")!;
+      const ctx = document.createElement("canvas").getContext("2d");
+      if (!ctx) return;
       const countries = [...svg.querySelectorAll("[data-map-land] path")].map((path) => ({
         shape: new Path2D(path.getAttribute("d") ?? ""),
         focus: path.classList.contains("land--focus"),

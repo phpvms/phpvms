@@ -24,7 +24,7 @@ class LatestPireps extends Widget
     public function run(): Factory|\Illuminate\Contracts\View\View
     {
         $pireps = Pirep::query()
-            ->with(['airline', 'aircraft', 'user'])
+            ->with(['airline', 'aircraft', 'user', 'dpt_airport', 'arr_airport'])
             ->whereNotIn('state', [
                 PirepState::DRAFT,
                 PirepState::IN_PROGRESS,

@@ -6,6 +6,8 @@ require_once __DIR__.'/../Support.php';
 
 use App\Features\Hooks\Facades\Hooks;
 use App\Features\Hooks\Fill;
+use App\Features\Pireps\PirepDetailTab;
+use App\Hooks\Filters\FilterPirepDetailTabs;
 use App\Hooks\Slots\SlotPirepDetail;
 use App\Models\Pirep;
 use Illuminate\Support\Facades\View;
@@ -48,4 +50,23 @@ it('renders the fills addons add to the pireps.detail.main hook', function (): v
 
     unlink($dir.'/probe.blade.php');
     rmdir($dir);
+});
+
+final class PirepTabProbe
+{
+    public function handle(FilterPirepDetailTabs $hook): array
+    {
+        return [...$hook->value, new PirepDetailTab('probe.tab', 'Probe tab', Fill::html('<p id="pirep-probe-tab">tab for '.e($hook->pirep->ident).'</p>'))];
+    }
+}
+
+it('draws the summary, metadata and addon tabs from the pireps.detail.tabs hook', function (): void {
+    Hooks::listen(FilterPirepDetailTabs::class, PirepTabProbe::class);
+
+    $pirep = Pirep::factory()->create(['user_id' => $this->pilot->id]);
+
+    $this->actingAs($this->pilot)->get(route('frontend.pireps.show', ['id' => $pirep->id]))
+        ->assertOk()
+        ->assertSeeInOrder(['Summary', 'Metadata', 'Probe tab'])
+        ->assertSee('tab for '.$pirep->ident);
 });

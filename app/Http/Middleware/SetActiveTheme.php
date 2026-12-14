@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Contracts\Middleware;
+use App\Features\Addons\Support\BootCache;
 use Closure;
 use Exception;
 use Igaster\LaravelTheme\Facades\Theme;
@@ -10,7 +11,8 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 
 /**
- * Read the current theme from the settings (set in admin), and set it.
+ * Read the current theme from the addon boot cache, or from the settings (set
+ * in admin) when the cache holds none, and set it.
  *
  * SPA themes (theme.json: kind = "spa") are handled transparently: after
  * Theme::set() the active theme's kind is readable via theme_kind(), which
@@ -66,7 +68,7 @@ class SetActiveTheme implements Middleware
     public function setTheme(Request $request): void
     {
         try {
-            $theme = setting('general.theme', config('themes.default'));
+            $theme = app(BootCache::class)->theme() ?? setting('general.theme', config('themes.default'));
         } catch (Exception $exception) {
             Log::error($exception->getMessage());
             $theme = config('themes.default');

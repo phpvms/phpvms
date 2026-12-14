@@ -8,8 +8,8 @@ const MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "
  * `blockTime` is "H:MM" or empty.
  */
 export function departureTiming(blockTime: string | null | undefined, now: Date = new Date()) {
-  const departure = new Date(now.getTime());
-  departure.setMinutes(departure.getMinutes() + 45);
+  // Elapsed time, not local wall-clock time, so a DST change cannot shift it.
+  const departure = new Date(now.getTime() + 45 * 60_000);
 
   let minutes = departure.getUTCMinutes();
   if (minutes < 55) minutes = Math.ceil(minutes / 5) * 5;

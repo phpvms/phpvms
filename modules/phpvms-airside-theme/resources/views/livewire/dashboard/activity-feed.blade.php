@@ -12,7 +12,7 @@
     <header class="vms-flying flex items-center gap-2">
         {{-- Live indicator (Tailwind's ping pattern), not a loading state. --}}
         <span class="relative flex size-2" aria-hidden="true">
-            <span class="absolute inline-flex size-full animate-ping rounded-full bg-green-400 opacity-75"></span>
+            <span class="absolute inline-flex size-full motion-safe:animate-ping rounded-full bg-green-400 opacity-75"></span>
             <span class="relative inline-flex size-2 rounded-full bg-green-500"></span>
         </span>
         <span class="text-[26px] leading-none font-extrabold tracking-tight tabular-nums">{{ $flyingNow }}</span>

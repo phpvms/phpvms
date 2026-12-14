@@ -61,8 +61,7 @@ class AddonValidator
     /**
      * Refuse an addon whose public/ holds a PHP script or a server config file.
      *
-     * public/ is linked into the web root (public/ext, and public/storage for
-     * themes), and the web server runs any PHP file it finds there. An addon's
+     * public/ is linked into the web root (through public/storage/ext), and the web server runs any PHP file it finds there. An addon's
      * PHP code belongs outside public/, where only the framework loads it.
      *
      * @throws AddonInstallException

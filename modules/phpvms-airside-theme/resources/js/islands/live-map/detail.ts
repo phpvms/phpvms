@@ -1,6 +1,23 @@
 import { cloneTemplate, formatAltitude, setField } from "./dom";
 import type { FlightDetail, LiveFlight } from "./types";
 
+/** Stands for the PIREP id in the `pirepUrl` pattern the Blade view generates. */
+export const PIREP_PLACEHOLDER = "__PIREP__";
+
+/**
+ * The PIREP page URL for `pirepId`, or null when the pattern does not resolve to an
+ * http(s) URL, so a `javascript:` value in the page config never reaches an href.
+ */
+export function pirepHref(pattern: string, pirepId: string): string | null {
+  try {
+    const url = new URL(pattern.replace(PIREP_PLACEHOLDER, encodeURIComponent(pirepId)), window.location.origin);
+
+    return url.protocol === "http:" || url.protocol === "https:" ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+
 const STAGE_ORDER = ["ground", "departing", "enroute", "arriving"];
 
 /**
@@ -57,13 +74,15 @@ function initials(name: string): string {
  * compact template shows the callsign and route as a link. Fields a template does not
  * have are skipped.
  *
- * `root` is the island root and `container` the overlay element.
+ * `root` is the island root and `container` the overlay element. `pirepUrl` is the
+ * generated PIREP page URL with `__PIREP__` in place of the id.
  */
 export function createDetailOverlay(
   root: HTMLElement,
   container: HTMLElement,
   onClose: () => void,
   stageOfPhase: (phase: string) => string | null,
+  pirepUrl: string,
 ) {
   let card: HTMLElement | null = null;
 
@@ -183,8 +202,10 @@ export function createDetailOverlay(
       el.dataset.state = current < 0 ? "todo" : index < current ? "done" : index === current ? "current" : "todo";
     });
 
-    if (link instanceof HTMLAnchorElement) {
-      link.href = `/pireps/${encodeURIComponent(detail.pirepId)}`;
+    const href = pirepHref(pirepUrl, detail.pirepId);
+
+    if (link instanceof HTMLAnchorElement && href) {
+      link.href = href;
     }
   }
 

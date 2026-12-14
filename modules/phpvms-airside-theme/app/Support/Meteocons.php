@@ -34,7 +34,7 @@ final class Meteocons
 
     public static function url(string $name): string
     {
-        return asset(AirsideVite::BUILD_DIRECTORY.'/meteocons/'.$name.'.svg');
+        return asset(AirsideVite::buildDirectory().'/meteocons/'.$name.'.svg');
     }
 
     /**
@@ -47,7 +47,7 @@ final class Meteocons
         }
 
         $names = [];
-        foreach (glob(public_path(AirsideVite::BUILD_DIRECTORY.'/meteocons/*.svg')) ?: [] as $file) {
+        foreach (glob(public_path(AirsideVite::buildDirectory().'/meteocons/*.svg')) ?: [] as $file) {
             $names[basename($file, '.svg')] = true;
         }
 

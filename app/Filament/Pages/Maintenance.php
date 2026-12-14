@@ -214,9 +214,13 @@ class Maintenance extends Page
                     }
 
                     // Local boots scan addon classes live, and a cached config would hide .env edits.
-                    if (!app()->isLocal()) {
-                        Process::env(['APP_RUNNING_IN_CONSOLE' => true])
-                            ->run([$this->getPhpBinary(), base_path('artisan'), 'optimize'])->throw();
+                    if (!is_local_env()) {
+                        // optimize runs addons:cache after route:cache, so build it first or addon routes are left out.
+                        foreach (['addons:cache', 'optimize'] as $call) {
+                            Process::env(['APP_RUNNING_IN_CONSOLE' => true])
+                                ->run([$this->getPhpBinary(), base_path('artisan'), $call])->throw();
+                        }
+
                         app(OctaneReloader::class)->reload();
                     }
                 } else {
@@ -229,8 +233,17 @@ class Maintenance extends Page
 
                         Log::info('Clearing cache', [Artisan::output()]);
 
-                        if (!app()->isLocal() && Artisan::call('optimize') === 0) {
-                            app(OctaneReloader::class)->reload();
+                        if (!is_local_env()) {
+                            // Without a fresh boot cache, optimize would cache routes that miss the addon routes.
+                            if (Artisan::call('addons:cache') !== 0) {
+                                Log::error('Clearing cache: addons:cache failed, optimize skipped', [Artisan::output()]);
+
+                                return;
+                            }
+
+                            if (Artisan::call('optimize') === 0) {
+                                app(OctaneReloader::class)->reload();
+                            }
                         }
                     });
                 }

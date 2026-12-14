@@ -14,10 +14,11 @@ return [
     |
     */
 
-    'password' => 'Şifre en az 6 karakter ve onaylanan ile aynı olmalıdır.',
-    'reset'    => 'Şifreniz yenilendi!',
-    'sent'     => 'Şifre yenileme bilgileri eposta olarak gönderildi!',
-    'token'    => 'Yenileme kodu artık geçerli değil!',
-    'user'     => 'Kayıtlarımızda bu eposta adresi bulunamadı.',
-    'confirm'  => 'Şifreyi onayla',
+    'password'  => 'Şifre en az 6 karakter ve onaylanan ile aynı olmalıdır.',
+    'reset'     => 'Şifreniz yenilendi!',
+    'sent'      => 'Bu eposta adresine ait bir hesap varsa, şifre yenileme bağlantısı gönderildi.',
+    'token'     => 'Yenileme kodu artık geçerli değil!',
+    'throttled' => 'Lütfen tekrar denemeden önce bekleyin.',
+    'user'      => 'Kayıtlarımızda bu eposta adresi bulunamadı.',
+    'confirm'   => 'Şifreyi onayla',
 ];

@@ -137,6 +137,7 @@ class RegisterController extends Controller
             'home_airport_id' => 'required',
             'password'        => $oauthRegistration ? 'nullable' : 'required|min:5|confirmed',
             'toc_accepted'    => 'accepted',
+            'country'         => ['nullable', 'string', Countries::rule()],
         ];
 
         // Dynamically add the required fields

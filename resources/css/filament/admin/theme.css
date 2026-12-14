@@ -3785,8 +3785,29 @@ html[data-density="comfortable"] .fi-page-content {
   padding: 12px 14px 11px;
 }
 
-.dashboard-stat-card .overview__note {
+.dashboard-stat-card .overview__note,
+.dashboard-stat-card .overview__label {
   @apply truncate;
+}
+
+.dashboard-stat-card .overview__value {
+  @apply whitespace-nowrap;
+}
+
+/* A two-column stat (141px on a laptop) can't fit the icon beside a wrapped
+ * label and value without overflowing its one-row box, so the icon goes. */
+.dashboard-stat-widget {
+  container-type: inline-size;
+}
+
+@container (max-width: 180px) {
+  .dashboard-stat-card {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dashboard-stat-card .overview__icon {
+    display: none;
+  }
 }
 
 .dashboard-widget-body .dashboard-chart-widget > .fi-section {

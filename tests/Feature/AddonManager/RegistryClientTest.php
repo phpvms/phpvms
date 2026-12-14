@@ -40,7 +40,7 @@ function packagesResponse(array $overrides = []): array
 }
 
 it('fetches and caches the catalog keyed by registry_id', function (): void {
-    Http::fake(['registry.test/v1/packages' => Http::response(packagesResponse(), 200)]);
+    Http::fake(['registry.test/v1/registry/packages' => Http::response(packagesResponse(), 200)]);
 
     $catalog = app(RegistryClient::class)->catalog();
 
@@ -55,7 +55,7 @@ it('fetches and caches the catalog keyed by registry_id', function (): void {
 });
 
 it('re-fetches on manual refresh', function (): void {
-    Http::fake(['registry.test/v1/packages' => Http::response(packagesResponse(), 200)]);
+    Http::fake(['registry.test/v1/registry/packages' => Http::response(packagesResponse(), 200)]);
 
     app(RegistryClient::class)->catalog();
     app(RegistryClient::class)->refresh();
@@ -64,7 +64,7 @@ it('re-fetches on manual refresh', function (): void {
 });
 
 it('serves the stale catalog when a refresh fails', function (): void {
-    Http::fake(['registry.test/v1/packages' => Http::sequence()
+    Http::fake(['registry.test/v1/registry/packages' => Http::sequence()
         ->push(packagesResponse(), 200)
         ->push('', 500)]);
 
@@ -77,7 +77,7 @@ it('serves the stale catalog when a refresh fails', function (): void {
 });
 
 it('reports an error state when there is no cache and the fetch fails', function (): void {
-    Http::fake(['registry.test/v1/packages' => Http::response('', 503)]);
+    Http::fake(['registry.test/v1/registry/packages' => Http::response('', 503)]);
 
     $catalog = app(RegistryClient::class)->catalog();
 
@@ -86,7 +86,7 @@ it('reports an error state when there is no cache and the fetch fails', function
 });
 
 it('tolerates a flat name, snake_case repo url, and constraint version mins', function (): void {
-    Http::fake(['registry.test/v1/packages' => Http::response(['data' => [[
+    Http::fake(['registry.test/v1/registry/packages' => Http::response(['data' => [[
         'name'           => 'acars',
         'description'    => 'ACARS',
         'category'       => 'operations',
@@ -107,11 +107,31 @@ it('tolerates a flat name, snake_case repo url, and constraint version mins', fu
 });
 
 it('tolerates missing icon, screenshots, and stats fields', function (): void {
-    Http::fake(['registry.test/v1/packages' => Http::response(packagesResponse(), 200)]);
+    Http::fake(['registry.test/v1/registry/packages' => Http::response(packagesResponse(), 200)]);
 
     $entry = app(RegistryClient::class)->catalog()['entries']['phpvms/acars'];
 
     expect($entry['icon'])->toBeNull();
     expect($entry['screenshots'])->toBe([]);
     expect($entry['installs_total'])->toBe(0);
+});
+
+it('reads release history by addon_id and maps size and release date', function (): void {
+    Http::fake([
+        'registry.test/v1/registry/packages'               => Http::response(packagesResponse(['addon_id' => 'abc123']), 200),
+        'registry.test/v1/registry/addons/abc123/releases' => Http::response(['releases' => [[
+            'id'        => 'rel-1',
+            'version'   => '2.2.0',
+            'createdAt' => '2026-12-01T10:00:00Z',
+            'artifacts' => [['filesize' => 517662]],
+        ]]], 200),
+    ]);
+
+    $client = app(RegistryClient::class);
+    $client->catalog();
+
+    $release = $client->releaseMetadata('phpvms/acars')['releases'][0];
+
+    expect($release['size'])->toBe(517662)
+        ->and($release['released_at'])->toBe('2026-12-01T10:00:00Z');
 });

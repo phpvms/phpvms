@@ -107,7 +107,8 @@
     "socialiteproviders/openidconnect": "^1.0",
     "tallstackui/tallstackui": "^4",
     "spatie/laravel-settings": "^3.10",
-    "justinrainbow/json-schema": "^6.13"
+    "justinrainbow/json-schema": "^6.13",
+    "laravel/fortify": "^1.44"
   },
   "require-dev": {
     "filp/whoops": "^2.18.4",
@@ -174,7 +175,12 @@
       "Illuminate\\Foundation\\ComposerScripts::postUpdate",
       "@php artisan vendor:publish --tag=laravel-assets --ansi --force",
       "@php artisan vendor:publish --tag=log-viewer-assets --ansi --force",
-      "@php artisan filament:upgrade"
+      "@php artisan filament:upgrade",
+      "@php artisan storage:link --relative --force"
+    ],
+    "post-install-cmd": [
+      "@php artisan storage:link --relative --force",
+      "@php artisan addons:relink"
     ],
     "post-root-package-install": [
       "@php -r \"file_exists('.env') || copy('.env.example', '.env');\""

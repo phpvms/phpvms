@@ -32,7 +32,7 @@ class AirportSelect extends Select
                 $icao = substr($state, strlen(self::VACENTRAL_PREFIX));
                 $airport = $airportService->addAirportFromVacentral($icao);
 
-                if (!$airport) {
+                if (!$airport instanceof Airport) {
                     $component->state(null);
 
                     Notification::make()
@@ -77,13 +77,15 @@ class AirportSelect extends Select
             ->all();
 
         $remoteAirports = collect($airportService->searchAirports($search));
-        $existingAirportIds = Airport::query()
-            ->whereKey($remoteAirports->pluck('icao')->all())
-            ->pluck('id')
+        // By ICAO: an airport added from the catalog is stored under the catalog's id.
+        $existingIcaos = Airport::query()
+            ->whereIn('icao', $remoteAirports->pluck('icao')->all())
+            ->pluck('icao')
+            ->map(fn (string $icao): string => strtoupper($icao))
             ->all();
 
         $remoteOptions = $remoteAirports
-            ->reject(fn (array $airport): bool => in_array($airport['icao'], $existingAirportIds, true))
+            ->reject(fn (array $airport): bool => in_array($airport['icao'], $existingIcaos, true))
             ->mapWithKeys(fn (array $airport): array => [
                 self::VACENTRAL_PREFIX.$airport['icao'] => $airport['icao'].' - '.$airport['name'],
             ])

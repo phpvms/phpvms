@@ -40,12 +40,8 @@ return [
         // the bundled names above.
         'bundled' => base_path('modules'),
 
-        // Where each theme addon's public/ is linked, as themes/<name>. Inside
-        // storage/app/public so `storage:link` (public/storage) already serves
-        // it, and inside the persistent volume so the link survives a redeploy.
-        'theme_assets' => storage_path('app/public/themes'),
-
-        'assets'  => public_path('ext'),
+        // Served through public/storage as /storage/ext/<addon>.
+        'assets'  => storage_path('app/public/ext'),
         'staging' => storage_path('app/addon-staging'),
         // ADDONS_BOOT_CACHE moves it, as APP_CONFIG_CACHE moves the config
         // cache; a relative value is resolved against the app root. The test

@@ -42,14 +42,16 @@ class AircraftTable
                     ->toggleable(isToggledHiddenByDefault: true)
                     ->sortable(),
 
-                TextColumn::make('hub_id')
+                TextColumn::make('home.icao')
                     ->label(__('airports.home'))
+                    ->default(fn (Aircraft $record): ?string => $record->hub_id)
                     ->toggleable()
                     ->searchable()
                     ->sortable(),
 
-                TextColumn::make('airport_id')
+                TextColumn::make('airport.icao')
                     ->label(__('airports.current'))
+                    ->default(fn (Aircraft $record): ?string => $record->airport_id)
                     ->toggleable()
                     ->searchable()
                     ->sortable(),

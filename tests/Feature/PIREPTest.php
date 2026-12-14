@@ -570,6 +570,70 @@ test('prefile clears stale acars data when reusing a duplicate pirep', function 
     expect(Acars::where('pirep_id', $pirep_id)->where('type', AcarsType::ROUTE)->count())->toBe(1);
 });
 
+test('prefile does not reuse a filed pirep within the duplicate window', function (): void {
+    $pirep = createPirep();
+    apiAs($pirep->user);
+
+    $payload = $pirep->toArray();
+    $payload = transformData($payload);
+
+    // First leg: prefiled, flown and filed.
+    $response = $this->post('/api/pireps/prefile', $payload);
+    $response->assertStatus(200);
+
+    $filed_id = $response->json()['data']['id'];
+
+    Acars::factory()->create(['pirep_id' => $filed_id, 'type' => AcarsType::FLIGHT_PATH]);
+    Acars::factory()->create(['pirep_id' => $filed_id, 'type' => AcarsType::LOG]);
+
+    $response = $this->post('/api/pireps/'.$filed_id.'/file', [
+        'flight_time' => 130,
+        'fuel_used'   => 8000.19,
+        'distance'    => 400,
+    ]);
+    $response->assertStatus(200);
+
+    $filed = Pirep::find($filed_id);
+    $filed_status = $filed->status;
+    expect($filed->state)->toEqual(PirepState::PENDING);
+
+    // Start the same leg again inside the duplicate window: a new PIREP.
+    $response = $this->post('/api/pireps/prefile', $payload);
+    $response->assertStatus(200);
+
+    expect($response->json()['data']['id'])->not->toEqual($filed_id);
+
+    // The filed PIREP keeps its state, status, track and logs.
+    $filed->refresh();
+    expect($filed->state)->toEqual(PirepState::PENDING)
+        ->and($filed->status)->toEqual($filed_status)
+        ->and(Acars::where('pirep_id', $filed_id)
+            ->whereIn('type', [AcarsType::FLIGHT_PATH, AcarsType::LOG])
+            ->count())->toBe(2);
+});
+
+test('in-progress duplicate check skips closed pireps', function (PirepState $state, bool $matches): void {
+    $pirepSvc = app(PirepService::class);
+    $pirep = Pirep::factory()->create(['state' => $state]);
+
+    $dupe_pirep = $pirepSvc->findDuplicate($pirep, inProgressOnly: true);
+
+    if ($matches) {
+        expect($dupe_pirep)->not->toBeFalse()
+            ->and($dupe_pirep->id)->toEqual($pirep->id);
+    } else {
+        expect($dupe_pirep)->toBeFalse();
+    }
+})->with([
+    'in progress' => [PirepState::IN_PROGRESS, true],
+    'paused'      => [PirepState::PAUSED, true],
+    'pending'     => [PirepState::PENDING, false],
+    'accepted'    => [PirepState::ACCEPTED, false],
+    'rejected'    => [PirepState::REJECTED, false],
+    'cancelled'   => [PirepState::CANCELLED, false],
+    'draft'       => [PirepState::DRAFT, false],
+]);
+
 test('cancel via api', function (): void {
     $pirep = createPirep();
 

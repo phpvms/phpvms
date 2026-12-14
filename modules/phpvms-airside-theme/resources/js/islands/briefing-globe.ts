@@ -6,6 +6,7 @@ import {
   LEG_COLORS,
 } from "@airside/lib/map";
 import type { MapConfig, RouteLayer, RouteWaypointLayer } from "@airside/lib/map";
+import airportIconUrl from "@airside/lib/map/icons/airport.svg?url";
 import { routeGeometry } from "./ofp/route-points";
 
 /**
@@ -16,7 +17,7 @@ import { routeGeometry } from "./ofp/route-points";
  *
  * Mounts on `[data-airside-island="briefing-globe"]`; the data is the child
  * `<script type="application/json">`: `{ map, departure, arrival, plannedFixes }`.
- * The airport ends are drawn as labelled dots (the Vue version uses DOM markers,
+ * The airport ends are drawn as labelled icons (the Vue version uses DOM markers,
  * which would need a direct maplibre-gl dependency in the theme).
  */
 const NAME = "briefing-globe";
@@ -78,7 +79,11 @@ function mountIsland(root: HTMLElement): () => void {
     const waypoints = createRouteWaypoints(map, { id: "briefing-waypoints" });
     waypoints.setData(geometry.waypoints);
 
-    const airports = createRouteWaypoints(map, { id: "briefing-airports", pointRadius: 6 });
+    const airports = createRouteWaypoints(map, {
+      id: "briefing-airports",
+      iconUrl: airportIconUrl,
+      iconSizePx: 22,
+    });
     airports.setData(geometry.airports);
 
     layers.push(line, waypoints, airports);

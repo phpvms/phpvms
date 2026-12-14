@@ -159,7 +159,6 @@ class PirepController extends Controller
         $with = [
             'acars_logs',
             'field_values', // the `fields` accessor (custom PIREP fields) needs this loaded
-            'events',
             'aircraft'    => fn ($query) => $query->withTrashed()->with(['airline' => fn ($query) => $query->withTrashed()]),
             'airline'     => fn ($query) => $query->withTrashed()->with('journal'),
             'arr_airport' => fn ($query) => $query->withTrashed(),
@@ -178,17 +177,17 @@ class PirepController extends Controller
             return redirect(route('frontend.pireps.index'));
         }
 
-        $map_features = $this->geoSvc->pirepGeoJson($pirep);
-
         return response()->themed(
             'Pireps/Show',
             'pireps.show',
-            bladeData: [
-                'pirep'        => $pirep,
-                'map_features' => $map_features,
+            // A Closure: only a legacy Blade theme reads the events and the GeoJSON, which reads every flight-path row.
+            bladeData: fn (): array => [
+                'pirep'        => $pirep->loadMissing('events'),
+                'map_features' => $this->geoSvc->pirepGeoJson($pirep),
                 'user'         => Auth::user(),
             ],
-            spa: fn (): array => ['pirep' => PirepData::fromModel($pirep)],
+            // A Blade theme on SPA data also gets the loaded model for its hooks; it stays out of Inertia props.
+            spa: fn (): array => ['pirep' => PirepData::fromModel($pirep)] + (theme_kind() === 'spa' ? [] : ['record' => $pirep]),
             renderHooks: fn (): array => [new SlotPirepDetail($pirep)],
         );
     }

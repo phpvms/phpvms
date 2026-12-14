@@ -14,11 +14,13 @@ use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\ForceDeleteAction;
 use Filament\Actions\RestoreAction;
+use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
 use Filament\Schemas\Components\View;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\HtmlString;
+use Laravel\Fortify\Actions\DisableTwoFactorAuthentication;
 use Override;
 
 /**
@@ -132,9 +134,35 @@ class EditUser extends EditRecord
     protected function getHeaderActions(): array
     {
         return [
+            $this->resetSignInFactorsAction(),
             ForceDeleteAction::make()->icon(Phosphor::TrashSimpleLight),
             RestoreAction::make()->icon(Phosphor::ArrowUUpLeftLight),
         ];
+    }
+
+    /**
+     * For a pilot who lost their authenticator app and recovery codes, or a passkey device:
+     * turns two-factor authentication off and removes every passkey, so they can sign in
+     * with their password and set things up again.
+     */
+    protected function resetSignInFactorsAction(): Action
+    {
+        return Action::make('resetSignInFactors')
+            ->label(__('filament.user_reset_sign_in_factors'))
+            ->icon(Phosphor::ShieldSlashLight)
+            ->color('warning')
+            ->requiresConfirmation()
+            ->modalDescription(__('filament.user_reset_sign_in_factors_confirm'))
+            ->visible(fn (User $record): bool => $record->two_factor_secret !== null || $record->passkeys()->exists())
+            ->action(function (User $record): void {
+                app(DisableTwoFactorAuthentication::class)($record);
+                $record->passkeys()->delete();
+
+                Notification::make()
+                    ->title(__('filament.user_sign_in_factors_reset'))
+                    ->success()
+                    ->send();
+            });
     }
 
     #[Override]

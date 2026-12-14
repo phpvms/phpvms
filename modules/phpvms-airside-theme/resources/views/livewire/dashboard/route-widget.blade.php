@@ -1,3 +1,4 @@
+@inject('shell', 'App\Features\Shell\ShellData')
 {{--
   Nav display: the route-map island and the TRK/DIST readout. Data: route (from/to with icao, lat, lon).
   The island (resources/js/islands/route-map.ts) draws the map from the JSON block.
@@ -16,7 +17,7 @@
 @if ($from)
     <div class="flex flex-col">
         <div wire:ignore data-airside-island="route-map" class="vms-route-map h-[300px] overflow-hidden rounded-(--vms-radius-md) bg-primary-50 dark:bg-dark-700">
-            <script type="application/json">{!! json_encode(['from' => $point($from), 'to' => $point($to), 'cruiseLevel' => null, 'height' => 300], JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) !!}</script>
+            <script type="application/json">{!! json_encode(['from' => $point($from), 'to' => $point($to), 'cruiseLevel' => null, 'height' => 300, 'map' => $shell->map()->toArray()], JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) !!}</script>
         </div>
         <div class="vms-route-readout mt-3 flex items-center justify-between gap-2 font-mono text-[12.5px] text-dark-600 dark:text-dark-300">
             <span class="font-semibold text-(--vms-brand)">{{ $from['icao'].($to ? ' → '.$to['icao'] : '') }}</span>

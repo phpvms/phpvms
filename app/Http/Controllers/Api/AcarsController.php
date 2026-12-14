@@ -69,7 +69,7 @@ class AcarsController extends Controller
     public function live_flights()
     {
         // No filtering: the join is the whole membership test.
-        $pireps = Pirep::onLiveMap()->get();
+        $pireps = Pirep::onLiveMap()->with('alt_airport')->get();
 
         return PirepResource::collection($pireps);
     }
@@ -151,6 +151,13 @@ class AcarsController extends Controller
                 $position['altitude_msl'] ??= $position['altitude'];
 
                 unset($position['altitude']);
+            }
+
+            // Integer columns; Postgres rejects a decimal (22P02) and the row is lost.
+            foreach (['gs', 'ias'] as $speed) {
+                if (isset($position[$speed]) && is_numeric($position[$speed])) {
+                    $position[$speed] = (int) round((float) $position[$speed]);
+                }
             }
 
             if (isset($position['sim_time'])) {
