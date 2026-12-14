@@ -13,6 +13,6 @@
   @endif
 @else
   @foreach ($sections as $section)
-    @include($section['view'], [...$section['data'], 'preview' => $preview, 'page' => $page])
+    @include($section['view'], [...$section['data'], 'preview' => $preview, 'page' => $page, 'sectionId' => $section['id']])
   @endforeach
 @endif

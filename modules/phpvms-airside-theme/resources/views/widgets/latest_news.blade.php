@@ -6,7 +6,7 @@
     <div class="grid">
         @foreach ($news as $item)
             <article wire:key="news-{{ $item->id }}" class="grid gap-1 py-3 first:pt-0 last:pb-0">
-                <h3 class="text-sm font-semibold">{{ $item->subject }}</h3>
+                <h3 class="text-sm font-semibold"><a href="{{ route('frontend.news.show', $item) }}" class="vms-news-link">{{ $item->subject }}</a></h3>
                 <p>{{ $item->user->name_private }} · {{ show_datetime($item->created_at) }}</p>
                 <div class="vms-prose text-[13px]">{!! $item->body !!}</div>
             </article>

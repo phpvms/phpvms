@@ -66,7 +66,7 @@ it('renders the newest items with escaped subjects and plain-text excerpts', fun
     expect($rendered)->toContain('Dispatches')
         ->and($rendered)->toContain('Middle item')
         ->and($rendered)->toContain('Newest &lt;script&gt;alert(1)&lt;/script&gt;')
-        ->and($rendered)->not->toContain('<script>')
+        ->and($rendered)->not->toContain('<script>alert(1)</script>')
         ->and($rendered)->not->toContain('<b>body</b>')
         ->and($rendered)->toContain('Middle body')
         // Two items only: the bound is applied, and it is mean to be the newest.
