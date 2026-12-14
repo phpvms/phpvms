@@ -62,7 +62,7 @@
 
     <footer class="vms-landing-footer flex flex-wrap items-center justify-between gap-4 px-6 py-6">
         <span>{{ $shell->appName() }}</span>
-        <span>&copy; {{ date('Y') }} &middot; Powered by <a href="https://www.phpvms.net" target="_blank" rel="noopener">phpvms</a></span>
+        <span>&copy; {{ date('Y') }}@unless(theme_option('hide_branding')) &middot; Powered by <a href="https://www.phpvms.net" target="_blank" rel="noopener">phpvms</a>@endunless</span>
     </footer>
 
     <x-vms::shell.toasts :shell="$shell" />
