@@ -91,4 +91,6 @@ test('a provider outage does not stop the other tokens from refreshing', functio
 })->with([
     'gateway timeout'    => fn (): ServerException => new ServerException('504', new Request('POST', 'https://example.com/oauth/token'), new Response(504)),
     'connection timeout' => fn (): ConnectException => new ConnectException('timed out', new Request('POST', 'https://example.com/oauth/token')),
+    // What the OpenID Connect driver throws when its discovery document is unreachable.
+    'discovery failure' => fn (): InvalidArgumentException => new InvalidArgumentException('Unable to get the OIDC configuration'),
 ]);
