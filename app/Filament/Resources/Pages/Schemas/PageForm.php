@@ -9,7 +9,6 @@ use App\Models\Page;
 use App\Services\PageService;
 use Closure;
 use Filafly\Icons\Phosphor\Enums\Phosphor;
-use Filament\Forms\Components\Builder;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -96,7 +95,7 @@ class PageForm
 
                 Section::make(__('common.content'))
                     ->schema([
-                        Builder::make('draft_sections')
+                        SectionBuilder::make('draft_sections')
                             ->label(__('filament.page_section_editor.sections'))
                             ->helperText(__('filament.page_section_editor.sections_helper'))
                             ->addActionLabel(__('filament.page_section_editor.add_section'))
