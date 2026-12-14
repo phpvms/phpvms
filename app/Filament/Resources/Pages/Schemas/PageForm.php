@@ -59,30 +59,6 @@ class PageForm
                     ->columnSpanFull()
                     ->columns(3),
 
-                Section::make(__('filament.page_visibility'))
-                    ->schema([
-                        Toggle::make('public')
-                            ->label(__('common.public'))
-                            ->columnSpanFull()
-                            ->inlineLabel()
-                            ->offIcon(Phosphor::XLight)
-                            ->offColor('danger')
-                            ->onIcon(Phosphor::CheckLight)
-                            ->onColor('success'),
-
-                        Toggle::make('enabled')
-                            ->label(__('common.enabled'))
-                            ->columnSpanFull()
-                            ->inlineLabel()
-                            ->offIcon(Phosphor::XLight)
-                            ->offColor('danger')
-                            ->onIcon(Phosphor::CheckLight)
-                            ->onColor('success'),
-                    ])
-                    ->aside()
-                    ->description(__('filament.page_visibility_description'))
-                    ->columnSpanFull(),
-
                 // Create-only and not stored on the page: CreatePage reads
                 // these once the page exists and builds the menu item.
                 Section::make(__('filament.page_menu_item'))
@@ -168,6 +144,32 @@ class PageForm
                     ])
                     ->aside()
                     ->description(__('filament.page_content_description'))
+                    ->columnSpanFull(),
+
+                // Last on the form: who may see the page, once its content is
+                // in front of the author.
+                Section::make(__('filament.page_visibility'))
+                    ->schema([
+                        Toggle::make('public')
+                            ->label(__('common.public'))
+                            ->columnSpanFull()
+                            ->inlineLabel()
+                            ->offIcon(Phosphor::XLight)
+                            ->offColor('danger')
+                            ->onIcon(Phosphor::CheckLight)
+                            ->onColor('success'),
+
+                        Toggle::make('enabled')
+                            ->label(__('common.enabled'))
+                            ->columnSpanFull()
+                            ->inlineLabel()
+                            ->offIcon(Phosphor::XLight)
+                            ->offColor('danger')
+                            ->onIcon(Phosphor::CheckLight)
+                            ->onColor('success'),
+                    ])
+                    ->aside()
+                    ->description(__('filament.page_visibility_description'))
                     ->columnSpanFull(),
             ]);
     }
