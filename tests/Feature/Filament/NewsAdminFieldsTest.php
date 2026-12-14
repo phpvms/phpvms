@@ -79,3 +79,31 @@ it('lets an admin edit the slug, visibility and publish time on an existing item
         ->and($news->public)->toBeTrue()
         ->and($news->published_at)->not->toBeNull();
 });
+
+it('normalizes a custom slug to one URL-safe path segment', function (): void {
+    Livewire::test(ListNews::class)
+        ->callAction('create', [
+            'subject' => 'Slash Slug Item',
+            'body'    => '<p>Body.</p>',
+            'slug'    => 'Company/Update',
+            'public'  => true,
+        ])
+        ->assertHasNoActionErrors();
+
+    $news = News::where('subject', 'Slash Slug Item')->firstOrFail();
+
+    expect($news->slug)->toBe('companyupdate')
+        ->and(route('frontend.news.show', $news))->toBe(url('/news/companyupdate'));
+});
+
+it('rejects a custom slug that has no URL-safe characters', function (): void {
+    Livewire::test(ListNews::class)
+        ->callAction('create', [
+            'subject' => 'Punctuation Slug Item',
+            'body'    => '<p>Body.</p>',
+            'slug'    => '!!!',
+        ])
+        ->assertHasActionErrors(['slug']);
+
+    expect(News::where('subject', 'Punctuation Slug Item')->exists())->toBeFalse();
+});

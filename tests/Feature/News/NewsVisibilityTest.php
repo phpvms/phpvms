@@ -106,3 +106,14 @@ it('publishes news added through the service unless a draft is requested', funct
         ->and($draft->published_at)->toBeNull()
         ->and(News::visible()->whereKey($draft->id)->exists())->toBeFalse();
 });
+
+it('normalizes a custom slug to a single URL-safe segment on save', function (): void {
+    $news = News::create([
+        'user_id' => User::factory()->create()->id,
+        'subject' => 'Unrelated Subject',
+        'body'    => '<p>Body</p>',
+        'slug'    => 'Company/Update',
+    ]);
+
+    expect($news->slug)->toBe('companyupdate');
+});

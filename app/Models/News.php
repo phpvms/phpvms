@@ -82,7 +82,7 @@ class News extends Model
 
     private function uniqueSlug(): string
     {
-        $base = trim((string) $this->slug);
+        $base = filled($this->slug) ? Str::slug((string) $this->slug) : '';
 
         if ($base === '') {
             $base = (string) Str::slug((string) $this->subject);

@@ -368,6 +368,7 @@ return [
     'news_subject'                              => 'Subject',
     'news_slug'                                 => 'Slug',
     'news_slug_helper'                          => 'The URL name for this item. Leave empty and it is filled from the subject.',
+    'news_slug_invalid'                         => 'The slug must contain at least one letter or number.',
     'news_body'                                 => 'Body',
     'news_public'                               => 'Public',
     'news_public_helper'                        => 'Public items are visible to guests and the public API; private items only to signed-in users and authenticated API clients.',

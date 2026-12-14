@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\News\Schemas;
 
+use Closure;
 use Filafly\Icons\Phosphor\Enums\Phosphor;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\RichEditor;
@@ -38,6 +39,14 @@ class NewsForm
                     ->helperText(__('filament.news_slug_helper'))
                     ->string()
                     ->maxLength(255)
+                    ->rule(static fn (): Closure => static function (string $attribute, mixed $value, Closure $fail): void {
+                        if (filled($value) && Str::slug((string) $value) === '') {
+                            $fail(__('filament.news_slug_invalid'));
+                        }
+                    })
+                    // The detail route matches one path segment, so a custom
+                    // slug is stored as a single URL-safe slug.
+                    ->dehydrateStateUsing(static fn (?string $state): ?string => filled($state) ? Str::slug($state) : null)
                     ->placeholder(fn (Get $get): string => Str::slug((string) $get('subject')))
                     ->columnSpanFull(),
 
