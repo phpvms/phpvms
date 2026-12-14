@@ -10,13 +10,15 @@ use App\Features\Pages\Sections\SectionType;
 use App\Filament\Resources\Pages\Schemas\SectionFormState;
 use App\Models\Addon;
 use App\Models\Page;
+use App\Models\PageSection;
 use App\Models\Role;
 use App\Models\User;
 use Filament\Forms\Components\RichEditor;
 use Filament\Notifications\DatabaseNotification;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Notification;
-use Illuminate\Support\Str;
+
+require_once __DIR__.'/../Pages/PageSectionTestSupport.php';
 
 /**
  * A minimal section type a provider can hand over by class name.
@@ -134,15 +136,12 @@ it('shows a class-registered section in the builder and renders it', function ()
 
     expect($blocks)->toContain(SectionFormState::blockName('probe.listed'));
 
-    Page::factory()->published()->claiming('/probe-section')->create([
-        'body'     => null,
-        'sections' => [[
-            'id'      => (string) Str::uuid(),
-            'type'    => 'probe.listed',
-            'enabled' => true,
-            'options' => ['html' => '<p>PROBE-SECTION-TEXT</p>'],
-        ]],
-    ]);
+    $page = Page::factory()->published()->claiming('/probe-section')->create(['body' => null]);
+
+    createPageSectionRows($page, [[
+        'type'    => 'probe.listed',
+        'options' => ['html' => '<p>PROBE-SECTION-TEXT</p>'],
+    ]], PageSection::STAGE_PUBLISHED);
 
     $this->get('/probe-section')->assertOk()->assertSee('PROBE-SECTION-TEXT');
 });

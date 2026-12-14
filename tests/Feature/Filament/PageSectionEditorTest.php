@@ -7,9 +7,12 @@ use App\Filament\Resources\Pages\Pages\CreatePage;
 use App\Filament\Resources\Pages\Pages\EditPage;
 use App\Filament\Resources\Pages\Schemas\SectionFormState;
 use App\Models\Page;
+use App\Models\PageSection;
 use Database\Seeders\RolesPermissionsSeeder;
 use Illuminate\Support\Str;
 use Livewire\Livewire;
+
+require_once __DIR__.'/../Pages/PageSectionTestSupport.php';
 
 beforeEach(function (): void {
     $this->seed(RolesPermissionsSeeder::class);
@@ -80,30 +83,33 @@ it('creates a page with sections through the builder', function (): void {
         ->assertHasNoFormErrors();
 
     $page = Page::where('name', 'Rules')->firstOrFail();
+    $draft = pageSectionDocument($page);
 
-    expect($page->draft_sections)->toHaveCount(2)
-        ->and($page->draft_sections[0]['type'])->toBe('core.rich-text')
-        ->and($page->draft_sections[0]['options']['html'])->toBe('<p>Be nice</p>')
-        ->and($page->draft_sections[1]['type'])->toBe('core.news')
-        ->and($page->draft_sections[1]['options'])->toBe(['heading' => 'Dispatches', 'count' => 4])
+    expect($draft)->toHaveCount(2)
+        ->and($draft[0]['type'])->toBe('core.rich-text')
+        ->and($draft[0]['options']['html'])->toBe('<p>Be nice</p>')
+        ->and($draft[1]['type'])->toBe('core.news')
+        ->and($draft[1]['options'])->toEqual(['heading' => 'Dispatches', 'count' => 4])
         // Nothing has been published, so nothing is live.
         ->and($page->body)->toBeNull()
-        ->and($page->sections)->toBeNull();
+        ->and($page->publishedSections()->count())->toBe(0);
 });
 
 it('saves reordered, hidden, edited and removed rows without changing live output', function (): void {
-    $live = [editorInstance('core.rich-text', ['html' => '<p>LIVE-SECTION</p>'])];
-
     $page = Page::factory()->published()->create([
-        'body'           => 'LIVE-BODY',
-        'sections'       => $live,
-        'draft_body'     => null,
-        'draft_sections' => [
-            editorInstance('core.news', ['heading' => 'FIRST', 'count' => 2]),
-            editorInstance('core.news', ['heading' => 'SECOND', 'count' => 5]),
-            editorInstance('core.rich-text', ['html' => '<p>THIRD</p>']),
-        ],
+        'body'       => 'LIVE-BODY',
+        'draft_body' => null,
     ]);
+
+    createPageSectionRows($page, [
+        editorInstance('core.rich-text', ['html' => '<p>LIVE-SECTION</p>']),
+    ], PageSection::STAGE_PUBLISHED);
+
+    createPageSectionRows($page, [
+        editorInstance('core.news', ['heading' => 'FIRST', 'count' => 2]),
+        editorInstance('core.news', ['heading' => 'SECOND', 'count' => 5]),
+        editorInstance('core.rich-text', ['html' => '<p>THIRD</p>']),
+    ], PageSection::STAGE_DRAFT);
 
     $state = editorState($page);
 
@@ -120,20 +126,20 @@ it('saves reordered, hidden, edited and removed rows without changing live outpu
         ->assertHasNoFormErrors();
 
     $page->refresh();
-    $saved = $page->draft_sections;
+    $saved = $page->draftSections()->get();
 
     expect($saved)->toHaveCount(2)
-        ->and($saved[0]['options'])->toBe(['heading' => 'SECOND EDITED', 'count' => 7])
-        ->and($saved[0]['enabled'])->toBeFalse()
-        ->and($saved[1]['options'])->toBe(['heading' => 'FIRST', 'count' => 2])
-        ->and($saved[1]['enabled'])->toBeTrue()
+        ->and($saved[0]->options)->toEqual(['heading' => 'SECOND EDITED', 'count' => 7])
+        ->and($saved[0]->enabled)->toBeFalse()
+        ->and($saved[1]->options)->toEqual(['heading' => 'FIRST', 'count' => 2])
+        ->and($saved[1]->enabled)->toBeTrue()
         // The live page is untouched by a draft save.
         ->and($page->body)->toBe('LIVE-BODY')
-        ->and($page->sections)->toBe($live);
+        ->and($page->publishedSections()->pluck('options')->all())->toEqual([['html' => '<p>LIVE-SECTION</p>']]);
 });
 
 it('rejects a fabricated block type on save', function (): void {
-    $page = Page::factory()->create(['draft_body' => null, 'draft_sections' => []]);
+    $page = Page::factory()->create(['draft_body' => null]);
 
     Livewire::test(EditPage::class, ['record' => $page->getRouteKey()])
         ->fillForm(['draft_sections' => [
@@ -142,5 +148,5 @@ it('rejects a fabricated block type on save', function (): void {
         ->call('save')
         ->assertHasFormErrors(['draft_sections']);
 
-    expect($page->refresh()->draft_sections)->toBe([]);
+    expect($page->refresh()->draftSections()->count())->toBe(0);
 });

@@ -34,10 +34,10 @@ it('creates one public enabled homepage draft at the root and opens its editor',
         ->and($page->name)->not->toBe('')
         ->and($page->slug)->not->toBe('')
         ->and($page->body)->toBeNull()
-        ->and($page->sections)->toBeNull()
-        ->and($page->draft_sections)->toHaveCount(2)
-        ->and(array_column($page->draft_sections, 'type'))->toBe(['core.rich-text', 'core.news'])
-        ->and($page->draft_sections[0]['options']['html'])->not->toBe('')
+        ->and($page->publishedSections()->count())->toBe(0)
+        ->and($page->draftSections()->count())->toBe(2)
+        ->and($page->draftSections()->pluck('type')->all())->toBe(['core.rich-text', 'core.news'])
+        ->and($page->draftSections()->firstOrFail()->options['html'])->not->toBe('')
         // The stock Home and the menu are untouched: the shortcut adds no item.
         ->and(NavigationItem::count())->toBe(0);
 });

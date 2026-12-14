@@ -19,6 +19,7 @@ use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\On;
 use Override;
@@ -57,8 +58,19 @@ class EditPage extends EditRecord
     #[Override]
     protected function handleRecordUpdate(Model $record, array $data): Model
     {
+        $document = $data['draft_sections'] ?? null;
+        unset($data['draft_sections']);
+
         try {
-            return parent::handleRecordUpdate($record, $data);
+            return DB::transaction(function () use ($record, $data, $document): Model {
+                $updated = parent::handleRecordUpdate($record, $data);
+
+                if ($updated instanceof Page) {
+                    app(PageService::class)->syncDraftSections($updated, is_array($document) ? $document : null);
+                }
+
+                return $updated;
+            });
         } catch (UniqueConstraintViolationException $uniqueConstraintViolationException) {
             throw app(PageService::class)->toPathValidationException($uniqueConstraintViolationException, 'data.path');
         }

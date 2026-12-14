@@ -6,10 +6,13 @@ use App\Features\Pages\Sections\SectionRegistry;
 use App\Features\Pages\Sections\SectionType;
 use App\Filament\Resources\Pages\Schemas\SectionFormState;
 use App\Models\Page;
+use App\Models\PageSection;
 use Filament\Forms\Components\CodeEditor;
 use Filament\Forms\Components\CodeEditor\Enums\Language;
 use Igaster\LaravelTheme\Facades\Theme;
 use Illuminate\Support\Str;
+
+require_once __DIR__.'/PageSectionTestSupport.php';
 
 function htmlSection(): SectionType
 {
@@ -118,15 +121,12 @@ it('shows pasted feature blocks on a published page under Airside', function ():
     updateSetting('general.theme', 'airside');
     Theme::set('airside');
 
-    Page::factory()->published()->claiming('/features')->create([
-        'body'     => null,
-        'sections' => [[
-            'id'      => (string) Str::uuid(),
-            'type'    => 'core.html',
-            'enabled' => true,
-            'options' => ['html' => featureBlocksMarkup()],
-        ]],
-    ]);
+    $page = Page::factory()->published()->claiming('/features')->create(['body' => null]);
+
+    createPageSectionRows($page, [[
+        'type'    => 'core.html',
+        'options' => ['html' => featureBlocksMarkup()],
+    ]], PageSection::STAGE_PUBLISHED);
 
     $this->get('/features')
         ->assertOk()

@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 use App\Models\News;
 use App\Models\Page;
+use App\Models\PageSection;
+
+require_once __DIR__.'/PageSectionTestSupport.php';
 use Igaster\LaravelTheme\Facades\Theme;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -38,11 +41,16 @@ function useFrontendTheme(string $theme): void
  */
 function aPublishedPageWithSections(array $sections, ?string $body = 'LEGACY-BODY-MARK'): Page
 {
-    return Page::factory()->published()->claiming('/about')->create([
-        'name'     => 'About',
-        'body'     => $body,
-        'sections' => $sections,
+    $page = Page::factory()->published()->claiming('/about')->create([
+        'name' => 'About',
+        'body' => $body,
     ]);
+
+    if ($sections !== []) {
+        createPageSectionRows($page, $sections, PageSection::STAGE_PUBLISHED);
+    }
+
+    return $page;
 }
 
 it('renders repeated section types in their saved order on Airside', function (): void {
@@ -86,11 +94,10 @@ it('renders repeated section types in their saved order on Seven', function (): 
         ->and($html)->not->toContain('LEGACY-BODY-MARK');
 });
 
-it('falls back to the legacy body only when the document is null', function (): void {
+it('falls back to the legacy body when the page has no section rows', function (): void {
     useFrontendTheme('seven');
 
     aPublishedPageWithSections([], 'LEGACY-BODY-MARK');
-    Page::query()->update(['sections' => null]);
 
     $html = (string) $this->get('/about')->assertOk()->getContent();
 
@@ -98,15 +105,15 @@ it('falls back to the legacy body only when the document is null', function (): 
         ->and($html)->not->toContain('data-page-section');
 });
 
-it('renders nothing at all for an intentionally empty document', function (): void {
+it('renders no sections when there are no rows and no body', function (): void {
     useFrontendTheme('seven');
 
-    aPublishedPageWithSections([], 'LEGACY-BODY-MARK');
+    aPublishedPageWithSections([], null);
 
     $html = (string) $this->get('/about')->assertOk()->getContent();
 
-    expect($html)->not->toContain('LEGACY-BODY-MARK')
-        ->and($html)->not->toContain('data-page-section');
+    expect($html)->not->toContain('data-page-section')
+        ->and($html)->not->toContain('data-page-body');
 });
 
 it('skips hidden and unavailable sections without loading their data', function (): void {
@@ -146,7 +153,7 @@ it('shows a new news item on the next public request without republishing', func
 
     $this->get('/about')->assertOk()->assertSee('SECOND-ITEM');
 
-    expect($page->refresh()->sections)->toHaveCount(1)
+    expect($page->refresh()->publishedSections()->count())->toBe(1)
         ->and($page->revisions()->count())->toBe(0);
 });
 

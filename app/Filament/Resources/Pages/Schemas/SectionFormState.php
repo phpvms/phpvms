@@ -9,6 +9,7 @@ use App\Features\Pages\Sections\SectionOptions;
 use App\Features\Pages\Sections\SectionRegistry;
 use App\Features\Pages\Sections\SectionType;
 use App\Models\Page;
+use App\Models\PageSection;
 use Closure;
 use Filament\Forms\Components\Builder\Block;
 use Filament\Forms\Components\Hidden;
@@ -61,16 +62,22 @@ final readonly class SectionFormState
     ) {}
 
     /**
-     * Build the adapter from the record's saved draft.
+     * Build the adapter from the record's saved draft rows and body.
      *
-     * A new page has no saved draft, so it starts as a body-only page with no
-     * document and no legacy source.
+     * A new page, or one with no draft rows, is a body-only page: no document
+     * and no legacy source beyond its draft body.
      */
     public static function forRecord(?Page $record): self
     {
+        if (!$record instanceof Page) {
+            return new self(null, null, app(SectionRegistry::class));
+        }
+
+        $rows = $record->draftSections()->get();
+
         return new self(
-            $record instanceof Page ? $record->draft_sections : null,
-            $record instanceof Page ? $record->draft_body : null,
+            $rows->isEmpty() ? null : PageSection::documentFromRows($rows),
+            $record->draft_body,
             app(SectionRegistry::class),
         );
     }

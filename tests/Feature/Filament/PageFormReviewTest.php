@@ -5,9 +5,11 @@ declare(strict_types=1);
 use App\Enums\PageStatus;
 use App\Filament\Resources\Pages\Pages\EditPage;
 use App\Models\Page;
+use App\Models\PageSection;
 use Database\Seeders\RolesPermissionsSeeder;
-use Illuminate\Support\Str;
 use Livewire\Livewire;
+
+require_once __DIR__.'/../Pages/PageSectionTestSupport.php';
 
 beforeEach(function (): void {
     $this->seed(RolesPermissionsSeeder::class);
@@ -15,13 +17,12 @@ beforeEach(function (): void {
 });
 
 /**
- * @param  array<string, mixed>                                                          $options
- * @return array{id: string, type: string, enabled: bool, options: array<string, mixed>}
+ * @param  array<string, mixed>                                              $options
+ * @return array{type: string, enabled: bool, options: array<string, mixed>}
  */
 function reviewSection(string $typeId, array $options): array
 {
     return [
-        'id'      => (string) Str::uuid(),
         'type'    => $typeId,
         'enabled' => true,
         'options' => $options,
@@ -29,7 +30,7 @@ function reviewSection(string $typeId, array $options): array
 }
 
 it('renders the preview action so it saves the draft before opening the preview', function (): void {
-    $page = Page::factory()->create(['draft_body' => null, 'draft_sections' => []]);
+    $page = Page::factory()->create(['draft_body' => null]);
 
     $html = Livewire::test(EditPage::class, ['record' => $page->getRouteKey()])->html();
 
@@ -40,14 +41,18 @@ it('renders the preview action so it saves the draft before opening the preview'
 it('saves the draft for the preview without publishing it', function (): void {
     $this->withoutVite();
 
-    $live = [reviewSection('core.html', ['html' => '<p>LIVE-SECTION</p>'])];
-
     $page = Page::factory()->published()->create([
-        'body'           => 'LIVE-BODY',
-        'sections'       => $live,
-        'draft_body'     => null,
-        'draft_sections' => [reviewSection('core.html', ['html' => '<p>DRAFT-BEFORE</p>'])],
+        'body'       => 'LIVE-BODY',
+        'draft_body' => null,
     ]);
+
+    createPageSectionRows($page, [
+        reviewSection('core.html', ['html' => '<p>LIVE-SECTION</p>']),
+    ], PageSection::STAGE_PUBLISHED);
+
+    createPageSectionRows($page, [
+        reviewSection('core.html', ['html' => '<p>DRAFT-BEFORE</p>']),
+    ], PageSection::STAGE_DRAFT);
 
     $component = Livewire::test(EditPage::class, ['record' => $page->getRouteKey()]);
 
@@ -60,8 +65,8 @@ it('saves the draft for the preview without publishing it', function (): void {
 
     $page->refresh();
 
-    expect($page->draft_sections[0]['options']['html'])->toContain('DRAFT-AFTER')
-        ->and($page->sections)->toBe($live)
+    expect($page->draftSections()->firstOrFail()->options['html'])->toContain('DRAFT-AFTER')
+        ->and($page->publishedSections()->pluck('options')->all())->toEqual([['html' => '<p>LIVE-SECTION</p>']])
         ->and($page->body)->toBe('LIVE-BODY')
         ->and($page->status)->toBe(PageStatus::PUBLISHED)
         ->and($page->published_at)->not->toBeNull();

@@ -5,15 +5,17 @@ declare(strict_types=1);
 use App\Enums\PageType;
 use App\Http\Middleware\InstalledCheck;
 use App\Models\Page;
+use App\Models\PageSection;
 use App\Models\User;
 use App\Services\PageService;
 use Database\Seeders\RolesPermissionsSeeder;
+
+require_once __DIR__.'/PageSectionTestSupport.php';
 use Igaster\LaravelTheme\Facades\Theme;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Route as RoutingRoute;
 use Illuminate\Support\Facades\Route;
-use Illuminate\Support\Str;
 
 /**
  * `InstalledCheck` answers every request with the "not set up" page while
@@ -277,13 +279,12 @@ it('treats a path that only a POST route answers as taken', function (): void {
 // ─── Authored homepage ────────────────────────────────────────────────────────
 
 /**
- * @param  array<string, mixed>                                                          $options
- * @return array{id: string, type: string, enabled: bool, options: array<string, mixed>}
+ * @param  array<string, mixed>                                              $options
+ * @return array{type: string, enabled: bool, options: array<string, mixed>}
  */
 function homeSectionInstance(string $type, array $options, bool $enabled = true): array
 {
     return [
-        'id'      => (string) Str::uuid(),
         'type'    => $type,
         'enabled' => $enabled,
         'options' => $options,
@@ -301,11 +302,14 @@ it('serves a section-based root in the airside landing shell', function (): void
     anInstalledSite();
     useHomeTheme('airside');
 
-    Page::factory()->published()->claiming('/')->create([
-        'name'     => 'Welcome',
-        'body'     => null,
-        'sections' => [homeSectionInstance('core.rich-text', ['html' => '<p>HOME-SECTION-TEXT</p>'])],
+    $page = Page::factory()->published()->claiming('/')->create([
+        'name' => 'Welcome',
+        'body' => null,
     ]);
+
+    createPageSectionRows($page, [
+        homeSectionInstance('core.rich-text', ['html' => '<p>HOME-SECTION-TEXT</p>']),
+    ], PageSection::STAGE_PUBLISHED);
 
     $this->get('/')
         ->assertOk()
@@ -320,9 +324,8 @@ it('keeps the ordinary page view for a body-only root', function (): void {
     useHomeTheme('airside');
 
     Page::factory()->published()->claiming('/')->create([
-        'name'     => 'Body Home',
-        'body'     => 'BODY-ONLY-HOME',
-        'sections' => null,
+        'name' => 'Body Home',
+        'body' => 'BODY-ONLY-HOME',
     ]);
 
     $this->get('/')
@@ -337,11 +340,17 @@ it('previews an authored root draft in the landing shell', function (): void {
     useHomeTheme('airside');
 
     $page = Page::factory()->published()->claiming('/')->create([
-        'body'           => null,
-        'sections'       => [homeSectionInstance('core.rich-text', ['html' => '<p>LIVE-HOME-TEXT</p>'])],
-        'draft_body'     => null,
-        'draft_sections' => [homeSectionInstance('core.rich-text', ['html' => '<p>DRAFT-HOME-TEXT</p>'])],
+        'body'       => null,
+        'draft_body' => null,
     ]);
+
+    createPageSectionRows($page, [
+        homeSectionInstance('core.rich-text', ['html' => '<p>LIVE-HOME-TEXT</p>']),
+    ], PageSection::STAGE_PUBLISHED);
+
+    createPageSectionRows($page, [
+        homeSectionInstance('core.rich-text', ['html' => '<p>DRAFT-HOME-TEXT</p>']),
+    ], PageSection::STAGE_DRAFT);
 
     $this->actingAs(createAdminUser())
         ->get(route('frontend.pages.preview', ['page' => $page->id]))
@@ -359,11 +368,14 @@ it('renders a section-based root on Seven with its own layout', function (): voi
     anInstalledSite();
     useHomeTheme('seven');
 
-    Page::factory()->published()->claiming('/')->create([
-        'name'     => 'Seven Home',
-        'body'     => null,
-        'sections' => [homeSectionInstance('core.rich-text', ['html' => '<p>SEVEN-HOME-TEXT</p>'])],
+    $page = Page::factory()->published()->claiming('/')->create([
+        'name' => 'Seven Home',
+        'body' => null,
     ]);
+
+    createPageSectionRows($page, [
+        homeSectionInstance('core.rich-text', ['html' => '<p>SEVEN-HOME-TEXT</p>']),
+    ], PageSection::STAGE_PUBLISHED);
 
     $this->get('/')
         ->assertOk()
@@ -378,10 +390,13 @@ it('falls through to stock Home for a private section-based root', function (): 
     $user = anInstalledSite();
     useHomeTheme('airside');
 
-    Page::factory()->published()->private()->claiming('/')->create([
-        'body'     => null,
-        'sections' => [homeSectionInstance('core.rich-text', ['html' => '<p>MEMBERS-HOME-TEXT</p>'])],
+    $page = Page::factory()->published()->private()->claiming('/')->create([
+        'body' => null,
     ]);
+
+    createPageSectionRows($page, [
+        homeSectionInstance('core.rich-text', ['html' => '<p>MEMBERS-HOME-TEXT</p>']),
+    ], PageSection::STAGE_PUBLISHED);
 
     $this->get('/')->assertOk()->assertViewIs('home')->assertDontSee('MEMBERS-HOME-TEXT');
 

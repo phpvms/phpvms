@@ -45,7 +45,7 @@ class PagesTable
                     // Flags a draft that differs from what is live, which is the
                     // one state an author can otherwise lose track of.
                     ->description(fn (Page $record): ?string => $record->status === PageStatus::PUBLISHED
-                        && $record->draft_body !== $record->body
+                        && $record->hasUnpublishedChanges()
                             ? __('filament.system_pages.unpublished_changes')
                             : null),
 

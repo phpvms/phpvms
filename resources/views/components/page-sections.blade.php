@@ -6,9 +6,9 @@
 @props(['page', 'preview' => false])
 
 @if ($usesBody())
-  @if (filled($page->body))
+  @if (filled($body()))
     <article class="vms-prose max-w-3xl text-[14px] leading-relaxed" data-page-body>
-      {!! $page->body !!}
+      {!! $body() !!}
     </article>
   @endif
 @else

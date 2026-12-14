@@ -6,9 +6,12 @@ use App\Features\Pages\Sections\SectionRegistry;
 use App\Features\Pages\Sections\SectionType;
 use App\Filament\Resources\Pages\Schemas\SectionFormState;
 use App\Models\Page;
+use App\Models\PageSection;
 use Filament\Forms\Components\Textarea;
 use Igaster\LaravelTheme\Facades\Theme;
 use Illuminate\Support\Str;
+
+require_once __DIR__.'/PageSectionTestSupport.php';
 
 /**
  * @param  array<string, mixed>                                                          $options
@@ -119,14 +122,16 @@ it('offers the hero only while Airside is the active theme', function (): void {
 it('renders a hero on the page under Airside and skips it under Seven', function (): void {
     $this->withoutVite();
 
-    Page::factory()->published()->claiming('/hero-page')->create([
-        'body'     => null,
-        'sections' => [heroSectionInstance([
+    $page = Page::factory()->published()->claiming('/hero-page')->create(['body' => null]);
+
+    createPageSectionRows($page, [[
+        'type'    => 'airside.hero',
+        'options' => [
             'title'   => 'HERO-ON-AIRSIDE',
             'text'    => 'Hero text',
             'buttons' => [['label' => 'Join', 'url' => '/register', 'style' => 'primary']],
-        ])],
-    ]);
+        ],
+    ]], PageSection::STAGE_PUBLISHED);
 
     useHeroTheme('airside');
     $this->get('/hero-page')->assertOk()->assertSee('HERO-ON-AIRSIDE');

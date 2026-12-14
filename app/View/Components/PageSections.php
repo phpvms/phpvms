@@ -8,6 +8,7 @@ use App\Features\Pages\Sections\SectionOptions;
 use App\Features\Pages\Sections\SectionRegistry;
 use App\Features\Pages\Sections\SectionType;
 use App\Models\Page;
+use App\Models\PageSection;
 use App\Services\PageService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Collection;
@@ -18,10 +19,10 @@ use Throwable;
 /**
  * The one renderer for a page's sections, shared by every theme.
  *
- * It owns the decisions a theme must not have to repeat: a null document means
- * "render the legacy body", an empty one means "render nothing"; disabled and
- * unavailable instances are skipped before any data is loaded; and the
- * definitions are resolved from the same catalog the editor uses.
+ * It owns the decisions a theme must not have to repeat: a stage with no
+ * section rows falls back to the stage's HTML body; disabled and unavailable
+ * instances are skipped before any data is loaded; and the definitions are
+ * resolved from the same catalog the editor uses.
  *
  * Nothing is cached. News is queried here, at render time, so a new item shows
  * up on the next request without another publish.
@@ -40,9 +41,17 @@ class PageSections extends Component
      * (`pages.home`); every other page, and every theme without that shell,
      * keeps the ordinary page template. Body-only pages never change shape.
      */
-    public static function wrapperFor(Page $page): string
+    public static function wrapperFor(Page $page, bool $preview = false): string
     {
-        if ($page->path !== PageService::ROOT_PATH || $page->sections === null) {
+        if ($page->path !== PageService::ROOT_PATH) {
+            return 'pages.index';
+        }
+
+        $hasRows = $preview
+            ? $page->draftSections()->exists()
+            : $page->publishedSections()->exists();
+
+        if (!$hasRows) {
             return 'pages.index';
         }
 
@@ -67,24 +76,32 @@ class PageSections extends Component
     }
 
     /**
-     * The stored document for the stage being rendered.
+     * The section rows for the stage being rendered, in order.
      *
-     * Preview stages the draft on the model in memory before the view is built;
-     * this only reads it, so nothing is ever saved by rendering.
-     *
-     * @return array<int, mixed>|null
+     * @return Collection<int, PageSection>
      */
-    public function document(): ?array
+    public function rows(): Collection
     {
-        return $this->preview ? $this->page->draft_sections : $this->page->sections;
+        return $this->preview
+            ? $this->page->draftSections()->get()
+            : $this->page->publishedSections()->get();
     }
 
     /**
-     * Whether this stage still renders the legacy body.
+     * Whether this stage renders the HTML body instead of sections: a page with
+     * no section rows keeps using the body of its stage.
      */
     public function usesBody(): bool
     {
-        return $this->document() === null;
+        return $this->rows()->isEmpty();
+    }
+
+    /**
+     * The HTML body of the stage being rendered.
+     */
+    public function body(): ?string
+    {
+        return $this->preview ? $this->page->draft_body : $this->page->body;
     }
 
     /**
@@ -97,37 +114,30 @@ class PageSections extends Component
      */
     public function sections(): Collection
     {
-        $document = $this->document();
-
-        if ($document === null) {
-            return collect();
-        }
-
         $registry = app(SectionRegistry::class);
         $audience = $this->page->public ? SectionType::AUDIENCE_PUBLIC : SectionType::AUDIENCE_PRIVATE;
         $sections = collect();
 
-        foreach ($document as $instance) {
-            if (!is_array($instance) || !(bool) ($instance['enabled'] ?? false)) {
+        foreach ($this->rows() as $row) {
+            if (!$row->enabled) {
                 continue;
             }
 
-            $id = (string) ($instance['type'] ?? '');
-            $type = $registry->find($id);
+            $type = $registry->find((string) $row->type);
 
             // Unknown means the provider was disabled or its theme replaced.
             if (!$type instanceof SectionType || !$type->supportsAudience($audience)) {
                 continue;
             }
 
-            $options = is_array($instance['options'] ?? null) ? $instance['options'] : [];
+            $options = $row->options;
 
             // An option an older document never stored still renders with the
             // default its field declares.
             $options = [...SectionOptions::defaults($type), ...$options];
 
             $sections->push([
-                'id'   => (string) ($instance['id'] ?? ''),
+                'id'   => (string) $row->id,
                 'type' => $type,
                 'view' => $type->view(),
                 'data' => $type->renderData($options, $this->preview),

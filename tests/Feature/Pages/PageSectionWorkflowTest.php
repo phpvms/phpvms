@@ -11,11 +11,14 @@ use App\Filament\Resources\Pages\Schemas\SectionFormState;
 use App\Models\NavigationItem;
 use App\Models\News;
 use App\Models\Page;
+use App\Models\PageSection;
 use Database\Seeders\RolesPermissionsSeeder;
 use Filament\Forms\Components\TextInput;
 use Igaster\LaravelTheme\Facades\Theme;
 use Illuminate\Support\Str;
 use Livewire\Livewire;
+
+require_once __DIR__.'/PageSectionTestSupport.php';
 
 beforeEach(function (): void {
     $this->seed(RolesPermissionsSeeder::class);
@@ -122,7 +125,7 @@ it('takes the owner from a homepage draft to live news without another publish',
 
     $home->refresh();
 
-    expect($home->draft_sections)->toHaveCount(3);
+    expect($home->draftSections()->count())->toBe(3);
 
     // Move the new feed above the starter one and hide the starter one.
     $state = workflowEditorState($home);
@@ -138,12 +141,12 @@ it('takes the owner from a homepage draft to live news without another publish',
         ->assertHasNoFormErrors();
 
     $home->refresh();
-    $saved = $home->draft_sections;
+    $saved = $home->draftSections()->get();
 
-    expect($saved[1]['options']['heading'])->toBe('SECOND-FEED')
-        ->and($saved[1]['enabled'])->toBeTrue()
-        ->and($saved[2]['options']['heading'])->toBe('HIDDEN-FEED')
-        ->and($saved[2]['enabled'])->toBeFalse();
+    expect($saved[1]->options['heading'])->toBe('SECOND-FEED')
+        ->and($saved[1]->enabled)->toBeTrue()
+        ->and($saved[2]->options['heading'])->toBe('HIDDEN-FEED')
+        ->and($saved[2]->enabled)->toBeFalse();
 
     // Preview shows the enabled feed's empty hint, and nothing from the hidden one.
     $this->get(route('frontend.pages.preview', ['page' => $home->id]))
@@ -175,10 +178,13 @@ it('keeps a published page reachable while its menu entry stays hidden', functio
     Theme::set('airside');
 
     $page = Page::factory()->published()->claiming('/about')->create([
-        'name'     => 'About',
-        'body'     => null,
-        'sections' => [workflowSection('core.rich-text', ['html' => '<p>ABOUT-TEXT</p>'])],
+        'name' => 'About',
+        'body' => null,
     ]);
+
+    createPageSectionRows($page, [
+        workflowSection('core.rich-text', ['html' => '<p>ABOUT-TEXT</p>']),
+    ], PageSection::STAGE_PUBLISHED);
 
     NavigationItem::factory()->forPage($page)->create(['label' => 'HIDDEN-MENU', 'visible' => false]);
 
@@ -197,10 +203,7 @@ it('restores an instance exactly when its provider comes back', function (): voi
 
     expect($registry->has('workflow.spotlight'))->toBeTrue();
 
-    $page = Page::factory()->create([
-        'draft_body'     => null,
-        'draft_sections' => [],
-    ]);
+    $page = Page::factory()->create(['draft_body' => null]);
 
     $spotlightId = (string) Str::uuid();
     $newsId = (string) Str::uuid();
@@ -224,9 +227,10 @@ it('restores an instance exactly when its provider comes back', function (): voi
         ->assertHasNoFormErrors();
 
     $page->refresh();
-    $original = $page->draft_sections[0];
+    $original = pageSectionDocument($page)[0];
 
     expect($original['type'])->toBe('workflow.spotlight')
+        ->and($original['id'])->toBe($spotlightId)
         ->and($original['options'])->toBe(['heading' => 'SPOTLIGHT', 'count' => 3]);
 
     // The provider is disabled, as it would be on the next worker after a
@@ -247,9 +251,10 @@ it('restores an instance exactly when its provider comes back', function (): voi
         ->assertHasNoFormErrors();
 
     $page->refresh();
+    $saved = pageSectionDocument($page);
 
-    expect($page->draft_sections[0])->toBe($original)
-        ->and($page->draft_sections[1]['options']['heading'])->toBe('NEWS EDITED');
+    expect($saved[0])->toBe($original)
+        ->and($saved[1]['options']['heading'])->toBe('NEWS EDITED');
 
     // Reactivate the provider: the instance is editable again with its exact
     // options and its position.

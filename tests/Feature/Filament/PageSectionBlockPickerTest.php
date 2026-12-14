@@ -5,11 +5,14 @@ declare(strict_types=1);
 use App\Filament\Resources\Pages\Pages\EditPage;
 use App\Filament\Resources\Pages\Schemas\SectionFormState;
 use App\Models\Page;
+use App\Models\PageSection;
 use Database\Seeders\RolesPermissionsSeeder;
 use Filament\Forms\Components\Builder;
 use Filament\Forms\Components\Builder\Block;
 use Illuminate\Support\Str;
 use Livewire\Livewire;
+
+require_once __DIR__.'/../Pages/PageSectionTestSupport.php';
 
 beforeEach(function (): void {
     $this->seed(RolesPermissionsSeeder::class);
@@ -37,7 +40,7 @@ function pageSectionBuilder(object $component): Builder
 }
 
 it('lists only registered section types in the add menu', function (): void {
-    $page = Page::factory()->create(['draft_body' => null, 'draft_sections' => []]);
+    $page = Page::factory()->create(['draft_body' => null]);
 
     $component = Livewire::test(EditPage::class, ['record' => $page->getRouteKey()]);
     $builder = pageSectionBuilder($component->instance());
@@ -69,15 +72,14 @@ it('lists only registered section types in the add menu', function (): void {
 it('still loads a stored unknown-type section as the unavailable placeholder', function (): void {
     $opaqueId = (string) Str::uuid();
 
-    $page = Page::factory()->create([
-        'draft_body'     => null,
-        'draft_sections' => [[
-            'id'      => $opaqueId,
-            'type'    => 'acme.vanished',
-            'enabled' => true,
-            'options' => ['slug' => 'opaque'],
-        ]],
-    ]);
+    $page = Page::factory()->create(['draft_body' => null]);
+
+    createPageSectionRows($page, [[
+        'id'      => $opaqueId,
+        'type'    => 'acme.vanished',
+        'enabled' => true,
+        'options' => ['slug' => 'opaque'],
+    ]], PageSection::STAGE_DRAFT);
 
     $component = Livewire::test(EditPage::class, ['record' => $page->getRouteKey()]);
 

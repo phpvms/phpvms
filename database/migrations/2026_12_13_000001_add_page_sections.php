@@ -7,59 +7,45 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Page sections: an ordered document of section instances alongside the body.
+ * Page sections: one row per section instance.
  *
- * `pages.draft_sections` is the working copy, `pages.sections` is what visitors
- * see, and `page_revisions.sections` is the snapshot taken at publish time. All
- * three are nullable on purpose: null means "this stage still uses the body".
- * The body-only pages and revisions that already exist keep working untouched
- * and are never rewritten by this migration.
+ * Draft rows are the editor's working copy, published rows are what visitors
+ * see, and revision rows (pointing at their page_revisions row) are the
+ * snapshots taken at publish time. A page with no rows at a stage keeps using
+ * its HTML body. Foreign keys are declared at CREATE TABLE time so SQLite gets
+ * them too; pages.id and page_revisions.id are bigIncrements, so the FK columns
+ * match their parent key exactly. The table itself keeps the connection's
+ * default charset/collation/engine; options is long text (HTML sections can
+ * exceed TEXT's 64 KB on MySQL) holding one section's JSON-encoded values.
  */
 return new class() extends Migration
 {
     public function up(): void
     {
-        if (Schema::hasTable('pages')) {
-            Schema::table('pages', function (Blueprint $table): void {
-                if (!Schema::hasColumn('pages', 'draft_sections')) {
-                    $table->json('draft_sections')->nullable()->after('draft_body');
-                }
-
-                if (!Schema::hasColumn('pages', 'sections')) {
-                    $table->json('sections')->nullable()->after('body');
-                }
-            });
+        if (Schema::hasTable('page_sections')) {
+            return;
         }
 
-        if (Schema::hasTable('page_revisions')) {
-            Schema::table('page_revisions', function (Blueprint $table): void {
-                if (!Schema::hasColumn('page_revisions', 'sections')) {
-                    $table->json('sections')->nullable()->after('body');
-                }
-            });
-        }
+        Schema::create('page_sections', function (Blueprint $table): void {
+            $table->uuid('id')->primary();
+            $table->unsignedBigInteger('page_id');
+            $table->unsignedBigInteger('page_revision_id')->nullable();
+            $table->string('stage');
+            $table->string('type');
+            $table->boolean('enabled')->default(true);
+            $table->unsignedInteger('sort_order')->default(0);
+            $table->longText('options');
+            $table->timestamps();
+
+            $table->foreign('page_id')->references('id')->on('pages')->cascadeOnDelete();
+            $table->foreign('page_revision_id')->references('id')->on('page_revisions')->cascadeOnDelete();
+
+            $table->index(['page_id', 'stage', 'sort_order']);
+        });
     }
 
     public function down(): void
     {
-        if (Schema::hasTable('pages')) {
-            Schema::table('pages', function (Blueprint $table): void {
-                if (Schema::hasColumn('pages', 'draft_sections')) {
-                    $table->dropColumn('draft_sections');
-                }
-
-                if (Schema::hasColumn('pages', 'sections')) {
-                    $table->dropColumn('sections');
-                }
-            });
-        }
-
-        if (Schema::hasTable('page_revisions')) {
-            Schema::table('page_revisions', function (Blueprint $table): void {
-                if (Schema::hasColumn('page_revisions', 'sections')) {
-                    $table->dropColumn('sections');
-                }
-            });
-        }
+        Schema::dropIfExists('page_sections');
     }
 };

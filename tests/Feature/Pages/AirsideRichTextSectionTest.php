@@ -3,9 +3,11 @@
 declare(strict_types=1);
 
 use App\Models\Page;
+use App\Models\PageSection;
 use App\Models\User;
 use Igaster\LaravelTheme\Facades\Theme;
-use Illuminate\Support\Str;
+
+require_once __DIR__.'/PageSectionTestSupport.php';
 
 /**
  * The Airside override of the Rich text section.
@@ -45,24 +47,21 @@ it("keeps the news section's content container when placed after a hero", functi
 
     User::factory()->create();
 
-    Page::factory()->published()->claiming('/')->create([
-        'name'     => 'Home',
-        'body'     => null,
-        'sections' => [
-            [
-                'id'      => (string) Str::uuid(),
-                'type'    => 'airside.hero',
-                'enabled' => true,
-                'options' => ['title' => 'Hero title', 'text' => 'Hero text', 'buttons' => []],
-            ],
-            [
-                'id'      => (string) Str::uuid(),
-                'type'    => 'core.rich-text',
-                'enabled' => true,
-                'options' => ['html' => '<p>Copy after the hero</p>'],
-            ],
-        ],
+    $page = Page::factory()->published()->claiming('/')->create([
+        'name' => 'Home',
+        'body' => null,
     ]);
+
+    createPageSectionRows($page, [
+        [
+            'type'    => 'airside.hero',
+            'options' => ['title' => 'Hero title', 'text' => 'Hero text', 'buttons' => []],
+        ],
+        [
+            'type'    => 'core.rich-text',
+            'options' => ['html' => '<p>Copy after the hero</p>'],
+        ],
+    ], PageSection::STAGE_PUBLISHED);
 
     $html = (string) $this->get('/')->assertOk()->getContent();
 
