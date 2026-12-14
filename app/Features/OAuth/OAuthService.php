@@ -91,7 +91,8 @@ class OAuthService extends Service
             Log::error('Error updating OAuth tokens: '.$throwable->getMessage(), ['exception' => $throwable, 'token_id' => $token->id]);
         }
 
-        return $token->refresh();
+        // The account may have been unlinked in the meantime; refresh() would throw.
+        return $token->fresh() ?? $token;
     }
 
     public function refreshTokenIfExpired(UserOAuthToken $token): UserOAuthToken

@@ -15,6 +15,7 @@ use GuzzleHttp\Psr7\Request;
 use GuzzleHttp\Psr7\Response;
 use Laravel\Socialite\Contracts\Provider;
 use Laravel\Socialite\Facades\Socialite;
+use Laravel\Socialite\Two\Token;
 use Laravel\Socialite\Two\User as SocialiteUser;
 use SocialiteProviders\Manager\Config;
 use SocialiteProviders\OpenIDConnect\Provider as OpenIdConnectProvider;
@@ -101,6 +102,42 @@ test('a provider outage does not stop the other tokens from refreshing', functio
     // What Socialite's own drivers throw when the answer has no refresh token.
     'incomplete answer' => fn (): TypeError => new TypeError('Argument #2 ($refreshToken) must be of type string, null given'),
 ]);
+
+test('an account unlinked during the refresh does not stop the other tokens from refreshing', function (): void {
+    OAuthConnection::query()->updateOrCreate([
+        'connection_id' => 'discord',
+    ], [
+        'display_name'  => 'Discord',
+        'provider'      => 'discord',
+        'client_id'     => 'client-id',
+        'client_secret' => 'client-secret',
+        'enabled'       => true,
+    ]);
+
+    [$unlinked, $kept] = collect(['first', 'second'])->map(fn (string $name) => UserOAuthToken::query()->create([
+        'user_id'       => User::factory()->create()->id,
+        'connection_id' => 'discord',
+        'token'         => $name.'-token',
+        'refresh_token' => $name.'-refresh-token',
+        'expires_at'    => now()->addHour(),
+    ]))->all();
+
+    $provider = Mockery::mock(Provider::class);
+    $provider->shouldReceive('refreshToken')->twice()->andReturnUsing(function (string $refreshToken) use ($unlinked): Token {
+        if ($refreshToken === 'first-refresh-token') {
+            UserOAuthToken::query()->whereKey($unlinked->id)->delete();
+        }
+
+        return new Token('new-token', 'new-refresh-token', 3600, []);
+    });
+    Socialite::shouldReceive('extend')->with('discord', Mockery::type(Closure::class));
+    Socialite::shouldReceive('driver')->with('discord')->andReturn($provider);
+
+    app(OAuthService::class)->refreshTokensBeforeTheyExpire();
+
+    expect(UserOAuthToken::query()->whereKey($unlinked->id)->exists())->toBeFalse()
+        ->and($kept->refresh()->token)->toBe('new-token');
+});
 
 test('an OpenID Connect token is refreshed from the raw answer of its driver', function (array $answer, string $accessToken, string $refreshToken): void {
     $connection = OAuthConnection::query()->create([
