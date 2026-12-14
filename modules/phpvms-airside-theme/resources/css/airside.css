@@ -665,20 +665,6 @@
         margin-top: 34px;
     }
 
-    .vms-landing-hero .vms-pill--dark {
-        background: var(--vms-hero-ink);
-        color: var(--vms-hero-button-ink);
-    }
-
-    .vms-landing-hero .vms-pill--dark:hover {
-        background: var(--vms-hero-ink-soft);
-    }
-
-    .vms-landing-hero .vms-pill--light {
-        background: color-mix(in srgb, var(--vms-hero-ink) 14%, transparent);
-        color: var(--vms-hero-ink);
-    }
-
     .vms-landing-stories {
         display: grid;
         grid-template-columns: repeat(3, 1fr);
@@ -1121,6 +1107,27 @@
         .vms-section-title {
             font-size: 36px;
         }
+    }
+}
+
+/*
+ * Hero buttons keep the hero inks. This sits in the utilities layer because a
+ * button is a TallStackUI button, whose colour classes are utilities: same
+ * layer, and the two-class selector here still wins, with no !important.
+ */
+@layer utilities {
+    .vms-landing-hero .vms-pill--dark {
+        background: var(--vms-hero-ink);
+        color: var(--vms-hero-button-ink);
+    }
+
+    .vms-landing-hero .vms-pill--dark:hover {
+        background: var(--vms-hero-ink-soft);
+    }
+
+    .vms-landing-hero .vms-pill--light {
+        background: color-mix(in srgb, var(--vms-hero-ink) 14%, transparent);
+        color: var(--vms-hero-ink);
     }
 }
 
