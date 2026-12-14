@@ -23,7 +23,7 @@ class LatestNews extends Widget
     {
         return view('widgets.latest_news', [
             'config' => $this->config,
-            'news'   => News::with('user')->latest()->paginate($this->config['count']),
+            'news'   => News::with('user')->visible()->latest()->paginate($this->config['count']),
         ]);
     }
 }
