@@ -122,6 +122,20 @@ class EditPage extends EditRecord
             ->color('gray')
             ->url(fn (Page $record): string => route('frontend.pages.preview', ['page' => $record->getKey()]))
             ->openUrlInNewTab()
+            // The preview reads the saved draft, so save it first. Filament
+            // renders a URL action as a link, so the save happens in the
+            // browser: hold the navigation, save without redirecting or
+            // notifying, then open the preview in the new tab. A validation
+            // error keeps the tab closed so the author sees the error.
+            ->alpineClickHandler(<<<'JS'
+                $event.preventDefault();
+                const previewUrl = $event.currentTarget.href;
+                $wire.save(false, false).then(() => {
+                    if (! document.querySelector('.fi-fo-field-wrp-error-message')) {
+                        window.open(previewUrl, '_blank');
+                    }
+                });
+                JS)
             ->visible(fn (Page $record): bool => $record->type === PageType::PAGE);
     }
 
