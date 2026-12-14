@@ -217,3 +217,60 @@ it('rebuilds the stock Airside home hero with the same markup and classes', func
     expect($stockHero)->toContain('<span>starts here.</span>')
         ->and($section)->toContain('<span>starts here.</span>');
 });
+
+it('renders each hero button style with the stock pill classes', function (): void {
+    useHeroTheme('airside');
+
+    $type = airsideHero();
+
+    $data = $type->renderData($type->normalizeOptions([
+        'title'   => 'Title',
+        'buttons' => [
+            ['label' => 'Primary action', 'url' => '/primary', 'style' => 'primary'],
+            ['label' => 'Secondary action', 'url' => '/secondary', 'style' => 'secondary'],
+        ],
+    ]), false);
+
+    $html = view($type->view(), $data)->render();
+
+    $dom = new DOMDocument();
+    @$dom->loadHTML($html);
+
+    $classes = [];
+
+    foreach ($dom->getElementsByTagName('a') as $anchor) {
+        $classes[trim($anchor->textContent)] = preg_split('/\s+/', trim($anchor->getAttribute('class'))) ?: [];
+    }
+
+    expect($classes['Primary action'] ?? [])->toContain('vms-pill', 'vms-pill--dark', 'vms-pill--lg')
+        ->and($classes['Primary action'] ?? [])->not->toContain('vms-pill--light')
+        ->and($classes['Secondary action'] ?? [])->toContain('vms-pill', 'vms-pill--light', 'vms-pill--lg')
+        ->and($classes['Secondary action'] ?? [])->not->toContain('vms-pill--dark');
+});
+
+it('styles the hero pills with unlayered rules so the button colour utilities cannot win', function (): void {
+    $css = (string) file_get_contents(base_path('modules/phpvms-airside-theme/resources/css/airside.css'));
+
+    // Comments carry no braces; stripping them keeps the depth count honest.
+    $css = (string) preg_replace('/\/\*.*?\*\//s', '', $css);
+
+    foreach (['.vms-landing-hero .vms-pill--dark {', '.vms-landing-hero .vms-pill--light {'] as $selector) {
+        $offset = strpos($css, $selector);
+
+        expect($offset)->not->toBeFalse()
+            ->and(braceDepthAt($css, (int) $offset))->toBe(0);
+    }
+
+    expect($css)->toContain('background-color: var(--vms-hero-ink)')
+        ->and($css)->toContain('color: var(--vms-hero-button-ink)')
+        ->and($css)->toContain('color-mix(in srgb, var(--vms-hero-ink) 14%, transparent)');
+});
+
+/**
+ * How many blocks enclose $offset in a stylesheet: 0 means the rule is not
+ * inside a @layer (or any other block), so it outranks every layered rule.
+ */
+function braceDepthAt(string $css, int $offset): int
+{
+    return substr_count(substr($css, 0, $offset), '{') - substr_count(substr($css, 0, $offset), '}');
+}

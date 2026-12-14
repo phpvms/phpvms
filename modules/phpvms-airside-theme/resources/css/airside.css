@@ -1110,27 +1110,6 @@
     }
 }
 
-/*
- * Hero buttons keep the hero inks. This sits in the utilities layer because a
- * button is a TallStackUI button, whose colour classes are utilities: same
- * layer, and the two-class selector here still wins, with no !important.
- */
-@layer utilities {
-    .vms-landing-hero .vms-pill--dark {
-        background: var(--vms-hero-ink);
-        color: var(--vms-hero-button-ink);
-    }
-
-    .vms-landing-hero .vms-pill--dark:hover {
-        background: var(--vms-hero-ink-soft);
-    }
-
-    .vms-landing-hero .vms-pill--light {
-        background: color-mix(in srgb, var(--vms-hero-ink) 14%, transparent);
-        color: var(--vms-hero-ink);
-    }
-}
-
 /* The flight briefing: the timeline spine, its nodes, and the rail's current step. */
 @layer components {
     .vms-timeline-spine::before {
@@ -1279,5 +1258,34 @@
         border-color: var(--vms-hero-badge-border);
         background-color: var(--vms-hero-badge-bg);
         color: var(--vms-hero-ink);
+    }
+}
+
+/*
+ * Hero buttons keep the hero inks over the button component's own colour
+ * utilities (TallStackUI emits background and text colour utilities for the
+ * button's colour prop).
+ * These rules are deliberately unlayered: every Tailwind utility lives in a
+ * @layer, and unlayered CSS wins over all layers without !important, whatever
+ * order the build emits them in. The two-class selector also keeps this rule
+ * above the base .vms-pill--dark/--light colours in the components layer.
+ */
+.vms-landing-hero .vms-pill--dark {
+    background-color: var(--vms-hero-ink);
+    color: var(--vms-hero-button-ink);
+}
+
+.vms-landing-hero .vms-pill--dark:hover {
+    background-color: var(--vms-hero-ink-soft);
+}
+
+.vms-landing-hero .vms-pill--light {
+    color: var(--vms-hero-ink);
+    background-color: var(--vms-hero-ink);
+}
+
+@supports (color: color-mix(in lab, red, red)) {
+    .vms-landing-hero .vms-pill--light {
+        background-color: color-mix(in srgb, var(--vms-hero-ink) 14%, transparent);
     }
 }
