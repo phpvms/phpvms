@@ -211,7 +211,12 @@ class PageService extends Service
 
     /**
      * Write the draft rows from the canonical section document the editor
-     * submitted, or clear them when the page is body-only.
+     * submitted.
+     *
+     * A null document is an untouched legacy page: its draft body and rows stay
+     * exactly as they are. A non-null document is authoritative, so an empty
+     * list clears the draft rows and the legacy draft body (preview and publish
+     * then render nothing instead of falling back to the old body).
      *
      * The document array's order is the row order. A row that already exists
      * keeps its id (the editor's instance id); a new row gets the id it carries
@@ -224,6 +229,23 @@ class PageService extends Service
     public function syncDraftSections(Page $page, ?array $document): void
     {
         DB::transaction(function () use ($page, $document): void {
+            if ($document === null) {
+                return;
+            }
+
+            if ($document === []) {
+                if ($page->draft_body !== null) {
+                    $page->forceFill(['draft_body' => null])->save();
+                }
+
+                PageSection::query()
+                    ->where('page_id', $page->id)
+                    ->where('stage', PageSection::STAGE_DRAFT)
+                    ->delete();
+
+                return;
+            }
+
             $existing = PageSection::query()
                 ->where('page_id', $page->id)
                 ->where('stage', PageSection::STAGE_DRAFT)
@@ -232,7 +254,7 @@ class PageService extends Service
 
             $kept = [];
 
-            foreach (array_values($document ?? []) as $sortOrder => $instance) {
+            foreach (array_values($document) as $sortOrder => $instance) {
                 if (!is_array($instance)) {
                     continue;
                 }
