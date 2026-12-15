@@ -123,8 +123,23 @@ abstract class AddonGeneratorCommand extends Command
             ...$replacements,
         ];
 
+        $contents = str_replace(array_keys($values), array_values($values), $contents);
+
+        // A class named like one of the stub's imports cannot be loaded.
+        preg_match_all('/^use\s+([\w\\\\]+)(?:\s+as\s+(\w+))?;/m', $contents, $imports, PREG_SET_ORDER);
+
+        foreach ($imports as $import) {
+            $imported = ($import[2] ?? '') !== '' ? $import[2] : class_basename($import[1]);
+
+            if (strcasecmp($imported, $class) === 0) {
+                $this->components->error(sprintf('[%s] clashes with an import in the generated file. Choose another class name.', $class));
+
+                return null;
+            }
+        }
+
         File::ensureDirectoryExists(dirname($path));
-        File::put($path, str_replace(array_keys($values), array_values($values), $contents));
+        File::put($path, $contents);
 
         $this->components->info(sprintf('Created [%s].', $path));
 

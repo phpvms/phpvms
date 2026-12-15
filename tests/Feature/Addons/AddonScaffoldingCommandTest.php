@@ -283,3 +283,48 @@ it('rejects target classes that do not match the generator contract', function (
         'model'      => AddonInstalled::class,
     ])->assertFailed();
 });
+
+it('rejects an addon name whose namespace another addon already uses', function (): void {
+    $this->artisan('addon:make', ['registryId' => 'acme/tools', 'name' => 'Flight Tools'])->assertSuccessful();
+
+    $this->artisan('addon:make', ['registryId' => 'other/tools', 'name' => 'Flight Tools'])
+        ->expectsOutputToContain('Modules\\FlightTools')
+        ->assertFailed();
+
+    Addon::factory()->create(['registry_id' => 'db/ops', 'namespace' => 'Modules\\DbOps', 'path' => $this->scaffoldRoot.'/missing']);
+    $this->artisan('addon:make', ['registryId' => 'acme/db-ops', 'name' => 'Db Ops'])
+        ->expectsOutputToContain('Modules\\DbOps')
+        ->assertFailed();
+
+    $this->artisan('addon:make', ['registryId' => 'acme/awards', 'name' => 'Awards'])
+        ->expectsOutputToContain('Modules\\Awards')
+        ->assertFailed();
+
+    expect($this->scaffoldRoot.'/other-tools')->not->toBeDirectory()
+        ->and($this->scaffoldRoot.'/acme-db-ops')->not->toBeDirectory()
+        ->and($this->scaffoldRoot.'/acme-awards')->not->toBeDirectory();
+});
+
+it('rejects class names that clash with the stub imports', function (): void {
+    scaffoldAddon($this->scaffoldRoot, 'test/clashes', 'Clashes', 'Vendor\\Clashes', 'app/');
+
+    $this->artisan('addon:make-settings', ['registryId' => 'test/clashes', 'name' => 'AddonSettings'])->assertFailed();
+    $this->artisan('addon:make-hook', ['registryId' => 'test/clashes', 'name' => 'RenderListener', 'hook' => SlotPirepDetail::class])->assertFailed();
+    $this->artisan('addon:make-listener', ['registryId' => 'test/clashes', 'name' => 'target', 'event' => AddonInstalled::class])->assertFailed();
+
+    expect($this->scaffoldRoot.'/test-clashes/app/Settings/AddonSettings.php')->not->toBeFile()
+        ->and($this->scaffoldRoot.'/test-clashes/app/Hooks/RenderListener.php')->not->toBeFile()
+        ->and($this->scaffoldRoot.'/test-clashes/app/Listeners/Target.php')->not->toBeFile();
+});
+
+it('rejects hook points as event listener targets', function (): void {
+    scaffoldAddon($this->scaffoldRoot, 'test/hook-listener', 'HookListener', 'Vendor\\HookListener', 'app/');
+
+    $this->artisan('addon:make-listener', [
+        'registryId' => 'test/hook-listener',
+        'name'       => 'ShowNotice',
+        'event'      => SlotPirepDetail::class,
+    ])->expectsOutputToContain('addon:make-hook')->assertFailed();
+
+    expect($this->scaffoldRoot.'/test-hook-listener/app/Listeners/ShowNotice.php')->not->toBeFile();
+});

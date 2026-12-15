@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Console\Commands;
 
 use App\Features\Addons\AddonRegistry;
+use App\Features\Addons\Models\AddonManifest;
 use App\Features\Addons\Support\AddonRoots;
 use App\Features\Addons\Support\ManifestParser;
 use App\Support\Filesystem;
@@ -71,13 +72,22 @@ class AddonMake extends Command
             return self::FAILURE;
         }
 
-        if ($this->registryIdExists($registryId)) {
+        $namespace = 'Modules\\'.$studly;
+        $known = $this->knownAddons();
+
+        if (in_array($registryId, array_column($known, 'registryId'), true)) {
             $this->components->error(sprintf('Addon registry ID [%s] already exists.', $registryId));
 
             return self::FAILURE;
         }
 
-        $namespace = 'Modules\\'.$studly;
+        // addons.namespace is unique, so a clash would break discovery.
+        if (in_array(strtolower($namespace), array_map(strtolower(...), array_column($known, 'namespace')), true)) {
+            $this->components->error(sprintf('Addon namespace [%s] is already used. Choose another name.', $namespace));
+
+            return self::FAILURE;
+        }
+
         $provider = $namespace.'\\Providers\\'.$studly.'ServiceProvider';
         $values = [
             '{{ name_json }}'             => json_encode($name, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES),
@@ -113,20 +123,26 @@ class AddonMake extends Command
         return self::SUCCESS;
     }
 
-    private function registryIdExists(string $registryId): bool
+    /**
+     * @return list<array{registryId: ?string, namespace: string}>
+     */
+    private function knownAddons(): array
     {
-        if ($this->addonRegistry->all()->contains(fn ($addon): bool => $addon->registry_id === $registryId)) {
-            return true;
-        }
+        $known = $this->addonRegistry->all()
+            ->map(fn ($addon): array => ['registryId' => $addon->registry_id, 'namespace' => (string) $addon->namespace])
+            ->values()
+            ->all();
 
         foreach ([AddonRoots::root(), AddonRoots::bundledSource()] as $root) {
             foreach (is_dir($root) ? File::directories($root) : [] as $directory) {
-                if ($this->manifestParser->parse($directory)?->registryId === $registryId) {
-                    return true;
+                $manifest = $this->manifestParser->parse($directory);
+
+                if ($manifest instanceof AddonManifest) {
+                    $known[] = ['registryId' => $manifest->registryId, 'namespace' => $manifest->namespace];
                 }
             }
         }
 
-        return false;
+        return $known;
     }
 }
