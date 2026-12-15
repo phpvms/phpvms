@@ -1,0 +1,13 @@
+<?php
+
+declare(strict_types=1);
+
+namespace {{ namespace }};
+
+use App\Contracts\Addons\Attributes\PolicyFor;
+
+#[PolicyFor({{ target }}::class)]
+class {{ class }}
+{
+    // Add policy methods for the model.
+}

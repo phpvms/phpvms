@@ -1,0 +1,7 @@
+{
+    "name": {{ name_json }},
+    "registry_id": "local/{{ slug }}",
+    "providers": [
+        {{ provider_json }}
+    ]
+}

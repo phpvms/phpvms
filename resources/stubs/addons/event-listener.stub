@@ -1,0 +1,16 @@
+<?php
+
+declare(strict_types=1);
+
+namespace {{ namespace }};
+
+use App\Contracts\Addons\Attributes\AddonListener;
+
+#[AddonListener]
+class {{ class }}
+{
+    public function handle({{ target }} $event): void
+    {
+        // Handle the event.
+    }
+}

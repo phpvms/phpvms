@@ -1,0 +1,12 @@
+<?php
+
+declare(strict_types=1);
+
+namespace {{ namespace }};
+
+use App\Contracts\Addons\AddonSettings;
+
+class {{ class }} extends AddonSettings
+{
+    public string $value = '';
+}

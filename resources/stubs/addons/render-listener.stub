@@ -1,0 +1,17 @@
+<?php
+
+declare(strict_types=1);
+
+namespace {{ namespace }};
+
+use App\Contracts\Addons\Attributes\AddonListener;
+use App\Features\Hooks\Listeners\RenderListener;
+
+#[AddonListener]
+class {{ class }} extends RenderListener
+{
+    public function render({{ target }} $hook): void
+    {
+        // Add rendered content to the hook.
+    }
+}

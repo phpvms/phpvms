@@ -1,0 +1,17 @@
+<?php
+
+declare(strict_types=1);
+
+namespace {{ namespace }};
+
+use App\Contracts\Addons\Attributes\AddonListener;
+use App\Features\Hooks\Listeners\FilterListener;
+
+#[AddonListener]
+class {{ class }} extends FilterListener
+{
+    public function filter({{ target }} $hook): mixed
+    {
+        return $hook->value;
+    }
+}

@@ -541,9 +541,9 @@ class AddonDiscoveryService
         $addon = $m->alias ?? $m->name;
 
         return [
-            'listeners' => $scanner->scan($m->path.'/app/Listeners', $namespace.'\\Listeners', addon: $addon),
-            'hooks'     => $scanner->scan($m->path.'/app/Hooks', $namespace.'\\Hooks', addon: $addon),
-            'policies'  => $scanner->scan($m->path.'/app/Policies', $namespace.'\\Policies', addon: $addon),
+            'listeners' => $scanner->scan($m->autoloadPath.'/Listeners', $namespace.'\\Listeners', addon: $addon),
+            'hooks'     => $scanner->scan($m->autoloadPath.'/Hooks', $namespace.'\\Hooks', addon: $addon),
+            'policies'  => $scanner->scan($m->autoloadPath.'/Policies', $namespace.'\\Policies', addon: $addon),
         ];
     }
 

@@ -80,14 +80,14 @@ use Throwable;
  *  - lang/            → loadTranslationsFrom
  *  - database/migrations → loadMigrationsFrom
  *  - database/seeders    → AddonSeeders (run by RunAddonSetup)
- *  - app/Console/Commands/*.php → commands() (top-level dir only; no subdirectory scan)
- *  - app/Listeners/**   → Event::listen (event listeners only; any depth)
- *  - app/Hooks/**       → the hook dispatcher: each class extends FilterListener,
+ *  - Console/Commands/*.php under the Composer PSR-4 root → commands() (top-level dir only)
+ *  - Listeners/** under the Composer PSR-4 root → Event::listen (event listeners only; any depth)
+ *  - Hooks/** under the Composer PSR-4 root → the hook dispatcher: each class extends FilterListener,
  *                         RenderListener or GateListener, and the parameter type of
  *                         its filter() / render() / check() method names the hook
  *                         point (any depth; a listener in the wrong directory
  *                         quarantines the addon)
- *  - app/Policies/**    → Gate::policy, for the model named by #[PolicyFor] or,
+ *  - Policies/** under the Composer PSR-4 root → Gate::policy, for the model named by #[PolicyFor] or,
  *                         failing that, the addon's own model matching the name
  *                         (`TourPolicy` → `Models\Tour`), before registerPolicies()
  *
@@ -877,9 +877,22 @@ abstract class AddonServiceProvider extends ServiceProvider
      */
     private function panelSourcePath(): string
     {
+        return $this->addonSourcePath();
+    }
+
+    /**
+     * The directory the addon's root namespace maps to.
+     */
+    private function addonSourcePath(): string
+    {
         $path = $this->bootEntry()?->autoloadPath;
 
-        return $path !== null && $path !== '' ? $path : dirname((string) new ReflectionClass(static::class)->getFileName(), 2);
+        if ($path !== null && $path !== '') {
+            return $path;
+        }
+
+        return new ManifestParser()->parse($this->addonBasePath())->autoloadPath
+            ?? dirname((string) new ReflectionClass(static::class)->getFileName(), 2);
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -1007,7 +1020,7 @@ abstract class AddonServiceProvider extends ServiceProvider
     }
 
     /**
-     * Register console commands found in app/Console/Commands/*.php.
+     * Register console commands found under the Composer PSR-4 root.
      *
      * Only runs in console context. Validates class existence and that it
      * extends Illuminate\Console\Command before registering.
@@ -1018,7 +1031,7 @@ abstract class AddonServiceProvider extends ServiceProvider
             return;
         }
 
-        $commandsDir = $this->addonBasePath().'/app/Console/Commands';
+        $commandsDir = $this->addonSourcePath().'/Console/Commands';
 
         if (!is_dir($commandsDir)) {
             return;
@@ -1047,8 +1060,8 @@ abstract class AddonServiceProvider extends ServiceProvider
     }
 
     /**
-     * Auto-discover the addon's event listeners (`app/Listeners`), hook
-     * listeners (`app/Hooks`) and policies (`app/Policies`), at any depth.
+     * Auto-discover event listeners, hook listeners and policies under the
+     * addon's Composer PSR-4 root, at any depth.
      */
     private function registerListeners(): void
     {
@@ -1084,7 +1097,7 @@ abstract class AddonServiceProvider extends ServiceProvider
             return $cached;
         }
 
-        $base = $this->addonBasePath().'/app';
+        $base = $this->addonSourcePath();
 
         return [
             'listeners' => $this->scanClasses($base.'/Listeners', $rootNamespace.'\\Listeners', warn: true),
