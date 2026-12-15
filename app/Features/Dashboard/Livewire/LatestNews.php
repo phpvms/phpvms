@@ -13,8 +13,9 @@ use Livewire\Component;
 /**
  * The latest news widget: the newest items, each with a short plain-text excerpt.
  *
- * Reads the same source as the `LatestNews` Laravel widget (`News::with('user')->latest()`).
- * The app has no public news page, so items are not linked.
+ * Reads the same visible feed as the news section (`News::visible()`): published
+ * news, private items only for signed-in viewers. Each item links to its own
+ * page at `frontend.news.show`.
  */
 class LatestNews extends Component
 {
@@ -25,7 +26,7 @@ class LatestNews extends Component
      */
     public static function items(int $limit = self::LIMIT): Collection
     {
-        return News::with('user')->latest()->limit($limit)->get();
+        return News::with('user')->visible()->latest()->limit($limit)->get();
     }
 
     /**

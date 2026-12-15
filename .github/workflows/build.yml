@@ -21,7 +21,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Act Workaround # https://github.com/nektos/act/issues/973
         if: ${{ env.ACT }}
@@ -39,7 +39,7 @@ jobs:
         run: echo "dir=$(composer config cache-files-dir)" >> $GITHUB_OUTPUT
 
       - name: Cache dependencies
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ${{ steps.composer-cache.outputs.dir }}
           key: ${{ runner.os }}-composer-${{ hashFiles('**/composer.lock') }}
@@ -75,6 +75,10 @@ jobs:
       - name: Compile assets
         run: pnpm run build
 
+      # The safelist tests build the admin CSS, which imports Filament from vendor/.
+      - name: Run JS tests (vitest)
+        run: pnpm test
+
       # Fails the build (and prints the new size) if the tailwind-safelist
       # partial's isolated (`source(none)`) brotli size exceeds the recorded
       # budget — see openspec/changes/tailwind-utility-safelist/design.md D5.
@@ -86,12 +90,6 @@ jobs:
           composer dump-autoload -o
           cp .github/scripts/env.test .env
           .github/scripts/version.sh
-
-      # Regenerate the SPA types from the PHP DTOs and fail if the committed
-      # generated.d.ts is out of date (someone changed a #[TypeScript] DTO
-      # without running `composer types`).
-      - name: Check generated TypeScript types are up to date
-        run: composer test:types-drift
 
       # Larastan boots the app to resolve view names and addon classes, and
       # both come from the addon boot cache, which a fresh checkout lacks and
@@ -146,7 +144,7 @@ jobs:
       # On 3307 because the MySQL service above already holds 3306 on the
       # runner, and both start for every shard.
       mariadb:
-        image: mariadb:11.4
+        image: mariadb:11.8
         env:
           MARIADB_ROOT_PASSWORD: root
           MARIADB_DATABASE: phpvms
@@ -161,7 +159,7 @@ jobs:
           --health-retries=5
 
       postgres:
-        image: postgres:18.0-alpine
+        image: postgres:18.7-alpine
         env:
           POSTGRES_DB: phpvms
           POSTGRES_USER: phpvms
@@ -179,7 +177,7 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
@@ -200,7 +198,7 @@ jobs:
         run: echo "dir=$(composer config cache-files-dir)" >> $GITHUB_OUTPUT
 
       - name: Cache dependencies
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ${{ steps.composer-cache.outputs.dir }}
           key: ${{ runner.os }}-composer-${{ hashFiles('**/composer.lock') }}
@@ -323,7 +321,7 @@ jobs:
     if: github.repository == 'phpvms/phpvms' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev')
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
@@ -347,7 +345,7 @@ jobs:
         run: echo "dir=$(composer config cache-files-dir)" >> $GITHUB_OUTPUT
 
       - name: Cache dependencies
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ${{ steps.composer-cache.outputs.dir }}
           key: ${{ runner.os }}-composer-${{ hashFiles('**/composer.lock') }}
@@ -387,7 +385,7 @@ jobs:
             --endpoint-url https://ny-s3.storage.bunnycdn.com
 
       - name: Discord notification
-        uses: Ilshidur/action-discord@0.3.2
+        uses: Ilshidur/action-discord@0.4.0
         env:
           DISCORD_WEBHOOK: ${{ secrets.V8_DISCORD_WEBHOOK }}
         with:
@@ -409,28 +407,44 @@ jobs:
     runs-on: ubuntu-latest
     needs: [test]
     if: github.repository == 'phpvms/phpvms' && github.event_name != 'pull_request' && (github.ref == 'refs/heads/main')
+    # One :main build at a time; a late older run waits, then skips at the HEAD check.
+    concurrency:
+      group: docker-main-image
+      cancel-in-progress: false
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
-      # .mise.toml is for local dev. Railpack copies it into the build, where
-      # mise compiles a second PHP that shadows FrankenPHP's and is missing
-      # libgd at runtime.
-      - name: Remove local mise config
-        run: mv .mise.toml "$RUNNER_TEMP/"
+      # Concurrency follows queue order, not commit order, so an older run can
+      # still reach this job after a newer one. Only publish the current HEAD.
+      - name: Check commit is still main HEAD
+        id: head
+        env:
+          SHA: ${{ github.sha }}
+        run: |
+          head="$(git ls-remote origin refs/heads/main | cut -f1)"
+          if [ "$head" = "$SHA" ]; then
+            echo "current=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "current=false" >> "$GITHUB_OUTPUT"
+            echo "A newer commit ($head) is on main; skipping the :main image for $SHA."
+          fi
 
       - name: Login to GitHub Container Registry
+        if: steps.head.outputs.current == 'true'
         uses: docker/login-action@v3
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Build and push Docker images
-        uses: iloveitaly/github-action-railpack@master
+      - name: Build and push Docker image
+        if: steps.head.outputs.current == 'true'
+        uses: docker/build-push-action@v6
         with:
-          push: false
-          tags: |
-            ${{ env.IMAGE_NAME }}:latest
+          context: .
+          file: Dockerfile.prod
+          push: true
+          tags: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:main

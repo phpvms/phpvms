@@ -17,8 +17,45 @@ use App\Features\Hooks\Facades\Hooks;
 use App\Features\Hooks\RenderHook;
 use App\Features\OAuth\Helpers\OAuthConnectionService;
 use App\Features\OAuth\Helpers\SocialiteProviderRegistry;
+use App\Features\Pages\Sections\HtmlSection;
+use App\Features\Pages\Sections\NewsSection;
+use App\Features\Pages\Sections\RichTextSection;
+use App\Features\Pages\Sections\SectionRegistry;
+use App\Features\Setup\Actions\RunPostUpgradeTasks;
+use App\Features\Setup\Actions\RunSetup;
+use App\Features\Setup\Events\CollectingPostUpgradeTasks;
+use App\Features\Setup\PostUpgrade\BackfillPirepEvents;
+use App\Features\Setup\PostUpgrade\ConvertSimBriefOfps;
+use App\Features\Setup\PostUpgrade\ScanThemeForDeprecations;
+use App\Features\Setup\Steps\ConvertToInnodb;
+use App\Features\Setup\Steps\LinkBundledAddons;
+use App\Features\Setup\Steps\MaintenanceDown;
+use App\Features\Setup\Steps\MaintenanceUp;
+use App\Features\Setup\Steps\Optimize;
+use App\Features\Setup\Steps\PassportKeys;
+use App\Features\Setup\Steps\Preflight;
+use App\Features\Setup\Steps\PrepareCacheTables;
+use App\Features\Setup\Steps\RefreshAddonCache;
+use App\Features\Setup\Steps\RelinkAddonAssets;
+use App\Features\Setup\Steps\ReloadOctane;
+use App\Features\Setup\Steps\RunDataMigrations;
+use App\Features\Setup\Steps\RunDataTasks;
+use App\Features\Setup\Steps\RunMigrations;
+use App\Features\Setup\Steps\SeedCore;
+use App\Features\Setup\Steps\StorageLink;
+use App\Features\Setup\Steps\WriteMarkers;
+use App\Features\Setup\Support\PauseScheduleDuringSetup;
+use App\Features\Setup\Support\PostUpgradeTaskState;
+use App\Features\Setup\Support\SetupCache;
+use App\Features\Setup\Support\SetupLock;
+use App\Features\Setup\Support\SetupRunState;
+use App\Features\Setup\Support\UpgradeCompleted;
+use App\Features\Themes\Support\ThemeViewFinder;
 use App\Http\Composers\PageLinksComposer;
 use App\Http\Composers\VersionComposer;
+use App\Http\Middleware\AdminGate;
+use App\Http\Middleware\InstalledCheck;
+use App\Http\Middleware\SetupGate;
 use App\Models\Role;
 use App\Models\User;
 use App\Policies\Filament\ActivityPolicy;
@@ -42,12 +79,17 @@ use App\Services\RouteForge\Rules\L8EventDatesOutsideWindow;
 use App\Services\RouteForge\Rules\L9BatchOver50;
 use App\Services\SettingService;
 use App\Services\Theme\ActiveThemeService;
+use App\Services\VersionService;
 use App\Support\Branding;
 use App\Support\Extensions\Facades\Extensions;
 use App\Support\InstallMarker;
+use App\Support\LegacyAbility;
+use App\Support\LegacyEnumAliases;
+use App\Support\LegacyModuleLinks;
+use App\Support\Logging\JsonLog;
 use App\Support\PirepView\PirepViewTabRegistry;
+use App\Support\Settings\SettingsCacheRefresher;
 use App\Support\Themes;
-use App\Support\ThemeViewFinder;
 use App\Support\Units\Time;
 use Barryvdh\LaravelIdeHelper\IdeHelperServiceProvider;
 use Closure;
@@ -61,6 +103,7 @@ use Illuminate\Console\Events\CommandFinished;
 use Illuminate\Console\Events\CommandStarting;
 use Illuminate\Contracts\Support\Arrayable;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Events\MigrationsEnded;
 use Illuminate\Foundation\AliasLoader;
 use Illuminate\Foundation\Application;
 use Illuminate\Pagination\Paginator;
@@ -82,12 +125,17 @@ use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Intervention\Image\ImageManager as InterventionImageManager;
 use Laracasts\Flash\Flash;
+use Livewire\Livewire;
+use Opcodes\LogViewer\Logs\LogType;
+use Opcodes\LogViewer\LogTypeRegistrar;
 use Override;
 use PhpUnitsOfMeasure\Exception\NonStringUnitName;
 use PhpUnitsOfMeasure\Exception\UnknownUnitOfMeasure;
 use PhpUnitsOfMeasure\PhysicalQuantity\Temperature;
 use Spatie\Activitylog\Models\Activity;
+use Spatie\LaravelSettings\SettingsCache;
 use Symfony\Component\Yaml\Yaml;
+use Throwable;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -98,6 +146,9 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Schema::defaultStringLength(191);
+
+        // Gates must also hold for Livewire updates from a page opened before setup was reset.
+        Livewire::addPersistentMiddleware([SetupGate::class, AdminGate::class, InstalledCheck::class]);
 
         // Global Filament component defaults. Registered here rather than in a
         // panel's bootUsing() because provider boot writes to the base
@@ -114,18 +165,35 @@ class AppServiceProvider extends ServiceProvider
         // edge of the field (mockup flight-edit.html's native date inputs).
         // Resolved at render time because TimePicker flips hasDate() off
         // only after this configuration runs.
+        //
+        // A click on the icon dispatches `focus-input`, which the picker only
+        // answers with focus; open the calendar instead. The open waits a tick
+        // so the picker's own click.outside, fired by the same click, runs first.
         DateTimePicker::configureUsing(static fn (DateTimePicker $picker): DateTimePicker => $picker
-            ->suffixIcon(static fn (DateTimePicker $component): ?Phosphor => $component->hasDate() ? Phosphor::CalendarLight : null));
+            ->suffixIcon(static fn (DateTimePicker $component): ?Phosphor => $component->hasDate() ? Phosphor::CalendarLight : null)
+            ->extraAttributes([
+                'x-on:focus-input.stop' => <<<'JS'
+                    const trigger = $el.querySelector('.fi-fo-date-time-picker-trigger');
+                    if (trigger) {
+                        setTimeout(() => trigger.getAttribute('aria-expanded') === 'true' || trigger.click());
+                    } else {
+                        const input = $el.querySelector('input:not([type=hidden])');
+                        input?.focus();
+                        try { input?.showPicker?.(); } catch {}
+                    }
+                    JS,
+            ], merge: true));
 
-        // The SettingService and AddonSettingService memos are request-scoped via config/octane.php 'flush',
-        // but a long-running queue worker is not flushed per job. Reset the memo
-        // before each job so a worker observes settings changed by other
-        // processes — otherwise a stale memoized value could be written back into
-        // the shared cache on the next Cache::remember() miss.
+        // The AddonSettingService memo of resolved addon handles is
+        // request-scoped via config/octane.php 'flush', but a long-running queue
+        // worker is not flushed per job. Settings values themselves need no
+        // reset: the settings classes are scoped bindings, which Laravel
+        // discards before every request and every queued job.
         Queue::before(static function (): void {
-            app(SettingService::class)->clearMemo();
             app(AddonSettingService::class)->clearMemo();
         });
+
+        $this->bootSettingsCache();
 
         // The cron_daily channel (storage/logs/cron.log) is reserved for the
         // scheduler and the queue worker. Switch the default log channel only
@@ -295,6 +363,9 @@ class AppServiceProvider extends ServiceProvider
 
         Blade::directive('secstohhmm', static fn (string $expr): string => sprintf('<?php echo secstohhmm(%s); ?>', $expr));
 
+        // 7.x themes gate admin links with laratrust's @ability.
+        Blade::if('ability', static fn (string|array $roles, string|array $permissions = []): bool => LegacyAbility::check(Auth::user(), $roles, $permissions));
+
         /**
          * Create Measurements Aliases
          */
@@ -315,6 +386,9 @@ class AppServiceProvider extends ServiceProvider
             $view->with('locale', App::getLocale());
         });
 
+        // 7.x themes build their menus from $moduleSvc.
+        View::share('moduleSvc', $this->app->make(LegacyModuleLinks::class));
+
         /*
          * Bind the class used to fullfill the Metar class contract
          */
@@ -325,11 +399,66 @@ class AppServiceProvider extends ServiceProvider
     }
 
     /**
+     * Scope the settings cache to the installed version, so the first request
+     * after an upgrade never unserializes a settings object cached by the
+     * previous version's classes, and reload the cached settings after
+     * migrations, which write the settings tables directly.
+     */
+    private function bootSettingsCache(): void
+    {
+        // Read once per worker: the version only changes with a deploy, which
+        // restarts the workers.
+        $version = null;
+
+        SettingsCache::resolvePrefixUsing(static function () use (&$version): string {
+            if ($version === null) {
+                try {
+                    $version = app(VersionService::class)->getCurrentVersion();
+                } catch (Throwable) {
+                    $version = '';
+                }
+            }
+
+            return $version;
+        });
+
+        Event::listen(MigrationsEnded::class, static function (): void {
+            app(SettingsCacheRefresher::class)->refreshAll();
+        });
+
+        PauseScheduleDuringSetup::register();
+
+        // Post-upgrade tasks run in the order added; listeners only add().
+        Event::listen(CollectingPostUpgradeTasks::class, static function (CollectingPostUpgradeTasks $event): void {
+            $event->add(app(BackfillPirepEvents::class));
+            $event->add(app(ConvertSimBriefOfps::class));
+            $event->add(app(ScanThemeForDeprecations::class));
+        });
+    }
+
+    /**
      * Register any application services.
      */
     #[Override]
     public function register(): void
     {
+        LegacyEnumAliases::register();
+        $this->app->singleton(LegacyModuleLinks::class);
+
+        // The admin log viewer's own reader can't parse our JSON lines. It takes every
+        // laravel*.log for its `laravel` type, so ours replaces that one. Hooked on
+        // resolving: the registrar is scoped, so Octane drops it after each request.
+        $this->app->afterResolving(LogTypeRegistrar::class, static function (LogTypeRegistrar $registrar): void {
+            $registrar->register(LogType::LARAVEL, JsonLog::class);
+        });
+
+        // The cache store may be missing mid-setup, yet schedule:run and Livewire need one.
+        // Skipped while a config cache is built, so the swap is never baked in.
+        if (SetupCache::active() && !SetupCache::$buildingConfig && !$this->app->runningConsoleCommand('config:cache', 'optimize')) {
+            SetupCache::$realStore = config('cache.default');
+            config(['cache.default' => 'array']);
+        }
+
         $this->app->singleton('igaster.themes', fn (): Themes => new Themes());
 
         $this->app->singleton('view.finder', fn (Application $app): ThemeViewFinder => new ThemeViewFinder(
@@ -364,14 +493,32 @@ class AppServiceProvider extends ServiceProvider
         // bound as a singleton so tests can swap the path.
         $this->app->singleton(InstallMarker::class, fn (): InstallMarker => new InstallMarker(InstallMarker::defaultPath()));
 
-        // Core settings read/write. Bound as a singleton so the per-request
-        // Tier-1 memo ($memo array) is shared across all setting() calls within
-        // one request. Registered in config/octane.php 'flush' so Octane
-        // discards the instance (empty memo) before each new request.
+        // The unfinished-run file and the run lock of the update procedure.
+        // The lock is bound per resolution: each holder needs its own file handle.
+        $this->app->singleton(SetupRunState::class, fn (): SetupRunState => new SetupRunState(SetupRunState::defaultPath()));
+        $this->app->bind(SetupLock::class, fn (): SetupLock => new SetupLock(SetupLock::defaultPath()));
+        $this->app->singleton(UpgradeCompleted::class, fn (): UpgradeCompleted => new UpgradeCompleted(UpgradeCompleted::defaultPath()));
+
+        $this->app->tag([Preflight::class, MaintenanceDown::class, MaintenanceUp::class, ConvertToInnodb::class, PrepareCacheTables::class, LinkBundledAddons::class, RunMigrations::class, RunDataMigrations::class, RunDataTasks::class, SeedCore::class, PassportKeys::class, StorageLink::class, WriteMarkers::class, RefreshAddonCache::class, RelinkAddonAssets::class, Optimize::class, ReloadOctane::class], 'setup.steps');
+        $this->app->bind(RunSetup::class, fn (Application $app): RunSetup => new RunSetup(
+            $app->make(SetupRunState::class),
+            $app->make(SetupLock::class),
+            $app->tagged('setup.steps'),
+            $app->make(UpgradeCompleted::class),
+        ));
+        // Its own lock: `phpvms:backfill-pirep-events` runs the same task outside a setup run.
+        $this->app->bind(RunPostUpgradeTasks::class, fn (Application $app): RunPostUpgradeTasks => new RunPostUpgradeTasks(
+            $app->make(PostUpgradeTaskState::class),
+            new SetupLock(RunPostUpgradeTasks::lockPath()),
+            $app->make('events'),
+        ));
+
+        // Core settings by key. Stateless (values live in the scoped settings
+        // classes); bound as a singleton purely for reuse.
         $this->app->singleton(SettingService::class);
 
-        // Per-addon settings read/write. Stateless/Octane-safe; bound as a
-        // singleton so the `addon_setting()` helper reuses one instance.
+        // Per-addon settings by handle. Holds a per-request memo of resolved
+        // handles, discarded through config/octane.php 'flush'.
         $this->app->singleton(AddonSettingService::class);
 
         // Airline branding resolution. Stateless/Octane-safe (see class
@@ -406,6 +553,19 @@ class AppServiceProvider extends ServiceProvider
         $this->app->scoped(ActiveThemeService::class);
 
         $this->app->singleton(PirepViewTabRegistry::class);
+
+        // Page section catalog: core types plus whatever enabled addons and the
+        // effective theme declare. One instance per process, so the editor and
+        // the renderer see exactly the same definitions.
+        $this->app->singleton(static function (): SectionRegistry {
+            $registry = new SectionRegistry(static fn (): string => SectionRegistry::resolveFrontendTheme());
+
+            // Public-capable core types. Addons and the active theme add theirs
+            // through registerPageSections().
+            $registry->registerAll([RichTextSection::class, NewsSection::class, HtmlSection::class], 'core');
+
+            return $registry;
+        });
 
         // RouteForge lint catalog: tag every concrete rule class so adding a
         // rule means appending one entry here, not editing LintRunner. The

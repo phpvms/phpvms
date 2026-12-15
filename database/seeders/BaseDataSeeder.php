@@ -8,8 +8,11 @@ use App\Enums\FareType;
 use App\Models\Fare;
 use App\Models\Kvp;
 use App\Models\Rank;
+use App\Models\SimBriefAirframe;
 use App\Models\Typerating;
+use App\Services\SimBriefService;
 use Carbon\Carbon;
+use Closure;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 
@@ -17,12 +20,27 @@ class BaseDataSeeder extends Seeder
 {
     public function run(): void
     {
-        $this->createInitialRanks();
-        $this->createInitialFares();
-        $this->createInitialTypeRatings();
+        foreach ($this->groups() as $group) {
+            $group();
+        }
     }
 
-    private function createInitialTypeRatings(): void
+    /**
+     * Seed groups in run order, so callers can wrap each in its own transaction.
+     *
+     * @return array<string, Closure(): void>
+     */
+    public function groups(): array
+    {
+        return [
+            'ranks'              => $this->createInitialRanks(...),
+            'fares'              => $this->createInitialFares(...),
+            'type ratings'       => $this->createInitialTypeRatings(...),
+            'simbrief airframes' => $this->createInitialSimBriefAirframes(...),
+        ];
+    }
+
+    public function createInitialTypeRatings(): void
     {
         if ($this->isSeeded('typeratings') || Typerating::query()->exists()) {
             return;
@@ -63,7 +81,20 @@ class BaseDataSeeder extends Seeder
         $this->setSeeded('typeratings');
     }
 
-    private function createInitialFares(): void
+    public function createInitialSimBriefAirframes(): void
+    {
+        if ($this->isSeeded('simbrief_airframes') || SimBriefAirframe::query()->exists()) {
+            return;
+        }
+
+        // The airframe table is otherwise empty until the weekly SimBrief cron runs.
+        $data = json_decode((string) file_get_contents(database_path('seeders/data/simbrief_airframes.json')), true);
+        app(SimBriefService::class)->importAircraftAndAirframes($data);
+
+        $this->setSeeded('simbrief_airframes');
+    }
+
+    public function createInitialFares(): void
     {
         if ($this->isSeeded('fares') || Fare::withTrashed()->exists()) {
             return;
@@ -157,7 +188,7 @@ class BaseDataSeeder extends Seeder
     /**
      * Create initial ranks if they don't exist
      */
-    private function createInitialRanks(): void
+    public function createInitialRanks(): void
     {
         // Seems like they added ranks, so we don't need to do anything
         // This is mainly a check for updates

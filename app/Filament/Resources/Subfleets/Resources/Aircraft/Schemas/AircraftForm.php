@@ -114,6 +114,38 @@ class AircraftForm
     }
 
     /**
+     * SimBrief airframes matching the search, led by the typed code itself.
+     *
+     * The airframes table only holds what the SimBrief feed lists, so a type
+     * SimBrief does not know (or a table the feed never filled) left nothing
+     * to pick. Offering the typed code keeps the field editable; it is limited
+     * to the four alphanumerics the `aircraft.icao` column holds.
+     *
+     * @return array<string, string>
+     */
+    private static function icaoSearchResults(string $search): array
+    {
+        $results = SimBriefAirframe::query()
+            ->where(function (Builder $query) use ($search): void {
+                $query->where('icao', 'like', sprintf('%%%s%%', $search))
+                    ->orWhere('name', 'like', sprintf('%%%s%%', $search));
+            })
+            ->orderBy('icao')
+            ->limit(50)
+            ->get()
+            ->mapWithKeys(fn (SimBriefAirframe $airframe): array => [$airframe->icao => $airframe->icao.' - '.$airframe->name])
+            ->all();
+
+        $code = strtoupper(trim($search));
+
+        if (preg_match('/^[A-Z0-9]{1,4}$/', $code) === 1 && !array_key_exists($code, $results)) {
+            return [$code => $code] + $results;
+        }
+
+        return $results;
+    }
+
+    /**
      * Name, registration, ICAO and status: read in the edit page's overview,
      * edited in the drawer it opens.
      *
@@ -143,16 +175,7 @@ class AircraftForm
                 ->options(fn (?Aircraft $record, Page $livewire): array => self::icaoOptions(
                     $record?->subfleet?->type ?: $livewire->getParentRecord()?->type,
                 ))
-                ->getSearchResultsUsing(fn (string $search): array => SimBriefAirframe::query()
-                    ->where(function ($query) use ($search): void {
-                        $query->where('icao', 'like', sprintf('%%%s%%', $search))
-                            ->orWhere('name', 'like', sprintf('%%%s%%', $search));
-                    })
-                    ->orderBy('icao')
-                    ->limit(50)
-                    ->get()
-                    ->mapWithKeys(fn (SimBriefAirframe $airframe): array => [$airframe->icao => $airframe->icao.' - '.$airframe->name])
-                    ->all())
+                ->getSearchResultsUsing(fn (string $search): array => self::icaoSearchResults($search))
                 ->getOptionLabelUsing(function (?string $value): ?string {
                     if (blank($value)) {
                         return null;

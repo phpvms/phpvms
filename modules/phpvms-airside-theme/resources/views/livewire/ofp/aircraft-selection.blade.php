@@ -10,24 +10,26 @@
     <div class="grid gap-2" role="radiogroup" aria-label="Eligible subfleet">
         <span class="text-[13px] font-medium">Eligible subfleet</span>
         @forelse ($this->subfleets as $subfleet)
-            <button
-                type="button"
-                role="radio"
-                aria-checked="{{ $subfleetId === $subfleet->id ? 'true' : 'false' }}"
-                wire:key="subfleet-{{ $subfleet->id }}"
-                wire:click="selectSubfleet({{ $subfleet->id }})"
-                @disabled($subfleet->disabled)
-                @class([
-                    'flex items-center justify-between gap-3 rounded-md px-3 py-2 text-left text-[13px]',
-                    'opacity-60' => $subfleet->disabled,
-                ])
-            >
-                <span class="grid min-w-0">
-                    <strong class="truncate">{{ $subfleet->displayName }}</strong>
-                    <span class="truncate">{{ collect([$subfleet->airlineIcao, $subfleet->icaoType])->filter()->implode(' · ') ?: 'Configured subfleet' }}</span>
-                </span>
-                <span class="shrink-0 text-xs">{{ $subfleet->availabilityLabel ?? $subfleet->eligibleAircraftCount.' available' }}</span>
-            </button>
+            <div wire:key="subfleet-{{ $subfleet->id }}" @class(['rounded-md px-3 py-2 text-left text-[13px]', 'opacity-60' => $subfleet->disabled])>
+                <x-ts-radio
+                    name="ofp_subfleet"
+                    id="ofp-subfleet-{{ $subfleet->id }}"
+                    value="{{ $subfleet->id }}"
+                    :checked="$subfleetId === $subfleet->id"
+                    :disabled="$subfleet->disabled"
+                    wire:change="selectSubfleet({{ $subfleet->id }})"
+                >
+                    <x-slot:label>
+                        <span class="flex min-w-0 items-center justify-between gap-3">
+                            <span class="grid min-w-0">
+                                <strong class="truncate">{{ $subfleet->displayName }}</strong>
+                                <span class="truncate">{{ collect([$subfleet->airlineIcao, $subfleet->icaoType])->filter()->implode(' · ') ?: 'Configured subfleet' }}</span>
+                            </span>
+                            <span class="shrink-0 text-xs">{{ $subfleet->availabilityLabel ?? $subfleet->eligibleAircraftCount.' available' }}</span>
+                        </span>
+                    </x-slot:label>
+                </x-ts-radio>
+            </div>
         @empty
             <p class="text-[13px]">No configured subfleet is available for this flight.</p>
         @endforelse
@@ -37,16 +39,17 @@
         <div class="grid gap-2" aria-label="Eligible aircraft">
             <span class="text-[13px] font-medium">Aircraft</span>
             @forelse ($this->aircraft as $aircraft)
-                <button
-                    type="button"
+                <x-ts-button
+                    subtle
+                    color="slate"
                     wire:key="aircraft-{{ $aircraft->id }}"
                     wire:click="chooseAircraft({{ $aircraft->id }})"
                     wire:loading.attr="disabled"
-                    class="grid gap-0.5 rounded-md px-3 py-2 text-left text-[13px]"
+                    class="grid! justify-items-start gap-0.5! rounded-md px-3! py-2! text-left text-[13px]!"
                 >
                     <strong class="font-mono">{{ $aircraft->registration }} · {{ $aircraft->icaoType }}</strong>
                     <span>{{ $aircraft->subfleetName }} · {{ $aircraft->airport?->icao }}</span>
-                </button>
+                </x-ts-button>
             @empty
                 <p class="text-[13px]">No eligible aircraft in this subfleet. Choose another subfleet.</p>
             @endforelse

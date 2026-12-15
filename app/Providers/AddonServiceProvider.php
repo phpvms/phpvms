@@ -4,19 +4,21 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
-use App\Addons\AddonAutoLoader;
-use App\Addons\AddonRegistry;
-use App\Addons\Services\AddonDiscoveryService;
-use App\Addons\Support\AddonAssetLinker;
-use App\Addons\Support\AutoloadGuard;
-use App\Addons\Support\BootCache;
-use App\Addons\Support\ManifestParser;
-use App\Addons\Support\ThemeAddonRegistrar;
-use App\Addons\Support\ThemeAssetLinker;
-use App\Services\AddonSettingSyncService;
+use App\Features\Addons\AddonAutoLoader;
+use App\Features\Addons\AddonRegistry;
+use App\Features\Addons\Services\AddonDiscoveryService;
+use App\Features\Addons\Support\AddonAssetLinker;
+use App\Features\Addons\Support\AutoloadGuard;
+use App\Features\Addons\Support\BootCache;
+use App\Features\Addons\Support\BundledAddonLinker;
+use App\Features\Addons\Support\ManifestParser;
+use App\Features\Addons\Support\ManifestSchema;
+use App\Features\Addons\Support\ManifestSchemaValidator;
+use App\Features\Addons\Support\ThemeAddonRegistrar;
+use App\Features\Setup\Enums\RunStatus;
+use App\Features\Setup\Support\SetupRunState;
 use App\Support\RegistersApiScopes;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\ServiceProvider;
 use Override;
 use Throwable;
@@ -54,16 +56,21 @@ class AddonServiceProvider extends ServiceProvider
     #[Override]
     public function register(): void
     {
+        // Rebuilds only on `optimize`; `optimize:clear` leaves the boot cache alone.
+        $this->optimizes(optimize: 'addons:cache');
+
         // ── Phase 1 singletons ──────────────────────────────────────────────
         $this->app->singleton(BootCache::class);
         $this->app->singleton(ManifestParser::class);
+        // Scoped: memoises the decoded schema, which Octane must not carry across requests.
+        $this->app->scoped(ManifestSchema::class);
+        $this->app->scoped(ManifestSchemaValidator::class);
         $this->app->singleton(AutoloadGuard::class);
         $this->app->singleton(AddonDiscoveryService::class);
 
         // ── Phase 2 singletons ──────────────────────────────────────────────
         $this->app->singleton(AddonAutoLoader::class);
         $this->app->singleton(AddonAssetLinker::class, fn (): AddonAssetLinker => AddonAssetLinker::fromConfig());
-        $this->app->singleton(ThemeAssetLinker::class, fn (): ThemeAssetLinker => ThemeAssetLinker::fromConfig());
         $this->app->singleton(ThemeAddonRegistrar::class);
         $this->app->singleton(AddonRegistry::class);
 
@@ -75,6 +82,16 @@ class AddonServiceProvider extends ServiceProvider
             // internal guard re-checks the resolved ClassLoader instance; this provider-level
             // call is the boot-halt fence that fires BEFORE the loader runs at all.
             $this->app->make(AutoloadGuard::class)->assertRuntimeAutoloadSupported();
+        }
+
+        // The links are not committed. Made before the loader, so a console run
+        // such as `migrate` boots the bundled addons and finds their migrations.
+        if ($this->app->runningInConsole()) {
+            try {
+                $this->app->make(BundledAddonLinker::class)->link();
+            } catch (Throwable $throwable) {
+                Log::error('Linking the bundled addons failed: '.$throwable->getMessage());
+            }
         }
 
         // ── Loader: runs in ALL contexts (D2-11) ────────────────────────────
@@ -97,45 +114,23 @@ class AddonServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        if (!$this->app->runningInConsole()) {
+        if (!$this->app->runningInConsole() && !$this->setupRunActive()) {
             $this->app->make(AddonDiscoveryService::class)->primeIfNeeded();
-            $this->syncAddonSettings();
         }
     }
 
     /**
-     * Sync enabled addons' declared settings into the addon_settings table.
-     *
-     * Runs once per worker boot (not per request), alongside the cache prime.
-     * Gated on installed() so it no-ops (silently) when the DB is unreachable or
-     * the app is not yet installed, then guarded by an addon_settings table-
-     * existence check for the v8 upgrade window, and finally swallows any sync
-     * error so settings sync can never break application boot.
+     * The engine's addon_cache step rebuilds the cache; a mid-migrate upsert
+     * would write columns that do not exist yet. A corrupt state file never blocks boot.
      */
-    private function syncAddonSettings(): void
+    private function setupRunActive(): bool
     {
-        // Fresh install / unreachable DB: nothing to sync yet. installed()
-        // swallows connection failures silently (see app/helpers.php), so a
-        // pre-install boot (/system/install) no longer logs a spurious warning.
-        if (!installed()) {
-            return;
-        }
-
         try {
-            // Installed, but the addon-settings migration may not have run yet
-            // (v8 upgrade window). The DB is reachable here, so hasTable() won't
-            // throw a connection error — it just reports the missing table.
-            if (!Schema::hasTable('addon_settings')) {
-                return;
-            }
-
-            $this->app->make(AddonSettingSyncService::class)->sync();
-        } catch (Throwable $throwable) {
-            // A genuine failure against a reachable DB — never halt boot (it
-            // self-heals next boot) but surface it so persistent drift shows.
-            Log::warning('Addon settings sync failed during boot; continuing startup.', [
-                'exception' => $throwable,
-            ]);
+            $status = $this->app->make(SetupRunState::class)->read()?->status;
+        } catch (Throwable) {
+            return false;
         }
+
+        return $status !== null && $status !== RunStatus::Done;
     }
 }

@@ -14,14 +14,14 @@ use Illuminate\Support\Facades\Blade;
 $manifest = dirname(__DIR__, 3).'/modules/phpvms-airside-theme/public/build/manifest.json';
 
 /**
- * Lay out public/ the way a deployment does: public/storage/themes/airside is
- * the theme's own public folder (the storage link plus ThemeAssetLinker).
+ * Lay out public/ the way a deployment does: public/storage/ext/airside is the
+ * theme's own public folder (AddonAssetLinker).
  */
 function deployedPublicPath(): string
 {
     $public = sys_get_temp_dir().'/airside-public-'.uniqid('', true);
-    mkdir($public.'/storage/themes', 0777, true);
-    symlink(base_path('modules/phpvms-airside-theme/public'), $public.'/storage/themes/airside');
+    mkdir($public.'/storage/ext', 0777, true);
+    symlink(base_path('modules/phpvms-airside-theme/public'), $public.'/storage/ext/airside');
     app()->usePublicPath($public);
 
     return $public;
@@ -41,6 +41,7 @@ it('leaves the shared Vite instance on its own build directory', function (): vo
 })->skip(fn (): bool => !file_exists($manifest), 'Run `pnpm run build:themes` first.');
 
 it('uses the module hot file while the dev server runs', function (): void {
+    $this->withVite();
     deployedPublicPath();
     $hot = base_path('modules/phpvms-airside-theme/public/hot');
     file_put_contents($hot, 'http://localhost:5199');
@@ -53,5 +54,4 @@ it('uses the module hot file while the dev server runs', function (): void {
     } finally {
         unlink($hot);
     }
-
 });

@@ -2,9 +2,8 @@
 
 namespace App\Http\Controllers\Frontend;
 
-use App\Addons\AddonRegistry;
 use App\Contracts\Controller;
-use App\Features\Hooks\Points\RenderingProfileCards;
+use App\Features\Addons\AddonRegistry;
 use App\Features\OAuth\Helpers\OAuthConnectionService;
 use App\Features\OAuth\Helpers\SocialiteProviderRegistry;
 use App\Features\Profile\Actions\CreatePersonalToken;
@@ -13,6 +12,7 @@ use App\Features\Profile\Actions\RevokeAuthorizedApp;
 use App\Features\Profile\Actions\RevokeToken;
 use App\Features\Profile\Actions\UpdateProfile;
 use App\Features\Tour\Enums\TourStatus;
+use App\Hooks\Slots\SlotProfileCards;
 use App\Http\Data\ApiConnectionsData;
 use App\Http\Data\ProfileConnectionData;
 use App\Http\Data\ProfileData;
@@ -72,6 +72,20 @@ class ProfileController extends Controller
     public function index(): View|InertiaResponse|RedirectResponse
     {
         return $this->show(Auth::user()->id);
+    }
+
+    /**
+     * Back to the profile's Security section once the password is confirmed (the route's
+     * password.confirm middleware), so the two-factor and passkey controls are unlocked.
+     * It sits on the profile page in SPA-data themes and on the edit page in seven.
+     */
+    public function security(): RedirectResponse
+    {
+        $page = theme_uses_spa_data()
+            ? route('frontend.profile.index')
+            : route('frontend.profile.edit', Auth::id());
+
+        return redirect()->to($page.'#security');
     }
 
     public function show(int $id): RedirectResponse|View|InertiaResponse
@@ -157,7 +171,7 @@ class ProfileController extends Controller
                         : null,
                 ),
             ],
-            renderHooks: fn (): array => [new RenderingProfileCards($profile())],
+            renderHooks: fn (): array => [new SlotProfileCards($profile())],
         );
     }
 
@@ -238,7 +252,7 @@ class ProfileController extends Controller
             'airlines'                 => $airlines,
             'airports'                 => $airports,
             'hubs_only'                => setting('operations.home_hubs_only'),
-            'countries'                => Countries::getSelectList(),
+            'countries'                => Countries::getSelectList($user->country),
             'timezones'                => Timezonelist::toArray(),
             'userFields'               => $userFields,
             'oauthConnections'         => $oauthConnections,

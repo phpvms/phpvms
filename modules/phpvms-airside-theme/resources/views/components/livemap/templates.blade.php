@@ -16,11 +16,16 @@
             <span data-field="meta" class="vms-live-muted block truncate text-xs"></span>
         </span>
         <span class="grid justify-items-end gap-1">
-            <span data-field="phase" class="vms-live-phase rounded-full px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap"></span>
+            <x-ts-badge color="secondary" light round data-field="phase" class="vms-live-phase whitespace-nowrap"></x-ts-badge>
             <span data-field="altitude" class="vms-live-muted text-xs whitespace-nowrap tabular-nums"></span>
         </span>
         <progress data-field="progress" max="100" value="0" class="vms-live-progress col-span-2 h-[3px] w-full" aria-label="Progress"></progress>
     </button>
+</template>
+
+{{-- The phase badge once airborne (departing, enroute, arriving); the island copies its classes. --}}
+<template data-tpl="phase-airborne">
+    <x-ts-badge color="primary" light round class="vms-live-phase whitespace-nowrap"></x-ts-badge>
 </template>
 
 <template data-tpl="empty">
@@ -44,9 +49,7 @@
         <div class="vms-live-detail grid max-h-[calc(100dvh-15rem)] gap-4 overflow-y-auto p-5 max-md:max-h-[45dvh] max-md:gap-3 max-md:p-4">
             <div class="flex items-center justify-between gap-3">
                 <p class="vms-live-eyebrow m-0 text-[11px] font-bold tracking-[0.14em] uppercase">Selected flight</p>
-                <button type="button" data-action="close" class="vms-live-close grid size-8 cursor-pointer place-items-center rounded-full" aria-label="Close flight details">
-                    <x-ts-icon name="phosphor.x.light" class="size-4" />
-                </button>
+                <x-ts-button flat round color="slate" icon="phosphor.x.light" data-action="close" class="vms-live-close size-8 p-0! dark:text-dark-400!" aria-label="Close flight details" />
             </div>
 
             <p data-field="status" class="vms-live-muted m-0 text-sm" hidden>Loading…</p>

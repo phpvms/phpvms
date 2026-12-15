@@ -6,7 +6,7 @@
     <div class="col-12">
       <h1>{{ $page->name }}</h1>
 
-      {!! $page->body !!}
+      <x-page-sections :page="$page" :preview="$preview ?? false" />
     </div>
   </div>
 @endsection

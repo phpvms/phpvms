@@ -79,12 +79,13 @@
                                             class="{{ $customization['title.text'] }} focus:outline-none"
                                             @endif>{{ $title }}</h2>
                                 @endif
-                                <button type="button" x-on:click="show = false" aria-label="Close" dusk="tallstackui_slide_close">
+                                <x-dynamic-component :component="TallStackUi::prefix('button')" flat color="slate" class="p-0!"
+                                                     x-on:click="show = false" aria-label="Close" dusk="tallstackui_slide_close">
                                     <x-dynamic-component :component="TallStackUi::prefix('icon')"
                                                          :icon="TallStackUi::icon('x-mark')"
                                                          internal
                                                          class="{{ $customization['title.close'] }}" />
-                                </button>
+                                </x-dynamic-component>
                             </div>
                         </div>
                         <div @class([$customization['body'], $customization['body.paddingless'] => $paddingless])>

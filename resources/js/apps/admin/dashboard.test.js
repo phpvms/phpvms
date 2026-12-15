@@ -7,6 +7,7 @@ import {
   removeDashboardWidget,
   saveDashboardLayouts,
   serializeLayout,
+  sparseTicks,
 } from "./dashboard/index";
 
 beforeEach(() => {
@@ -306,4 +307,84 @@ it("reveals the add-widget and reset buttons alongside save, and hides them agai
 
   expect(document.querySelector("[data-dashboard-layout-add]").classList).toContain("hidden");
   expect(document.querySelector("[data-dashboard-layout-reset]").classList).toContain("hidden");
+});
+
+function renderDoughnut(width, height, legendWidth, values = [1200, 34]) {
+  vi.spyOn(SVGGraphicsElement.prototype, "getBBox").mockReturnValue({
+    x: 0,
+    y: 0,
+    width: legendWidth,
+    height: 36,
+  });
+  const chart = document.createElement("div");
+  Object.defineProperties(chart, {
+    clientWidth: { value: width },
+    clientHeight: { value: height },
+  });
+  chart.dataset.dashboardChart = "doughnut";
+  chart.dataset.chartPayload = JSON.stringify({ labels: ["Accepted", "Rejected"], values });
+  document.body.appendChild(chart);
+
+  bootstrap();
+  vi.restoreAllMocks();
+
+  // d3.arc starts the first slice at the top of the outer edge: "M0,-r".
+  const outer = -Number(
+    chart
+      .querySelector("path")
+      .getAttribute("d")
+      .match(/^M[^,]+,([^A]+)A/)[1],
+  );
+  const ring = chart.querySelector("svg > g:last-child");
+  const ringX = Number(ring.getAttribute("transform").match(/translate\(([^,]+),/)[1]);
+  const legendX = Number(
+    chart
+      .querySelector("svg > g:first-child")
+      .getAttribute("transform")
+      .match(/translate\(([^,]+),/)[1],
+  );
+  const total = Array.from(ring.querySelectorAll("text")).find((t) => t.textContent !== "total");
+
+  return { outer, ringX, legendX, total };
+}
+
+it("thins ordinal axis labels to the width available", () => {
+  const labels = Array.from({ length: 30 }, (_, i) => `D${i}`);
+
+  expect(sparseTicks(labels, 2000)).toEqual(labels);
+  expect(sparseTicks(labels, 480)).toEqual(labels.filter((_, i) => i % 3 === 0));
+  expect(sparseTicks(labels, 0)).toEqual(["D0"]);
+  expect(sparseTicks([], 300)).toEqual([]);
+});
+
+it("sizes the doughnut ring around the measured legend", () => {
+  const narrowLegend = renderDoughnut(300, 200, 100);
+
+  expect(narrowLegend.ringX + narrowLegend.outer).toBeLessThanOrEqual(narrowLegend.legendX);
+  expect(narrowLegend.legendX + 100).toBeLessThanOrEqual(300);
+
+  document.body.innerHTML = "";
+  const wideLegend = renderDoughnut(300, 200, 180);
+
+  expect(wideLegend.outer).toBeLessThan(narrowLegend.outer);
+  expect(wideLegend.ringX + wideLegend.outer).toBeLessThanOrEqual(wideLegend.legendX);
+  expect(wideLegend.legendX + 180).toBeLessThanOrEqual(300);
+});
+
+it("keeps the doughnut total inside the hole of the ring", () => {
+  const roomy = renderDoughnut(600, 300, 100);
+  expect(roomy.total.getAttribute("font-size")).toBe("22");
+
+  document.body.innerHTML = "";
+  const scaled = renderDoughnut(260, 200, 100);
+  const size = Number(scaled.total.getAttribute("font-size"));
+  const hole = scaled.outer * 0.58 * 2;
+  // ~0.6em per glyph for the digits and separator of "1,234".
+  expect(size).toBeLessThan(22);
+  expect(size * 0.6 * scaled.total.textContent.length).toBeLessThanOrEqual(hole);
+  expect(size).toBeLessThanOrEqual(hole / 2);
+
+  // Near the 12px ring floor there is no room for a number, so it is left out.
+  document.body.innerHTML = "";
+  expect(renderDoughnut(160, 200, 100).total).toBeUndefined();
 });

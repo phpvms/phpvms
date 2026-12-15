@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Addons\Support\AddonAssetLinker;
+use App\Features\Addons\Support\AddonAssetLinker;
 use Illuminate\Support\Facades\File;
 
 beforeEach(function (): void {
@@ -26,6 +26,18 @@ it('link() symlinks {addon}/public to public/ext/{lower-name}', function (): voi
     $link = $this->publicExt.'/demo';
     expect(is_link($link))->toBeTrue()
         ->and(realpath($link))->toBe(realpath($this->addonDir.'/public'));
+});
+
+it('link() uses a relative target that survives moving the install', function (): void {
+    $this->linker->link('Demo', $this->addonDir);
+
+    expect(readlink($this->publicExt.'/demo'))->toBe('../../modules/Demo/public');
+
+    $moved = $this->base.'-moved';
+    rename($this->base, $moved);
+    $this->base = $moved;
+
+    expect(file_get_contents($moved.'/public/ext/demo/app.js'))->toBe('console.log(1)');
 });
 
 it('link() is a no-op when the addon has no public dir', function (): void {

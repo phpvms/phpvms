@@ -26,7 +26,6 @@ it('creates a linked menu item when the page is added to the menu', function ():
             'type'        => PageType::PAGE->value,
             'public'      => false,
             'enabled'     => true,
-            'draft_body'  => 'Be nice',
             'add_to_menu' => true,
         ])
         ->call('create')
@@ -49,7 +48,6 @@ it('uses the given menu label', function (): void {
         ->fillForm([
             'name'        => 'Rules',
             'type'        => PageType::PAGE->value,
-            'draft_body'  => 'Be nice',
             'add_to_menu' => true,
             'menu_label'  => 'House rules',
         ])
@@ -64,7 +62,6 @@ it('creates no menu item when the toggle is off', function (): void {
         ->fillForm([
             'name'        => 'Rules',
             'type'        => PageType::PAGE->value,
-            'draft_body'  => 'Be nice',
             'add_to_menu' => false,
         ])
         ->call('create')
@@ -94,7 +91,6 @@ it('does not add a menu item for an editor without the menu permission', functio
             'type'        => PageType::PAGE->value,
             'public'      => false,
             'enabled'     => true,
-            'draft_body'  => 'Be nice',
             'add_to_menu' => true,
         ])
         ->call('create')

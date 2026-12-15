@@ -4,34 +4,21 @@ declare(strict_types=1);
 
 namespace App\Filament\Pages;
 
+use App\Contracts\Addons\AddonSettings as AddonSettingsClass;
 use App\Enums\Ability;
 use App\Enums\NavigationGroup;
+use App\Features\Addons\Support\AddonSettingsRegistry;
 use App\Filament\Concerns\AuthorizesAccess;
+use App\Filament\Concerns\EditsSettings;
 use App\Models\Addon;
-use App\Models\AddonSetting;
 use App\Services\AddonSettingService;
-use App\Support\SettingsTabs;
+use App\Support\Settings\SettingDefinition;
 use BackedEnum;
 use Filafly\Icons\Phosphor\Enums\Phosphor;
-use Filament\Actions\Action;
 use Filament\Facades\Filament;
-use Filament\Forms\Components\DatePicker;
-use Filament\Forms\Components\Select;
-use Filament\Forms\Components\TextInput;
-use Filament\Forms\Components\Toggle;
-use Filament\Notifications\Notification;
 use Filament\Pages\Concerns\InteractsWithFormActions;
 use Filament\Pages\Page;
-use Filament\Schemas\Components\Actions;
-use Filament\Schemas\Components\EmbeddedSchema;
-use Filament\Schemas\Components\Form;
-use Filament\Schemas\Components\Tabs;
-use Filament\Schemas\Components\Tabs\Tab;
-use Filament\Schemas\Schema;
-use Filament\Support\Exceptions\Halt;
-use Illuminate\Database\Eloquent\Collection;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
+use Illuminate\Support\Collection;
 use Override;
 use UnitEnum;
 
@@ -40,15 +27,19 @@ use UnitEnum;
  *
  * A single page class serves all addons: it resolves the owning addon from the
  * current panel id (which equals the addon's moduleKey/alias) and shows only
- * that addon's settings. It is registered into each module panel by
- * App\Contracts\Modules\PanelProvider; on the core admin panel the panel id
- * resolves to no addon, so the page is hidden and inaccessible there.
+ * the settings classes that addon registered, one section per class. It is
+ * registered into each module panel by App\Contracts\Modules\PanelProvider; on
+ * the core admin panel the panel id resolves to no addon, so the page is hidden
+ * and inaccessible there.
  *
- * @property-read Schema $form
+ * Laid out like the core Settings page (see {@see EditsSettings}).
  */
 class AddonSettings extends Page
 {
     use AuthorizesAccess;
+    use EditsSettings {
+        mount as private mountSettings;
+    }
     use InteractsWithFormActions;
 
     protected static string|UnitEnum|null $navigationGroup = NavigationGroup::Config;
@@ -56,8 +47,6 @@ class AddonSettings extends Page
     protected static string|BackedEnum|null $navigationIcon = Phosphor::GearLight;
 
     protected static ?int $navigationSort = 99;
-
-    public ?array $data = [];
 
     /**
      * Addon settings expose a single `edit` ability gating the save action.
@@ -74,23 +63,14 @@ class AddonSettings extends Page
 
     /**
      * The page is only available inside a panel whose id resolves to an addon
-     * that has at least one registered setting. Module access is enforced one
+     * that has at least one visible setting. Module access is enforced one
      * level up by User::canAccessPanel(); editing additionally requires the
      * `edit:addon-settings` permission (see canEdit()).
      */
     #[Override]
     public static function canAccess(): bool
     {
-        $addon = self::currentAddon();
-
-        if (!$addon instanceof Addon) {
-            return false;
-        }
-
-        return AddonSetting::query()
-            ->where('registry_id', $addon->registry_id)
-            ->where('type', '!=', 'hidden')
-            ->exists();
+        return self::visibleDefinitions()->isNotEmpty();
     }
 
     #[Override]
@@ -103,173 +83,69 @@ class AddonSettings extends Page
     {
         abort_unless(static::canAccess(), 403);
 
-        $this->fillForm();
+        $this->mountSettings();
     }
 
-    #[Override]
-    public function content(Schema $schema): Schema
+    protected function settingDefinitions(): Collection
     {
-        return $schema->components([
-            Form::make([EmbeddedSchema::make('form')])
-                ->id('form')
-                ->livewireSubmitHandler('save')
-                ->footer([
-                    $this->getFormActionsComponents(),
-                ]),
-        ]);
+        return self::visibleDefinitions();
     }
 
-    public function form(Schema $schema): Schema
+    protected function settingValue(SettingDefinition $definition): mixed
     {
-        return $schema
-            ->components($this->getFormSchema())
-            ->statePath('data');
+        return app($definition->class)->{$definition->name};
     }
 
-    protected function fillForm(): void
+    protected function persistSettings(array $values): ?string
     {
-        $formattedData = [];
-
-        foreach ($this->settings() as $setting) {
-            $formattedData[$setting->key] = $setting->value;
-        }
-
-        $this->form->fill($formattedData);
-    }
-
-    public function save(): void
-    {
-        abort_unless(static::canEdit(), 403);
-
         $addon = self::currentAddon();
         abort_unless($addon instanceof Addon, 403);
 
-        try {
-            $data = $this->form->getState();
+        app(AddonSettingService::class)->storeManyFor($addon->registry_id, $values, skipNull: false);
 
-            DB::transaction(function () use ($addon, $data): void {
-                $service = app(AddonSettingService::class);
-
-                foreach ($data as $key => $value) {
-                    $service->storeFor($addon->registry_id, $key, $value);
-                }
-            });
-
-            Notification::make()
-                ->success()
-                ->title('Settings saved successfully')
-                ->send();
-        } catch (Halt) {
-            return;
-        }
+        return null;
     }
 
-    public function getFormActionsComponents(): Actions
+    protected function sectionLabel(string $section): string
     {
-        return Actions::make([
-            $this->getSaveFormAction(),
-        ])->alignRight();
-    }
+        $class = (string) self::visibleDefinitions()
+            ->first(fn (SettingDefinition $definition): bool => $definition->section === $section)
+            ?->class;
 
-    protected function getSaveFormAction(): Action
-    {
-        return Action::make('save')
-            ->label(__('filament-panels::resources/pages/edit-record.form.actions.save.label'))
-            ->submit('save')
-            ->visible(static::canEdit())
-            ->keyBindings(['mod+s']);
-    }
-
-    protected function getFormSchema(): array
-    {
-        $tabs = [];
-
-        foreach (SettingsTabs::group($this->settings()) as $group => $settings) {
-            $tabs[] = Tab::make(Str::ucfirst((string) $group))
-                ->schema(
-                    $settings->map(fn (AddonSetting $setting): DatePicker|Toggle|TextInput|Select => $this->fieldFor($setting))->toArray()
-                );
+        if (!is_subclass_of($class, AddonSettingsClass::class)) {
+            return $section;
         }
 
-        return [
-            Tabs::make('addon_settings')
-                ->tabs($tabs)
-                ->columnSpanFull()
-                ->disabled(!static::canEdit()),
-        ];
+        /** @var class-string<AddonSettingsClass> $class */
+        return $class::sectionLabel();
+    }
+
+    protected function cancelUrl(): string
+    {
+        return Filament::getUrl();
+    }
+
+    protected function showsSaveActions(): bool
+    {
+        return static::canEdit();
     }
 
     /**
-     * Build the form field for a single setting, by type.
-     */
-    protected function fieldFor(AddonSetting $setting): DatePicker|Toggle|TextInput|Select
-    {
-        if ($setting->type === 'date') {
-            return DatePicker::make($setting->key)
-                ->label($setting->name)
-                ->helperText($setting->description)
-                ->format('Y-m-d')
-                ->native(false);
-        }
-
-        if ($setting->type === 'boolean' || $setting->type === 'bool') {
-            return Toggle::make($setting->key)
-                ->label($setting->name)
-                ->belowLabel($setting->description)
-                ->columnSpanFull()
-                ->inlineLabel()
-                ->offIcon(Phosphor::XLight)
-                ->offColor('danger')
-                ->onIcon(Phosphor::CheckLight)
-                ->onColor('success');
-        }
-
-        if ($setting->type === 'int' || $setting->type === 'integer') {
-            return TextInput::make($setting->key)
-                ->label($setting->name)
-                ->helperText($setting->description)
-                ->integer();
-        }
-
-        if ($setting->type === 'number' || $setting->type === 'float') {
-            return TextInput::make($setting->key)
-                ->label($setting->name)
-                ->helperText($setting->description)
-                ->numeric()
-                ->step(0.01);
-        }
-
-        if ($setting->type === 'select') {
-            return Select::make($setting->key)
-                ->label($setting->name)
-                ->helperText($setting->description)
-                ->options(list_to_assoc(explode(',', (string) $setting->options)));
-        }
-
-        return TextInput::make($setting->key)
-            ->label($setting->name)
-            ->helperText($setting->description)
-            ->string();
-    }
-
-    /**
-     * The current addon's settings (excluding hidden), ordered for display.
+     * The current addon's visible settings, in section then declaration order.
      *
-     * @return Collection<int, AddonSetting>
+     * @return Collection<int, SettingDefinition>
      */
-    protected function settings(): Collection
+    private static function visibleDefinitions(): Collection
     {
         $addon = self::currentAddon();
 
         if (!$addon instanceof Addon) {
-            return AddonSetting::query()->whereRaw('1 = 0')->get();
+            return collect();
         }
 
-        return AddonSetting::query()
-            ->where('registry_id', $addon->registry_id)
-            ->where('type', '!=', 'hidden')
-            ->orderBy('order')
-            ->get();
+        return collect(AddonSettingsRegistry::definitionsFor($addon->registry_id))
+            ->reject(fn (SettingDefinition $definition): bool => $definition->hidden)
+            ->values();
     }
 
     /**

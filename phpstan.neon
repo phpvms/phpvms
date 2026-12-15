@@ -21,6 +21,12 @@ parameters:
     # with and without the scan, and the `Modules\Sample` ignore below was
     # already unmatched either way.
 
+    # A first-party module the tests use. It is a plain directory, not a
+    # symlink, so scanning just it is cheap. It is not a composer PSR-4 entry,
+    # because that would win over the addon loader's copy of an updated addon.
+    scanDirectories:
+        - modules/phpvms-widgets
+
     # Deliberately broken fixture: a provider on the removed addon base class, to
     # test that the loader quarantines it instead of failing boot. A missing
     # parent class cannot be ignored by identifier, only excluded.
@@ -37,14 +43,10 @@ parameters:
         - identifier: class.notFound
           path: tests/fixtures/Addons/badhooks/app/Listeners/MissingPointListener.php
 
-        # The legacy Blade-theme controllers name views that only the seven theme
-        # supplies (`flights.simbrief_*`, `profile.*`), and the default theme is now
-        # airside, so no analysed view path contains them and the literal is not a
-        # view-string. The airside tests name theme views too.
+        # The airside tests name theme views that no analysed view path contains.
         - identifier: argument.type
           message: '#Parameter \#1 \$view of function view expects view-string\|null, string given#'
           paths:
-              - app/Http/Controllers/Frontend/*
               - tests/Feature/Airside/
 
         # PHPStan is not able to understand the pivot attributes at the moment

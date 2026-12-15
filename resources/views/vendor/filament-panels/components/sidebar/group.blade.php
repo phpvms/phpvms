@@ -76,7 +76,17 @@
     @endif
 
     @if ($hasDropdown)
+        {{--
+            Vendor override: shift instead of flip. The rail's nav is a scroll
+            container, so the float plugin treats its 76px box as the clipping
+            boundary; the flyout overflows it on both sides, and flip's best-fit
+            tie-break can land on the far side of the rail, off-screen. The rail
+            sits on the viewport edge, so the inline-end side is the only place
+            the flyout can go; shift only slides it vertically to stay in view.
+        --}}
         <x-filament::dropdown
+            :flip="false"
+            :shift="true"
             :placement="(__('filament-panels::layout.direction') === 'rtl') ? 'left-start' : 'right-start'"
             x-show="! $store.sidebar.isOpen"
         >

@@ -9,7 +9,6 @@
 
     $category = $this->tableFilters['category']['value'] ?? null;
     $official = (bool) ($this->tableFilters['official']['isActive'] ?? false);
-    $hideUntested = (bool) ($this->tableFilters['hide_untested']['isActive'] ?? false);
 @endphp
 
 <div class="addon-bar">
@@ -44,11 +43,6 @@
         wire:click="toggleFilterFlag('official')">
         <x-filament::icon :icon="Phosphor::ShieldCheckLight" />
         {{ __('addon-manager::addons.official') }}
-    </button>
-
-    <button type="button" class="addon-bar__pill" aria-pressed="{{ $hideUntested ? 'true' : 'false' }}"
-        wire:click="toggleFilterFlag('hide_untested')">
-        {{ __('addon-manager::addons.hide_untested') }}
     </button>
 
     <span class="addon-bar__sort">

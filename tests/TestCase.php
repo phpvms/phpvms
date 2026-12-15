@@ -4,50 +4,83 @@ declare(strict_types=1);
 
 namespace Tests;
 
-use App\Addons\Models\AddonBootCache;
-use App\Addons\Support\BootCache;
-use App\Addons\Support\ManifestParser;
+use App\Features\Addons\Models\AddonBootCache;
+use App\Features\Addons\Support\AddonRoots;
+use App\Features\Addons\Support\AddonSettingsRegistry;
+use App\Features\Addons\Support\BootCache;
+use App\Features\Addons\Support\ManifestParser;
+use App\Features\Setup\Actions\RunPostUpgradeTasks;
+use App\Features\Setup\Support\PostUpgradeTaskState;
+use App\Features\Setup\Support\SetupLock;
+use App\Features\Setup\Support\SetupRunState;
+use App\Features\Setup\Support\UpgradeCompleted;
+use App\Http\Middleware\AdminGate;
+use App\Http\Middleware\InstalledCheck;
+use App\Http\Middleware\SetupGate;
 use App\Services\SettingService;
 use App\Support\InstallMarker;
-use Database\Seeders\SettingsSeeder;
 use Illuminate\Foundation\Application;
+use Illuminate\Foundation\FileBasedMaintenanceMode;
+use Illuminate\Foundation\MaintenanceModeManager;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 use Illuminate\Support\Facades\ParallelTesting;
 use Override;
+use ReflectionClass;
 use TallStackUi\Components\Icon\Component as IconComponent;
 
 abstract class TestCase extends BaseTestCase
 {
     /**
-     * Whether this process already checked the boot cache for bundled themes.
+     * The boot cache files this process already primed.
+     *
+     * @var array<string, true>
      */
-    private static bool $bundledThemesPrimed = false;
+    private static array $primed = [];
 
     /**
-     * Boot the application with the bundled theme addons registered.
+     * The test boot cache phpunit.xml configures for core's own tests.
+     */
+    private static ?string $coreCache = null;
+
+    /**
+     * Boot the application from the test boot cache, with the bundled theme
+     * addons and the addon under test registered.
      *
-     * Theme addons register from the boot cache inside `register()`, and the
-     * cache is only ever written by a web boot or `addons:cache`. A fresh
-     * checkout (CI) has neither, so the bundled theme (airside) would be
-     * missing from every test. When the cache lacks a bundled theme, add it
-     * and boot again, once per process. Entries already in the cache stay.
+     * Addons register from the boot cache inside `register()`. phpunit.xml
+     * points it at a test-only file, so the suite never boots the addons
+     * enabled on the install it runs in. That file starts empty, so the
+     * bundled theme (airside) would be missing from every test. When an
+     * addon's own tests run (a test file inside an addon folder), they use a
+     * cache file of their own and the addon is enabled in it, so its routes,
+     * migrations and declarations exist; core tests never see it. A missing
+     * entry is added and the app booted again, once per process and file.
      */
     #[Override]
     public function createApplication(): Application
     {
-        $app = parent::createApplication();
+        $addon = $this->addonUnderTest();
 
-        if (self::$bundledThemesPrimed) {
+        // phpunit.xml's value, kept so a core test after an addon's test in the
+        // same process goes back to core's cache.
+        self::$coreCache ??= (string) ($_SERVER['ADDONS_BOOT_CACHE'] ?? 'bootstrap/cache/addons-phpunit.php');
+        $_SERVER['ADDONS_BOOT_CACHE'] = $_ENV['ADDONS_BOOT_CACHE'] = $addon === null
+            ? self::$coreCache
+            : 'bootstrap/cache/addons-phpunit-'.preg_replace('/[^a-z0-9]+/', '-', strtolower(basename($addon))).'.php';
+
+        $app = parent::createApplication();
+        $cachePath = $app->make(BootCache::class)->path();
+
+        if (isset(self::$primed[$cachePath])) {
             return $app;
         }
 
-        self::$bundledThemesPrimed = true;
+        self::$primed[$cachePath] = true;
 
         // Under --parallel another worker may write the cache between this
         // worker's first boot and its prime check, so the check alone can
-        // report nothing missing while the booted app still has no theme.
+        // report nothing missing while the booted app still lacks an addon.
         // Decide on the providers the first boot actually registered.
-        if ($this->primeBundledThemes($app) || !$this->bundledThemesRegistered($app)) {
+        if ($this->primeAddons($app, $addon) || !$this->enabledAddonsRegistered($app)) {
             $app = parent::createApplication();
         }
 
@@ -61,16 +94,38 @@ abstract class TestCase extends BaseTestCase
     }
 
     /**
-     * Whether every bundled theme now in the boot cache had its providers
-     * registered by the given application.
+     * The folder of the addon whose tests are running: the nearest folder
+     * above the test file that holds a manifest. Null for core's own tests.
      */
-    private function bundledThemesRegistered(Application $app): bool
+    private function addonUnderTest(): ?string
     {
-        foreach ($app->make(BootCache::class)->read() as $entry) {
-            if ($entry->type !== 'theme' || !$entry->enabled) {
-                continue;
+        // Pest declares the test file on each generated test class.
+        $reflection = new ReflectionClass(static::class);
+        $file = $reflection->hasProperty('__filename')
+            ? (string) $reflection->getStaticPropertyValue('__filename')
+            : (string) $reflection->getFileName();
+
+        $core = realpath(dirname(__DIR__));
+        $directory = realpath(dirname($file));
+
+        while ($directory !== false && $directory !== $core && $directory !== dirname($directory)) {
+            if (is_file($directory.'/manifest.json') || is_file($directory.'/module.json')) {
+                return $directory;
             }
 
+            $directory = dirname($directory);
+        }
+
+        return null;
+    }
+
+    /**
+     * Whether every enabled addon now in the boot cache had its providers
+     * registered by the given application.
+     */
+    private function enabledAddonsRegistered(Application $app): bool
+    {
+        foreach ($app->make(BootCache::class)->read() as $entry) {
             foreach ($entry->providers as $provider) {
                 if ($app->getProvider($provider) === null) {
                     return false;
@@ -82,39 +137,45 @@ abstract class TestCase extends BaseTestCase
     }
 
     /**
-     * Add every bundled theme addon missing from the boot cache.
+     * Add every bundled theme addon, and the addon under test, that is missing
+     * from the boot cache.
      *
      * @return bool Whether the cache was written
      */
-    private function primeBundledThemes(Application $app): bool
+    private function primeAddons(Application $app, ?string $addon): bool
     {
         $cache = $app->make(BootCache::class);
         $parser = $app->make(ManifestParser::class);
         $known = array_map(static fn (AddonBootCache $entry): string => $entry->registryId, $cache->read());
 
+        $directories = array_map(static fn (string $name): string => AddonRoots::bundledSource().'/'.$name, AddonRoots::bundled());
         $missing = [];
 
-        foreach (glob(rtrim((string) config('addons.paths.base'), '/').'/*', GLOB_ONLYDIR) ?: [] as $directory) {
+        foreach ([...$directories, ...($addon !== null ? [$addon] : [])] as $directory) {
             $manifest = $parser->parse(realpath($directory) ?: $directory);
 
-            if ($manifest === null || $manifest->type !== 'theme' || !$manifest->isBundled() || in_array($manifest->registryId, $known, true)) {
+            if ($manifest === null || in_array($manifest->registryId, $known, true)) {
                 continue;
             }
 
+            $bundledTheme = $manifest->type === 'theme' && $manifest->isBundled();
+
+            if (!$bundledTheme && $directory !== $addon) {
+                continue;
+            }
+
+            $known[] = $manifest->registryId;
             $missing[] = new AddonBootCache(
                 name: $manifest->name,
                 alias: $manifest->alias,
                 type: $manifest->type,
                 registryId: $manifest->registryId,
-                version: $manifest->version,
                 namespace: $manifest->namespace,
                 providers: $manifest->providers,
                 path: $manifest->path,
                 autoloadPath: $manifest->autoloadPath,
-                layout: $manifest->layout,
-                description: $manifest->description,
-                enabled: true,
                 files: $manifest->files,
+                icon: $manifest->icon,
             );
         }
 
@@ -129,22 +190,29 @@ abstract class TestCase extends BaseTestCase
     }
 
     /**
-     * Seed the settings table for every test.
+     * Apply the settings every test starts from.
      *
-     * This lives here rather than in a `beforeEach` in tests/Pest.php because
-     * that hook is scoped by `->in(...)` to the test directories, and Pest's
-     * agent mode (`pest --agent=...`) generates its test file outside them, so
-     * the hook never runs for it. Most code paths read settings, so an agent
-     * snippet would otherwise execute against an empty settings table.
+     * Settings need no seeding (each reads as its class default until saved);
+     * only the test-wide overrides below are written. This lives here rather
+     * than in a `beforeEach` in tests/Pest.php because that hook is scoped by
+     * `->in(...)` to the test directories, and Pest's agent mode
+     * (`pest --agent=...`) generates its test file outside them, so the hook
+     * never runs for it.
      *
-     * `parent::setUp()` runs first so RefreshDatabase has prepared the schema,
-     * which puts the seed at the same point in the lifecycle it occupied as a
-     * `beforeEach`.
+     * `parent::setUp()` runs first so RefreshDatabase has prepared the schema.
      */
     #[Override]
     protected function setUp(): void
     {
+        // Addon settings registrations are per process; the app booted below
+        // registers the enabled addons' classes again.
+        AddonSettingsRegistry::flush();
+
         parent::setUp();
+
+        // The sqlite test DB never records data migrations, so the update gate
+        // would redirect every admin request; tests that cover it opt back in.
+        $this->withoutMiddleware([SetupGate::class, AdminGate::class, InstalledCheck::class]);
 
         // Keep the install marker out of storage/framework: tests must neither
         // read a marker the host wrote nor leave one behind. One file per
@@ -153,9 +221,41 @@ abstract class TestCase extends BaseTestCase
         $marker->remove();
         $this->instance(InstallMarker::class, $marker);
 
-        $this->seed(SettingsSeeder::class);
+        // Same for the update run state and lock, per parallel worker.
+        $token = ParallelTesting::token() ?: '0';
+        $runState = new SetupRunState(storage_path('framework/testing/phpvms-update-'.$token.'.json'));
+        $runState->clear();
+        $this->instance(SetupRunState::class, $runState);
+        $this->app->bind(SetupLock::class, fn (): SetupLock => new SetupLock(storage_path('framework/testing/phpvms-update-'.$token.'.lock')));
+        $this->app->bind(RunPostUpgradeTasks::class, fn (): RunPostUpgradeTasks => new RunPostUpgradeTasks(
+            app(PostUpgradeTaskState::class),
+            new SetupLock(storage_path('framework/testing/phpvms-post-upgrade-'.$token.'.lock')),
+            app('events'),
+        ));
 
-        // The seeder ships `general.auto_airport_lookup` ON, which makes
+        // The completed marker must never reach the real storage/framework.
+        $completedPath = storage_path('framework/testing/update-7.0-completed-'.$token);
+        @unlink($completedPath);
+        // Every test DB records the 8.x schema, so only the file decides here.
+        $this->instance(UpgradeCompleted::class, new UpgradeCompleted($completedPath, databaseSignal: false));
+
+        // And maintenance mode: a test's down/up must not touch the dev site, nor its down file 503 a test.
+        $downPath = storage_path('framework/testing/down-'.$token);
+        @unlink($downPath);
+        $maintenance = $this->app->make(MaintenanceModeManager::class);
+        $maintenance->extend('file', fn (): FileBasedMaintenanceMode => new class($downPath) extends FileBasedMaintenanceMode
+        {
+            public function __construct(private readonly string $downPath) {}
+
+            #[Override]
+            protected function path(): string
+            {
+                return $this->downPath;
+            }
+        });
+        $maintenance->forgetDrivers();
+
+        // The default for `airports.auto_airport_lookup` is ON, which makes
         // AirportService::lookupAirport() issue a LIVE HTTP request to
         // config('phpvms.api_url') (AirportService.php:86-88). Any test that
         // touches an unknown airport would then pass or fail on network
@@ -167,11 +267,8 @@ abstract class TestCase extends BaseTestCase
         // turns it back on itself AND fakes the HTTP response.
         app(SettingService::class)->store('general.auto_airport_lookup', false);
 
-        // The seeder ships `general.theme` as airside (the default for fresh
-        // installs). The suite predates that and most theme-dependent tests
-        // assume skylight, so every test starts on it. A test that wants
-        // airside activates it itself (`useAirside()`), and the fresh-install
-        // test resets the row to what the seeder ships.
-        app(SettingService::class)->store('general.theme', 'skylight');
+        // Tests run on airside, whose pages load the built theme assets. The
+        // suite must not depend on a build or on the theme's storage link.
+        $this->withoutVite();
     }
 }

@@ -573,8 +573,7 @@ test('flight importer', function (): void {
     ])->first();
     $subfleets = $flight->subfleets;
     expect($subfleets)->toHaveCount(2)
-        ->and($subfleets[1]->type)->toEqual('B737')
-        ->and($subfleets[1]->name)->toEqual('B737');
+        ->and($subfleets->contains(fn ($subfleet): bool => $subfleet->type === 'B737' && $subfleet->name === 'B737'))->toBeTrue();
 });
 
 test('flight importer empty custom fields', function (): void {

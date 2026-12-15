@@ -4,11 +4,14 @@ namespace App\Filament\Pages;
 
 use App\Enums\Ability;
 use App\Enums\NavigationGroup;
+use App\Features\Addons\Actions\RunAddonSetup;
+use App\Features\Addons\AddonRegistry;
+use App\Features\Addons\Support\OctaneReloader;
+use App\Features\Setup\Actions\DetectPendingWork;
+use App\Features\Setup\Support\CoreSeeds;
 use App\Filament\Concerns\AuthorizesAccess;
 use App\Jobs\BackfillPirepsParentFlight;
 use App\Services\CronService;
-use App\Services\Installer\InstallerService;
-use App\Services\Installer\SeederService;
 use App\Services\KvpService;
 use App\Services\VersionService;
 use BackedEnum;
@@ -28,6 +31,7 @@ use Illuminate\Support\Facades\Process;
 use Illuminate\Support\Str;
 use Override;
 use Symfony\Component\Process\PhpExecutableFinder;
+use Throwable;
 use UnitEnum;
 
 use function Illuminate\Support\defer;
@@ -208,6 +212,17 @@ class Maintenance extends Page
                         Process::env(['APP_RUNNING_IN_CONSOLE' => true])
                             ->run([$this->getPhpBinary(), base_path('artisan'), $call])->throw();
                     }
+
+                    // Local boots scan addon classes live, and a cached config would hide .env edits.
+                    if (!is_local_env()) {
+                        // optimize runs addons:cache after route:cache, so build it first or addon routes are left out.
+                        foreach (['addons:cache', 'optimize'] as $call) {
+                            Process::env(['APP_RUNNING_IN_CONSOLE' => true])
+                                ->run([$this->getPhpBinary(), base_path('artisan'), $call])->throw();
+                        }
+
+                        app(OctaneReloader::class)->reload();
+                    }
                 } else {
                     Artisan::call('cache:clear');
 
@@ -217,12 +232,24 @@ class Maintenance extends Page
                         Artisan::call('filament:optimize-clear');
 
                         Log::info('Clearing cache', [Artisan::output()]);
+
+                        if (!is_local_env()) {
+                            // Without a fresh boot cache, optimize would cache routes that miss the addon routes.
+                            if (Artisan::call('addons:cache') !== 0) {
+                                Log::error('Clearing cache: addons:cache failed, optimize skipped', [Artisan::output()]);
+
+                                return;
+                            }
+
+                            if (Artisan::call('optimize') === 0) {
+                                app(OctaneReloader::class)->reload();
+                            }
+                        }
                     });
                 }
 
                 Notification::make()
                     ->title(__('filament.maintenance_cache_cleared'))
-                    ->body(__('filament.maintenance_recommend_optimize'))
                     ->success()
                     ->send();
             });
@@ -257,7 +284,36 @@ class Maintenance extends Page
             ->color('warning')
             ->label(__('filament.maintenance_resync_all_seeds'))
             ->action(function (): void {
-                app(SeederService::class)->syncAllSeeds();
+                app(CoreSeeds::class)->sync();
+
+                $registry = app(AddonRegistry::class);
+                $failed = [];
+
+                foreach ($registry->enabled() as $addon) {
+                    if (!is_dir($addon->getPath())) {
+                        $registry->disableMissing($addon);
+
+                        continue;
+                    }
+
+                    // One broken addon must not stop the others.
+                    try {
+                        app(RunAddonSetup::class)->handle($addon);
+                    } catch (Throwable $throwable) {
+                        Log::error(sprintf('Addon "%s" setup failed during seed resync: %s', $addon->getName(), $throwable->getMessage()), ['exception' => $throwable]);
+                        $failed[] = $addon->getName();
+                    }
+                }
+
+                if ($failed !== []) {
+                    Notification::make()
+                        ->title(__('filament.maintenance_seeds_resynced'))
+                        ->body(__('filament.maintenance_addon_setup_failed', ['addons' => implode(', ', $failed)]))
+                        ->warning()
+                        ->send();
+
+                    return;
+                }
 
                 Notification::make()
                     ->title(__('filament.maintenance_seeds_resynced'))
@@ -276,11 +332,16 @@ class Maintenance extends Page
                 if (function_exists('proc_open')) {
                     Process::env(['APP_RUNNING_IN_CONSOLE' => true])
                         ->run([$this->getPhpBinary(), base_path('artisan'), 'optimize'])->throw();
+                    app(OctaneReloader::class)->reload();
                 } else {
                     // We have to defer it because it kills the livewire request, thus throwing errors.
                     defer(function (): void {
-                        Artisan::call('optimize');
+                        $optimized = Artisan::call('optimize') === 0;
                         Artisan::call('filament:optimize');
+
+                        if ($optimized) {
+                            app(OctaneReloader::class)->reload();
+                        }
                     });
                 }
 
@@ -311,8 +372,7 @@ class Maintenance extends Page
 
     public function updateDatabase(): Action
     {
-        $upgradePending = app(InstallerService::class)
-            ->isUpgradePending();
+        $upgradePending = app(DetectPendingWork::class)->handle()->blocksPanel();
 
         return Action::make('updateDatabase')
             ->icon(Phosphor::ArrowsClockwiseLight)

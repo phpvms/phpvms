@@ -6,8 +6,6 @@
     <x-vms::page name="content-page" label="{{ $page->name }}">
         <x-vms::page.header :title="$page->name" />
 
-        <article class="vms-prose max-w-3xl text-[14px] leading-relaxed">
-            {!! $page->body !!}
-        </article>
+        <x-page-sections :page="$page" :preview="$preview ?? false" />
     </x-vms::page>
 @endsection

@@ -16,6 +16,12 @@ class NewsService extends Service
      */
     public function addNews(array $attrs): News
     {
+        // A news item is published when added unless the caller explicitly
+        // hands in a `published_at` (null for a draft, or a scheduled time).
+        if (!array_key_exists('published_at', $attrs)) {
+            $attrs['published_at'] = now();
+        }
+
         $news = News::create($attrs);
 
         if (array_key_exists('send_notifications', $attrs) && get_truth_state($attrs['send_notifications'])) {

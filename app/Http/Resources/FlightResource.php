@@ -42,7 +42,9 @@ class FlightResource extends Resource
     #[Override]
     public function toArray(Request $request): array
     {
-        $res = parent::toArray($request);
+        // `subfleets` is set below; serialising the relation here too would
+        // convert every aircraft of every subfleet for nothing.
+        $res = $this->resource->withoutRelation('subfleets')->toArray();
 
         // Backwards-compat alias: 'active' mirrors 'enabled' for existing API consumers.
         $res['active'] = $res['enabled'] ?? null;
@@ -74,6 +76,8 @@ class FlightResource extends Resource
 
         $distance = Distance::make($res['distance'], config('phpvms.internal_units.distance'));
         $res['distance'] = $distance->getResponseUnits();
+
+        $res = $this->withAirportIcaos($res);
 
         $res['airline'] = new AirlineResource($this->airline);
         $res['subfleets'] = SubfleetResource::collection($this->whenLoaded('subfleets'));

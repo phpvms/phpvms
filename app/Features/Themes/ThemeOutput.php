@@ -20,7 +20,8 @@ use Illuminate\Support\Facades\Schema;
  * fields, global `head` rows. Footer order: the theme's `footer` fields, global
  * `footer` rows. Global rows follow the theme's values in `order`. CSS (a
  * `css` field or a row of type `css`) is wrapped in `<style>` with any
- * `</style` neutralised; everything else is raw HTML. Blank values emit nothing.
+ * `</style` neutralised; a row of type `script` is wrapped in one `<script>`
+ * (see {@see self::script()}); everything else is raw HTML. Blank values emit nothing.
  *
  * Output is cached in the default store under
  * `theme-output:{theme}:{versions}:v{N}:{head|footer}`. `N` is the counter
@@ -180,10 +181,54 @@ final readonly class ThemeOutput
                 continue;
             }
 
-            $out[] = $row->type === GlobalSlotType::CSS ? $this->style($value) : $value;
+            $out[] = match ($row->type) {
+                GlobalSlotType::CSS    => $this->style($value),
+                GlobalSlotType::SCRIPT => $this->script($value),
+                GlobalSlotType::HTML   => $value,
+            };
         }
 
         return $out;
+    }
+
+    /**
+     * Drops one `<script …>…</script>` pair wrapping the whole value, so pasted
+     * tags do not nest, then neutralises any `</script` left inside. A value
+     * with more than one block is not unwrapped. A single pair whose opening
+     * tag has a `src` attribute is returned unchanged.
+     *
+     * `<!--` followed by `<script` makes the parser ignore the closing
+     * `</script>`. So `<!--` is written as `\x3C!--`, which keeps its value
+     * inside strings, regex and template literals. A `<!--` that starts a line
+     * is a legacy JS comment and stays; while one is left, `<script` is written
+     * as `\x3Cscript` instead.
+     */
+    private function script(string $js): string
+    {
+        if (preg_match('/^\s*<script\b((?:[^>"\']|"[^"]*"|\'[^\']*\')*)>((?:(?!<\/script).)*)<\/script\s*>\s*$/is', $js, $m) === 1) {
+            // A pasted external script tag already is the element, so it goes out as-is.
+            if (preg_match('/[\s\/]src(?![\w-])/i', preg_replace('/"[^"]*"|\'[^\']*\'/', '', $m[1]) ?? $m[1]) === 1) {
+                return $js;
+            }
+
+            $js = $m[2];
+        }
+
+        $js = str_ireplace('</script', '<\/script', $js);
+
+        // Line start is after CR, LF or CRLF, as browsers also end lines at a lone CR.
+        $js = preg_replace_callback(
+            '/((?<![^\r\n])[ \t]*)?<!--/',
+            fn (array $m): string => $m[1] === null ? '\\x3C!--' : $m[0],
+            $js,
+            flags: PREG_UNMATCHED_AS_NULL,
+        ) ?? $js;
+
+        if (preg_match('/(?<![^\r\n])[ \t]*<!--/', $js) === 1) {
+            $js = preg_replace('/<(script[\s\/>])/i', '\\x3C$1', $js) ?? $js;
+        }
+
+        return '<script>'.$js.'</script>';
     }
 
     private function style(string $css): string

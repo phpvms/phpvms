@@ -232,6 +232,15 @@ function axisText(sel, size = 10) {
 }
 
 /**
+ * Every nth label, so an ordinal axis never draws more labels than fit.
+ * `.ticks()` is a no-op on band and point scales, which draw every label.
+ */
+export function sparseTicks(labels, width, minSpacing = 48) {
+  const step = Math.max(1, Math.ceil((labels.length * minSpacing) / Math.max(width, 1)));
+  return labels.filter((_, i) => i % step === 0);
+}
+
+/**
  * Wrap the plot area of a Cartesian chart in a clip path so bars/lines
  * never bleed outside the plot box. Axes stay fixed; the returned group
  * holds the (unzoomed) content.
@@ -291,7 +300,7 @@ function renderBar(el, data) {
 
   g.append("g")
     .attr("transform", `translate(0,${height})`)
-    .call(d3.axisBottom(x).ticks(Math.min(labels.length, 12)).tickSizeOuter(0))
+    .call(d3.axisBottom(x).tickValues(sparseTicks(labels, width)).tickSizeOuter(0))
     .call((a) => a.selectAll("text").call(axisText))
     .call((a) => a.select(".domain").remove())
     .attr("color", "currentColor")
@@ -349,7 +358,7 @@ function renderLine(el, data) {
 
   g.append("g")
     .attr("transform", `translate(0,${height})`)
-    .call(d3.axisBottom(x).ticks(Math.min(labels.length, 10)).tickSizeOuter(0))
+    .call(d3.axisBottom(x).tickValues(sparseTicks(labels, width)).tickSizeOuter(0))
     .call((a) => a.selectAll("text").call(axisText))
     .call((a) => a.select(".domain").remove())
     .attr("color", "currentColor")
@@ -374,50 +383,12 @@ function renderDoughnut(el, data) {
   if (!labels.length || values.every((v) => !v)) return noData(el);
 
   const { width, height } = chartSize(el, 260);
-  const radius = Math.max(12, Math.min(width / 3, height / 2) - 24);
   const s = svg(el, width, height);
-  const g = s.append("g").attr("transform", `translate(${width / 2 - radius - 40},${height / 2})`);
-
-  const pie = d3
-    .pie()
-    .sort(null)
-    .value((d) => d[1]);
-  const arc = d3
-    .arc()
-    .innerRadius(radius * 0.58)
-    .outerRadius(radius);
   const color = d3.scaleOrdinal().domain(labels).range(categoricalColors());
 
-  g.selectAll("path")
-    .data(pie(values.map((v, i) => [labels[i], v])))
-    .join("path")
-    .attr("d", arc)
-    .attr("fill", (d) => color(d.data[0]))
-    .append("title")
-    .text((d) => `${d.data[0]}: ${Number(d.data[1]).toLocaleString()}`);
-
-  const total = values.reduce((a, b) => a + b, 0);
-  g.append("text")
-    .attr("text-anchor", "middle")
-    .attr("dy", "-0.2em")
-    .attr("font-size", 22)
-    .attr("font-weight", 600)
-    .attr("fill", "currentColor")
-    .text(total.toLocaleString());
-  g.append("text")
-    .attr("text-anchor", "middle")
-    .attr("dy", "1.4em")
-    .attr("font-size", 10)
-    .attr("fill", "currentColor")
-    .attr("opacity", 0.6)
-    .text("total");
-
-  const legend = s
-    .append("g")
-    .attr(
-      "transform",
-      `translate(${width / 2 + radius - 20},${height / 2 - (labels.length * 18) / 2})`,
-    );
+  // The legend is laid out first and measured, so the ring takes only the
+  // width it leaves and neither runs off the edge of a narrow widget.
+  const legend = s.append("g");
   legend
     .selectAll("g")
     .data(labels)
@@ -439,6 +410,61 @@ function renderDoughnut(el, data) {
         .attr("fill", "currentColor")
         .text(`${label} (${values[i].toLocaleString()})`);
     });
+
+  const pad = 8;
+  const gap = 16;
+  const legendWidth = legend.node().getBBox().width;
+  const radius = Math.max(
+    12,
+    Math.min((width - legendWidth - gap - pad * 2) / 2, height / 2 - pad),
+  );
+  const left = Math.max(pad, (width - (radius * 2 + gap + legendWidth)) / 2);
+  legend.attr(
+    "transform",
+    `translate(${left + radius * 2 + gap},${height / 2 - (labels.length * 18) / 2})`,
+  );
+
+  const g = s.append("g").attr("transform", `translate(${left + radius},${height / 2})`);
+
+  const pie = d3
+    .pie()
+    .sort(null)
+    .value((d) => d[1]);
+  const arc = d3
+    .arc()
+    .innerRadius(radius * 0.58)
+    .outerRadius(radius);
+
+  g.selectAll("path")
+    .data(pie(values.map((v, i) => [labels[i], v])))
+    .join("path")
+    .attr("d", arc)
+    .attr("fill", (d) => color(d.data[0]))
+    .append("title")
+    .text((d) => `${d.data[0]}: ${Number(d.data[1]).toLocaleString()}`);
+
+  const total = values.reduce((a, b) => a + b, 0).toLocaleString();
+  // Scale the total to fit the hole (~0.6em per glyph); below 10px it can't be read, so leave it out.
+  const hole = radius * 0.58;
+  const totalSize = Math.min(22, (hole * 1.6) / (total.length * 0.6), hole * 0.8);
+  if (totalSize < 10) return;
+
+  g.append("text")
+    .attr("text-anchor", "middle")
+    .attr("dy", "-0.2em")
+    .attr("font-size", totalSize)
+    .attr("font-weight", 600)
+    .attr("fill", "currentColor")
+    .text(total);
+  // The 10px caption sits ~16px below centre, so it needs a hole of 20px or more.
+  if (totalSize < 16) return;
+  g.append("text")
+    .attr("text-anchor", "middle")
+    .attr("dy", "1.4em")
+    .attr("font-size", 10)
+    .attr("fill", "currentColor")
+    .attr("opacity", 0.6)
+    .text("total");
 }
 
 /** Horizontal bar: { labels: string[], values: number[] } */

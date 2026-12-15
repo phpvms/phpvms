@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace Modules\AddonManager\Filament\Pages;
 
-use App\Addons\AddonDeleteOutcome;
-use App\Addons\AddonRegistry;
-use App\Addons\Services\AddonDiscoveryService;
-use App\Addons\Sources\ZipSource;
 use App\Enums\NavigationGroup;
+use App\Features\Addons\Actions\RunAddonSetup;
+use App\Features\Addons\AddonDeleteOutcome;
+use App\Features\Addons\AddonRegistry;
+use App\Features\Addons\Services\AddonDiscoveryService;
+use App\Features\Addons\Sources\ZipSource;
+use App\Features\Addons\Support\AddonIcon;
+use App\Features\Addons\Support\ManifestParser;
 use App\Filament\Concerns\AuthorizesAccess;
 use App\Models\Addon;
 use BackedEnum;
@@ -18,6 +21,7 @@ use Filament\Actions\ActionGroup;
 use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Toggle;
+use Filament\Navigation\NavigationItem;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Schemas\Components\EmbeddedTable;
@@ -51,6 +55,8 @@ use Modules\AddonManager\Support\InstallProgress;
 use Override;
 use Throwable;
 use UnitEnum;
+
+use function Filament\Support\original_request;
 
 /**
  * Addon manager: browse the registry, install/update from it, and manage
@@ -109,13 +115,35 @@ class Addons extends Page implements HasTable
     }
 
     /**
-     * One nav entry under the Add-ons group; All / Installed / Updates / Not
-     * installed are the page's own banner tabs (see content()).
+     * The Installed and Updates tabs sit under the page's own
+     * nav entry; Browse gets a second entry that opens its tab directly.
      */
     #[Override]
     public static function getNavigationLabel(): string
     {
-        return __('addon-manager::addons.view');
+        return __('addon-manager::addons.installed_tab');
+    }
+
+    /**
+     * @return array<NavigationItem>
+     */
+    #[Override]
+    public static function getNavigationItems(): array
+    {
+        $onPage = fn (): bool => original_request()->routeIs(static::getNavigationItemActiveRoutePattern());
+        $browsing = fn (): bool => original_request()->query('tab') === 'all';
+
+        return [
+            parent::getNavigationItems()[0]
+                ->isActiveWhen(fn (): bool => $onPage() && !$browsing()),
+            NavigationItem::make(__('addon-manager::addons.browse_tab'))
+                ->key(static::class.'.browse')
+                ->group(static::getNavigationGroup())
+                ->icon(Phosphor::SquaresFourLight)
+                ->isActiveWhen(fn (): bool => $onPage() && $browsing())
+                ->sort(static::getNavigationSort())
+                ->url(static::getUrl(['tab' => 'all'])),
+        ];
     }
 
     /** The update count is the badge, so it reads as a warning. */
@@ -194,7 +222,7 @@ class Addons extends Page implements HasTable
                 ->livewireProperty('activeTab')
                 ->contained(false)
                 ->tabs([
-                    'all' => Tab::make(__('addon-manager::addons.all_tab'))
+                    'all' => Tab::make(__('addon-manager::addons.browse_tab'))
                         ->icon(Phosphor::SquaresFourLight)
                         ->badge(fn (): ?string => $this->badge($this->tabCounts()['all'])),
                     'installed' => Tab::make(__('addon-manager::addons.installed_tab'))
@@ -204,9 +232,6 @@ class Addons extends Page implements HasTable
                         ->icon(Phosphor::DownloadSimpleLight)
                         ->badge(fn (): ?string => $this->badge($this->tabCounts()['updates']))
                         ->badgeColor('warning'),
-                    'available' => Tab::make(__('addon-manager::addons.not_installed_tab'))
-                        ->icon(Phosphor::MagnifyingGlassLight)
-                        ->badge(fn (): ?string => $this->badge($this->tabCounts()['available'])),
                 ]),
 
             // The search box, category menu and toggles drive the table's own
@@ -246,6 +271,11 @@ class Addons extends Page implements HasTable
      */
     public function mount(): void
     {
+        // The Not installed tab became Browse; keep old `?tab=available` links working.
+        if ($this->activeTab === 'available') {
+            $this->activeTab = 'all';
+        }
+
         app(AddonDiscoveryService::class)->discoverNewAddons();
     }
 
@@ -294,6 +324,24 @@ class Addons extends Page implements HasTable
     }
 
     /**
+     * The icon URL an installed addon declares in its manifest, or null.
+     */
+    private function manifestIcon(?Addon $addon): ?string
+    {
+        if (!$addon instanceof Addon) {
+            return null;
+        }
+
+        try {
+            $icon = new ManifestParser()->parse($addon->getPath())?->icon;
+        } catch (Throwable) {
+            return null;
+        }
+
+        return AddonIcon::url($addon->getName(), $addon->getPath(), $icon);
+    }
+
+    /**
      * Shape one merged listing row.
      *
      * @param  array<string, mixed> $entry
@@ -314,8 +362,10 @@ class Addons extends Page implements HasTable
             'license'     => (string) ($entry['license'] ?? ''),
             'publisher'   => (string) ($entry['publisher'] ?? ''),
             // Published by the phpVMS project rather than a third party. Earns a
-            // star; never affects whether it can be installed.
-            'official' => (bool) ($entry['official'] ?? false),
+            // star; never affects whether it can be installed. Bundled add-ons
+            // ship with phpVMS, so they are official even when the registry
+            // does not list them.
+            'official' => (bool) ($entry['official'] ?? false) || ($addon?->isBundled() ?? false),
             // Registry-supplied URLs are rendered as hrefs; drop any non-http(s)
             // scheme (e.g. javascript:) so a hostile registry can't inject one.
             'repository_url' => $this->safeUrl((string) ($entry['repository_url'] ?? '')),
@@ -325,8 +375,9 @@ class Addons extends Page implements HasTable
             'product_url' => $this->safeUrl((string) ($entry['product_url'] ?? '')),
             // Not yet emitted by registry.phpvms.net — read defensively so the
             // row appears the moment the registry starts sending it.
-            'changelog_url'       => $this->safeUrl((string) ($entry['changelog_url'] ?? '')),
-            'icon'                => $this->safeUrl((string) ($entry['icon'] ?? '')) ?: null,
+            'changelog_url' => $this->safeUrl((string) ($entry['changelog_url'] ?? '')),
+            // The registry's listing icon, else the installed addon's manifest icon.
+            'icon'                => $this->safeUrl((string) ($entry['icon'] ?? '')) ?: $this->manifestIcon($addon),
             'monogram'            => $this->monogram((string) $entry['name']),
             'tint'                => $this->tint((string) ($entry['category'] ?? ''), (string) $entry['registry_id']),
             'installs'            => (int) ($entry['installs_total'] ?? 0),
@@ -392,8 +443,7 @@ class Addons extends Page implements HasTable
         $rows = match ($this->activeTab) {
             'installed' => $rows->where('installed', true),
             'updates'   => $rows->where('update_available', true),
-            'available' => $rows->where('in_catalog', true)->where('installed', false),
-            default     => $rows,
+            default     => $rows->where('installed', false),
         };
 
         $category = $filters['category']['value'] ?? null;
@@ -403,11 +453,6 @@ class Addons extends Page implements HasTable
 
         if ($filters['official']['isActive'] ?? false) {
             $rows = $rows->where('official', true);
-        }
-
-        // "Untested" is an add-on this install cannot run and has not got.
-        if ($filters['hide_untested']['isActive'] ?? false) {
-            $rows = $rows->reject(fn (array $row): bool => !$row['compatible'] && !$row['installed']);
         }
 
         if (filled($search)) {
@@ -449,17 +494,16 @@ class Addons extends Page implements HasTable
     }
 
     /**
-     * @return array{all: int, installed: int, updates: int, available: int}
+     * @return array{all: int, installed: int, updates: int}
      */
     public function tabCounts(): array
     {
         $all = $this->allEntries();
 
         return [
-            'all'       => $all->count(),
+            'all'       => $all->where('installed', false)->count(),
             'installed' => $all->where('installed', true)->count(),
             'updates'   => $all->where('update_available', true)->count(),
-            'available' => $all->where('in_catalog', true)->where('installed', false)->count(),
         ];
     }
 
@@ -492,9 +536,6 @@ class Addons extends Page implements HasTable
                     ->options(fn (): array => array_combine($this->categories(), $this->categories())),
                 Filter::make('official')
                     ->label(__('addon-manager::addons.official_only'))
-                    ->toggle(),
-                Filter::make('hide_untested')
-                    ->label(__('addon-manager::addons.hide_untested'))
                     ->toggle(),
             ], layout: FiltersLayout::Hidden)
             ->deferFilters(false)
@@ -641,10 +682,10 @@ class Addons extends Page implements HasTable
         $this->updatedTableFilters();
     }
 
-    /** Flip one of the bar's pill toggles (`official` or `hide_untested`). */
+    /** Flip one of the bar's pill toggles (`official`). */
     public function toggleFilterFlag(string $flag): void
     {
-        if (!in_array($flag, ['official', 'hide_untested'], true)) {
+        if ($flag !== 'official') {
             return;
         }
 
@@ -797,7 +838,17 @@ class Addons extends Page implements HasTable
                 && $this->canInstall($record) === $inMenu)
             ->action(function (array $record) use ($enable): void {
                 $registry = app(AddonRegistry::class);
-                $enable ? $registry->enable($record['installed_key']) : $registry->disable($record['installed_key']);
+
+                try {
+                    $enable ? $registry->enable($record['installed_key']) : $registry->disable($record['installed_key']);
+                } catch (Throwable $throwable) {
+                    report($throwable);
+                    Notification::make()
+                        ->title($enable ? __('addon-manager::addons.enable_failed') : __('addon-manager::addons.disable_failed'))
+                        ->body($throwable->getMessage())
+                        ->danger()
+                        ->send();
+                }
 
                 // No redirect: the cards re-render reactively.
                 $this->refreshEntries();
@@ -831,8 +882,8 @@ class Addons extends Page implements HasTable
                 );
 
                 // Three outcomes, and they are genuinely different things: an
-                // uninstall, a disable (image files cannot be removed at
-                // runtime), and a revert to the bundled version. Reporting any
+                // uninstall, a disable (a linked addon's files are not in the
+                // addon root), and a revert to the bundled version. Reporting any
                 // of them as another misdescribes what just happened to the
                 // operator's install.
                 match ($outcome) {
@@ -1012,12 +1063,34 @@ class Addons extends Page implements HasTable
                 /** @var TemporaryUploadedFile $file */
                 $file = $data['zip'];
 
+                $registry = app(AddonRegistry::class);
+
                 try {
-                    app(AddonRegistry::class)->install(new ZipSource($file->getRealPath()));
-                    Notification::make()->title(__('addon-manager::addons.addon_installed'))->success()->send();
+                    $addon = $registry->install(new ZipSource($file->getRealPath()));
                 } catch (Throwable $throwable) {
                     Notification::make()->title(__('addon-manager::addons.install_failed'))->body($throwable->getMessage())->danger()->send();
+
+                    return;
                 }
+
+                try {
+                    app(RunAddonSetup::class)->handle($addon);
+                } catch (Throwable $throwable) {
+                    report($throwable);
+
+                    // Installed but off, so code that needs the missing schema never loads.
+                    try {
+                        $registry->disable($addon->getName());
+                    } catch (Throwable $disableFailure) {
+                        report($disableFailure);
+                    }
+
+                    Notification::make()->title(__('addon-manager::addons.install_failed'))->body($throwable->getMessage())->danger()->send();
+
+                    return;
+                }
+
+                Notification::make()->title(__('addon-manager::addons.addon_installed'))->success()->send();
             });
     }
 

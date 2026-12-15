@@ -1,16 +1,20 @@
 
 [env]
 BUILDKIT_HOST = "docker-container://buildkit"
-PHPRC = "resources/mise"
+PHPRC = "{% if os_family() == 'unix' %}{{ config_root }}/resources/mise{% else %}{{ env.PHPRC | default(value='') }}{% endif %}"
+PHP_PREBUILT_STATIC = "{{ os() != 'windows' }}"
 _.php = {
-    prebuilt_static = true,
     prebuilt_static_flavor = "bulk",
     extra_configure_options = "--with-pdo-mysql --with-pdo-pgsql",
     pie_extensions = "redis/phpredis xdebug/xdebug"
 }
 
 [tools]
-php = "8.5.8"
+# static-php.dev prebuilt binaries (unix) stop at 8.5.8
+php = [
+    { version = "8.5.8", os = ["unix"] },
+    { version = "8.5.12", os = ["windows"] },
+]
 
 [plugins]
 php = "https://github.com/verzly/mise-php#latest"

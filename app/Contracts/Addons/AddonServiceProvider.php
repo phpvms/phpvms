@@ -4,17 +4,28 @@ declare(strict_types=1);
 
 namespace App\Contracts\Addons;
 
-use App\Addons\Models\AddonBootCache;
-use App\Addons\Support\AddonQuarantine;
-use App\Addons\Support\AdminPanelBuilder;
-use App\Addons\Support\BootCache;
-use App\Addons\Support\ManifestParser;
-use App\Addons\Support\ThemeAddonRegistrar;
 use App\Contracts\Addons\Attributes\AddonListener;
 use App\Contracts\Addons\Attributes\AddonModel;
-use App\Features\AddonSettings\Setting;
+use App\Contracts\Addons\Attributes\PolicyFor;
+use App\Features\Addons\Models\AddonBootCache;
+use App\Features\Addons\Support\AddonClassScanner;
+use App\Features\Addons\Support\AddonQuarantine;
+use App\Features\Addons\Support\AddonSeeders;
+use App\Features\Addons\Support\AddonSettingsRegistry;
+use App\Features\Addons\Support\AdminPanelBuilder;
+use App\Features\Addons\Support\BootCache;
+use App\Features\Addons\Support\ManifestParser;
+use App\Features\Addons\Support\ThemeAddonRegistrar;
 use App\Features\Hooks\Facades\Hooks;
+use App\Features\Hooks\FilterHook;
+use App\Features\Hooks\GateHook;
 use App\Features\Hooks\Hook;
+use App\Features\Hooks\Listeners\FilterListener;
+use App\Features\Hooks\Listeners\GateListener;
+use App\Features\Hooks\Listeners\RenderListener;
+use App\Features\Hooks\RenderHook;
+use App\Features\Pages\Sections\SectionRegistry;
+use App\Features\Pages\Sections\SectionType;
 use App\Features\Themes\ThemeOptions;
 use App\Features\Tiles\Tile;
 use App\Features\Tiles\Tiles;
@@ -24,7 +35,6 @@ use App\Support\Metrics\MetricRegistry;
 use App\Support\Metrics\Metrics;
 use App\Support\Permissions\Scope;
 use Closure;
-use Composer\ClassMapGenerator\ClassMapGenerator;
 use Filament\Facades\Filament;
 use Filament\Panel;
 use Filament\Schemas\Components\Component;
@@ -32,6 +42,7 @@ use Illuminate\Console\Command;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
@@ -68,12 +79,25 @@ use Throwable;
  *  - resources/views  → loadViewsFrom
  *  - lang/            → loadTranslationsFrom
  *  - database/migrations → loadMigrationsFrom
+ *  - database/seeders    → AddonSeeders (run by RunAddonSetup)
  *  - app/Console/Commands/*.php → commands() (top-level dir only; no subdirectory scan)
- *  - app/Listeners/*.php        → Event::listen, or the hook dispatcher when the
- *                                 first parameter is a filter or gate hook point
- *                                 (top-level dir only; no subdirectory scan)
+ *  - app/Listeners/**   → Event::listen (event listeners only; any depth)
+ *  - app/Hooks/**       → the hook dispatcher: each class extends FilterListener,
+ *                         RenderListener or GateListener, and the parameter type of
+ *                         its filter() / render() / check() method names the hook
+ *                         point (any depth; a listener in the wrong directory
+ *                         quarantines the addon)
+ *  - app/Policies/**    → Gate::policy, for the model named by #[PolicyFor] or,
+ *                         failing that, the addon's own model matching the name
+ *                         (`TourPolicy` → `Models\Tour`), before registerPolicies()
  *
- * Call order in `register()`: merge config, the admin panel (when
+ * Every listener class needs #[AddonListener]. Outside the `local`
+ * environment the class lists come from the addon boot cache, so a new file
+ * is picked up after the cache is rebuilt ("Clear cache", `php artisan
+ * optimize`, an addon install or update).
+ *
+ * Call order in `register()`: merge config, the settings classes (when
+ * `registerSettings()` is overridden), the admin panel (when
  * `registerAdminFilamentPanel()` is overridden), `onRegister()`.
  *
  * Call order in `boot()`: the auto-wiring, `registerAppComponents()`, `registerPolicies()`, `registerEventListeners()`,
@@ -83,7 +107,7 @@ use Throwable;
  * for the addon's own routes.
  *
  * Lazy declarations (`registerAppTiles`, `registerMetrics`,
- * `registerScopes`, `registerSchedule`) run when core first resolves the
+ * `registerScopes`, `registerSchedule`, `registerPageSections`) run when core first resolves the
  * matching registry in a process, or at once when it is already resolved.
  * The registry-backed ones return data, which core applies as a whole, so a
  * method that throws leaves none of its entries registered.
@@ -139,6 +163,10 @@ abstract class AddonServiceProvider extends ServiceProvider
         try {
             $this->registerConfig();
 
+            if ($this->overrides('registerSettings')) {
+                $this->registerAddonSettings();
+            }
+
             if ($this->overrides('registerAdminFilamentPanel')) {
                 $this->registerAdminPanel();
             }
@@ -163,6 +191,7 @@ abstract class AddonServiceProvider extends ServiceProvider
             $this->registerViews();
             $this->registerTranslations();
             $this->registerMigrations();
+            $this->registerSeeders();
             $this->registerCommands();
             $this->registerListeners();
         }
@@ -221,7 +250,7 @@ abstract class AddonServiceProvider extends ServiceProvider
      * the tile registry is first used. A non-closure entry, or a closure that
      * throws, registers none of the tiles and quarantines the addon.
      *
-     * To fill a theme outlet, listen to a `RenderHook` point in `app/Listeners`.
+     * To fill a theme outlet, add a `RenderListener` for a `RenderHook` point in `app/Hooks`.
      *
      * @return list<Closure(): Tile>
      */
@@ -297,6 +326,23 @@ abstract class AddonServiceProvider extends ServiceProvider
     }
 
     /**
+     * Page section types, as a list of {@see SectionType} class names. Called
+     * when the section catalog is first used, and each class is resolved through
+     * the container. A class that is not a SectionType, or a throwing method,
+     * registers none of the addon's types and quarantines the addon.
+     *
+     * An addon's types are available in every request. A theme's are keyed by
+     * the theme it belongs to and only resolve while that theme is the
+     * effective frontend theme.
+     *
+     * @return list<class-string<SectionType>>
+     */
+    public function registerPageSections(): array
+    {
+        return [];
+    }
+
+    /**
      * Metrics, as a list of {@see Metric} (`Metric::integer()` or
      * `Metric::float()`). Called when the metrics hub is first used. A
      * non-Metric entry registers none and quarantines the addon.
@@ -309,19 +355,20 @@ abstract class AddonServiceProvider extends ServiceProvider
     }
 
     /**
-     * The addon's settings schema, synced into the `addon_settings` table on
-     * boot (see App\Services\AddonSettingSyncService): new keys are inserted
-     * with their `default` as the initial value, metadata is reconciled, and
-     * existing user-edited values are preserved.
+     * The addon's settings, as a list of {@see AddonSettings} class names, one
+     * per section of the addon's settings page. Each class declares typed
+     * properties with defaults; a setting reads as its default until it is
+     * first saved, so a new setting needs no migration.
      *
      * Read values back with `addon_setting()` / `addon_setting_save()`,
-     * addressing the addon by its manifest `alias` or `registry_id`.
+     * addressing the addon by its manifest `alias` or `registry_id`, or resolve
+     * the class from the container. A property marked
+     * `#[SettingField(hidden: true)]` is stored but not listed on the page.
      *
-     * A list of {@see Setting} (`Setting::text()`, `int()`, `float()`, `bool()`,
-     * `date()`, `select()` or `hidden()`). A hidden setting is stored but not
-     * listed on the settings page.
+     * Called while the provider registers. An invalid list registers none of
+     * the addon's settings and logs a warning; the addon keeps running.
      *
-     * @return list<Setting>
+     * @return list<class-string<AddonSettings>>
      */
     public function registerSettings(): array
     {
@@ -495,6 +542,17 @@ abstract class AddonServiceProvider extends ServiceProvider
     }
 
     /**
+     * Whether a provider class declares its own admin panel by overriding
+     * {@see registerAdminFilamentPanel()}. Read without booting the provider,
+     * so the main admin panel can leave that addon's Filament classes to it.
+     */
+    final public static function declaresAdminPanel(string $provider): bool
+    {
+        return is_subclass_of($provider, self::class)
+            && new ReflectionMethod($provider, 'registerAdminFilamentPanel')->getDeclaringClass()->getName() !== self::class;
+    }
+
+    /**
      * Whether the addon overrides a declaration method, that is, whether the
      * method is declared by a class other than this base.
      */
@@ -546,6 +604,18 @@ abstract class AddonServiceProvider extends ServiceProvider
         return $this->bootEntry;
     }
 
+    /**
+     * Register and bind the addon's settings classes (see registerSettings()).
+     */
+    private function registerAddonSettings(): void
+    {
+        try {
+            AddonSettingsRegistry::register($this->app, $this->bootEntry()->registryId ?? '', $this->registerSettings());
+        } catch (Throwable $throwable) {
+            Log::warning(sprintf('Addon "%s" (%s) settings were not registered: %s', $this->addonNamespace(), static::class, $throwable->getMessage()));
+        }
+    }
+
     // ─────────────────────────────────────────────────────────────────────────
     // Declarations
     // ─────────────────────────────────────────────────────────────────────────
@@ -576,16 +646,10 @@ abstract class AddonServiceProvider extends ServiceProvider
             return [];
         }
 
-        // Composer's class map generator reads each file's tokens without running
-        // it, so only files that declare a class at its PSR-4 path are loaded.
-        // Templates, routes, config and helpers are never included.
-        $generator = new ClassMapGenerator();
-        $generator->scanPaths($root, null, 'psr-4', $namespace.'\\', self::SCAN_EXCLUDED_DIRECTORIES);
-
         $models = [];
 
-        foreach (array_keys($generator->getClassMap()->getMap()) as $fqcn) {
-            if (!str_starts_with($fqcn, $namespace.'\\') || !class_exists($fqcn) || !is_subclass_of($fqcn, Model::class)) {
+        foreach ($this->scanClasses($root, $namespace, self::SCAN_EXCLUDED_DIRECTORIES) as $fqcn) {
+            if (!class_exists($fqcn) || !is_subclass_of($fqcn, Model::class)) {
                 continue;
             }
 
@@ -619,6 +683,25 @@ abstract class AddonServiceProvider extends ServiceProvider
     }
 
     /**
+     * The same check for a declaration that names classes instead of handing
+     * over instances, so a bad entry registers none of them and quarantines the
+     * addon.
+     *
+     * @param array<mixed> $items
+     * @param class-string $class
+     *
+     * @throws InvalidArgumentException
+     */
+    private function requireClassListOf(array $items, string $class, string $method): void
+    {
+        foreach ($items as $item) {
+            if (!is_string($item) || !class_exists($item) || !is_a($item, $class, true)) {
+                throw new InvalidArgumentException(sprintf('%s() must return a list of %s class names.', $method, $class));
+            }
+        }
+    }
+
+    /**
      * Wire the declarations that apply when core first uses a registry.
      * Wired only when the method is overridden.
      */
@@ -641,6 +724,31 @@ abstract class AddonServiceProvider extends ServiceProvider
                     foreach ($builders as $build) {
                         $tiles->register($build);
                     }
+                });
+            });
+        }
+
+        if ($this->overrides('registerPageSections')) {
+            $this->callAfterResolving(SectionRegistry::class, function (SectionRegistry $registry): void {
+                $this->guard('registerPageSections', function () use ($registry): void {
+                    $types = $this->registerPageSections();
+
+                    $this->requireClassListOf($types, SectionType::class, 'registerPageSections');
+
+                    $entry = $this->bootEntry();
+                    $owner = $entry->namespace ?? $this->addonNamespace();
+
+                    if ($entry?->type === 'theme') {
+                        $registry->registerForTheme(
+                            ThemeAddonRegistrar::themeName($entry->path, $entry->name),
+                            $types,
+                            $owner,
+                        );
+
+                        return;
+                    }
+
+                    $registry->registerAll($types, $owner);
                 });
             });
         }
@@ -884,6 +992,21 @@ abstract class AddonServiceProvider extends ServiceProvider
     }
 
     /**
+     * Register the addon's seeders so RunAddonSetup runs them after its
+     * migrations.
+     *
+     * Convention: `{root}/database/seeders/*DatabaseSeeder.php`.
+     */
+    private function registerSeeders(): void
+    {
+        $seedersPath = $this->addonBasePath().'/database/seeders';
+
+        if (is_dir($seedersPath)) {
+            AddonSeeders::register($this->addonBasePath(), $seedersPath);
+        }
+    }
+
+    /**
      * Register console commands found in app/Console/Commands/*.php.
      *
      * Only runs in console context. Validates class existence and that it
@@ -924,8 +1047,8 @@ abstract class AddonServiceProvider extends ServiceProvider
     }
 
     /**
-     * Auto-discover the event and hook listeners in `app/Listeners`, the
-     * `Listeners` namespace of the addon.
+     * Auto-discover the addon's event listeners (`app/Listeners`), hook
+     * listeners (`app/Hooks`) and policies (`app/Policies`), at any depth.
      */
     private function registerListeners(): void
     {
@@ -935,58 +1058,267 @@ abstract class AddonServiceProvider extends ServiceProvider
             return;
         }
 
-        $this->loadListenersFromDirectory($this->addonBasePath().'/app/Listeners', $rootNamespace.'\\Listeners');
+        // Discovery runs addon code (autoloading, attributes), so a failure here
+        // quarantines the addon instead of stopping the boot.
+        $this->guard('registerListeners', function () use ($rootNamespace): void {
+            $found = $this->discoveredClasses($rootNamespace);
+
+            if ($this->registerListenerClasses($found['listeners'], 'Listeners') && $this->registerListenerClasses($found['hooks'], 'Hooks')) {
+                $this->registerPolicyClasses($found['policies'], $rootNamespace);
+            }
+        });
     }
 
     /**
-     * Register every event and hook listener in a directory: each `*.php` file
-     * there holds one class named after the file, in `$namespace`. The class
-     * must type-hint a single named event or hook point class as the first
-     * parameter of its public `handle()` method, or of `__invoke()` when it
-     * has no `handle()`. A file that does not follow this is skipped. A
-     * listener that targets a hook point that does not exist, or a class that
-     * is not a hook point, quarantines the addon.
+     * The classes in the addon's listener, hook and policy directories: the
+     * lists saved in the boot cache, or a scan of the directories when the app
+     * is `local` or `demo`, or the cache entry predates the lists.
+     *
+     * @return array{listeners: list<class-string>, hooks: list<class-string>, policies: list<class-string>}
+     */
+    private function discoveredClasses(string $rootNamespace): array
+    {
+        $cached = $this->bootEntry()?->discovered;
+
+        if ($cached !== null && !is_local_env()) {
+            return $cached;
+        }
+
+        $base = $this->addonBasePath().'/app';
+
+        return [
+            'listeners' => $this->scanClasses($base.'/Listeners', $rootNamespace.'\\Listeners', warn: true),
+            'hooks'     => $this->scanClasses($base.'/Hooks', $rootNamespace.'\\Hooks', warn: true),
+            'policies'  => $this->scanClasses($base.'/Policies', $rootNamespace.'\\Policies', warn: true),
+        ];
+    }
+
+    /**
+     * The classes a directory declares in the addon's namespace, at any depth.
+     * A class whose name does not match its path cannot be autoloaded, so it
+     * is left out and, when `$warn` is set, logged.
+     *
+     * @param  list<string>       $excludedDirs
+     * @return list<class-string>
+     */
+    private function scanClasses(string $directory, string $namespace, array $excludedDirs = [], bool $warn = false): array
+    {
+        return new AddonClassScanner()->scan($directory, $namespace, $excludedDirs, $warn ? $this->addonNamespace() : null);
+    }
+
+    /**
+     * Register every event and hook listener in a directory, at any depth. A
+     * class must declare its event or hook point as the first parameter of
+     * its public `handle()` method, or of `__invoke()` when it has no
+     * `handle()`. A hook listener that extends a hook listener base class
+     * declares it on its `filter()`, `render()` or `check()` method instead.
+     * A listener that targets a hook point that does not exist, or a class
+     * that is not a hook point, quarantines the addon.
      *
      * Override it to look somewhere else, or call it from
      * {@see registerEventListeners()} for a second directory.
      *
-     * @param string $namespace namespace of the classes in the directory, without a trailing backslash
+     * @param string $namespace namespace of the directory, without a trailing backslash
      */
     public function loadListenersFromDirectory(string $directory, string $namespace): void
     {
-        if (!is_dir($directory)) {
-            return;
-        }
+        $this->registerListenerClasses($this->scanClasses($directory, $namespace, warn: true), null);
+    }
 
-        foreach (glob($directory.'/*.php') ?: [] as $file) {
-            $fqcn = rtrim($namespace, '\\').'\\'.basename($file, '.php');
-
+    /**
+     * Register scanned listener classes.
+     *
+     * @param  list<class-string>       $classes
+     * @param  'Listeners'|'Hooks'|null $directory the directory they came from; null skips the directory checks
+     * @return bool                     false when a listener quarantined the addon, so the caller stops
+     */
+    private function registerListenerClasses(array $classes, ?string $directory): bool
+    {
+        foreach ($classes as $fqcn) {
             if (!class_exists($fqcn)) {
                 continue;
             }
 
-            if (new ReflectionClass($fqcn)->getAttributes(AddonListener::class) === []) {
+            $class = new ReflectionClass($fqcn);
+
+            // A hook point declared next to its listeners is not a listener.
+            if ($class->isAbstract() || $class->isSubclassOf(Hook::class)) {
+                continue;
+            }
+
+            if ($class->getAttributes(AddonListener::class) === []) {
                 Log::warning(sprintf('Addon "%s": listener %s lacks #[AddonListener], so it is not registered.', $this->addonNamespace(), $fqcn));
 
                 continue;
             }
 
-            $eventClass = $this->resolveListenerEventClass($fqcn);
-
-            if ($eventClass === null) {
-                continue;
-            }
-
             try {
-                $this->registerListener($fqcn, $eventClass);
-            } catch (LogicException|InvalidArgumentException $failure) {
+                $eventClass = $this->resolveListenerPoint($class, $directory);
+
+                if ($eventClass !== null) {
+                    $this->registerListener($fqcn, $eventClass);
+                }
+            } catch (Throwable $failure) {
                 // One broken listener must not stop every boot (the admin panel
                 // included): quarantine the addon and skip the rest of its listeners.
                 $addonNamespace = $this->bootEntry()->namespace ?? $this->addonRootNamespace() ?? '';
-                $this->app->make(AddonQuarantine::class)->handle($addonNamespace, $this->addonNamespace(), 'listener '.$fqcn, $failure);
+                $disabled = $this->app->make(AddonQuarantine::class)->handle($addonNamespace, $this->addonNamespace(), 'listener '.$fqcn, $failure);
 
-                return;
+                // A disabled addon must not run its remaining declarations or onBoot().
+                $this->quarantined = $this->quarantined || $disabled;
+
+                return false;
             }
+        }
+
+        return true;
+    }
+
+    /**
+     * The event or hook point a listener handles, checked against the
+     * directory it sits in.
+     *
+     * @param  ReflectionClass<object>  $class
+     * @param  'Listeners'|'Hooks'|null $directory
+     * @return class-string|null
+     *
+     * @throws LogicException when the listener does not fit its directory or its hook listener base class
+     */
+    private function resolveListenerPoint(ReflectionClass $class, ?string $directory): ?string
+    {
+        $fqcn = $class->getName();
+        $kind = $this->hookListenerKind($class);
+
+        if ($kind !== null) {
+            if ($directory === 'Listeners') {
+                throw new LogicException(sprintf('Addon "%s": hook listener %s is in app/Listeners, which holds event listeners only. Move it to app/Hooks.', $this->addonNamespace(), $fqcn));
+            }
+
+            return $this->resolveKindMethodPoint($class, $kind);
+        }
+
+        $eventClass = $this->resolveListenerEventClass($fqcn);
+
+        if ($directory === 'Hooks') {
+            if ($eventClass !== null && !is_subclass_of($eventClass, Hook::class)) {
+                throw new LogicException(sprintf('Addon "%s": listener %s handles %s, which is not a hook point, so it does not belong in app/Hooks. Move it to app/Listeners.', $this->addonNamespace(), $fqcn, $eventClass));
+            }
+
+            throw new LogicException(sprintf('Addon "%s": listener %s in app/Hooks must extend %s, %s or %s.', $this->addonNamespace(), $fqcn, FilterListener::class, RenderListener::class, GateListener::class));
+        }
+
+        if ($directory === 'Listeners' && $eventClass !== null && is_subclass_of($eventClass, Hook::class)) {
+            throw new LogicException(sprintf('Addon "%s": listener %s handles hook point %s, so it does not belong in app/Listeners. Move it to app/Hooks and extend a hook listener base class.', $this->addonNamespace(), $fqcn, $eventClass));
+        }
+
+        return $eventClass;
+    }
+
+    /**
+     * The kind of hook listener a class is, from the base class it extends.
+     *
+     * @param  ReflectionClass<object>       $class
+     * @return 'filter'|'render'|'gate'|null
+     */
+    private function hookListenerKind(ReflectionClass $class): ?string
+    {
+        return match (true) {
+            $class->isSubclassOf(FilterListener::class) => 'filter',
+            $class->isSubclassOf(RenderListener::class) => 'render',
+            $class->isSubclassOf(GateListener::class)   => 'gate',
+            default                                     => null,
+        };
+    }
+
+    /**
+     * The hook point named by the parameter type of a hook listener's kind
+     * method (`filter()`, `render()` or `check()`).
+     *
+     * @param  ReflectionClass<object>  $class
+     * @param  'filter'|'render'|'gate' $kind
+     * @return class-string
+     *
+     * @throws LogicException when the method is missing, untyped, or its point is of another kind
+     */
+    private function resolveKindMethodPoint(ReflectionClass $class, string $kind): string
+    {
+        $fqcn = $class->getName();
+        $method = $kind === 'gate' ? 'check' : $kind;
+
+        if (!$class->hasMethod($method) || $class->getMethod($method)->isPrivate()) {
+            throw new LogicException(sprintf('Addon "%s": %s listener %s defines no %s() method.', $this->addonNamespace(), $kind, $fqcn, $method));
+        }
+
+        // The base class passes the hook as the only argument.
+        if ($class->getMethod($method)->getNumberOfRequiredParameters() > 1) {
+            throw new LogicException(sprintf('Addon "%s": %s listener %s must take only the hook point in %s().', $this->addonNamespace(), $kind, $fqcn, $method));
+        }
+
+        $type = $class->getMethod($method)->getParameters()[0] ?? null;
+        $type = $type?->getType();
+
+        if (!$type instanceof ReflectionNamedType || $type->isBuiltin()) {
+            throw new LogicException(sprintf('Addon "%s": %s listener %s must type the parameter of %s() with a %s hook point.', $this->addonNamespace(), $kind, $fqcn, $method, $kind));
+        }
+
+        /** @var class-string $point */
+        $point = $type->getName();
+        $pointKind = match (true) {
+            is_subclass_of($point, RenderHook::class) => 'render',
+            is_subclass_of($point, FilterHook::class) => 'filter',
+            is_subclass_of($point, GateHook::class)   => 'gate',
+            default                                   => null,
+        };
+
+        if ($pointKind !== $kind) {
+            throw new LogicException(sprintf(
+                'Addon "%s": %s listener %s takes %s in %s(), which is %s.',
+                $this->addonNamespace(),
+                $kind,
+                $fqcn,
+                $point,
+                $method,
+                $pointKind === null ? 'not a hook point' : 'a '.$pointKind.' hook point',
+            ));
+        }
+
+        return $point;
+    }
+
+    /**
+     * Register the policies of `app/Policies`: for the model named by
+     * `#[PolicyFor]`, else for the addon's own model that `{Name}Policy`
+     * matches. A policy that matches no model is skipped with a warning.
+     *
+     * @param list<class-string> $classes
+     */
+    private function registerPolicyClasses(array $classes, string $rootNamespace): void
+    {
+        foreach ($classes as $fqcn) {
+            if (!class_exists($fqcn)) {
+                continue;
+            }
+
+            $class = new ReflectionClass($fqcn);
+
+            if ($class->isAbstract()) {
+                continue;
+            }
+
+            $model = ($class->getAttributes(PolicyFor::class)[0] ?? null)?->newInstance()->model;
+
+            if ($model === null && str_ends_with($class->getShortName(), 'Policy')) {
+                $candidate = $rootNamespace.'\\Models\\'.Str::beforeLast($class->getShortName(), 'Policy');
+                $model = is_subclass_of($candidate, Model::class) ? $candidate : null;
+            }
+
+            if ($model === null) {
+                Log::warning(sprintf('Addon "%s": policy %s matches no model, so it is not registered.', $this->addonNamespace(), $fqcn));
+
+                continue;
+            }
+
+            Gate::policy($model, $fqcn);
         }
     }
 
@@ -1006,7 +1338,7 @@ abstract class AddonServiceProvider extends ServiceProvider
 
         // A hook point binds by class, so a typo must fail here rather
         // than register an event listener that never fires.
-        if (!class_exists($eventClass) && str_starts_with($eventClass, 'App\\Features\\Hooks\\')) {
+        if (!class_exists($eventClass) && str_starts_with($eventClass, 'App\\Hooks\\')) {
             throw new LogicException(sprintf(
                 'Addon "%s": listener %s targets hook point %s, which does not exist.',
                 $this->addonNamespace(),

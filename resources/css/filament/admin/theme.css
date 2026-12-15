@@ -339,6 +339,35 @@
   @apply items-center;
 }
 
+/* System panel: taller bar carrying the full wordmark. */
+.fi-body.fi-panel-system {
+  --topbar-height: 72px;
+}
+
+.fi-body.fi-panel-system .fi-topbar {
+  height: 72px;
+  min-height: 72px;
+  padding-inline: 24px;
+}
+
+/* Keeps the band height but centres the title: the eyebrow reserve (26px) and
+ * the 22px bottom padding otherwise leave it 12px low. */
+.fi-body.fi-panel-system .fi-header .fi-header-heading {
+  margin-top: 18px;
+  margin-bottom: 8px;
+}
+
+.fi-system-logo {
+  display: flex;
+  align-items: center;
+  padding-block: 16px;
+}
+
+.fi-system-logo img {
+  height: 40px;
+  width: auto;
+}
+
 /* The vendor logo and its home link — the brand button (panel switcher)
  * replaces them. Scoped to the topbar so the login page keeps its logo. */
 .fi-topbar-start > a:has(> .fi-logo),
@@ -3756,8 +3785,29 @@ html[data-density="comfortable"] .fi-page-content {
   padding: 12px 14px 11px;
 }
 
-.dashboard-stat-card .overview__note {
+.dashboard-stat-card .overview__note,
+.dashboard-stat-card .overview__label {
   @apply truncate;
+}
+
+.dashboard-stat-card .overview__value {
+  @apply whitespace-nowrap;
+}
+
+/* A two-column stat (141px on a laptop) can't fit the icon beside a wrapped
+ * label and value without overflowing its one-row box, so the icon goes. */
+.dashboard-stat-widget {
+  container-type: inline-size;
+}
+
+@container (max-width: 180px) {
+  .dashboard-stat-card {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dashboard-stat-card .overview__icon {
+    display: none;
+  }
 }
 
 .dashboard-widget-body .dashboard-chart-widget > .fi-section {
@@ -5011,6 +5061,15 @@ html[data-density="comfortable"] .tbl tbody td {
   background: linear-gradient(140deg, #e4a43a, #b8701a);
 }
 
+/* A manifest icon brings its own colours, so no tint behind it. */
+.addon-plate--icon {
+  @apply overflow-hidden border border-(--line);
+}
+
+.addon-plate--icon img {
+  @apply rounded-none;
+}
+
 /* Disabled add-ons stay listed, dimmed. */
 .addon-card--dim .addon-plate,
 .addon-card--dim .addon-card__name {
@@ -6018,4 +6077,14 @@ html.fi-editor-expanded-lock {
 #customize .fi-fo-field.fi-editor-expanded .cm-editor {
   height: 100%;
   max-height: none;
+}
+
+/* The updater's wizard is server-driven; its step headers are status only. */
+.updater-wizard .fi-sc-wizard-header-step-btn {
+  pointer-events: none;
+}
+
+/* No next/back actions here, so the footer would be an empty strip. */
+.updater-wizard .fi-sc-wizard-footer {
+  display: none;
 }

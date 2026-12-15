@@ -38,6 +38,8 @@ use Override;
  * @property bool        $new_window
  * @property-read mixed $url
  * @property-read Collection<int, PageRevision> $revisions
+ * @property-read Collection<int, PageSection> $draftSections
+ * @property-read Collection<int, PageSection> $publishedSections
  *
  * @method static Builder<static>|Page bySlug(string $slug)
  * @method static Builder<static>|Page byPath(string $path)
@@ -154,6 +156,49 @@ class Page extends Model
     {
         // `id` breaks ties: two publishes inside one second share a timestamp.
         return $this->hasMany(PageRevision::class, 'page_id')->latest('published_at')->latest('id');
+    }
+
+    /**
+     * The editor's working copy of the page's sections, in display order.
+     *
+     * @return HasMany<PageSection, $this>
+     */
+    public function draftSections(): HasMany
+    {
+        return $this->hasMany(PageSection::class, 'page_id')
+            ->where('stage', PageSection::STAGE_DRAFT)
+            ->orderBy('sort_order')
+            ->orderBy('id');
+    }
+
+    /**
+     * The section rows visitors see, in display order.
+     *
+     * @return HasMany<PageSection, $this>
+     */
+    public function publishedSections(): HasMany
+    {
+        return $this->hasMany(PageSection::class, 'page_id')
+            ->where('stage', PageSection::STAGE_PUBLISHED)
+            ->orderBy('sort_order')
+            ->orderBy('id');
+    }
+
+    /**
+     * Whether the saved draft differs from what is published: the body, or the
+     * section rows (compared by content, since publishing copies them with new
+     * ids).
+     */
+    public function hasUnpublishedChanges(): bool
+    {
+        if ($this->draft_body !== $this->body) {
+            return true;
+        }
+
+        return !PageSection::sameContent(
+            $this->draftSections()->get(),
+            $this->publishedSections()->get(),
+        );
     }
 
     #[Scope]

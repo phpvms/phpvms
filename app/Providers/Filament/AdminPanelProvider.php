@@ -2,17 +2,24 @@
 
 namespace App\Providers\Filament;
 
-use App\Addons\Support\BootCache;
+use App\Contracts\Addons\AddonServiceProvider;
 use App\Enums\NavigationGroup as EnumsNavigationGroup;
+use App\Features\Addons\Support\BootCache;
 use App\Filament\Pages\Backups;
+use App\Filament\Pages\Dashboard;
+use App\Filament\Setup\CreateFirstUser;
+use App\Filament\Setup\WebInstaller;
 use App\Support\Branding;
 use Filafly\Icons\Phosphor\Enums\Phosphor;
 use Filament\Navigation\NavigationGroup;
 use Filament\Navigation\NavigationItem;
 use Filament\Panel;
 use Filament\Support\Assets\AlpineComponent;
+use Filament\Support\Assets\Css;
 use Filament\Support\Assets\Js;
 use Filament\Support\Facades\FilamentAsset;
+use Filament\View\PanelsRenderHook;
+use Illuminate\Support\Facades\Route;
 use ShuvroRoy\FilamentSpatieLaravelBackup\FilamentSpatieLaravelBackupPlugin;
 
 class AdminPanelProvider extends BasePanelProvider
@@ -21,11 +28,27 @@ class AdminPanelProvider extends BasePanelProvider
     {
         $panel = $this->applyConsoleChrome($panel)
             ->default()
+            // Outside authMiddleware: there is no user while the site is fresh. SimplePage has no route helper.
+            ->routes(function (): void {
+                Route::get('/install', WebInstaller::class)->name('install');
+                Route::get('/first-user', CreateFirstUser::class)->name('first-user');
+                // The first-start wizard now opens as a modal on the dashboard.
+                Route::redirect('/setup', '/admin');
+            })
             ->id('admin')
             ->path('admin')
             // Every banner gets a trail, plain pages included: Filament builds
             // it from the page's navigation group ("Settings › Theme").
             ->breadcrumbs(hasNavigationHierarchy: true)
+            ->renderHook(
+                PanelsRenderHook::CONTENT_START,
+                fn (): string => view('filament.shared.schedule-paused')->render(),
+            )
+            ->renderHook(
+                PanelsRenderHook::CONTENT_START,
+                fn (): string => view('filament.dashboard.partials.registrations-off')->render(),
+                scopes: Dashboard::class,
+            )
             ->colors(fn (): array => [
                 'primary' => app(Branding::class)->brandPalette(),
             ])
@@ -67,9 +90,6 @@ class AdminPanelProvider extends BasePanelProvider
                 EnumsNavigationGroup::Content->name => NavigationGroup::make()
                     ->label(fn (): string => EnumsNavigationGroup::Content->getLabel())
                     ->icon(Phosphor::ArticleLight),
-                EnumsNavigationGroup::Customize->name => NavigationGroup::make()
-                    ->label(fn (): string => EnumsNavigationGroup::Customize->getLabel())
-                    ->icon(Phosphor::PaintBrushLight),
                 EnumsNavigationGroup::Config->name => NavigationGroup::make()
                     ->label(fn (): string => EnumsNavigationGroup::Config->getLabel())
                     ->icon(Phosphor::GearLight),
@@ -114,7 +134,8 @@ class AdminPanelProvider extends BasePanelProvider
      * baked into `filament:cache-components` like the core paths above.
      *
      * Modules that ship their OWN Filament panel (they declare a `*PanelProvider`
-     * in their manifest — e.g. ACARS, VACentral) are skipped: that provider
+     * in their manifest, or their addon provider overrides
+     * `registerAdminFilamentPanel()` — e.g. ACARS, VACentral) are skipped: that provider
      * already discovers the same `app/Filament/*` directories into its own
      * gated sub-panel, so contributing them to the main panel too would
      * duplicate the nav and, worse, bypass the sub-panel's `access:{moduleKey}`
@@ -135,7 +156,8 @@ class AdminPanelProvider extends BasePanelProvider
             }
 
             $shipsOwnPanel = collect($entry->providers)
-                ->contains(fn (string $provider): bool => str_ends_with($provider, 'PanelProvider'));
+                ->contains(fn (string $provider): bool => str_ends_with($provider, 'PanelProvider')
+                    || AddonServiceProvider::declaresAdminPanel($provider));
 
             if ($shipsOwnPanel) {
                 continue;
@@ -178,6 +200,14 @@ class AdminPanelProvider extends BasePanelProvider
             AlpineComponent::make(
                 'pirep-landing-analysis',
                 resource_path('js/dist/admin/components/pirep-landing-analysis.js'),
+            ),
+            AlpineComponent::make(
+                'infinite-select',
+                resource_path('js/dist/admin/components/infinite-select.js'),
+            ),
+            Css::make(
+                'infinite-select',
+                resource_path('css/filament/admin/infinite-select.css'),
             ),
         ]);
     }

@@ -68,8 +68,7 @@ class CronService extends Service
     }
 
     /**
-     * True/false if there's a problem with the cron. Now this is mainly
-     * if the cron hasn't run in the last 5 minutes at least
+     * True if the cron has never run, or not in the last 12 hours
      */
     public function cronProblemExists(): bool
     {
@@ -89,11 +88,6 @@ class CronService extends Service
             return true;
         }
 
-        $dt_now = new DateTime('now', new DateTimeZone('UTC'));
-
-        // More than 5 minutes... there's a problem
-        $diff = $dt_now->diff($dt);
-
-        return $diff->i > 60 * 12;  // Hasn't run for 12 hours
+        return time() - $dt->getTimestamp() > 60 * 60 * 12;
     }
 }

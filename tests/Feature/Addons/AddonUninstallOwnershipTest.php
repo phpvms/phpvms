@@ -2,12 +2,11 @@
 
 declare(strict_types=1);
 
-use App\Addons\AddonRegistry;
-use App\Addons\Sources\ZipSource;
-use App\Addons\Support\CoreTables;
+use App\Features\Addons\Actions\DropAddonTables;
+use App\Features\Addons\AddonRegistry;
+use App\Features\Addons\Sources\ZipSource;
+use App\Features\Addons\Support\CoreTables;
 use App\Models\Addon;
-use App\Models\AddonSetting;
-use App\Services\Installer\MigrationService;
 use Composer\Autoload\ClassLoader;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Artisan;
@@ -18,16 +17,15 @@ use Illuminate\Support\Facades\Schema;
 use PhpvmsOwnershipFixture\Providers\OwnershipServiceProvider;
 
 /**
- * Uninstall against an addon that really lives in a writable addon root, so its
+ * Uninstall against an addon that really lives in the addon root, so its
  * files are deleted. AddonUninstallTest cannot catch an ordering bug here: its
- * fixture sits outside the writable roots, so its files are never removed.
+ * fixture sits outside the addon root, so its files are never removed.
  */
 beforeEach(function (): void {
     Addon::query()->delete();
 
     $this->root = sys_get_temp_dir().'/asp-ownership-'.uniqid('', true);
-    Config::set('addons.paths.installed', $this->root);
-    Config::set('addons.paths.themes', $this->root.'-themes');
+    Config::set('addons.paths.root', $this->root);
     File::ensureDirectoryExists($this->root);
 
     $this->fixture = realpath(__DIR__.'/../../fixtures/Addons/ownership');
@@ -49,7 +47,7 @@ beforeEach(function (): void {
         File::copyDirectory($this->fixture, $dir);
 
         if ($manifest !== []) {
-            File::put($dir.'/module.json', json_encode([...json_decode((string) file_get_contents($dir.'/module.json'), true), ...$manifest]));
+            File::put($dir.'/manifest.json', json_encode([...json_decode((string) file_get_contents($dir.'/manifest.json'), true), ...$manifest]));
         }
 
         Artisan::call('migrate', ['--force' => true, '--realpath' => true, '--path' => [$dir.'/database/migrations']]);
@@ -76,7 +74,7 @@ afterEach(function (): void {
 
 it('drops the declared model table and the manifest tables, then deletes the files', function (): void {
     $dir = ($this->installFixture)();
-    AddonSetting::factory()->create(['registry_id' => 'acme/ownership', 'key' => 'token']);
+    storeAddonSettingRow('acme/ownership', 'token', 'secret');
 
     app(AddonRegistry::class)->delete('Ownership', true);
 
@@ -84,19 +82,19 @@ it('drops the declared model table and the manifest tables, then deletes the fil
         ->and(Schema::hasTable('own_widget_tags'))->toBeFalse()
         ->and(is_dir($dir))->toBeFalse()
         ->and(File::directories($this->root))->toBe([])
-        ->and(AddonSetting::query()->where('registry_id', 'acme/ownership')->exists())->toBeFalse();
+        ->and(addonSettingRowsExist('acme/ownership'))->toBeFalse();
 });
 
 it('keeps the tables and the settings when the data is not removed', function (): void {
     $dir = ($this->installFixture)();
-    AddonSetting::factory()->create(['registry_id' => 'acme/ownership', 'key' => 'token']);
+    storeAddonSettingRow('acme/ownership', 'token', 'secret');
 
     app(AddonRegistry::class)->delete('Ownership', false);
 
     expect(Schema::hasTable('own_widgets'))->toBeTrue()
         ->and(Schema::hasTable('own_widget_tags'))->toBeTrue()
         ->and(is_dir($dir))->toBeFalse()
-        ->and(AddonSetting::query()->where('registry_id', 'acme/ownership')->exists())->toBeTrue();
+        ->and(addonSettingRowsExist('acme/ownership'))->toBeTrue();
 });
 
 it('rolls the migrations back when the addon declares no tables and no models', function (): void {
@@ -110,12 +108,12 @@ it('rolls the migrations back when the addon declares no tables and no models', 
 
 it('puts the files back and keeps the addon when dropping the tables fails', function (): void {
     $dir = ($this->installFixture)();
-    $this->mock(MigrationService::class)
-        ->shouldReceive('dropAddonTables')->andThrow(new RuntimeException('drop failed'));
+    $this->mock(DropAddonTables::class)
+        ->shouldReceive('handle')->andThrow(new RuntimeException('drop failed'));
 
     expect(fn () => app(AddonRegistry::class)->delete('Ownership', true))->toThrow(RuntimeException::class, 'drop failed');
 
-    expect(is_file($dir.'/module.json'))->toBeTrue()
+    expect(is_file($dir.'/manifest.json'))->toBeTrue()
         ->and(array_map(basename(...), File::directories($this->root)))->toBe(['acme-ownership'])
         ->and(Addon::query()->where('name', 'Ownership')->exists())->toBeTrue();
 });
@@ -232,7 +230,7 @@ function zipOwnershipFixture(string $directory, string $version, string $namespa
         $relative = $file->getRelativePathname();
         $contents = (string) file_get_contents($file->getPathname());
 
-        if ($relative === 'module.json') {
+        if ($relative === 'manifest.json') {
             $contents = json_encode([...json_decode($contents, true), 'version' => $version]);
         }
 

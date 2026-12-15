@@ -2,18 +2,19 @@
 
 declare(strict_types=1);
 
-use App\Addons\AddonDeleteOutcome;
-use App\Addons\AddonRegistry;
-use App\Addons\Services\AddonDiscoveryService;
-use App\Addons\Sources\ZipSource;
-use App\Addons\Support\AddonAssetLinker;
-use App\Addons\Support\BootCache;
-use App\Addons\Support\ThemeAddonRegistrar;
-use App\Addons\Support\ThemeAssetLinker;
 use App\Exceptions\AddonInstallException;
+use App\Features\Addons\AddonDeleteOutcome;
+use App\Features\Addons\AddonRegistry;
+use App\Features\Addons\Services\AddonDiscoveryService;
+use App\Features\Addons\Sources\ZipSource;
+use App\Features\Addons\Support\AddonAssetLinker;
+use App\Features\Addons\Support\BootCache;
+use App\Features\Addons\Support\BundledAddonLinker;
+use App\Features\Addons\Support\ThemeAddonRegistrar;
+use App\Features\Setup\Steps\StorageLink;
+use App\Features\Setup\Support\StepContext;
 use App\Http\Middleware\SetActiveTheme;
 use App\Models\Addon;
-use App\Services\Installer\InstallerService;
 use Igaster\LaravelTheme\Facades\Theme;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
@@ -21,7 +22,7 @@ use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\File;
 
 /**
- * Addons of type "theme": installed into their own writable root, registered
+ * Addons of type "theme": installed into the addon root alongside modules, registered
  * with the theme engine from the boot cache, and served from the public disk
  * through a link inside the storage volume.
  */
@@ -29,20 +30,17 @@ beforeEach(function (): void {
     Addon::query()->delete();
 
     $this->work = sys_get_temp_dir().'/addon-themes-'.uniqid('', true);
-    File::ensureDirectoryExists($this->work.'/image');
-    File::ensureDirectoryExists($this->work.'/installed');
-    File::ensureDirectoryExists($this->work.'/themes');
+    File::ensureDirectoryExists($this->work.'/bundled');
+    File::ensureDirectoryExists($this->work.'/addons');
 
-    Config::set('addons.paths.base', $this->work.'/image');
-    Config::set('addons.paths.installed', $this->work.'/installed');
-    Config::set('addons.paths.themes', $this->work.'/themes');
-    Config::set('addons.paths.theme_assets', $this->work.'/public-disk/themes');
+    Config::set('addons.paths.root', $this->work.'/addons');
+    Config::set('addons.paths.bundled', $this->work.'/bundled');
+    Config::set('addons.bundled', []);
     Config::set('addons.paths.assets', $this->work.'/ext');
 
-    // The linkers read their base path when first resolved, and the registry
-    // holds them, so all three are rebuilt against the paths above.
+    // The linker reads its base path when first resolved, and the registry
+    // holds it, so both are rebuilt against the paths above.
     app()->forgetInstance(AddonAssetLinker::class);
-    app()->forgetInstance(ThemeAssetLinker::class);
     app()->forgetInstance(AddonRegistry::class);
 });
 
@@ -68,13 +66,13 @@ function themeAddonZip(
 
     $zip = new ZipArchive();
     $zip->open($path, ZipArchive::CREATE | ZipArchive::OVERWRITE);
-    $zip->addFromString('module.json', json_encode([
+    $zip->addFromString('manifest.json', json_encode(addonManifest([
         'name'        => 'Testsky',
         'registry_id' => 'acme/testsky',
         'type'        => $type,
         'version'     => $version,
         'providers'   => [],
-    ]));
+    ])));
     $zip->addFromString('composer.json', json_encode([
         'autoload' => ['psr-4' => ['Modules\\Testsky\\' => '']],
     ]));
@@ -101,19 +99,18 @@ function installThemeAddon(string $workDir, array $extraFiles = []): Addon
 
 // ── Placement ───────────────────────────────────────────────────────────────
 
-it('installs a theme addon into the themes root, not the addons root', function (): void {
+it('installs a theme addon into the addon root', function (): void {
     $addon = installThemeAddon($this->work);
 
     expect($addon->type)->toBe('theme')
-        ->and(realpath($addon->getPath()))->toBe(realpath($this->work.'/themes/acme-testsky'))
-        ->and(File::isDirectory($this->work.'/installed/acme-testsky'))->toBeFalse();
+        ->and(realpath($addon->getPath()))->toBe(realpath($this->work.'/addons/acme-testsky'));
 });
 
 // ── Asset link ──────────────────────────────────────────────────────────────
 
-it('links the theme public folder into the public disk with a relative link', function (): void {
+it('links the theme public folder into public/ext with a relative link', function (): void {
     $addon = installThemeAddon($this->work);
-    $link = $this->work.'/public-disk/themes/testsky';
+    $link = $this->work.'/ext/testsky';
 
     expect(is_link($link))->toBeTrue()
         ->and(readlink($link))->not->toStartWith('/')
@@ -123,7 +120,7 @@ it('links the theme public folder into the public disk with a relative link', fu
 
 it('rebuilds a missing theme link on relink', function (): void {
     installThemeAddon($this->work);
-    $link = $this->work.'/public-disk/themes/testsky';
+    $link = $this->work.'/ext/testsky';
     unlink($link);
 
     app(AddonRegistry::class)->relinkAssets();
@@ -136,8 +133,8 @@ it('removes the theme link, and only the link, when the theme is deleted', funct
     $path = $addon->getPath();
 
     expect(app(AddonRegistry::class)->delete('Testsky'))->toBe(AddonDeleteOutcome::Removed)
-        ->and(file_exists($this->work.'/public-disk/themes/testsky'))->toBeFalse()
-        ->and(is_link($this->work.'/public-disk/themes/testsky'))->toBeFalse()
+        ->and(file_exists($this->work.'/ext/testsky'))->toBeFalse()
+        ->and(is_link($this->work.'/ext/testsky'))->toBeFalse()
         ->and(File::isDirectory($path))->toBeFalse();
 });
 
@@ -148,7 +145,7 @@ it('refuses an addon with a PHP file in public/', function (string $file): void 
         ->toThrow(AddonInstallException::class, 'must not contain PHP or server config files');
 
     expect(Addon::query()->count())->toBe(0)
-        ->and(File::isDirectory($this->work.'/themes/acme-testsky'))->toBeFalse();
+        ->and(File::isDirectory($this->work.'/addons/acme-testsky'))->toBeFalse();
 })->with([
     'nested'        => 'public/js/vendor/x.phtml',
     'double ext'    => 'public/img/a.php.png',
@@ -201,7 +198,7 @@ it('registers an enabled theme addon with the theme engine', function (): void {
 
     expect($entry['name'])->toBe('testsky')
         ->and($entry['kind'])->toBe('blade')
-        ->and($entry['asset-path'])->toBe('storage/themes/testsky')
+        ->and($entry['asset-path'])->toBe('storage/ext/testsky')
         ->and(realpath($themesPath.'/'.$entry['views-path']))->toBe(realpath($addon->getPath().'/resources/views'));
 });
 
@@ -231,7 +228,7 @@ it('refuses a theme name that cannot be a path segment', function (string $name)
 })->with(['slash' => 'acme/sky', 'dot dot' => '..']);
 
 it('treats theme names that differ only by case as the same name', function (): void {
-    expect(fn (): Addon => app(AddonRegistry::class)->install(new ZipSource(themeAddonZip($this->work, 'Skylight'))))
+    expect(fn (): Addon => app(AddonRegistry::class)->install(new ZipSource(themeAddonZip($this->work, 'Seven'))))
         ->toThrow(AddonInstallException::class, 'already exists');
 });
 
@@ -253,17 +250,18 @@ it('refuses an update that renames the active theme', function (): void {
     expect(fn (): Addon => app(AddonRegistry::class)->update('Testsky', new ZipSource(themeAddonZip($this->work, 'renamed'))))
         ->toThrow(AddonInstallException::class, 'renames or removes the active theme');
 
-    expect(is_link($this->work.'/public-disk/themes/testsky'))->toBeTrue();
+    expect(is_link($this->work.'/ext/testsky'))->toBeTrue();
 });
 
-it('moves the asset link when an update renames an inactive theme', function (): void {
+it('keeps the asset link when an update renames an inactive theme', function (): void {
     installThemeAddon($this->work);
     updateSetting('general.theme', 'seven');
 
     app(AddonRegistry::class)->update('Testsky', new ZipSource(themeAddonZip($this->work, 'renamed')));
 
-    expect(is_link($this->work.'/public-disk/themes/testsky'))->toBeFalse()
-        ->and(is_link($this->work.'/public-disk/themes/renamed'))->toBeTrue();
+    // The link is named after the addon, not the theme.
+    expect(is_link($this->work.'/ext/testsky'))->toBeTrue()
+        ->and(file_exists($this->work.'/ext/renamed'))->toBeFalse();
 });
 
 it('refuses a second theme addon with the same theme name', function (): void {
@@ -272,9 +270,9 @@ it('refuses a second theme addon with the same theme name', function (): void {
     $other = $this->work.'/other.zip';
     $zip = new ZipArchive();
     $zip->open($other, ZipArchive::CREATE | ZipArchive::OVERWRITE);
-    $zip->addFromString('module.json', json_encode([
+    $zip->addFromString('manifest.json', json_encode(addonManifest([
         'name' => 'Other', 'registry_id' => 'acme/other', 'type' => 'theme', 'version' => '1.0.0', 'providers' => [],
-    ]));
+    ])));
     $zip->addFromString('composer.json', json_encode(['autoload' => ['psr-4' => ['Modules\\Other\\' => '']]]));
     $zip->addFromString('theme.json', json_encode(['name' => 'testsky']));
     $zip->addFromString('resources/views/home.blade.php', 'other');
@@ -310,16 +308,47 @@ it('drops a theme it registered earlier once the addon is disabled', function ()
         ->and(config('themes.addon_themes'))->toBe([]);
 });
 
+it('rewrites the cached active theme when a theme addon is enabled', function (): void {
+    installThemeAddon($this->work);
+    updateSetting('general.theme', 'seven');
+    app(AddonRegistry::class)->disable('Testsky');
+    app(BootCache::class)->writeTheme('stale');
+
+    app(AddonRegistry::class)->enable('Testsky');
+
+    expect(app(BootCache::class)->theme())->toBe('seven');
+});
+
+it('rewrites the cached active theme when a theme addon is disabled', function (): void {
+    installThemeAddon($this->work);
+    updateSetting('general.theme', 'seven');
+    app(BootCache::class)->writeTheme('stale');
+
+    app(AddonRegistry::class)->disable('Testsky');
+
+    expect(app(BootCache::class)->theme())->toBe('seven');
+});
+
+it('rewrites the cached active theme when a theme addon is deleted', function (): void {
+    installThemeAddon($this->work);
+    updateSetting('general.theme', 'seven');
+    app(BootCache::class)->writeTheme('stale');
+
+    app(AddonRegistry::class)->delete('Testsky');
+
+    expect(app(BootCache::class)->theme())->toBe('seven');
+});
+
 it('records the new type when an update turns a module into a theme', function (): void {
     $moduleZip = $this->work.'/module.zip';
     $zip = new ZipArchive();
     $zip->open($moduleZip, ZipArchive::CREATE | ZipArchive::OVERWRITE);
-    $zip->addFromString('module.json', json_encode([
+    $zip->addFromString('manifest.json', json_encode(addonManifest([
         'name'        => 'Testsky',
         'registry_id' => 'acme/testsky',
         'version'     => '0.9.0',
         'providers'   => [],
-    ]));
+    ])));
     $zip->addFromString('composer.json', json_encode(['autoload' => ['psr-4' => ['Modules\\Testsky\\' => '']]]));
     $zip->close();
 
@@ -330,14 +359,15 @@ it('records the new type when an update turns a module into a theme', function (
     $updated = $registry->update('Testsky', new ZipSource(themeAddonZip($this->work)));
 
     expect($updated->type)->toBe('theme')
-        ->and(realpath($updated->getPath()))->toBe(realpath($this->work.'/themes/acme-testsky'))
-        ->and(is_link($this->work.'/public-disk/themes/testsky'))->toBeTrue()
-        // The module copy is gone, so deleting the theme cannot resurrect it.
-        ->and(File::isDirectory($this->work.'/installed/acme-testsky'))->toBeFalse();
+        ->and(realpath($updated->getPath()))->toBe(realpath($this->work.'/addons/acme-testsky'))
+        ->and(is_link($this->work.'/ext/testsky'))->toBeTrue()
+        // Updated in place: the root holds one copy, so deleting the theme
+        // cannot resurrect an older module copy.
+        ->and(File::directories($this->work.'/addons'))->toHaveCount(1);
 });
 
 it('computes relative paths between directories', function (string $from, string $to, string $expected): void {
-    expect(ThemeAssetLinker::relativePath($from, $to))->toBe($expected);
+    expect(AddonAssetLinker::relativePath($from, $to))->toBe($expected);
 })->with([
     'sibling'  => ['/a/b/c', '/a/b/d', '../d'],
     'deeper'   => ['/a/b', '/a/b/c/d', 'c/d'],
@@ -359,10 +389,14 @@ it('falls back to the configured default theme when the active one is gone', fun
 
 // ── storage:link ────────────────────────────────────────────────────────────
 
-it('reports a storage link that cannot be made instead of throwing', function (): void {
+it('fails the storage link step with the storage:link error when no link is made', function (): void {
     Artisan::shouldReceive('call')->once()->andThrow(new ErrorException('symlink() has been disabled'));
+    // An empty public path, so a real public/storage link cannot satisfy the check.
+    File::ensureDirectoryExists($this->work.'/public');
+    app()->usePublicPath($this->work.'/public');
 
-    expect(app(InstallerService::class)->linkStorage())->toBeFalse();
+    expect(fn () => new StorageLink()->run(storageLinkContext()))
+        ->toThrow(RuntimeException::class, 'symlink() has been disabled');
 });
 
 // ── Boot cache ──────────────────────────────────────────────────────────────
@@ -379,16 +413,18 @@ it('rebuilds the addon boot cache from the command line', function (): void {
 // ── PR review fixes ─────────────────────────────────────────────────────────
 
 it('restores the type and the theme link when reverting to the bundled copy', function (): void {
-    // The bundled theme, as the image ships it.
-    $bundled = $this->work.'/image/testsky';
+    // The bundled theme, as the release ships it, linked into the root.
+    Config::set('addons.bundled', ['testsky']);
+    $bundled = $this->work.'/bundled/testsky';
     File::ensureDirectoryExists($bundled.'/resources/views');
     File::ensureDirectoryExists($bundled.'/public/css');
-    File::put($bundled.'/module.json', json_encode([
+    File::put($bundled.'/manifest.json', json_encode(addonManifest([
         'name' => 'Testsky', 'registry_id' => 'acme/testsky', 'type' => 'theme', 'version' => '1.0.0', 'providers' => [],
-    ]));
+    ])));
     File::put($bundled.'/composer.json', json_encode(['autoload' => ['psr-4' => ['Modules\\Testsky\\' => '']]]));
     File::put($bundled.'/theme.json', json_encode(['name' => 'testsky']));
     File::put($bundled.'/public/css/app.css', 'bundled');
+    app(BundledAddonLinker::class)->link();
     app(AddonDiscoveryService::class)->discoverNewAddons();
     updateSetting('general.theme', 'seven');
 
@@ -399,7 +435,7 @@ it('restores the type and the theme link when reverting to the bundled copy', fu
 
     expect($registry->delete('Testsky'))->toBe(AddonDeleteOutcome::Reverted)
         ->and(Addon::query()->value('type'))->toBe('theme')
-        ->and(File::get($this->work.'/public-disk/themes/testsky/css/app.css'))->toBe('bundled');
+        ->and(File::get($this->work.'/ext/testsky/css/app.css'))->toBe('bundled');
 });
 
 it('refuses a theme name configured by hand in config/themes.php', function (): void {
@@ -427,7 +463,7 @@ it('removes the theme link when an update drops public/', function (): void {
 
     app(AddonRegistry::class)->update('Testsky', new ZipSource(themeAddonZip($this->work, version: '1.1.0', withPublic: false)));
 
-    expect(is_link($this->work.'/public-disk/themes/testsky'))->toBeFalse();
+    expect(is_link($this->work.'/ext/testsky'))->toBeFalse();
 });
 
 it('points the boot cache at the new copy after a same-version type change', function (): void {
@@ -437,7 +473,7 @@ it('points the boot cache at the new copy after a same-version type change', fun
     app(AddonRegistry::class)->update('Testsky', new ZipSource(themeAddonZip($this->work)));
 
     $entry = app(BootCache::class)->enabled()->firstWhere('name', 'Testsky');
-    expect(realpath($entry->path))->toBe(realpath($this->work.'/themes/acme-testsky'))
+    expect(realpath($entry->path))->toBe(realpath($this->work.'/addons/acme-testsky'))
         ->and($entry->type)->toBe('theme');
 });
 
@@ -449,9 +485,14 @@ it('reports a storage link only when it reaches the public disk', function (): v
 
     // A leftover real directory, which storage:link refuses to replace.
     File::ensureDirectoryExists($public.'/storage');
-    expect(app(InstallerService::class)->linkStorage())->toBeFalse();
+    expect(fn () => new StorageLink()->run(storageLinkContext()))->toThrow(RuntimeException::class);
 
     File::deleteDirectory($public.'/storage');
     symlink(storage_path('app/public'), $public.'/storage');
-    expect(app(InstallerService::class)->linkStorage())->toBeTrue();
+    expect(fn () => new StorageLink()->run(storageLinkContext()))->not->toThrow(RuntimeException::class);
 });
+
+function storageLinkContext(): StepContext
+{
+    return new StepContext(false, function (string $line): void {}, function (int $done, int $total, ?string $label): void {});
+}

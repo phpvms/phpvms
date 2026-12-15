@@ -25,6 +25,7 @@ use App\Support\Utils;
 use Carbon\Carbon;
 use Exception;
 use Illuminate\Auth\Events\Registered;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -498,9 +499,10 @@ class UserService extends Service
     {
         $user->refresh();
 
-        // If their current rank is one they were assigned, then
-        // don't change away from it automatically.
-        if ($user->rank && $user->rank->auto_promote === false) {
+        // If their current rank is one they were assigned, then don't change
+        // away from it automatically. The column is nullable, and a null flag
+        // is treated as manual, the same as the auto rank query below does.
+        if ($user->rank && $user->rank->auto_promote !== true) {
             return $user;
         }
 
@@ -511,33 +513,27 @@ class UserService extends Service
             $pilot_hours = new Time($user->flight_time);
         }
 
-        // The current rank's hours are over the pilot's current hours,
-        // so assume that they were "placed" here by an admin so don't
-        // bother with updating it
-        if ($user->rank && $user->rank->hours > $pilot_hours->hours) {
+        // Only ever move up: the highest auto rank the pilot has the hours for,
+        // above the hours of the rank they hold. A rank placed above their
+        // hours by an admin, a deleted rank, or another rank with the same
+        // hours never sends them down or sideways.
+        $next_rank = Rank::where('auto_promote', true)
+            ->where('hours', '<=', $pilot_hours->hours)
+            ->when($user->rank, fn (Builder $query): Builder => $query->where('hours', '>', $user->rank->hours))
+            ->orderBy('hours', 'desc')
+            ->first();
+
+        if ($next_rank === null) {
             return $user;
         }
 
         $old_rank = $user->rank;
-        $original_rank_id = $user->rank_id;
 
-        $ranks = Rank::where('auto_promote', true)
-            ->orderBy('hours', 'asc')->get();
+        $user->rank_id = $next_rank->id;
+        $user->save();
+        $user->refresh();
 
-        foreach ($ranks as $rank) {
-            if ($rank->hours > $pilot_hours->hours) {
-                break;
-            }
-
-            $user->rank_id = $rank->id;
-        }
-
-        // Only trigger the event/update if there's been a change
-        if ($user->rank_id !== $original_rank_id) {
-            $user->save();
-            $user->refresh();
-            event(new UserStatsChanged($user, 'rank', $old_rank));
-        }
+        event(new UserStatsChanged($user, 'rank', $old_rank));
 
         return $user;
     }

@@ -6,6 +6,7 @@ namespace App\Filament\Pages;
 
 use App\Enums\Ability;
 use App\Enums\NavigationGroup;
+use App\Features\Themes\Actions\FindDeprecatedThemeUsage;
 use App\Features\Themes\ColorSchemeCss;
 use App\Features\Themes\ThemeFields;
 use App\Features\Themes\ThemeOptions;
@@ -18,6 +19,7 @@ use Filament\Actions\Action;
 use Filament\Forms\Components\Select;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
+use Filament\Schemas\Components\Callout;
 use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
@@ -43,9 +45,9 @@ class Theme extends Page
     use AuthorizesAccess;
     use ReversePrimaryButtons;
 
-    protected static string|UnitEnum|null $navigationGroup = NavigationGroup::Customize;
+    protected static string|UnitEnum|null $navigationGroup = NavigationGroup::Content;
 
-    protected static ?int $navigationSort = 3;
+    protected static ?int $navigationSort = 1;
 
     protected static string|BackedEnum|null $navigationIcon = Phosphor::PaintBrushLight;
 
@@ -69,6 +71,13 @@ class Theme extends Page
      * fields.
      */
     public string $schemeCss = '';
+
+    /**
+     * Per request: the scan reads every view of the theme.
+     *
+     * @var array<string, list<string>>
+     */
+    private array $deprecatedUsageByTheme = [];
 
     /**
      * @return array<int, Ability>
@@ -123,16 +132,23 @@ class Theme extends Page
                 Select::make('theme')
                     ->label(__('filament.theme_current'))
                     ->helperText(__('filament.theme_current_hint'))
-                    ->options(fn (): array => $this->themeOptions())
-                    ->in(fn (): array => array_keys($this->themeOptions()))
+                    ->options(fn (): array => static::themeOptions())
+                    ->in(fn (): array => array_keys(static::themeOptions()))
                     ->required()
                     ->native(false)
                     ->live()
                     ->afterStateUpdated(function (?string $state): void {
-                        if ($state && array_key_exists($state, $this->themeOptions())) {
+                        if ($state && array_key_exists($state, static::themeOptions())) {
                             $this->fillOptions($state);
                         }
                     }),
+
+                Callout::make(__('filament.theme_deprecated'))
+                    ->warning()
+                    ->description(fn (Get $get): string => __('filament.theme_deprecated_body', [
+                        'items' => implode(', ', $this->deprecatedUsage((string) $get('theme'))),
+                    ]))
+                    ->visible(fn (Get $get): bool => $this->deprecatedUsage((string) $get('theme')) !== []),
 
                 Section::make(__('filament.theme_customize'))
                     ->id('customize')
@@ -341,12 +357,20 @@ class Theme extends Page
     }
 
     /**
+     * @return list<string>
+     */
+    private function deprecatedUsage(string $theme): array
+    {
+        return $this->deprecatedUsageByTheme[$theme] ??= app(FindDeprecatedThemeUsage::class)($theme);
+    }
+
+    /**
      * Installed theme names, keyed by themselves. Rebuilds the theme cache
      * first so a theme added since the cache was written is offered.
      *
      * @return array<string, string>
      */
-    private function themeOptions(): array
+    public static function themeOptions(): array
     {
         Themes::rebuildCache();
 

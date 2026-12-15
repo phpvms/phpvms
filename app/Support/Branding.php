@@ -10,6 +10,8 @@ use App\Jobs\GenerateBrandingSizes;
 use App\Models\Asset;
 use Filament\Support\Colors\Color;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Schema;
+use Throwable;
 
 /**
  * Owns airline-supplied branding — name, logo, favicon, banner and brand
@@ -34,17 +36,17 @@ use Illuminate\Support\Facades\Cache;
  * that Octane keeps across requests, while scoped instances are reset per
  * request. Anything that changes what it holds must call {@see flush()}: the
  * `Asset` model's saved/deleted hooks do for the `branding` slot, and
- * `SettingService` does for {@see SETTING_KEYS}.
+ * `SettingsChangeSubscriber` does for {@see SETTING_KEYS}.
  */
 final class Branding
 {
     /**
-     * Formatted ids (see `Setting::formatKey()`) of the settings
-     * {@see getBranding()} reads. A write to any of them must {@see flush()}.
+     * Keys of the settings {@see getBranding()} reads. A change to any of them
+     * must {@see flush()}.
      *
      * @var list<string>
      */
-    public const array SETTING_KEYS = ['general_site_name', 'branding_brand_color'];
+    public const array SETTING_KEYS = ['general.site_name', 'branding.brand_color'];
 
     /** Fallback brand colour: the phpVMS blue. */
     private const string DEFAULT_BRAND_COLOR = '#067ec1';
@@ -99,9 +101,27 @@ final class Branding
             app()->scoped(BrandingData::class, function (): BrandingData {
                 $cache = config('cache.keys.BRANDING');
 
-                return BrandingData::from(
-                    Cache::remember($cache['key'], $cache['time'], fn (): array => $this->assemble()->toArray())
-                );
+                $cached = Cache::get($cache['key']);
+                if (is_array($cached)) {
+                    return BrandingData::from($cached);
+                }
+
+                // A v7 schema has no assets table, and an unreachable database (the installer's first page) has no
+                // tables at all; neither is cached so real branding shows once the database is ready.
+                try {
+                    $hasAssets = Schema::hasTable('assets');
+                } catch (Throwable) {
+                    $hasAssets = false;
+                }
+
+                if (!$hasAssets) {
+                    return $this->withoutAssets();
+                }
+
+                $branding = $this->assemble()->toArray();
+                Cache::put($cache['key'], $branding, $cache['time']);
+
+                return BrandingData::from($branding);
             });
         }
 
@@ -116,6 +136,23 @@ final class Branding
     {
         Cache::forget(config('cache.keys.BRANDING.key'));
         app()->forgetInstance(BrandingData::class);
+    }
+
+    /** No logos and the default colour, without touching settings either. */
+    private function withoutAssets(): BrandingData
+    {
+        return new BrandingData(
+            siteName: '',
+            brandColor: '',
+            logo: null,
+            logoDark: null,
+            favicon: null,
+            banner: null,
+            logoSizes: [],
+            hasLogo: false,
+            hasDarkLogo: false,
+            hasFavicon: false,
+        );
     }
 
     /**

@@ -107,13 +107,46 @@ The footer card of the landing layout: app name, copyright and the phpvms credit
 
 ### `vms-landing-hero`
 
-The home page hero card: a generated sky SVG fills it, the text sits at the bottom. Below 960px it is 560px tall.
+The home page hero card: a field with rings (`x-vms::landing-hero-art`) fills it, the text sits at the bottom. Below 960px it is 560px tall.
 
 - **View:** `resources/views/home.blade.php`
-- **Element:** the `<section>`; its direct `<svg>` is the sky.
-- **Parts:** `vms-landing-hero-body`.
+- **Element:** the `<section>`; its direct `<svg>` is the art.
+- **Parts:** `vms-landing-hero-art`, `vms-landing-hero-body`.
 - **State:** none.
-- **Variables:** `--vms-radius-xl`, `--vms-gutter` (length).
+- **Variables:** `--vms-radius-xl`, `--vms-gutter` (length); `--vms-hero-to` (colour, behind the art); the `vms-pill--dark` and `vms-pill--light` inside it use `--vms-hero-ink`, `--vms-hero-ink-soft` (hover) and `--vms-hero-button-ink`; a `vms-badge` inside it uses `--vms-hero-badge-bg`, `--vms-hero-badge-border` and `--vms-hero-ink`.
+- **Stability:** draft.
+
+### `vms-badge`
+
+Every TallStackUI badge (`x-ts-badge`), added to its `wrapper.class` in `AirsideThemeServiceProvider::customizeBadge()`. It has no style of its own. Inside `vms-landing-hero` or `vms-pilot-summary` a badge takes the hero colours instead of its `color`: a dark translucent fill, a light hairline border and `--vms-hero-ink` text (5.6:1 or more on the hero field). `vms-pilot-badge` is excluded, so it keeps its state colour. The hero rule is in the `utilities` layer, so it outranks the badge's colour utilities on specificity.
+
+- **View:** any view that renders `x-ts-badge`.
+- **Element:** the badge `<span>`.
+- **Parts:** none.
+- **State:** none.
+- **Variables:** `--vms-hero-badge-bg` (colour, fill; default `--vms-hero-button-ink` at 25%), `--vms-hero-badge-border` (colour; default `--vms-hero-ink` at 20%), `--vms-hero-ink` (text).
+- **Stability:** draft.
+
+### `vms-landing-hero-art`
+
+The home hero art SVG: a gradient field (`--vms-hero-from` to `--vms-hero-to`) with rings around the bottom-right corner. Its colours do not follow the colour scheme. It fills the hero behind the text.
+
+- **View:** `resources/views/components/landing-hero-art.blade.php`
+- **Element:** the `<svg>`.
+- **Parts:** `vms-landing-hero-field-start`, `vms-landing-hero-field-end` (the gradient `<stop>`s), `vms-landing-hero-rings` (the `<g>` of rings: white at stroke-opacity 0.08; the dashboard hero draws them at 0.12 because it shows fewer), `vms-landing-hero-arc`.
+- **State:** none.
+- **Variables:** `--vms-hero-from`, `--vms-hero-to` (colour).
+- **Stability:** draft.
+
+### `vms-landing-hero-arc`
+
+The highlighted ring in the hero art, stroked `--vms-hero-accent`. It draws in once on load; under `prefers-reduced-motion: reduce` it shows fully drawn.
+
+- **View:** `resources/views/components/landing-hero-art.blade.php`
+- **Element:** the `<circle>`.
+- **Parts:** none.
+- **State:** `prefers-reduced-motion: reduce`.
+- **Variables:** `--vms-hero-accent` (colour).
 - **Stability:** draft.
 
 ### `vms-landing-hero-body`
@@ -135,7 +168,7 @@ The small uppercase line above the hero title.
 - **Element:** the `<p>`.
 - **Parts:** none.
 - **State:** none.
-- **Variables:** none.
+- **Variables:** `--vms-hero-ink-soft` (colour).
 - **Stability:** draft.
 
 ### `vms-landing-title`
@@ -146,7 +179,7 @@ The hero `<h1>`. A child `<span>` is set in the serif face (`--font-serif`, weig
 - **Element:** the `<h1>`.
 - **Parts:** none.
 - **State:** none.
-- **Variables:** `--font-serif` (font).
+- **Variables:** `--font-serif` (font); `--vms-hero-ink` (colour), `--vms-hero-accent` (colour, the `<span>`).
 - **Stability:** draft.
 
 ### `vms-landing-lead`
@@ -157,7 +190,7 @@ The hero intro paragraph.
 - **Element:** the `<p>`.
 - **Parts:** none.
 - **State:** none.
-- **Variables:** none.
+- **Variables:** `--vms-hero-ink-soft` (colour).
 - **Stability:** draft.
 
 ### `vms-landing-actions`
@@ -504,7 +537,7 @@ The sky colours. A class on the `vms-sky` `<svg>` (added by `x-vms::sky`); `airs
 
 ### `vms-sky`
 
-The generated sky SVG, filling a positioned parent. Used by the home hero and the dashboard hero.
+The generated sky SVG, filling a positioned parent. Used by the dashboard hero.
 
 - **View:** `resources/views/components/sky.blade.php`
 - **Element:** the `<svg>`.
@@ -515,13 +548,13 @@ The generated sky SVG, filling a positioned parent. Used by the home hero and th
 
 ### `vms-pilot-summary`
 
-The dashboard hero: sky background, greeting and rank card.
+The dashboard hero: the home hero's ring art (`x-vms::landing-hero-art`, pinned to the bottom and drawn with rings at stroke-opacity 0.12), greeting, chips and rank card. Its colours do not follow the colour scheme, except the rank card.
 
 - **View:** `resources/views/dashboard/index.blade.php`
-- **Element:** the `<section>`.
-- **Parts:** `vms-sky`, `vms-pilot-eyebrow`, `vms-pilot-greeting`, `vms-pilot-chips`, `vms-rank`.
+- **Element:** the `<section>`; its direct `<svg>` is the art.
+- **Parts:** `vms-landing-hero-art`, `vms-pilot-eyebrow`, `vms-pilot-greeting`, `vms-pilot-chips`, `vms-rank`.
 - **State:** none.
-- **Variables:** `--vms-radius-xl` (length).
+- **Variables:** `--vms-radius-xl` (length); `--vms-hero-to` (colour, behind the art); `--vms-hero-ink` (greeting), `--vms-hero-ink-soft` (eyebrow, chips) and `--vms-hero-accent` (greeting second line); badges use the `vms-badge` hero colours; the rank card uses the primary ramp (`--color-primary-950` and `-800`, `-50` and `-200` in dark mode).
 - **Stability:** draft.
 
 ### `vms-pilot-eyebrow`
@@ -559,7 +592,7 @@ The dashboard `<h1>`: "Good morning/afternoon/evening," and the pilot's name in 
 
 ### `vms-pilot-chips`
 
-The ident, callsign and current airport chips under the greeting.
+The ident, callsign and current airport chips under the greeting. Each chip is a `vms-badge`, so it takes the hero badge colours.
 
 - **View:** `resources/views/dashboard/index.blade.php`
 - **Element:** the `<p>`; each chip is a `<span>`.
@@ -746,7 +779,7 @@ The callsign, flight type and route code pills of the Next flight widget. Each p
 
 ### `vms-next-flight-metar`
 
-The weather card in the Next flight widget (the `airport-weather` component, loaded lazily): the departure airport when there is a bid, the current airport in the Ready to fly state (in the location card's `details` slot, above `dashboard.ready.details`).
+The weather card in the Next flight widget (the `airport-weather` component, loaded lazily): the departure airport when there is a bid, the current airport in the Ready to fly state (in the location card's `details` slot, above `dashboard.ready.details` (`SlotDashboardReadyDetails`)).
 
 - **View:** `resources/views/livewire/dashboard/next-flight.blade.php`
 - **Element:** the wrapping `<div>`.
@@ -1120,7 +1153,7 @@ Why a flight is unavailable. Also used in the flight overview drawer.
 
 ### `vms-flight-row-actions`
 
-Wraps the `flights.row.actions` slot on a card.
+Wraps the `flights.row.actions` (`SlotFlightRowActions`) slot on a card.
 
 - **View:** `resources/views/livewire/flights/flight-manifest.blade.php`
 - **Element:** the `<div>`.
@@ -1230,7 +1263,7 @@ The filed route between the departure and the arrival, in mono. Shown only when 
 
 ### `vms-detail-actions`
 
-The Add to bids (View bid when the pilot has one) and Generate OFP buttons, the reason line and the `flights.detail.actions` slot.
+The Add to bids (View bid when the pilot has one) and Generate OFP buttons, the reason line and the `flights.detail.actions` (`SlotFlightActions`) slot.
 
 - **View:** `resources/views/livewire/flights/flight-overview-drawer.blade.php`
 - **Element:** the `<div>`.
@@ -1252,7 +1285,7 @@ A place (ICAO and country) beside a map with one pin: `<x-vms::location-card>`. 
 
 Props: `icao`, `country` (strings or null); `lat`, `lon` (floats or null; the pin is drawn when both are set); `scope` (`country`, `continent` or `world`, default `country`; the map falls back country, then continent, then world); `variant` (`outline` or `dotted`, default `dotted`); `size` (`compact` or `hero`, default `compact`). Without an `icao` the card shows "—" and the world map with no pin.
 
-Slots: the default slot holds action buttons laid over the map (rendered in `vms-location-card-actions`, omitted when empty); `aside` is optional and sits under the country (the Ready state puts the last flight block there); `details` is optional and sits after `aside`, for extra blocks (the Ready state holds the `dashboard.ready.details` outlet). The place column has its own `p-5.5` padding and is top-aligned; the actions row is inset `bottom-4 right-4` from the map corner.
+Slots: the default slot holds action buttons laid over the map (rendered in `vms-location-card-actions`, omitted when empty); `aside` is optional and sits under the country (the Ready state puts the last flight block there); `details` is optional and sits after `aside`, for extra blocks (the Ready state holds the `dashboard.ready.details` (`SlotDashboardReadyDetails`) outlet). The place column has its own `p-5.5` padding and is top-aligned; the actions row is inset `bottom-4 right-4` from the map corner.
 
 The map is the core `<x-map.svg>`: land is `.land`, the focus country `.land--focus`, the airport `.map-pin`. In the dotted variant the land paths are sent hidden and the browser lays whole dots on a grid over them (the `mapDots` Alpine component, `resources/js/airside/map-dots.ts`): each set of dots is one stroked `<path>`, `.map-dot` for the land and `.map-dot map-dot--focus` for the focus country, so its colour is the `stroke`. `<x-map.svg grid="diagonal">` offsets every other row. Colours are set under `vms-location-card` in `airside.css`: grey dots on land, a darker grey on the focus country, and the brand pin with a halo as the only colour. For a country with regions (the United States), the map shows the region holding the point: Alaska and Hawaii get their own maps, every other point the contiguous states.
 
@@ -1324,7 +1357,7 @@ The default slot of the location card, centred near the bottom of the map.
 
 ### `vms-next-flight-empty`
 
-The Next flight widget when there is no bid: a `vms-location-card` for the pilot's current airport (else home airport). Its default slot holds the Find a flight button and the `dashboard.ready.actions` slot (context: `airport`, the `Airport` or null; `user`). Its `details` slot holds the `dashboard.ready.details` slot (context: `airport`, the `Airport` or null; `user`; `pirep`, the pilot's last `Pirep` or null). The `aside` slot holds the `vms-last-flight` block when the pilot has a last PIREP. The map follows the theme options `ready_map_scope` (`country`, `continent`, `world`; default `country`), `ready_map_style` (`outline`, `dotted`; default `dotted`) and `ready_map_size` (`compact`, `hero`; default `compact`); an unknown value falls back to the default.
+The Next flight widget when there is no bid: a `vms-location-card` for the pilot's current airport (else home airport). Its default slot holds the Find a flight button and the `dashboard.ready.actions` (`SlotDashboardReadyActions`) slot (context: `airport`, the `Airport` or null; `user`). Its `details` slot holds the `dashboard.ready.details` (`SlotDashboardReadyDetails`) slot (context: `airport`, the `Airport` or null; `user`; `pirep`, the pilot's last `Pirep` or null). The `aside` slot holds the `vms-last-flight` block when the pilot has a last PIREP. The map follows the theme options `ready_map_scope` (`country`, `continent`, `world`; default `country`), `ready_map_style` (`outline`, `dotted`; default `dotted`) and `ready_map_size` (`compact`, `hero`; default `compact`); an unknown value falls back to the default.
 
 - **View:** `resources/views/livewire/dashboard/next-flight.blade.php`
 - **Element:** the wrapping `<div>` around the `vms-location-card`.
@@ -1643,20 +1676,31 @@ The route map card of the flight page: just the map.
 
 ### `vms-briefing-timeline`
 
-The timeline card of the flight page: one row per station, route, fix or phase.
+The timeline card of the flight page. Its entries are ordered by offset from departure; items at the same offset stack in one entry.
 
 - **View:** `resources/views/livewire/flights/flight-briefing.blade.php`
 - **Element:** the `<section>`.
-- **Parts:** `vms-timeline-item`, `vms-timeline-time`, `vms-timeline-spine`, `vms-timeline-node`, `vms-timeline-body`, `vms-briefing-facts`, `vms-briefing-route`, `vms-briefing-notice`.
+- **Parts:** `vms-timeline`, `vms-timeline-item`, `vms-timeline-time`, `vms-timeline-spine`, `vms-timeline-node`, `vms-timeline-body`, `vms-briefing-facts`, `vms-briefing-route`, `vms-briefing-notice`.
+- **State:** none.
+- **Variables:** none.
+- **Stability:** draft.
+
+### `vms-timeline`
+
+A vertical timeline: the list that holds the entries. Shared by every page that draws one.
+
+- **View:** `resources/views/components/timeline/index.blade.php` (`<x-vms::timeline>`)
+- **Element:** the `<ol>`.
+- **Parts:** `vms-timeline-item`.
 - **State:** none.
 - **Variables:** none.
 - **Stability:** draft.
 
 ### `vms-timeline-item`
 
-One timeline row: a time column, the spine with its node, and the body. Compact rows (fixes, phases) also carry `vms-timeline-item--compact`.
+One timeline entry: a time column, the spine with its node, and the body, which stacks the items at one offset. Compact entries (fixes, phases) also carry `vms-timeline-item--compact`.
 
-- **View:** `resources/views/livewire/flights/flight-briefing.blade.php`
+- **View:** `resources/views/components/timeline/entry.blade.php` (`<x-vms::timeline.entry>`)
 - **Element:** the `<li>`.
 - **Parts:** `vms-timeline-time`, `vms-timeline-spine`, `vms-timeline-node`, `vms-timeline-body`.
 - **State:** none.
@@ -1667,7 +1711,7 @@ One timeline row: a time column, the spine with its node, and the body. Compact 
 
 The time column of a timeline row: the scheduled time, the elapsed time (`+0:14`) or a word (block, alternate).
 
-- **View:** `resources/views/livewire/flights/flight-briefing.blade.php`
+- **View:** `resources/views/components/timeline/entry.blade.php` (`<x-vms::timeline.entry>`)
 - **Element:** the `<div>`.
 - **Parts:** none.
 - **State:** none.
@@ -1678,7 +1722,7 @@ The time column of a timeline row: the scheduled time, the elapsed time (`+0:14`
 
 The line that joins the timeline rows. It is a `::before` rule: the first row starts it at the node and the last row ends it there.
 
-- **View:** `resources/views/livewire/flights/flight-briefing.blade.php`
+- **View:** `resources/views/components/timeline/entry.blade.php` (`<x-vms::timeline.entry>`)
 - **Element:** the `<div>` that holds the node.
 - **Parts:** `vms-timeline-node`.
 - **State:** none.
@@ -1689,7 +1733,7 @@ The line that joins the timeline rows. It is a `::before` rule: the first row st
 
 The dot on the spine. Variants: `vms-timeline-node--fix` (small), `vms-timeline-node--phase` (a diamond, for top of climb and descent) and `vms-timeline-node--alt` (dashed, for the alternate).
 
-- **View:** `resources/views/livewire/flights/flight-briefing.blade.php`
+- **View:** `resources/views/components/timeline/entry.blade.php` (`<x-vms::timeline.entry>`)
 - **Element:** the `<span>`.
 - **Parts:** none.
 - **State:** none.
@@ -1698,9 +1742,9 @@ The dot on the spine. Variants: `vms-timeline-node--fix` (small), `vms-timeline-
 
 ### `vms-timeline-body`
 
-The content of a timeline row; rows after the first have a top border.
+The content of a timeline entry, its stacked items one under another; entries after the first have a top border.
 
-- **View:** `resources/views/livewire/flights/flight-briefing.blade.php`
+- **View:** `resources/views/components/timeline/entry.blade.php` (`<x-vms::timeline.entry>`)
 - **Element:** the `<div>`.
 - **Parts:** none.
 - **State:** none.
@@ -1731,9 +1775,9 @@ The route string of the Route row, one mono pill per token.
 
 ### `vms-briefing-notice`
 
-An addon notice under a timeline row: icon, title coloured by severity, detail and time.
+An addon notice on the timeline, stacked with the other items at its offset: icon, title coloured by severity, detail and time.
 
-- **View:** `resources/views/livewire/flights/flight-briefing.blade.php`
+- **View:** `resources/views/components/briefing/notice.blade.php` (`<x-vms::briefing.notice>`)
 - **Element:** the `<div>`.
 - **Parts:** none.
 - **State:** none.
@@ -1775,7 +1819,7 @@ The OFP summary in the rail: block fuel, air time, ZFW, runways and aircraft.
 
 ### `vms-briefing-fly`
 
-The Fly step body: the hint and the `flights.detail.actions` outlet.
+The Fly step body: the hint and the `flights.detail.actions` (`SlotFlightActions`) outlet.
 
 - **View:** `resources/views/livewire/flights/flight-briefing.blade.php`
 - **Element:** the `<div>`.
@@ -1942,9 +1986,9 @@ The route map island without its header and readout (the flight briefing, `overl
 
 The tokens are declared in `@layer base` in `resources/css/airside.css`
 (`:root` for light, `.dark` for dark). Colours are not tokens: parts set them
-with `vms-*` hook classes (`@apply` in `@layer components`), and the hero text
-on the sky uses literal colours in its own rules (`vms-landing-*`, `vms-pilot-*`,
-`vms-rank`). Custom CSS overrides the tokens and the hooks.
+with `vms-*` hook classes (`@apply` in `@layer components`), the home hero
+(`vms-landing-*`) reads its own `--vms-hero-*` colours, and the text on the sky
+uses literal colours in its own rules (`vms-pilot-*`, `vms-rank`). Custom CSS overrides the tokens and the hooks.
 
 Brand and neutral colours come from the saved colour scheme (the Colour scheme
 select on the Theme page, saved as `color_scheme`), which sets `--color-primary-*`,
@@ -1959,3 +2003,9 @@ select on the Theme page, saved as `color_scheme`), which sets `--color-primary-
 | `--vms-radius-lg` | length | `22px` |
 | `--vms-radius-md` | length | `12px` |
 | `--vms-gutter` | length | `20px` |
+| `--vms-hero-from` | colour | `#0a8bd3` (home hero field, start) |
+| `--vms-hero-to` | colour | `#056aa3` (home hero field, end) |
+| `--vms-hero-ink` | colour | `#ffffff` (hero title, button background, outlined button text) |
+| `--vms-hero-ink-soft` | colour | `#e6f4fb` (hero eyebrow, lead, button hover) |
+| `--vms-hero-accent` | colour | `#c0e1f3` (hero title `<span>`, arc) |
+| `--vms-hero-button-ink` | colour | `#0d0f2b` (hero button text) |

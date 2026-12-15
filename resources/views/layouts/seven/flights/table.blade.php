@@ -46,7 +46,7 @@
                         <div class="d-flex flex-column text-start">
                             <div class="fs-2" style="font-weight: 600">
                                 <a href="{{ route('frontend.airports.show', [$flight->dpt_airport_id]) }}">
-                                    {{ $flight->dpt_airport_id }}
+                                    {{ $flight->dpt_airport?->icao ?? $flight->dpt_airport_id }}
                                 </a>
                             </div>
                             <div class="fs-5 d-none d-md-flex">{{ $flight->dpt_airport->name }}</div>
@@ -57,7 +57,7 @@
                         <div class="d-flex flex-column text-end">
                             <div class="fs-2" style="font-weight: 600">
                                 <a href="{{ route('frontend.airports.show', [$flight->arr_airport_id]) }}">
-                                    {{ $flight->arr_airport_id }}
+                                    {{ $flight->arr_airport?->icao ?? $flight->arr_airport_id }}
                                 </a>
                             </div>
                             <div class="fs-5 d-none d-md-flex">{{ $flight->arr_airport->name }}</div>
@@ -102,7 +102,7 @@
             <a class="btn btn-sm btn-primary" href="{{ route('frontend.flights.show', [$flight->id]) }}">
                 {{ __('flights.viewflight') }}
             </a>
-            @if (!setting('operations.only_flights_from_current') || $flight->dpt_airport_id === $user->current_airport->icao)
+            @if (!setting('operations.only_flights_from_current') || $flight->dpt_airport_id === $user->curr_airport_id)
               @if ($acars_plugin)
                 @if (isset($saved[$flight->id]))
                   <a href="vmsacars:bid/{{ $saved[$flight->id] }}" class="btn btn-sm btn-primary">Load in

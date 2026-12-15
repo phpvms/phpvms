@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Models\MapLayer;
+use Database\Seeders\RolesPermissionsSeeder;
 use Illuminate\Support\Facades\DB;
 
 it('does not query map layers on an admin page that draws no map', function (): void {
@@ -11,7 +12,10 @@ it('does not query map layers on an admin page that draws no map', function (): 
         $queries[] = $query->sql;
     });
 
-    $this->withoutVite()->get('/admin/login')->assertOk();
+    $this->seed(RolesPermissionsSeeder::class);
+    $this->actingAs(createAdminUser());
+
+    $this->withoutVite()->get('/admin/users')->assertOk();
 
     expect(collect($queries)->filter(fn (string $sql): bool => str_contains($sql, 'map_layers')))
         ->toBeEmpty();

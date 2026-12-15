@@ -4,7 +4,7 @@
 @section('content')
   <div class="row">
     <div class="col-sm-8">
-      <h2>{{ $pirep->ident }} : {{ $pirep->dpt_airport_id }} to {{ $pirep->arr_airport_id }}</h2>
+      <h2>{{ $pirep->ident }} : {{ $pirep->dpt_airport->icao }} to {{ $pirep->arr_airport->icao }}</h2>
     </div>
 
     <div class="col-sm-4">
@@ -288,7 +288,7 @@
     </div>
   @endif
 
-  @if(!empty($pirep->simbrief))
+  @if($pirep->simbrief?->ofp)
     <div class="separator"></div>
     <div class="row mt-5">
       <div class="col-12">
@@ -298,7 +298,7 @@
           </h6>
           <div class="form-container-body border border-dark">
             <div class="overflow-auto" style="height: 600px;">
-              {!! $pirep->simbrief->xml->text->plan_html !!}
+              {!! $pirep->simbrief->ofp->text->plan_html !!}
             </div>
           </div>
         </div>

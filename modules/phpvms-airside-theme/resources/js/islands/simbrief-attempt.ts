@@ -12,7 +12,9 @@ import { departureTiming } from "./ofp/departure-timing";
  * useSimBriefAttempt does it: the popup is reserved synchronously on click (so
  * the browser does not block it), the api code is requested, the provider form
  * is submitted into the popup, then the attempt is polled every 3s up to 60
- * times. When the briefing is ready the popup closes and the page goes to it.
+ * times. When the briefing is ready the popup closes and the page shows the
+ * complete state; it does not navigate until the generate step moves to
+ * Livewire with a server-side redirect (CodeQL js/xss-through-dom).
  *
  * Mounts on `[data-airside-island="simbrief-attempt"]`, reads its data from the
  * child `<script type="application/json">` and the options from the
@@ -22,8 +24,6 @@ interface AttemptData {
   apiCodeUrl: string;
   pollUrl: string;
   blockTime?: string | null;
-  /** Where to go when the OFP is ready; the briefing URL from the poll when absent. */
-  returnUrl?: string | null;
   providerFields: ProviderFields;
 }
 
@@ -159,10 +159,6 @@ function mountIsland(root: HTMLElement): () => void {
         setState("complete");
         popup?.close();
         popup = null;
-        // Disabled until the generate step moves to Livewire with a server-side
-        // redirect (CodeQL js/xss-through-dom: the URL is read from the page's
-        // JSON block). The page shows the complete state instead of navigating.
-        // window.location.assign(data.returnUrl ?? result.briefingUrl);
       }
     } catch (error) {
       if (disposed) return;
@@ -201,12 +197,15 @@ function mountIsland(root: HTMLElement): () => void {
         window.location.href,
       );
     } catch {
+      if (disposed) return;
       setState("error", "SimBrief could not be started. Check your connection and try again.");
-      popup.close();
+      popup?.close();
       popup = null;
 
       return;
     }
+
+    if (disposed || !popup) return;
 
     setState("waiting-for-popup");
     submitProviderGet(submission, popup);
@@ -229,6 +228,8 @@ function mountIsland(root: HTMLElement): () => void {
     disposed = true;
     polling.abort();
     if (popupWatch !== null) window.clearInterval(popupWatch);
+    popup?.close();
+    popup = null;
     generateButton?.removeEventListener("click", onGenerate);
     retryButton?.removeEventListener("click", onRetry);
   };

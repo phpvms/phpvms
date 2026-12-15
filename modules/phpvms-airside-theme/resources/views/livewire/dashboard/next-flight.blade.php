@@ -16,12 +16,12 @@
                     {{ $flight->arr ?? '—' }}
                 </h4>
                 <div class="vms-next-flight-pills mt-3 flex flex-wrap items-center gap-1.5">
-                    <span class="vms-flight-pill px-2 py-0.5 text-[11px] font-medium">{{ $flight->callsign }}</span>
+                    <x-ts-badge color="secondary" light round class="vms-flight-pill">{{ $flight->callsign }}</x-ts-badge>
                     @if (filled($flight->type))
-                        <span class="vms-flight-pill px-2 py-0.5 text-[11px] font-medium">{{ $flight->type }}</span>
+                        <x-ts-badge color="secondary" light round class="vms-flight-pill">{{ $flight->type }}</x-ts-badge>
                     @endif
                     @if (filled($flight->routeCode))
-                        <span class="vms-flight-pill px-2 py-0.5 text-[11px] font-medium">{{ $flight->routeCode }}</span>
+                        <x-ts-badge color="secondary" light round class="vms-flight-pill">{{ $flight->routeCode }}</x-ts-badge>
                     @endif
                 </div>
             </div>
@@ -71,7 +71,7 @@
                 @endif
                 <x-ts-button :href="route('frontend.flights.show', $flight->id)" wire:navigate flat>Details</x-ts-button>
                 @if ($detail)
-                    <x-render-hook :hook="new \App\Features\Hooks\Points\RenderingFlightActions($detail['flight']->summary, $detail['policy'], auth()->user(), null, null)" />
+                    <x-render-hook :hook="new \App\Hooks\Slots\SlotFlightActions($detail['flight']->summary, $detail['policy'], auth()->user(), null, null)" />
                 @endif
             </div>
         </div>
@@ -112,11 +112,11 @@
                         <livewire:flights::airport-weather lazy :key="'ready-weather-'.$airport->icao" label="Current weather" :icao="$airport->icao" />
                     </div>
                 @endif
-                <x-render-hook :hook="new \App\Features\Hooks\Points\RenderingDashboardReadyDetails($airport, auth()->user(), auth()->user()->last_pirep)" />
+                <x-render-hook :hook="new \App\Hooks\Slots\SlotDashboardReadyDetails($airport, auth()->user(), auth()->user()->last_pirep)" />
             </x-slot:details>
 
             <x-ts-button :href="route('frontend.flights.index')" wire:navigate>{{ __('ui.find_a_flight') }}</x-ts-button>
-            <x-render-hook :hook="new \App\Features\Hooks\Points\RenderingDashboardReadyActions($airport, auth()->user())" />
+            <x-render-hook :hook="new \App\Hooks\Slots\SlotDashboardReadyActions($airport, auth()->user())" />
         </x-vms::location-card>
     </div>
 @endif

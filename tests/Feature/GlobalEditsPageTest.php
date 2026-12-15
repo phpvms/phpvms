@@ -70,3 +70,22 @@ it('creates a row under the global key for an admin with edit:global-slot', func
 
     expect(GlobalSlot::query()->where('name', 'Analytics')->value('key'))->toBe('global');
 });
+
+it('saves a script row from the editor', function (): void {
+    $this->actingAs(globalSlotAdmin('view:global-slot', 'edit:global-slot'));
+
+    livewire(GlobalSlotList::class, ['canEdit' => GlobalEdits::canEdit()])
+        ->callAction(TestAction::make('create')->table(), [
+            'name'  => 'Tracker',
+            'slot'  => GlobalSlotPosition::FOOTER->value,
+            'type'  => GlobalSlotType::SCRIPT->value,
+            'value' => 'track();',
+        ])
+        ->assertHasNoFormErrors();
+
+    $row = GlobalSlot::query()->where('name', 'Tracker')->firstOrFail();
+
+    expect($row->type)->toBe(GlobalSlotType::SCRIPT)
+        ->and($row->slot)->toBe('footer')
+        ->and($row->value)->toBe('track();');
+});

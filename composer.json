@@ -36,13 +36,13 @@
     "symfony/polyfill-mbstring": "*",
     "symfony/polyfill-php84": "*",
     "symfony/polyfill-php85": "*",
-    "symfony/deprecation-contracts": "~v3.2.0",
+    "symfony/deprecation-contracts": "~v3.8.0",
     "symfony/event-dispatcher-contracts": "^3.5.0",
     "symfony/mailgun-mailer": "^7.4",
     "symfony/console": "^7.4",
     "symfony/http-client": "^7.4",
     "symfony/yaml": "^7.4",
-    "psr/container": "1.1.1",
+    "psr/container": "1.1.2",
     "composer/composer": "^2.9.3",
     "composer/installers": "^2.3.0",
     "laravel/framework": "^v13.9",
@@ -58,16 +58,16 @@
     "league/commonmark": "^2.8.2",
     "league/csv": "^9.14.0",
     "league/geotools": "^2.0",
-    "league/iso3166": "~4.2.0",
-    "markrogoyski/math-php": "~2.5.0",
+    "league/iso3166": "~4.7.0",
+    "markrogoyski/math-php": "~2.13.0",
     "myclabs/deep-copy": "^1.12.0",
-    "php-units-of-measure/php-units-of-measure": "~2.1.0",
+    "php-units-of-measure/php-units-of-measure": "~2.2.0",
     "spatie/valuestore": "~1.3.2",
     "tivie/php-os-detector": "~1.1.0",
     "vlucas/phpdotenv": "^5.6",
     "oomphinc/composer-installers-extender": "~2.0.0",
     "laravel/ui": "^4.6.3",
-    "elcobvg/laravel-opcache": "^0.4.1",
+    "elcobvg/laravel-opcache": "^0.5.0",
     "fakerphp/faker": "^1.24.1",
     "jpkleemans/attribute-events": "^1.4.0",
     "akaunting/laravel-money": "^6.0.3",
@@ -99,13 +99,16 @@
     "inertiajs/inertia-laravel": "*",
     "spatie/laravel-typescript-transformer": "*",
     "laravel/passport": "^13.7",
-    "arthurpar06/laravel-discord-notifier": "^0.2",
+    "arthurpar06/laravel-discord-notifier": "^0.3",
     "andreiio/blade-iconoir": "^4.7",
     "mddev31/filament-dynamic-dashboard": "^1.0.3",
     "enshrined/svg-sanitize": "^1.1",
     "filafly/filament-phosphor-icons": "^2.2",
     "socialiteproviders/openidconnect": "^1.0",
-    "tallstackui/tallstackui": "^4"
+    "tallstackui/tallstackui": "^4",
+    "spatie/laravel-settings": "^3.10",
+    "justinrainbow/json-schema": "^6.13",
+    "laravel/fortify": "^1.44"
   },
   "require-dev": {
     "filp/whoops": "^2.18.4",
@@ -140,7 +143,7 @@
       "Database\\Factories\\": "database/factories/",
       "Database\\Seeders\\": "database/seeders/",
       "Modules\\AddonManager\\": "modules/phpvms-addon-manager/app/",
-      "Modules\\PhpvmsWidgets\\": "modules/phpvms-widgets/",
+      "Modules\\Awards\\": "modules/phpvms-awards/",
       "Modules\\": "modules/"
     }
   },
@@ -154,11 +157,11 @@
       "phpvms-module"
     ],
     "installer-paths": {
-      "modules/{$name}/": [
+      "storage/app/addons/{$name}/": [
         "type:phpvms-module"
       ]
     },
-    "module-dir": "modules"
+    "module-dir": "storage/app/addons"
   },
   "scripts": {
     "post-autoload-dump": [
@@ -172,7 +175,12 @@
       "Illuminate\\Foundation\\ComposerScripts::postUpdate",
       "@php artisan vendor:publish --tag=laravel-assets --ansi --force",
       "@php artisan vendor:publish --tag=log-viewer-assets --ansi --force",
-      "@php artisan filament:upgrade"
+      "@php artisan filament:upgrade",
+      "@php artisan storage:link --relative --force"
+    ],
+    "post-install-cmd": [
+      "@php artisan storage:link --relative --force",
+      "@php artisan addons:relink"
     ],
     "post-root-package-install": [
       "@php -r \"file_exists('.env') || copy('.env.example', '.env');\""
@@ -193,11 +201,6 @@
     "test:lint": "pint --test --parallel",
     "test:refactor": "rector --dry-run",
     "test:types": "phpstan analyse",
-    "types": "@php artisan typescript:transform",
-    "test:types-drift": [
-      "@php artisan typescript:transform",
-      "git diff --exit-code resources/js/apps/fe-vue/src/types/generated.d.ts"
-    ],
     "test:arch": "pest --filter=arch",
     "test:mysql": "bin/test-db.sh mysql",
     "test:pgsql": "bin/test-db.sh pgsql",
@@ -208,7 +211,6 @@
       "@test:lint",
       "@test:refactor",
       "@test:types",
-      "@test:types-drift",
       "@test:unit"
     ],
     "setup": [
@@ -224,7 +226,7 @@
     "dev": [
       "Composer\\Config::disableProcessTimeout",
       "@php artisan optimize:clear @no_additional_args",
-      "sh -c 'port=${1:-7474}; exec pnpm dlx concurrently -c \"#93c5fd,#c4b5fd,#f9a8d4,#fb7185,#fdba74,#86efac\" \"php artisan octane:start --server=frankenphp --host=0.0.0.0 --port=$port --watch\" \"php artisan queue:listen --tries=1 --timeout=0\" \"php artisan schedule:work\" \"php artisan pail --timeout=0\" \"pnpm run dev\" \"pnpm --filter @phpvms/skylight run dev\" --names=server,queue,scheduler,logs,admin-vite,pilot-vite --kill-others' -- @additional_args"
+      "sh -c 'port=${1:-7474}; exec pnpm dlx concurrently -c \"#93c5fd,#c4b5fd,#f9a8d4,#fb7185,#fdba74\" \"php artisan octane:frankenphp --host=0.0.0.0 --port=$port --admin-host=127.0.0.1 --watch\" \"php artisan queue:listen --tries=1 --timeout=0\" \"php artisan schedule:work\" \"php artisan pail --timeout=0\" \"pnpm run dev\" --names=server,queue,scheduler,logs,admin-vite --kill-others' -- @additional_args"
     ]
   },
   "config": {

@@ -8,6 +8,8 @@ use App\Filament\GlobalSearch\CommandPaletteSearchProvider;
 use App\Filament\Plugins\ClearCachesPlugin;
 use App\Filament\Plugins\LanguageSwitcherPlugin;
 use App\Filament\Plugins\PanelSwitcherPlugin;
+use App\Http\Middleware\AdminGate;
+use App\Http\Middleware\SetupGate;
 use App\Livewire\Filament\CommandPalette;
 use App\Support\Branding;
 use Filafly\Icons\Phosphor\PhosphorIcons;
@@ -30,6 +32,7 @@ use Illuminate\Session\Middleware\AuthenticateSession;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
+use Livewire\Livewire;
 
 /**
  * Shared console chrome for every Filament panel — the main admin panel and
@@ -44,9 +47,14 @@ abstract class BasePanelProvider extends FilamentPanelProvider
 {
     protected function applyConsoleChrome(Panel $panel): Panel
     {
+        // No ->login(): guests sign in on the site's own login page (Fortify), which has
+        // two-factor, passkeys and social sign-in. Filament's Authenticate middleware sends
+        // them there with the panel URL as the intended page; /admin/login redirects too.
         return $panel
-            ->login()
             ->middleware([
+                // Before the session and auth: a fresh or 7.x database has no tables they read.
+                // Also global; listed here so Livewire replays it for a snapshot's panel page.
+                SetupGate::class,
                 EncryptCookies::class,
                 AddQueuedCookiesToResponse::class,
                 StartSession::class,
@@ -59,6 +67,8 @@ abstract class BasePanelProvider extends FilamentPanelProvider
             ])
             ->authMiddleware([
                 Authenticate::class,
+                // After Authenticate, so the user is known; it redirects to admin-panel pages.
+                AdminGate::class,
             ])
             ->sidebarCollapsibleOnDesktop()
             ->sidebarWidth('14.75rem')
@@ -95,18 +105,6 @@ abstract class BasePanelProvider extends FilamentPanelProvider
             // and sets --font-sans.
             ->brandName(fn (): string => app(Branding::class)->name())
             ->favicon(fn (): string => app(Branding::class)->favicon())
-            ->renderHook(
-                PanelsRenderHook::AUTH_LOGIN_FORM_BEFORE,
-                fn (): string => view('filament.auth.login-hero')->render(),
-            )
-            // Social sign-in, below the credentials form. Same connections the
-            // pilot-facing login offers -- OAuthConnectionService is the single
-            // source of truth -- so enabling a provider lights it up on both
-            // surfaces at once.
-            ->renderHook(
-                PanelsRenderHook::AUTH_LOGIN_FORM_AFTER,
-                fn (): string => view('filament.auth.oauth-buttons')->render(),
-            )
             // Resolves the sidebar's collapse state from localStorage before the
             // rail paints, so it does not blink out while Alpine boots. Must stay
             // ahead of the clock: it wants to run as early inside the <aside> as
@@ -155,9 +153,8 @@ abstract class BasePanelProvider extends FilamentPanelProvider
             )
             ->renderHook(
                 PanelsRenderHook::BODY_END,
-                fn (): string => Filament::auth()->check()
-                    ? Blade::render('@livewire($component)', ['component' => CommandPalette::class])
-                    : '',
+                // Blade::render() writes its template into storage/framework/views, which view:clear can delete mid-request.
+                fn (): string => Filament::auth()->check() ? Livewire::mount(CommandPalette::class) : '',
             )
             ->unsavedChangesAlerts()
             ->spa(hasPrefetching: config('phpvms.use_prefetching_in_admin', false))
