@@ -54,7 +54,7 @@ class InstallAddon extends Command
         }
 
         if (filled($requested) && $requested !== $current) {
-            $this->components->error(sprintf('Only the current version of %s (%s) can be installed, not %s.', $registryId, $current, $requested));
+            $this->components->error(sprintf('--addon-version=%s is not the current version of %s. Only %s can be installed.', $requested, $registryId, $current));
 
             return self::FAILURE;
         }

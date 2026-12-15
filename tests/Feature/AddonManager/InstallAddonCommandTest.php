@@ -127,7 +127,7 @@ it('refuses a version that is not the current one', function (): void {
     serveDemoRelease($this->work, $this->secret, '1.0.0');
 
     $this->artisan('addons:install', ['registry_id' => 'acme/demo', '--addon-version' => '0.9.0'])
-        ->expectsOutputToContain('Only the current version of acme/demo (1.0.0) can be installed, not 0.9.0.')
+        ->expectsOutputToContain('--addon-version=0.9.0 is not the current version of acme/demo. Only 1.0.0 can be installed.')
         ->assertFailed();
 
     expect(Addon::where('registry_id', 'acme/demo')->exists())->toBeFalse();
