@@ -84,7 +84,7 @@ class SimBriefController
         $aircraft_id = $request->input('aircraft_id');
 
         /** @var ?Flight $flight */
-        $flight = Flight::with(['airline', 'arr_airport', 'dpt_airport', 'fares', 'subfleets'])->find($flight_id);
+        $flight = Flight::with(['airline', 'alt_airport', 'arr_airport', 'dpt_airport', 'fares', 'subfleets'])->find($flight_id);
 
         if (!$flight) {
             flash()->error('Unknown flight');
@@ -120,12 +120,9 @@ class SimBriefController
                 ->where('status', AircraftStatus::ACTIVE)
                 ->whereIn('subfleet_id', $subfleet_ids)
                 ->with(['sbaircraft', 'sbairframes'])
-                ->withCount([
-                    'simbriefs' => fn ($q) => $q->whereNull('pirep_id'),
-                ])
                 ->when(
                     setting('operations.block_aircraft'),
-                    fn ($q) => $q->having('simbriefs_count', 0),
+                    fn ($q) => $q->whereDoesntHave('simbriefs', fn ($sb) => $sb->whereNull('pirep_id')),
                 )
                 ->orderBy('icao')
                 ->orderBy('registration')

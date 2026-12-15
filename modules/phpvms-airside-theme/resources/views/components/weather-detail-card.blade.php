@@ -45,9 +45,9 @@
             </div>
             <div class="grid shrink-0 justify-items-end gap-1 text-xs tabular-nums whitespace-nowrap text-dark-500 max-sm:hidden dark:text-dark-400">
                 @if ($state === 'stale')
-                    <span class="vms-weather-stale rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-bold text-amber-800 dark:bg-amber-950 dark:text-amber-300" role="status">Stale</span>
+                    <x-ts-badge color="amber" light round class="vms-weather-stale" role="status">Stale</x-ts-badge>
                 @elseif ($description?->category)
-                    <span class="vms-weather-category rounded-full bg-gray-100 px-2 py-0.5 text-[11px] font-extrabold text-dark-700 dark:bg-dark-900 dark:text-dark-200">{{ $description->category }}</span>
+                    <x-ts-badge color="secondary" light round class="vms-weather-category">{{ $description->category }}</x-ts-badge>
                 @endif
                 <span>{{ $observedClock ?? $observedAt ?? 'Time unavailable' }}</span>
             </div>

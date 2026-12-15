@@ -256,5 +256,6 @@ it('boots from the saved lists outside local and scans live in local or without 
 })->with([
     'production with lists' => ['production', true, false],
     'local with lists'      => ['local', true, true],
+    'demo with lists'       => ['demo', true, true],
     'production, no lists'  => ['production', false, true],
 ]);

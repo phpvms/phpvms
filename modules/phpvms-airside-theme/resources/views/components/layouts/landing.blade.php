@@ -12,7 +12,6 @@
     $user = $shell->user();
     $rows = collect(\Modules\PhpvmsAirsideTheme\Support\NavigationRows::build($shell->navigation(), request()))
         ->filter(fn (array $row): bool => $row['depth'] === 0 && ! $row['group']);
-    $origin = request()->getSchemeAndHttpHost();
 @endphp
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}" data-airside-layout="{{ theme_option('layout') }}" x-data="tallstackui_darkTheme({ default: 'system' })" x-bind:class="{ 'dark': darkTheme }">
@@ -63,7 +62,7 @@
 
     <footer class="vms-landing-footer flex flex-wrap items-center justify-between gap-4 px-6 py-6">
         <span>{{ $shell->appName() }}</span>
-        <span>&copy; {{ date('Y') }} &middot; Powered by <a href="https://www.phpvms.net" target="_blank" rel="noopener">phpvms</a></span>
+        <span>&copy; {{ date('Y') }}@unless(theme_option('hide_branding')) &middot; Powered by <a href="https://www.phpvms.net" target="_blank" rel="noopener">phpvms</a>@endunless</span>
     </footer>
 
     <x-vms::shell.toasts :shell="$shell" />

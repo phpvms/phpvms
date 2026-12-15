@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Contracts\Model;
 use App\Observers\AirportObserver;
+use App\Services\AirportService;
 use App\Traits\ExpensableTrait;
 use App\Traits\FilesTrait;
 use Database\Factories\AirportFactory;
@@ -294,7 +295,9 @@ class Airport extends Model
     #[Override]
     public function resolveRouteBinding($value, $field = null): ?\Illuminate\Database\Eloquent\Model
     {
-        return $this->resolveRouteBindingQuery($this, strtoupper((string) $value), $field)->first();
+        // A catalog airport's id is not its ICAO, and the API hands out the ICAO.
+        return $this->resolveRouteBindingQuery($this, strtoupper((string) $value), $field)->first()
+            ?? ($field === null ? app(AirportService::class)->findAirport((string) $value) : null);
     }
 
     #[Override]

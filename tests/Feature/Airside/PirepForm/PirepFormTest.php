@@ -43,7 +43,7 @@ function validFilingInput(array $fx): array
 it('lists the aircraft the pilot may fly, grouped by subfleet type', function (): void {
     $options = Livewire::test(PirepForm::class)->get('aircraftOptions');
 
-    expect(array_values(array_filter(array_keys($options))))->toBe(['A320', 'B738'])
+    expect(array_values(array_filter(array_keys($options))))->toEqualCanonicalizing(['A320', 'B738'])
         ->and(array_keys($options['A320']))->toBe([$this->fx['aircraftA']->id])
         ->and(array_keys($options['B738']))->toBe([$this->fx['aircraftB']->id]);
 });

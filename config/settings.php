@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Settings\AirportsSettings;
+use App\Settings\AuthenticationSettings;
 use App\Settings\BidsSettings;
 use App\Settings\BrandingSettings;
 use App\Settings\CaptchaSettings;
@@ -38,6 +39,7 @@ return [
     'settings' => [
         GeneralSettings::class,
         CaptchaSettings::class,
+        AuthenticationSettings::class,
         UnitsSettings::class,
         LivemapSettings::class,
         MapSettings::class,

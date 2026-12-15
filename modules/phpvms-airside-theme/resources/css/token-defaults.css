@@ -1,0 +1,40 @@
+@layer theme {
+    :root, :host {
+        --font-sans: "Manrope Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans", Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+        --font-serif: "Noto Serif Variable", ui-serif, Georgia, serif;
+    }
+}
+
+@layer base {
+    :root {
+        --vms-brand: var(--color-primary-600);
+        --vms-brand-soft: color-mix(in oklab, var(--color-primary-600) 12%, white);
+        --vms-radius-xl: 28px;
+        --vms-radius-lg: 22px;
+        --vms-radius-md: 12px;
+        --vms-gutter: 20px;
+        /* The home hero has its own colours, not the scheme's: field gradient, text, accent (title span and arc), button text. */
+        --vms-hero-from: #0a8bd3;
+        --vms-hero-to: #056aa3;
+        --vms-hero-ink: #ffffff;
+        --vms-hero-ink-soft: #e6f4fb;
+        --vms-hero-accent: #c0e1f3;
+        --vms-hero-button-ink: #0d0f2b;
+        /* Badges in a hero: a dark translucent fill keeps --vms-hero-ink at 4.5:1 or more at the light end of the field. */
+        --vms-hero-badge-bg: color-mix(in srgb, var(--vms-hero-button-ink) 25%, transparent);
+        --vms-hero-badge-border: color-mix(in srgb, var(--vms-hero-ink) 20%, transparent);
+        --phpvms-map-control-bg: var(--color-white);
+        --phpvms-map-control-fg: var(--color-dark-700);
+        --phpvms-map-control-bg-hover: var(--color-dark-100);
+        --phpvms-map-control-accent: var(--color-primary-600);
+    }
+
+    .dark {
+        --vms-brand: var(--color-primary-400);
+        --vms-brand-soft: var(--color-primary-950);
+        --phpvms-map-control-bg: var(--color-dark-800);
+        --phpvms-map-control-fg: var(--color-dark-100);
+        --phpvms-map-control-bg-hover: var(--color-dark-700);
+        --phpvms-map-control-accent: var(--color-primary-400);
+    }
+}

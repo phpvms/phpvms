@@ -50,6 +50,14 @@ class GlobalSlotFactory extends Factory
         ]);
     }
 
+    public function script(): static
+    {
+        return $this->state(fn (): array => [
+            'type'  => GlobalSlotType::SCRIPT,
+            'value' => 'console.log("'.fake()->unique()->slug(2).'");',
+        ]);
+    }
+
     public function footer(): static
     {
         return $this->state(fn (): array => [

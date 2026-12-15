@@ -185,14 +185,13 @@ class PirepService extends Service
             throw new AircraftNotAtAirport($pirep->aircraft);
         }
 
-        // Find if there's a duplicate, if so, let's work on that
-        $dupe_pirep = $this->findDuplicate($pirep);
+        // Find if there's a duplicate, if so, let's work on that. Only a leg
+        // still in flight is reused: a filed, accepted or rejected PIREP must
+        // never be reset to INITIATED or lose its track and logs.
+        $dupe_pirep = $this->findDuplicate($pirep, inProgressOnly: true);
         if ($dupe_pirep !== false) {
             $pirep = $dupe_pirep;
             Log::info('Found duplicate PIREP, id='.$dupe_pirep->id);
-            if ($pirep->cancelled) {
-                throw new \App\Exceptions\PirepCancelled($pirep);
-            }
 
             // Clear the reused leg's old track and logs so a restarted flight
             // doesn't inherit a stale flight path or fused log. Events must go
@@ -432,10 +431,11 @@ class PirepService extends Service
      * Find if there are duplicates to a given PIREP. Ideally, the passed
      * in PIREP hasn't been saved or gone through the create() method
      *
-     * @param  bool       $excludeSelf leave out the PIREP being checked when it is already saved
+     * @param  bool       $excludeSelf    leave out the PIREP being checked when it is already saved
+     * @param  bool       $inProgressOnly match only PIREPs still in flight (in progress or paused)
      * @return bool|Pirep
      */
-    public function findDuplicate(Pirep $pirep, bool $excludeSelf = false)
+    public function findDuplicate(Pirep $pirep, bool $excludeSelf = false, bool $inProgressOnly = false)
     {
         $minutes = setting('pireps.duplicate_check_time', 10);
         $time_limit = Carbon::now('UTC')->subMinutes($minutes)->toDateTimeString();
@@ -458,7 +458,11 @@ class PirepService extends Service
 
         try {
             $found_pireps = Pirep::where($where)
-                ->where('state', '!=', PirepState::CANCELLED)
+                ->when(
+                    $inProgressOnly,
+                    fn ($query) => $query->whereIn('state', [PirepState::IN_PROGRESS, PirepState::PAUSED]),
+                    fn ($query) => $query->where('state', '!=', PirepState::CANCELLED),
+                )
                 ->where('created_at', '>=', $time_limit)
                 ->when($excludeSelf && $pirep->exists, fn ($query) => $query->whereKeyNot($pirep->getKey()))
                 ->get();

@@ -3,12 +3,12 @@
 namespace App\Filament\Imports;
 
 use App\Models\Airport;
+use App\Support\Countries;
 use Filament\Actions\Imports\ImportColumn;
 use Filament\Actions\Imports\Importer;
 use Filament\Actions\Imports\Models\Import;
 use Illuminate\Support\Number;
 use Illuminate\Validation\Rule;
-use League\ISO3166\ISO3166;
 use Override;
 
 /**
@@ -37,7 +37,7 @@ class AirportImporter extends Importer
                 ->fillRecordUsing(function (Airport $record, string $state): void {
                     $record->country = strtolower($state);
                 })
-                ->rules([Rule::in(array_column(new ISO3166()->all(), 'alpha2'))]),
+                ->rules([Rule::in([...array_map(strtoupper(...), Countries::codes()), ...Countries::codes()])]),
             ImportColumn::make('timezone'),
             ImportColumn::make('hub')
                 ->requiredMapping()

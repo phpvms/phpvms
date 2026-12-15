@@ -59,6 +59,7 @@ final class PirepData extends Data
         public array $fields,
         public array $fares,
         public array $logs,
+        public ?string $airlineLogo = null,
     ) {}
 
     public static function fromModel(Pirep $p): self
@@ -68,8 +69,8 @@ final class PirepData extends Data
             ident: $p->ident,
             aircraft: PirepListItemData::aircraftLabel($p),
             airline: $p->airline?->name,
-            dpt: $p->dpt_airport_id,
-            arr: $p->arr_airport_id,
+            dpt: $p->dpt_airport->icao ?? $p->dpt_airport_id,
+            arr: $p->arr_airport->icao ?? $p->arr_airport_id,
             dptName: $p->dpt_airport?->name,
             arrName: $p->arr_airport?->name,
             state: $p->state->getLabel(),
@@ -111,6 +112,7 @@ final class PirepData extends Data
                     message: (string) ($l->log ?? ''),
                 ))
                 ->all(),
+            airlineLogo: $p->airline?->logo_url,
         );
     }
 

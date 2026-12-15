@@ -111,10 +111,10 @@ and focus.
 
 These apply to every view, component and `TallStackUi::customize()` block in airside.
 
-1. **One place for the look.** Colour, background, border, shadow, radius and
-   font family go in `resources/css/airside.css`, inside `@layer components`, on a
-   `vms-*` hook. They never go in Blade markup, in `customize()` blocks or in a
-   `style=""` attribute.
+1. **Colours come from TallStackUI's tokens.** airside sets its colours through
+   TallStackUI's colour tokens (`primary`, `secondary`, `dark`). It adds its own
+   colour option only where TallStackUI has none. airside's colours and
+   TallStackUI's are meant to complement each other.
 2. **What markup may carry.** Layout utilities (grid, flex, gap, padding, margin,
    sizing, position, responsive variants) and type utilities (size, weight,
    tracking, leading, `tabular-nums`). `customize()` blocks add hook classes plus
@@ -133,6 +133,9 @@ These apply to every view, component and `TallStackUi::customize()` block in air
      (SVG `fill`/`stroke`, `color-mix()`);
    - `var(--vms-radius-md|lg|xl)`: field, card and page-block radius;
    - `var(--vms-gutter)`: page and shell spacing.
+   - `var(--vms-hero-*)`: the home hero's own colours (field, text, accent, button
+     text). They do not follow the colour scheme; a site changes them in the Custom
+     CSS box.
    Tokens are defined only in `@layer base` (`:root` and `.dark`) in `airside.css`.
    Add a new token only for a value a site would want to change everywhere at once.
 5. **Plain properties where `@apply` does not fit.** Use plain CSS for a token
@@ -159,6 +162,36 @@ These apply to every view, component and `TallStackUi::customize()` block in air
     `docs/theme-hooks.md` in the same change. Remove the entry when the hook goes.
 11. **Custom CSS is different.** A site's Custom CSS box is plain, unlayered CSS
     with no `@apply`, so it beats these rules (see below).
+
+## TallStackUI components
+
+These rules apply when a view uses a TallStackUI (`x-ts-*`) component.
+
+1. **Use them as they ship.** TallStackUI's colours are correct and win over
+   airside's. Admins restyle them through TallStackUI.
+2. **Hooks are extra classes only.** Add `vms-*` hook classes next to the
+   component's own classes. Never use `!` (important) overrides, scopes that remove
+   TallStackUI's styling, or `color="none"`.
+3. **Remove clashing utilities.** On a TallStackUI component, remove padding,
+   radius, background, text colour, font size and font weight utilities. Keep
+   layout classes and the hooks.
+4. **Check the vendor code, not memory.** Check component names, props and the
+   rendered markup in `vendor/tallstackui/tallstackui/src`.
+5. **Brand colour and icons.** Use the theme's `primary-*` colours and `--vms-*`
+   tokens. Keep each SVG in its own file.
+
+Known traps in TallStackUI v4.7.1:
+
+- `x-ts-button` without `href` always sets `role="button"`. Keep native markup
+  where a control needs the `option` or `radio` role.
+- `x-ts-table` sorts with `sort[column]` and `sort[direction]` query parameters, not
+  the `orderBy`/`sortedBy` parameters the pages use. It sets no `aria-sort`.
+- `x-ts-alert` drops `role`, `data-*` and `class` attributes. airside's ejected
+  `vendor/ts-ui/components/alert/main.blade.php` keeps them; do not remove it.
+- `x-ts-upload` cancels every keydown on its input, so Tab cannot leave it. Use a
+  native file input with a `<label>`.
+- `x-ts-card` puts extra classes on its body, not its root. A hook class
+  documented on the card root moves to the body.
 
 ## Shipped look: `airside.css`
 

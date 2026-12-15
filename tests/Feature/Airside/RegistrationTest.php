@@ -8,7 +8,6 @@ use App\Features\Addons\Support\AddonAssetLinker;
 use App\Features\Addons\Support\AddonCacheRefresher;
 use App\Features\Addons\Support\BootCache;
 use App\Features\Addons\Support\OctaneReloader;
-use App\Features\Addons\Support\ThemeAssetLinker;
 use App\Models\Addon;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\File;
@@ -23,11 +22,9 @@ beforeEach(function (): void {
     File::ensureDirectoryExists($this->work.'/root');
 
     Config::set('addons.paths.root', $this->work.'/root');
-    Config::set('addons.paths.theme_assets', $this->work.'/public-disk/themes');
     Config::set('addons.paths.assets', $this->work.'/ext');
 
     app()->forgetInstance(AddonAssetLinker::class);
-    app()->forgetInstance(ThemeAssetLinker::class);
 });
 
 afterEach(function (): void {
@@ -63,7 +60,7 @@ it('links the assets of a bundled theme that discovery enables', function (): vo
 
     app(AddonDiscoveryService::class)->discoverNewAddons();
 
-    $link = $this->work.'/public-disk/themes/fixture';
+    $link = $this->work.'/ext/fixturetheme';
 
     expect(Addon::query()->where('registry_id', 'phpvms/fixture-theme')->value('enabled'))->toBeTruthy()
         ->and(is_link($link))->toBeTrue()
@@ -84,14 +81,13 @@ it('leaves a non-bundled theme unlinked until it is installed', function (): voi
     app(AddonDiscoveryService::class)->discoverNewAddons();
 
     expect(Addon::query()->where('registry_id', 'phpvms/fixture-theme')->value('enabled'))->toBeFalsy()
-        ->and(is_link($this->work.'/public-disk/themes/fixture'))->toBeFalse();
+        ->and(is_link($this->work.'/ext/fixturetheme'))->toBeFalse();
 });
 
 it('does not fail discovery when the link cannot be made', function (): void {
     bundledThemeInImage($this->work);
     // A file where the link directory must go.
-    File::ensureDirectoryExists($this->work.'/public-disk');
-    File::put($this->work.'/public-disk/themes', 'not a directory');
+    File::put($this->work.'/ext', 'not a directory');
 
     expect(fn () => app(AddonDiscoveryService::class)->discoverNewAddons())->not->toThrow(Throwable::class);
     expect(Addon::query()->where('registry_id', 'phpvms/fixture-theme')->exists())->toBeTrue();

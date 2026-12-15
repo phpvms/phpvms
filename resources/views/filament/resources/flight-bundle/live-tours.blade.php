@@ -29,7 +29,7 @@
                             <td class="whitespace-nowrap px-3 py-2 font-mono">
                                 @if ($tour->flight !== null)
                                     {{ $tour->flight->ident }}
-                                    <span class="text-gray-500 dark:text-gray-400">{{ $tour->flight->dpt_airport_id }} → {{ $tour->flight->arr_airport_id }}</span>
+                                    <span class="text-gray-500 dark:text-gray-400">{{ $tour->flight->dpt_airport?->icao ?? $tour->flight->dpt_airport_id }} → {{ $tour->flight->arr_airport?->icao ?? $tour->flight->arr_airport_id }}</span>
                                 @else
                                     {{ __('filament.bundles.live_tours.no_flight') }}
                                 @endif

@@ -7,6 +7,7 @@ return [
     'tab_inserts'        => 'Custom Inserts',
     'tab_layout'         => 'Layout',
     'color_scheme'       => 'Colour scheme',
+    'scheme_tokens'      => 'Colour scheme CSS tokens',
     'custom_css'         => 'Custom CSS',
     'header'             => 'Header',
     'footer'             => 'Footer',
@@ -28,4 +29,5 @@ return [
     'ready_map_size'            => 'Ready to fly map size',
     'ready_map_size_compact'    => 'Compact',
     'ready_map_size_hero'       => 'Large',
+    'hide_branding'             => 'Hide phpVMS branding',
 ];

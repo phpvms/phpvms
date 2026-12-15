@@ -13,7 +13,6 @@ use App\Features\Setup\Enums\StepOutcome;
 use App\Features\Setup\Support\RunSnapshot;
 use App\Features\Setup\Support\SetupRunState;
 use App\Filament\Setup\Concerns\ShowsSetupRun;
-use Filament\Facades\Filament;
 use Filament\Pages\SimplePage;
 use Filament\Support\Enums\Width;
 use Illuminate\Contracts\Support\Htmlable;
@@ -121,7 +120,7 @@ class WebInstaller extends SimplePage
         $this->redirect(
             app(ResolveSiteState::class)->handle() === SiteState::FirstUser
                 ? CreateFirstUser::path()
-                : Filament::getPanel('admin')->getLoginUrl()
+                : route('admin.login')
         );
 
         return 'finished';

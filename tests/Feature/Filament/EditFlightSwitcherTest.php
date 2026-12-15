@@ -28,11 +28,15 @@ beforeEach(function (): void {
 
     $this->airline = Airline::factory()->create();
 
+    // No route code or leg: the factory's random ones could match the siblings a test adds
+    // under the same flight number and break the flights' unique key.
     $this->flights = collect(range(1, 80))->mapWithKeys(fn (int $number): array => [
         $number => Flight::factory()->create([
             'bundle_id'     => $this->bundle->id,
             'airline_id'    => $this->airline->id,
             'flight_number' => $number,
+            'route_code'    => '',
+            'route_leg'     => '',
         ]),
     ]);
 });

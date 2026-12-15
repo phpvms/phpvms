@@ -35,21 +35,24 @@ class FlightsTable
     {
 
         return $table
-            ->modifyQueryUsing(fn (Builder $query): Builder => $query->with(['airline', 'bundle']))
+            ->modifyQueryUsing(fn (Builder $query): Builder => $query->with(['airline', 'bundle', 'dpt_airport', 'arr_airport']))
             ->columns([
                 TextColumn::make('ident')
                     ->label(trans_choice('common.flight', 1).' #')
                     ->searchable(['flight_number'])
                     ->sortable(['airline_id', 'flight_number']),
 
-                TextColumn::make('dpt_airport_id')
+                // An airport's id is not always its ICAO; a catalog lookup stores the catalog's id.
+                TextColumn::make('dpt_airport.icao')
                     ->label(__('flights.dep'))
+                    ->default(fn (Flight $record): ?string => $record->dpt_airport_id)
                     ->alignCenter()
                     ->searchable()
                     ->sortable(),
 
-                TextColumn::make('arr_airport_id')
+                TextColumn::make('arr_airport.icao')
                     ->label(__('flights.arr'))
+                    ->default(fn (Flight $record): ?string => $record->arr_airport_id)
                     ->alignCenter()
                     ->searchable()
                     ->sortable(),

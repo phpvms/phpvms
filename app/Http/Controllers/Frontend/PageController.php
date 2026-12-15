@@ -8,10 +8,12 @@ use App\Exceptions\PageNotFound;
 use App\Exceptions\Unauthorized;
 use App\Models\Page;
 use App\Services\PageService;
+use App\View\Components\PageSections;
 use Exception;
+use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\View\View;
+use Illuminate\Support\Facades\View as ViewFacade;
 
 class PageController extends Controller
 {
@@ -59,14 +61,13 @@ class PageController extends Controller
     /**
      * Render the draft of a page for an authorised author.
      *
-     * Reuses the live page view with the draft swapped in for the body. The
-     * swap is in memory only and the model is never saved.
+     * Reuses the live page view with the preview flag: the shared renderer reads
+     * the draft rows and draft body instead of the published ones. Nothing is
+     * swapped on the model and the model is never saved.
      */
     public function preview(Page $page): View
     {
-        $page->setAttribute('body', $page->draft_body);
-
-        return view('pages.index', ['page' => $page]);
+        return ViewFacade::make(PageSections::wrapperFor($page, preview: true), ['page' => $page, 'preview' => true]);
     }
 
     /**
@@ -79,6 +80,6 @@ class PageController extends Controller
             throw new Unauthorized(new Exception('You must be logged in to view this page'));
         }
 
-        return view('pages.index', ['page' => $page]);
+        return ViewFacade::make(PageSections::wrapperFor($page), ['page' => $page]);
     }
 }

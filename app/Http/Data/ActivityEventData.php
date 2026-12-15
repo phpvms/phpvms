@@ -18,7 +18,7 @@ final class ActivityEventData extends Data
     public function __construct(
         /** Stable composite id, e.g. "pirep:abc123" — also the :key. */
         public string $id,
-        /** Discriminator: 'pirep' | 'pilot_joined' | 'flight_added' | 'award'. */
+        /** Discriminator: 'pirep' | 'pilot_joined' | 'flight_added' | 'award' | 'tour'. */
         public string $type,
         public string $title,
         public ?string $subtitle,

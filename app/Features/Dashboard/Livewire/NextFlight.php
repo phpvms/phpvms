@@ -128,9 +128,9 @@ class NextFlight extends Component
         $distance = $pirep->distance;
 
         return [
-            'dpt'      => $pirep->dpt_airport_id,
-            'arr'      => $pirep->arr_airport_id,
-            'route'    => $pirep->dpt_airport_id.' → '.$pirep->arr_airport_id,
+            'dpt'      => $pirep->dpt_airport->icao,
+            'arr'      => $pirep->arr_airport->icao,
+            'route'    => $pirep->dpt_airport->icao.' → '.$pirep->arr_airport->icao,
             'time'     => Time::minutesToTimeString((int) $pirep->flight_time),
             'distance' => number_format($distance instanceof Distance ? (float) $distance->toUnit('nmi', 0) : 0).' nm',
         ];

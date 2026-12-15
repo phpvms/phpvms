@@ -107,6 +107,8 @@ return [
     'middleware' => [
         'web',
         AuthorizeLogViewer::class,
+        // Logs can hold personal data: no browser or proxy may keep a copy.
+        'cache.headers:no_store;private',
     ],
 
     /*
@@ -121,6 +123,7 @@ return [
     'api_middleware' => [
         EnsureFrontendRequestsAreStateful::class,
         AuthorizeLogViewer::class,
+        'cache.headers:no_store;private',
     ],
 
     'api_stateful_domains' => env('LOG_VIEWER_API_STATEFUL_DOMAINS') ? explode(',', (string) env('LOG_VIEWER_API_STATEFUL_DOMAINS')) : null,
@@ -251,7 +254,8 @@ return [
     |
     */
 
-    'cache_key_prefix' => 'lv',
+    // Changed when the reader is, so files indexed by the old one are read again.
+    'cache_key_prefix' => 'lv2',
 
     /*
     |--------------------------------------------------------------------------

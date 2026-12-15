@@ -107,13 +107,46 @@ The footer card of the landing layout: app name, copyright and the phpvms credit
 
 ### `vms-landing-hero`
 
-The home page hero card: a generated sky SVG fills it, the text sits at the bottom. Below 960px it is 560px tall.
+The home page hero card: a field with rings (`x-vms::landing-hero-art`) fills it, the text sits at the bottom. Below 960px it is 560px tall.
 
 - **View:** `resources/views/home.blade.php`
-- **Element:** the `<section>`; its direct `<svg>` is the sky.
-- **Parts:** `vms-landing-hero-body`.
+- **Element:** the `<section>`; its direct `<svg>` is the art.
+- **Parts:** `vms-landing-hero-art`, `vms-landing-hero-body`.
 - **State:** none.
-- **Variables:** `--vms-radius-xl`, `--vms-gutter` (length).
+- **Variables:** `--vms-radius-xl`, `--vms-gutter` (length); `--vms-hero-to` (colour, behind the art); the `vms-pill--dark` and `vms-pill--light` inside it use `--vms-hero-ink`, `--vms-hero-ink-soft` (hover) and `--vms-hero-button-ink`; a `vms-badge` inside it uses `--vms-hero-badge-bg`, `--vms-hero-badge-border` and `--vms-hero-ink`.
+- **Stability:** draft.
+
+### `vms-badge`
+
+Every TallStackUI badge (`x-ts-badge`), added to its `wrapper.class` in `AirsideThemeServiceProvider::customizeBadge()`. It has no style of its own. Inside `vms-landing-hero` or `vms-pilot-summary` a badge takes the hero colours instead of its `color`: a dark translucent fill, a light hairline border and `--vms-hero-ink` text (5.6:1 or more on the hero field). `vms-pilot-badge` is excluded, so it keeps its state colour. The hero rule is in the `utilities` layer, so it outranks the badge's colour utilities on specificity.
+
+- **View:** any view that renders `x-ts-badge`.
+- **Element:** the badge `<span>`.
+- **Parts:** none.
+- **State:** none.
+- **Variables:** `--vms-hero-badge-bg` (colour, fill; default `--vms-hero-button-ink` at 25%), `--vms-hero-badge-border` (colour; default `--vms-hero-ink` at 20%), `--vms-hero-ink` (text).
+- **Stability:** draft.
+
+### `vms-landing-hero-art`
+
+The home hero art SVG: a gradient field (`--vms-hero-from` to `--vms-hero-to`) with rings around the bottom-right corner. Its colours do not follow the colour scheme. It fills the hero behind the text.
+
+- **View:** `resources/views/components/landing-hero-art.blade.php`
+- **Element:** the `<svg>`.
+- **Parts:** `vms-landing-hero-field-start`, `vms-landing-hero-field-end` (the gradient `<stop>`s), `vms-landing-hero-rings` (the `<g>` of rings: white at stroke-opacity 0.08; the dashboard hero draws them at 0.12 because it shows fewer), `vms-landing-hero-arc`.
+- **State:** none.
+- **Variables:** `--vms-hero-from`, `--vms-hero-to` (colour).
+- **Stability:** draft.
+
+### `vms-landing-hero-arc`
+
+The highlighted ring in the hero art, stroked `--vms-hero-accent`. It draws in once on load; under `prefers-reduced-motion: reduce` it shows fully drawn.
+
+- **View:** `resources/views/components/landing-hero-art.blade.php`
+- **Element:** the `<circle>`.
+- **Parts:** none.
+- **State:** `prefers-reduced-motion: reduce`.
+- **Variables:** `--vms-hero-accent` (colour).
 - **Stability:** draft.
 
 ### `vms-landing-hero-body`
@@ -135,7 +168,7 @@ The small uppercase line above the hero title.
 - **Element:** the `<p>`.
 - **Parts:** none.
 - **State:** none.
-- **Variables:** none.
+- **Variables:** `--vms-hero-ink-soft` (colour).
 - **Stability:** draft.
 
 ### `vms-landing-title`
@@ -146,7 +179,7 @@ The hero `<h1>`. A child `<span>` is set in the serif face (`--font-serif`, weig
 - **Element:** the `<h1>`.
 - **Parts:** none.
 - **State:** none.
-- **Variables:** `--font-serif` (font).
+- **Variables:** `--font-serif` (font); `--vms-hero-ink` (colour), `--vms-hero-accent` (colour, the `<span>`).
 - **Stability:** draft.
 
 ### `vms-landing-lead`
@@ -157,7 +190,7 @@ The hero intro paragraph.
 - **Element:** the `<p>`.
 - **Parts:** none.
 - **State:** none.
-- **Variables:** none.
+- **Variables:** `--vms-hero-ink-soft` (colour).
 - **Stability:** draft.
 
 ### `vms-landing-actions`
@@ -504,7 +537,7 @@ The sky colours. A class on the `vms-sky` `<svg>` (added by `x-vms::sky`); `airs
 
 ### `vms-sky`
 
-The generated sky SVG, filling a positioned parent. Used by the home hero and the dashboard hero.
+The generated sky SVG, filling a positioned parent. Used by the dashboard hero.
 
 - **View:** `resources/views/components/sky.blade.php`
 - **Element:** the `<svg>`.
@@ -515,13 +548,13 @@ The generated sky SVG, filling a positioned parent. Used by the home hero and th
 
 ### `vms-pilot-summary`
 
-The dashboard hero: sky background, greeting and rank card.
+The dashboard hero: the home hero's ring art (`x-vms::landing-hero-art`, pinned to the bottom and drawn with rings at stroke-opacity 0.12), greeting, chips and rank card. Its colours do not follow the colour scheme, except the rank card.
 
 - **View:** `resources/views/dashboard/index.blade.php`
-- **Element:** the `<section>`.
-- **Parts:** `vms-sky`, `vms-pilot-eyebrow`, `vms-pilot-greeting`, `vms-pilot-chips`, `vms-rank`.
+- **Element:** the `<section>`; its direct `<svg>` is the art.
+- **Parts:** `vms-landing-hero-art`, `vms-pilot-eyebrow`, `vms-pilot-greeting`, `vms-pilot-chips`, `vms-rank`.
 - **State:** none.
-- **Variables:** `--vms-radius-xl` (length).
+- **Variables:** `--vms-radius-xl` (length); `--vms-hero-to` (colour, behind the art); `--vms-hero-ink` (greeting), `--vms-hero-ink-soft` (eyebrow, chips) and `--vms-hero-accent` (greeting second line); badges use the `vms-badge` hero colours; the rank card uses the primary ramp (`--color-primary-950` and `-800`, `-50` and `-200` in dark mode).
 - **Stability:** draft.
 
 ### `vms-pilot-eyebrow`
@@ -559,7 +592,7 @@ The dashboard `<h1>`: "Good morning/afternoon/evening," and the pilot's name in 
 
 ### `vms-pilot-chips`
 
-The ident, callsign and current airport chips under the greeting.
+The ident, callsign and current airport chips under the greeting. Each chip is a `vms-badge`, so it takes the hero badge colours.
 
 - **View:** `resources/views/dashboard/index.blade.php`
 - **Element:** the `<p>`; each chip is a `<span>`.
@@ -1953,9 +1986,9 @@ The route map island without its header and readout (the flight briefing, `overl
 
 The tokens are declared in `@layer base` in `resources/css/airside.css`
 (`:root` for light, `.dark` for dark). Colours are not tokens: parts set them
-with `vms-*` hook classes (`@apply` in `@layer components`), and the hero text
-on the sky uses literal colours in its own rules (`vms-landing-*`, `vms-pilot-*`,
-`vms-rank`). Custom CSS overrides the tokens and the hooks.
+with `vms-*` hook classes (`@apply` in `@layer components`), the home hero
+(`vms-landing-*`) reads its own `--vms-hero-*` colours, and the text on the sky
+uses literal colours in its own rules (`vms-pilot-*`, `vms-rank`). Custom CSS overrides the tokens and the hooks.
 
 Brand and neutral colours come from the saved colour scheme (the Colour scheme
 select on the Theme page, saved as `color_scheme`), which sets `--color-primary-*`,
@@ -1970,3 +2003,9 @@ select on the Theme page, saved as `color_scheme`), which sets `--color-primary-
 | `--vms-radius-lg` | length | `22px` |
 | `--vms-radius-md` | length | `12px` |
 | `--vms-gutter` | length | `20px` |
+| `--vms-hero-from` | colour | `#0a8bd3` (home hero field, start) |
+| `--vms-hero-to` | colour | `#056aa3` (home hero field, end) |
+| `--vms-hero-ink` | colour | `#ffffff` (hero title, button background, outlined button text) |
+| `--vms-hero-ink-soft` | colour | `#e6f4fb` (hero eyebrow, lead, button hover) |
+| `--vms-hero-accent` | colour | `#c0e1f3` (hero title `<span>`, arc) |
+| `--vms-hero-button-ink` | colour | `#0d0f2b` (hero button text) |

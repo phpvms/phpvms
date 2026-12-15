@@ -15,5 +15,5 @@
     };
 @endphp
 <span class="rec-ident">{{ $record->ident }}</span>
-<span class="rec-route">{{ $record->dpt_airport_id }} @svg('phosphor-arrow-right-light', 'rec-route__arrow') {{ $record->arr_airport_id }}</span>
+<span class="rec-route">{{ $record->dpt_airport->icao }} @svg('phosphor-arrow-right-light', 'rec-route__arrow') {{ $record->arr_airport->icao }}</span>
 <span class="chip {{ $chipClass }}">{{ $record->state->getLabel() }}</span>

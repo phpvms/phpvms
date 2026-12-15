@@ -142,6 +142,122 @@ it('puts the theme footer field before the global footer row', function (): void
     expect(strpos($footer, 'theme()'))->toBeLessThan(strpos($footer, 'global()'));
 });
 
+it('emits a script row once, in one script element, at its slot', function (): void {
+    GlobalSlot::factory()->footer()->script()->create(['value' => 'window.pv = 1;']);
+    app(ThemeFields::class)->set('airside', 'footer_insert', '<i>theme</i>');
+
+    $footer = renderFooter();
+
+    expect(substr_count($footer, 'window.pv = 1;'))->toBe(1)
+        ->and($footer)->toContain('<script>window.pv = 1;</script>')
+        ->and(substr_count($footer, '<script'))->toBe(1)
+        ->and(strpos($footer, '<i>theme</i>'))->toBeLessThan(strpos($footer, 'window.pv'))
+        ->and(renderHead())->not->toContain('window.pv');
+});
+
+it('emits a head script row after the theme head field', function (): void {
+    GlobalSlot::factory()->script()->create(['value' => 'headScript();']);
+    app(ThemeFields::class)->set('airside', 'head_insert', '<meta name="theme-head">');
+
+    $head = renderHead();
+
+    expect($head)->toContain('<script>headScript();</script>')
+        ->and(strpos($head, 'theme-head'))->toBeLessThan(strpos($head, 'headScript()'));
+});
+
+it('does not emit a disabled script row', function (): void {
+    GlobalSlot::factory()->footer()->script()->disabled()->create(['value' => 'off();']);
+
+    expect(renderFooter())->not->toContain('off();');
+});
+
+it('orders script rows with other rows in the same slot', function (): void {
+    GlobalSlot::factory()->footer()->script()->create(['value' => 'second();', 'order' => 2]);
+    GlobalSlot::factory()->footer()->create(['value' => '<i>first</i>', 'order' => 1]);
+    GlobalSlot::factory()->footer()->script()->create(['value' => 'third();', 'order' => 3]);
+
+    $footer = renderFooter();
+
+    expect(strpos($footer, '<i>first</i>'))->toBeLessThan(strpos($footer, 'second();'))
+        ->and(strpos($footer, 'second();'))->toBeLessThan(strpos($footer, 'third();'));
+});
+
+it('drops script tags pasted around a script row', function (): void {
+    GlobalSlot::factory()->footer()->script()->create(['value' => "  <script type=\"text/javascript\">\nwrapped();\n</script>\n"]);
+
+    $footer = renderFooter();
+
+    expect($footer)->toContain("<script>\nwrapped();\n</script>")
+        ->and(substr_count($footer, '<script'))->toBe(1)
+        ->and($footer)->not->toContain('text/javascript');
+});
+
+it('does not unwrap a script row that holds more than one block', function (): void {
+    GlobalSlot::factory()->footer()->script()->create(['value' => '<script>a();</script><script>b();</script>']);
+
+    expect(renderFooter())->toContain('<script><script>a();<\/script><script>b();<\/script></script>');
+});
+
+it('keeps an html comment opener in a script row from swallowing the closing tag', function (): void {
+    GlobalSlot::factory()->footer()->script()->create(['value' => 'const snippet = "<!-- <script>";']);
+
+    $footer = renderFooter();
+
+    expect($footer)->toContain('<script>const snippet = "\x3C!-- <script>";</script>')
+        ->and($footer)->not->toContain('<!--');
+});
+
+it('keeps a legacy html comment line in a script row and still closes the element', function (): void {
+    GlobalSlot::factory()->footer()->script()->create(['value' => "<!-- legacy <script>\nfoo();"]);
+
+    expect(renderFooter())->toContain("<script><!-- legacy \\x3Cscript>\nfoo();</script>");
+});
+
+it('treats a lone carriage return as a line break before a legacy html comment', function (): void {
+    GlobalSlot::factory()->footer()->script()->create(['value' => "foo();\r<!-- legacy <script>\rbar();"]);
+
+    expect(renderFooter())->toContain("<script>foo();\r<!-- legacy \\x3Cscript>\rbar();</script>");
+});
+
+it('emits a pasted script tag with a src attribute unchanged', function (): void {
+    $tag = '<script data-x="a>b" src="https://cdn.example.com/x.js" async></script>';
+    GlobalSlot::factory()->footer()->script()->create(['value' => $tag]);
+
+    $footer = renderFooter();
+
+    expect($footer)->toContain($tag)
+        ->and(substr_count($footer, '<script'))->toBe(1);
+});
+
+it('unwraps a pasted script tag with a > inside a quoted attribute', function (): void {
+    GlobalSlot::factory()->footer()->script()->create(['value' => '<script data-example="a>b">track();</script>']);
+
+    $footer = renderFooter();
+
+    expect($footer)->toContain('<script>track();</script>')
+        ->and($footer)->not->toContain('b">');
+});
+
+it('keeps a script row from closing the script element', function (): void {
+    GlobalSlot::factory()->footer()->script()->create(['value' => 'a();</script><b>x</b>']);
+
+    $footer = renderFooter();
+
+    expect(substr_count(strtolower($footer), '</script'))->toBe(1)
+        ->and($footer)->toContain('<script>a();<\/script><b>x</b></script>');
+});
+
+it('emits html and css rows as before', function (): void {
+    GlobalSlot::factory()->create(['value' => '<meta name="raw" content="x">']);
+    GlobalSlot::factory()->css()->create(['value' => '.raw{color:red}']);
+
+    $head = renderHead();
+
+    expect($head)->toContain('<meta name="raw" content="x">')
+        ->and($head)->toContain('<style>.raw{color:red}</style>')
+        ->and($head)->not->toContain('<script');
+});
+
 it('refuses reorder, edit and toggle on a read-only list', function (): void {
     Filament::setCurrentPanel('admin');
     $this->actingAs(User::factory()->create());

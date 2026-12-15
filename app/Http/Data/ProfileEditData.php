@@ -84,7 +84,7 @@ final class ProfileEditData extends Data
             avatarWidth: (int) config('phpvms.avatar.width'),
             avatarHeight: (int) config('phpvms.avatar.height'),
             airlines: SelectOptionData::fromMap(Airline::selectList()),
-            countries: SelectOptionData::fromMap(Countries::getSelectList()),
+            countries: SelectOptionData::fromMap(Countries::getSelectList($user->country)),
             timezones: self::timezoneOptions(),
             fields: $userFields->map(ProfileEditFieldData::fromModel(...))->values()->all(),
             connections: $connections,

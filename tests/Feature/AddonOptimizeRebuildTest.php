@@ -31,9 +31,9 @@ function fakeArtisanProcesses(): ArrayObject
     return $ran;
 }
 
-function swapLocal(bool $local): void
+function swapEnvironment(string $environment): void
 {
-    app()->detectEnvironment(static fn (): string => $local ? 'local' : 'production');
+    app()->detectEnvironment(static fn (): string => $environment);
 }
 
 it('hangs the addon cache rebuild on optimize and not on optimize:clear', function (): void {
@@ -47,7 +47,7 @@ it('hangs the addon cache rebuild on optimize and not on optimize:clear', functi
 it('optimizes once and reloads once after clearing outside local', function (string $component): void {
     $this->seed(RolesPermissionsSeeder::class);
     $this->actingAs(createAdminUser());
-    swapLocal(false);
+    swapEnvironment('production');
     $ran = fakeArtisanProcesses();
     $this->mock(OctaneReloader::class, fn (MockInterface $mock) => $mock->shouldReceive('reload')->once());
 
@@ -59,18 +59,35 @@ it('optimizes once and reloads once after clearing outside local', function (str
         ->and(array_search('optimize', $ran, true))->toBeGreaterThan(array_search('optimize:clear', $ran, true));
 })->with([Maintenance::class, ClearCaches::class]);
 
-it('skips optimize and the reload in local', function (string $component): void {
+it('rebuilds the addon boot cache before optimize caches the routes', function (string $component): void {
     $this->seed(RolesPermissionsSeeder::class);
     $this->actingAs(createAdminUser());
-    swapLocal(true);
+    swapEnvironment('production');
+    $ran = fakeArtisanProcesses();
+    $this->mock(OctaneReloader::class, fn (MockInterface $mock) => $mock->shouldReceive('reload'));
+
+    $test = Livewire::test($component);
+    $component === Maintenance::class ? $test->callAction('clearCache') : $test->call('clear');
+
+    $ran = $ran->getArrayCopy();
+    expect(array_search('addons:cache', $ran, true))
+        ->toBeGreaterThan(array_search('optimize:clear', $ran, true))
+        ->toBeLessThan(array_search('optimize', $ran, true));
+})->with([Maintenance::class, ClearCaches::class]);
+
+it('skips optimize and the reload in local and demo', function (string $component, string $environment): void {
+    $this->seed(RolesPermissionsSeeder::class);
+    $this->actingAs(createAdminUser());
+    swapEnvironment($environment);
     $ran = fakeArtisanProcesses();
     $this->mock(OctaneReloader::class, fn (MockInterface $mock) => $mock->shouldNotReceive('reload'));
 
     $test = Livewire::test($component);
     $component === Maintenance::class ? $test->callAction('clearCache') : $test->call('clear');
 
-    expect($ran->getArrayCopy())->not->toContain('optimize');
-})->with([Maintenance::class, ClearCaches::class]);
+    expect($ran->getArrayCopy())->not->toContain('optimize')
+        ->not->toContain('addons:cache');
+})->with([Maintenance::class, ClearCaches::class])->with(['local', 'demo']);
 
 it('reloads workers once after the Optimize action', function (): void {
     $this->seed(RolesPermissionsSeeder::class);

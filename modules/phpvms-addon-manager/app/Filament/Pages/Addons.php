@@ -21,6 +21,7 @@ use Filament\Actions\ActionGroup;
 use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Toggle;
+use Filament\Navigation\NavigationItem;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Schemas\Components\EmbeddedTable;
@@ -54,6 +55,8 @@ use Modules\AddonManager\Support\InstallProgress;
 use Override;
 use Throwable;
 use UnitEnum;
+
+use function Filament\Support\original_request;
 
 /**
  * Addon manager: browse the registry, install/update from it, and manage
@@ -112,13 +115,35 @@ class Addons extends Page implements HasTable
     }
 
     /**
-     * One nav entry under the Add-ons group; All / Installed / Updates / Not
-     * installed are the page's own banner tabs (see content()).
+     * The Installed and Updates tabs sit under the page's own
+     * nav entry; Browse gets a second entry that opens its tab directly.
      */
     #[Override]
     public static function getNavigationLabel(): string
     {
-        return __('addon-manager::addons.view');
+        return __('addon-manager::addons.installed_tab');
+    }
+
+    /**
+     * @return array<NavigationItem>
+     */
+    #[Override]
+    public static function getNavigationItems(): array
+    {
+        $onPage = fn (): bool => original_request()->routeIs(static::getNavigationItemActiveRoutePattern());
+        $browsing = fn (): bool => original_request()->query('tab') === 'all';
+
+        return [
+            parent::getNavigationItems()[0]
+                ->isActiveWhen(fn (): bool => $onPage() && !$browsing()),
+            NavigationItem::make(__('addon-manager::addons.browse_tab'))
+                ->key(static::class.'.browse')
+                ->group(static::getNavigationGroup())
+                ->icon(Phosphor::SquaresFourLight)
+                ->isActiveWhen(fn (): bool => $onPage() && $browsing())
+                ->sort(static::getNavigationSort())
+                ->url(static::getUrl(['tab' => 'all'])),
+        ];
     }
 
     /** The update count is the badge, so it reads as a warning. */
@@ -197,7 +222,7 @@ class Addons extends Page implements HasTable
                 ->livewireProperty('activeTab')
                 ->contained(false)
                 ->tabs([
-                    'all' => Tab::make(__('addon-manager::addons.all_tab'))
+                    'all' => Tab::make(__('addon-manager::addons.browse_tab'))
                         ->icon(Phosphor::SquaresFourLight)
                         ->badge(fn (): ?string => $this->badge($this->tabCounts()['all'])),
                     'installed' => Tab::make(__('addon-manager::addons.installed_tab'))
@@ -207,9 +232,6 @@ class Addons extends Page implements HasTable
                         ->icon(Phosphor::DownloadSimpleLight)
                         ->badge(fn (): ?string => $this->badge($this->tabCounts()['updates']))
                         ->badgeColor('warning'),
-                    'available' => Tab::make(__('addon-manager::addons.not_installed_tab'))
-                        ->icon(Phosphor::MagnifyingGlassLight)
-                        ->badge(fn (): ?string => $this->badge($this->tabCounts()['available'])),
                 ]),
 
             // The search box, category menu and toggles drive the table's own
@@ -249,6 +271,11 @@ class Addons extends Page implements HasTable
      */
     public function mount(): void
     {
+        // The Not installed tab became Browse; keep old `?tab=available` links working.
+        if ($this->activeTab === 'available') {
+            $this->activeTab = 'all';
+        }
+
         app(AddonDiscoveryService::class)->discoverNewAddons();
     }
 
@@ -335,8 +362,10 @@ class Addons extends Page implements HasTable
             'license'     => (string) ($entry['license'] ?? ''),
             'publisher'   => (string) ($entry['publisher'] ?? ''),
             // Published by the phpVMS project rather than a third party. Earns a
-            // star; never affects whether it can be installed.
-            'official' => (bool) ($entry['official'] ?? false),
+            // star; never affects whether it can be installed. Bundled add-ons
+            // ship with phpVMS, so they are official even when the registry
+            // does not list them.
+            'official' => (bool) ($entry['official'] ?? false) || ($addon?->isBundled() ?? false),
             // Registry-supplied URLs are rendered as hrefs; drop any non-http(s)
             // scheme (e.g. javascript:) so a hostile registry can't inject one.
             'repository_url' => $this->safeUrl((string) ($entry['repository_url'] ?? '')),
@@ -414,8 +443,7 @@ class Addons extends Page implements HasTable
         $rows = match ($this->activeTab) {
             'installed' => $rows->where('installed', true),
             'updates'   => $rows->where('update_available', true),
-            'available' => $rows->where('in_catalog', true)->where('installed', false),
-            default     => $rows,
+            default     => $rows->where('installed', false),
         };
 
         $category = $filters['category']['value'] ?? null;
@@ -425,11 +453,6 @@ class Addons extends Page implements HasTable
 
         if ($filters['official']['isActive'] ?? false) {
             $rows = $rows->where('official', true);
-        }
-
-        // "Untested" is an add-on this install cannot run and has not got.
-        if ($filters['hide_untested']['isActive'] ?? false) {
-            $rows = $rows->reject(fn (array $row): bool => !$row['compatible'] && !$row['installed']);
         }
 
         if (filled($search)) {
@@ -471,17 +494,16 @@ class Addons extends Page implements HasTable
     }
 
     /**
-     * @return array{all: int, installed: int, updates: int, available: int}
+     * @return array{all: int, installed: int, updates: int}
      */
     public function tabCounts(): array
     {
         $all = $this->allEntries();
 
         return [
-            'all'       => $all->count(),
+            'all'       => $all->where('installed', false)->count(),
             'installed' => $all->where('installed', true)->count(),
             'updates'   => $all->where('update_available', true)->count(),
-            'available' => $all->where('in_catalog', true)->where('installed', false)->count(),
         ];
     }
 
@@ -514,9 +536,6 @@ class Addons extends Page implements HasTable
                     ->options(fn (): array => array_combine($this->categories(), $this->categories())),
                 Filter::make('official')
                     ->label(__('addon-manager::addons.official_only'))
-                    ->toggle(),
-                Filter::make('hide_untested')
-                    ->label(__('addon-manager::addons.hide_untested'))
                     ->toggle(),
             ], layout: FiltersLayout::Hidden)
             ->deferFilters(false)
@@ -663,10 +682,10 @@ class Addons extends Page implements HasTable
         $this->updatedTableFilters();
     }
 
-    /** Flip one of the bar's pill toggles (`official` or `hide_untested`). */
+    /** Flip one of the bar's pill toggles (`official`). */
     public function toggleFilterFlag(string $flag): void
     {
-        if (!in_array($flag, ['official', 'hide_untested'], true)) {
+        if ($flag !== 'official') {
             return;
         }
 

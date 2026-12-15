@@ -12,6 +12,7 @@ use App\Http\Controllers\Api\FlightController;
 use App\Http\Controllers\Api\MaintenanceController;
 use App\Http\Controllers\Api\MapController;
 use App\Http\Controllers\Api\NewsController;
+use App\Http\Controllers\Api\PilotRoutesController;
 use App\Http\Controllers\Api\PirepController;
 use App\Http\Controllers\Api\StatusController;
 use App\Http\Controllers\Api\UserController;
@@ -56,9 +57,14 @@ Route::get('airports/search', [AirportController::class, 'search']);
 Route::get('pireps/{pirep_id}', [PirepController::class, 'get']);
 Route::get('pireps/{pirep_id}/acars/geojson', [AcarsController::class, 'acars_geojson']);
 
+// Public, like the pilot profile that draws it.
+Route::get('pilots/{id}/routes', PilotRoutesController::class)->whereNumber('id')->name('api.pilots.routes');
+
 Route::get('cron/{id}', [MaintenanceController::class, 'cron'])->name('api.maintenance.cron');
 
-Route::get('news', [NewsController::class, 'index']);
+// Public: guests see published public news; valid API credentials (legacy key
+// or passport token) also see published private news.
+Route::get('news', [NewsController::class, 'index'])->middleware('api.auth.optional');
 Route::get('status', [StatusController::class, 'status']);
 Route::get('version', [StatusController::class, 'status']);
 

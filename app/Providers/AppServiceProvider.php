@@ -17,6 +17,10 @@ use App\Features\Hooks\Facades\Hooks;
 use App\Features\Hooks\RenderHook;
 use App\Features\OAuth\Helpers\OAuthConnectionService;
 use App\Features\OAuth\Helpers\SocialiteProviderRegistry;
+use App\Features\Pages\Sections\HtmlSection;
+use App\Features\Pages\Sections\NewsSection;
+use App\Features\Pages\Sections\RichTextSection;
+use App\Features\Pages\Sections\SectionRegistry;
 use App\Features\Setup\Actions\RunPostUpgradeTasks;
 use App\Features\Setup\Actions\RunSetup;
 use App\Features\Setup\Events\CollectingPostUpgradeTasks;
@@ -32,6 +36,7 @@ use App\Features\Setup\Steps\PassportKeys;
 use App\Features\Setup\Steps\Preflight;
 use App\Features\Setup\Steps\PrepareCacheTables;
 use App\Features\Setup\Steps\RefreshAddonCache;
+use App\Features\Setup\Steps\RelinkAddonAssets;
 use App\Features\Setup\Steps\ReloadOctane;
 use App\Features\Setup\Steps\RunDataMigrations;
 use App\Features\Setup\Steps\RunDataTasks;
@@ -121,7 +126,8 @@ use Inertia\Inertia;
 use Intervention\Image\ImageManager as InterventionImageManager;
 use Laracasts\Flash\Flash;
 use Livewire\Livewire;
-use Opcodes\LogViewer\Facades\LogViewer;
+use Opcodes\LogViewer\Logs\LogType;
+use Opcodes\LogViewer\LogTypeRegistrar;
 use Override;
 use PhpUnitsOfMeasure\Exception\NonStringUnitName;
 use PhpUnitsOfMeasure\Exception\UnknownUnitOfMeasure;
@@ -159,8 +165,24 @@ class AppServiceProvider extends ServiceProvider
         // edge of the field (mockup flight-edit.html's native date inputs).
         // Resolved at render time because TimePicker flips hasDate() off
         // only after this configuration runs.
+        //
+        // A click on the icon dispatches `focus-input`, which the picker only
+        // answers with focus; open the calendar instead. The open waits a tick
+        // so the picker's own click.outside, fired by the same click, runs first.
         DateTimePicker::configureUsing(static fn (DateTimePicker $picker): DateTimePicker => $picker
-            ->suffixIcon(static fn (DateTimePicker $component): ?Phosphor => $component->hasDate() ? Phosphor::CalendarLight : null));
+            ->suffixIcon(static fn (DateTimePicker $component): ?Phosphor => $component->hasDate() ? Phosphor::CalendarLight : null)
+            ->extraAttributes([
+                'x-on:focus-input.stop' => <<<'JS'
+                    const trigger = $el.querySelector('.fi-fo-date-time-picker-trigger');
+                    if (trigger) {
+                        setTimeout(() => trigger.getAttribute('aria-expanded') === 'true' || trigger.click());
+                    } else {
+                        const input = $el.querySelector('input:not([type=hidden])');
+                        input?.focus();
+                        try { input?.showPicker?.(); } catch {}
+                    }
+                    JS,
+            ], merge: true));
 
         // The AddonSettingService memo of resolved addon handles is
         // request-scoped via config/octane.php 'flush', but a long-running queue
@@ -406,9 +428,6 @@ class AppServiceProvider extends ServiceProvider
 
         PauseScheduleDuringSetup::register();
 
-        // The file channels write JSON lines; the admin log viewer needs a reader for them.
-        LogViewer::extend('laravel_json', JsonLog::class);
-
         // Post-upgrade tasks run in the order added; listeners only add().
         Event::listen(CollectingPostUpgradeTasks::class, static function (CollectingPostUpgradeTasks $event): void {
             $event->add(app(BackfillPirepEvents::class));
@@ -425,6 +444,13 @@ class AppServiceProvider extends ServiceProvider
     {
         LegacyEnumAliases::register();
         $this->app->singleton(LegacyModuleLinks::class);
+
+        // The admin log viewer's own reader can't parse our JSON lines. It takes every
+        // laravel*.log for its `laravel` type, so ours replaces that one. Hooked on
+        // resolving: the registrar is scoped, so Octane drops it after each request.
+        $this->app->afterResolving(LogTypeRegistrar::class, static function (LogTypeRegistrar $registrar): void {
+            $registrar->register(LogType::LARAVEL, JsonLog::class);
+        });
 
         // The cache store may be missing mid-setup, yet schedule:run and Livewire need one.
         // Skipped while a config cache is built, so the swap is never baked in.
@@ -473,7 +499,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(SetupLock::class, fn (): SetupLock => new SetupLock(SetupLock::defaultPath()));
         $this->app->singleton(UpgradeCompleted::class, fn (): UpgradeCompleted => new UpgradeCompleted(UpgradeCompleted::defaultPath()));
 
-        $this->app->tag([Preflight::class, MaintenanceDown::class, MaintenanceUp::class, ConvertToInnodb::class, PrepareCacheTables::class, LinkBundledAddons::class, RunMigrations::class, RunDataMigrations::class, RunDataTasks::class, SeedCore::class, PassportKeys::class, StorageLink::class, WriteMarkers::class, RefreshAddonCache::class, Optimize::class, ReloadOctane::class], 'setup.steps');
+        $this->app->tag([Preflight::class, MaintenanceDown::class, MaintenanceUp::class, ConvertToInnodb::class, PrepareCacheTables::class, LinkBundledAddons::class, RunMigrations::class, RunDataMigrations::class, RunDataTasks::class, SeedCore::class, PassportKeys::class, StorageLink::class, WriteMarkers::class, RefreshAddonCache::class, RelinkAddonAssets::class, Optimize::class, ReloadOctane::class], 'setup.steps');
         $this->app->bind(RunSetup::class, fn (Application $app): RunSetup => new RunSetup(
             $app->make(SetupRunState::class),
             $app->make(SetupLock::class),
@@ -527,6 +553,19 @@ class AppServiceProvider extends ServiceProvider
         $this->app->scoped(ActiveThemeService::class);
 
         $this->app->singleton(PirepViewTabRegistry::class);
+
+        // Page section catalog: core types plus whatever enabled addons and the
+        // effective theme declare. One instance per process, so the editor and
+        // the renderer see exactly the same definitions.
+        $this->app->singleton(static function (): SectionRegistry {
+            $registry = new SectionRegistry(static fn (): string => SectionRegistry::resolveFrontendTheme());
+
+            // Public-capable core types. Addons and the active theme add theirs
+            // through registerPageSections().
+            $registry->registerAll([RichTextSection::class, NewsSection::class, HtmlSection::class], 'core');
+
+            return $registry;
+        });
 
         // RouteForge lint catalog: tag every concrete rule class so adding a
         // rule means appending one entry here, not editing LintRunner. The

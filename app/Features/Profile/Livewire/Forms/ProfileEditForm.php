@@ -59,15 +59,48 @@ class ProfileEditForm extends Form
             ->all();
     }
 
+    /** The settings sections and the properties each one saves. */
+    public const array SECTIONS = [
+        'account'      => ['avatar', 'name', 'email'],
+        'airline'      => ['airline_id', 'home_airport_id', 'country', 'timezone'],
+        'integrations' => ['simbrief_username', 'opt_in'],
+        'fields'       => ['fields'],
+        'password'     => ['password', 'password_confirmation'],
+    ];
+
     /**
-     * Validate and save. Throws a validation exception, with errors under
-     * `form.*`, when the input is not valid.
+     * Keep the edits in one section and put the stored values back everywhere
+     * else, so saving that section does not also save the other sections.
      */
-    public function save(User $user): User
+    public function keepOnly(string $section, ProfileEditData $stored): void
+    {
+        $keep = self::SECTIONS[$section] ?? [];
+        $kept = collect($keep)->mapWithKeys(fn (string $property): array => [$property => $this->{$property}])->all();
+
+        $this->fillFrom($stored);
+        $this->reset(array_diff(['avatar', 'password', 'password_confirmation'], $keep));
+
+        foreach ($kept as $property => $value) {
+            $this->{$property} = $value;
+        }
+    }
+
+    /**
+     * Validate and save, the whole form or with a section key only that section's
+     * properties, so a stored value elsewhere cannot block it. Throws a validation
+     * exception, with errors under `form.*`, when the input is not valid.
+     */
+    public function save(User $user, ?string $section = null): User
     {
         $this->normalize();
 
-        $this->validate($this->rulesFor($user));
+        $only = $section === null ? null : self::SECTIONS[$section];
+        $rules = $this->rulesFor($user);
+        if ($only !== null) {
+            $rules = array_filter($rules, fn (string $key): bool => in_array(explode('.', $key)[0], $only, true), ARRAY_FILTER_USE_KEY);
+        }
+
+        $this->validate($rules);
 
         $payload = [
             'name'              => $this->name,
@@ -79,6 +112,10 @@ class ProfileEditForm extends Form
             'simbrief_username' => $this->simbrief_username,
             'opt_in'            => $this->opt_in,
         ];
+
+        if ($only !== null) {
+            $payload = array_intersect_key($payload, array_flip($only));
+        }
 
         if ($this->password !== null) {
             $payload['password'] = $this->password;

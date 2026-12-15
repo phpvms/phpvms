@@ -21,6 +21,8 @@ return [
     'logout'          => 'Log Out',
     'timezone'        => 'Timezone',
     'country'         => 'Country',
+    'countries'       => 'Countries',
+    'code'            => 'Code',
     'download'        => 'Download|Downloads',
     'from'            => 'from',
     'to'              => 'to',

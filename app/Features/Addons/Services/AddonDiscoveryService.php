@@ -13,9 +13,8 @@ use App\Features\Addons\Support\AddonRoots;
 use App\Features\Addons\Support\BootCache;
 use App\Features\Addons\Support\ManifestParser;
 use App\Features\Addons\Support\ManifestSchemaValidator;
-use App\Features\Addons\Support\ThemeAddonRegistrar;
-use App\Features\Addons\Support\ThemeAssetLinker;
 use App\Models\Addon;
+use App\Settings\GeneralSettings;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
@@ -330,7 +329,28 @@ class AddonDiscoveryService
 
         // Stamp the DB and disk fingerprints so a later boot can tell this cache
         // still matches the current addons state (see primeIfNeeded/cacheMatchesDatabase/cacheMatchesDisk).
-        $this->bootCache->write($cacheRows, $this->databaseFingerprint(), $this->diskFingerprint());
+        // The active theme rides along so SetActiveTheme can skip the settings.
+        $this->bootCache->write($cacheRows, $this->databaseFingerprint(), $this->diskFingerprint(), $this->storedTheme());
+    }
+
+    /**
+     * The active theme as stored, for the boot cache.
+     *
+     * Read from a fresh settings instance, not the one this request holds:
+     * that one may predate a theme saved by another request while an addon was
+     * installing, and the rebuild would put the old theme back. Null when the
+     * settings cannot be read, so SetActiveTheme keeps asking the settings
+     * instead of serving a fallback theme from the cache.
+     */
+    private function storedTheme(): ?string
+    {
+        try {
+            return new GeneralSettings()->theme;
+        } catch (Throwable $throwable) {
+            Log::warning('Could not read the active theme for the addon boot cache', ['exception' => $throwable->getMessage()]);
+
+            return null;
+        }
     }
 
     /**
@@ -575,7 +595,7 @@ class AddonDiscoveryService
      * Install and update link assets themselves, but a bundled addon never goes
      * through them: it is enabled here, by discovery, on a fresh install or when
      * a release first ships it. Without this its assets (a bundled theme's
-     * `/storage/themes/<name>/build`) are unreachable until `addons:relink`.
+     * `/storage/ext/<name>/build`) are unreachable until `addons:relink`.
      *
      * Never throws: discovery runs during boot, and a host that cannot create
      * symlinks must still serve the site. `addons:relink` repairs it later.
@@ -584,10 +604,6 @@ class AddonDiscoveryService
     {
         try {
             app(AddonAssetLinker::class)->link($m->name, $m->path);
-
-            if ($m->type === 'theme') {
-                app(ThemeAssetLinker::class)->link(ThemeAddonRegistrar::themeName($m->path, $m->name), $m->path);
-            }
         } catch (Throwable $throwable) {
             Log::warning(sprintf('AddonDiscoveryService: could not link assets for bundled addon "%s": %s', $m->name, $throwable->getMessage()));
         }

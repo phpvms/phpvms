@@ -61,15 +61,10 @@ pest()
         // fixtures there; the bundled ones are linked in by addons-prime.
         $addonRoot = sys_get_temp_dir().'/phpvms-addons-'.uniqid('', true);
 
-        // Theme addons link their public/ into the public disk
-        // (storage/app/public/themes), written for real by install().
-        $themeAssets = sys_get_temp_dir().'/phpvms-theme-assets-'.uniqid('', true);
-
         config([
-            'addons.paths.boot_cache'   => $bootCache,
-            'addons.paths.root'         => $addonRoot,
-            'addons.paths.theme_assets' => $themeAssets,
-            'phpvms.kvp_storage_path'   => $kvpStore,
+            'addons.paths.boot_cache' => $bootCache,
+            'addons.paths.root'       => $addonRoot,
+            'phpvms.kvp_storage_path' => $kvpStore,
 
             // The addon manifest schema comes from a committed copy and never goes stale,
             // so no test downloads it. A test of the download path overrides these.
@@ -90,7 +85,7 @@ pest()
         // the Application object still exists but its bindings are flushed, so
         // app('config') resolves to the Facade class and config() dies with
         // "Call to undefined method Illuminate\Support\Facades\Config::get()".
-        phpvmsTempPaths([$bootCache, $kvpStore, $addonRoot, $themeAssets]);
+        phpvmsTempPaths([$bootCache, $kvpStore, $addonRoot]);
     })
     ->afterEach(function (): void {
         // Pure filesystem work -- no container access, so this is safe whatever

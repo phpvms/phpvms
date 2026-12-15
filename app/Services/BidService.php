@@ -38,6 +38,9 @@ class BidService extends Service
             'aircraft',
             'aircraft.subfleet',
             'flight',
+            'flight.dpt_airport',
+            'flight.arr_airport',
+            'flight.alt_airport',
             'flight.fares',
             'flight.simbrief' => function ($query) use ($user): void {
                 $query->where('user_id', $user->id);
@@ -94,6 +97,9 @@ class BidService extends Service
             'aircraft',
             'flight',
             'flight.airline',
+            'flight.dpt_airport',
+            'flight.arr_airport',
+            'flight.alt_airport',
             'flight.fares',
             'flight.field_values',
             'flight.simbrief' => function ($query) use ($user): void {

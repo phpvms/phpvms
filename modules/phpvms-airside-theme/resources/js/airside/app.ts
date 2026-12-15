@@ -5,15 +5,11 @@
  * toasts are TallStackUI's own.
  */
 
+import { airportSearch } from "./airport-search";
 import { dashboardLayout } from "./dashboard-layout";
 import { livewireDrawer } from "./livewire-drawer";
 import { mapDots } from "./map-dots";
 import { selectMenu } from "./select-menu";
-
-interface AirportResult {
-  id: string;
-  description: string;
-}
 
 document.addEventListener("alpine:init", () => {
   const { Alpine } = window;
@@ -80,47 +76,5 @@ document.addEventListener("alpine:init", () => {
     },
   }));
 
-  /**
-   * Home airport search for the registration form. Posts the chosen airport's
-   * id (the API's `id`), searching `/api/airports/search` as the old form did.
-   */
-  Alpine.data("airsideAirportSearch", (hubsOnly = false) => ({
-    query: "",
-    results: [] as AirportResult[],
-    selected: "",
-    selectedLabel: "",
-
-    async search() {
-      if (this.query.trim().length < 2) {
-        this.results = [];
-
-        return;
-      }
-
-      const url = new URL("/api/airports/search", window.location.origin);
-
-      url.search = new URLSearchParams({
-        search: this.query,
-        hubs: hubsOnly ? "1" : "0",
-        page: "1",
-        orderBy: "id",
-        sortedBy: "asc",
-      }).toString();
-
-      try {
-        const response = await fetch(url, { headers: { Accept: "application/json" } });
-
-        this.results = response.ok ? ((await response.json()).data ?? []) : [];
-      } catch {
-        this.results = [];
-      }
-    },
-
-    choose(airport: AirportResult) {
-      this.selected = airport.id;
-      this.selectedLabel = airport.description;
-      this.query = "";
-      this.results = [];
-    },
-  }));
+  Alpine.data("airsideAirportSearch", airportSearch);
 });

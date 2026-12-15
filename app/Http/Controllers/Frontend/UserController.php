@@ -16,6 +16,10 @@ class UserController extends Controller
 
     /**
      * Show the public list of pilots, with search/filter/sort/paginate.
+     *
+     * The `country` view variable is deprecated: it is kept only for themes
+     * built on the 7.x pilots template, which call `$country->alpha2()`. New
+     * views should use `App\Support\Countries::name()`.
      */
     public function index(SearchUsersRequest $request): View
     {
@@ -26,8 +30,8 @@ class UserController extends Controller
             ->paginate($perPage);
 
         return view('users.index', [
-            'country' => new ISO3166(),
             'users'   => $pilots,
+            'country' => new ISO3166(),
         ]);
     }
 }

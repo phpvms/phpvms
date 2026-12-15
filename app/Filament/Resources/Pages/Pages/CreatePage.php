@@ -14,6 +14,7 @@ use App\Services\PageService;
 use Filament\Resources\Pages\CreateRecord;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Facades\DB;
 use Override;
 
 class CreatePage extends CreateRecord
@@ -36,8 +37,19 @@ class CreatePage extends CreateRecord
     #[Override]
     protected function handleRecordCreation(array $data): Model
     {
+        $document = $data['draft_sections'] ?? null;
+        unset($data['draft_sections']);
+
         try {
-            return parent::handleRecordCreation($data);
+            return DB::transaction(function () use ($data, $document): Model {
+                $page = parent::handleRecordCreation($data);
+
+                if ($page instanceof Page) {
+                    app(PageService::class)->syncDraftSections($page, is_array($document) ? $document : null);
+                }
+
+                return $page;
+            });
         } catch (UniqueConstraintViolationException $uniqueConstraintViolationException) {
             throw app(PageService::class)->toPathValidationException($uniqueConstraintViolationException, 'data.path');
         }

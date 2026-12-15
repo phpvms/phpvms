@@ -30,7 +30,7 @@
 {{-- Route bar --}}
 <div class="route-bar">
     <div class="route-bar__end">
-        <div class="route-bar__icao">{{ $record->dpt_airport_id }}</div>
+        <div class="route-bar__icao">{{ $record->dpt_airport->icao }}</div>
         @if ($record->dpt_airport?->name)
             <div class="route-bar__name">{{ $record->dpt_airport->name }}</div>
         @endif
@@ -49,7 +49,7 @@
         @endif
     </div>
     <div class="route-bar__end route-bar__end--arr">
-        <div class="route-bar__icao">{{ $record->arr_airport_id }}</div>
+        <div class="route-bar__icao">{{ $record->arr_airport->icao }}</div>
         @if ($record->arr_airport?->name)
             <div class="route-bar__name">{{ $record->arr_airport->name }}</div>
         @endif
@@ -60,7 +60,7 @@
 </div>
 
 @if (filled($record->route))
-    <p class="route-string"><b>{{ $record->dpt_airport_id }}</b> {{ $record->route }} <b>{{ $record->arr_airport_id }}</b></p>
+    <p class="route-string"><b>{{ $record->dpt_airport->icao }}</b> {{ $record->route }} <b>{{ $record->arr_airport->icao }}</b></p>
 @endif
 
 {{-- Map (lazy-loaded maplibre globe via the phpvms map package, Tier 1
@@ -91,8 +91,8 @@
                 config: @js(app(\App\Services\MapConfigService::class)->resolve()->toArray()),
                 theme,
                 fallback: {
-                    from: { icao: @js($record->dpt_airport_id) },
-                    to: { icao: @js($record->arr_airport_id) },
+                    from: { icao: @js($record->dpt_airport->icao) },
+                    to: { icao: @js($record->arr_airport->icao) },
                 },
             });
         },
@@ -248,7 +248,7 @@
         </div>
         <div>
             <dt>Runway</dt>
-            <dd>@if ($arrivalRunway)<span class="id">{{ $arrivalRunway }}</span> · {{ $record->arr_airport_id }}@else {{ $record->arr_airport_id }} @endif</dd>
+            <dd>@if ($arrivalRunway)<span class="id">{{ $arrivalRunway }}</span> · {{ $record->arr_airport->icao }}@else {{ $record->arr_airport->icao }} @endif</dd>
         </div>
         <div>
             <dt>Band</dt>

@@ -36,6 +36,8 @@ final class PirepListItemData extends Data
         public string $state,
         public string $stateColor,
         public ?string $submittedAt,
+        public ?string $airlineName = null,
+        public ?string $airlineLogo = null,
     ) {}
 
     public static function fromModel(Pirep $p): self
@@ -44,8 +46,8 @@ final class PirepListItemData extends Data
             id: $p->id,
             ident: $p->ident,
             aircraft: self::aircraftLabel($p),
-            dpt: $p->dpt_airport_id,
-            arr: $p->arr_airport_id,
+            dpt: $p->dpt_airport->icao ?? $p->dpt_airport_id,
+            arr: $p->arr_airport->icao ?? $p->arr_airport_id,
             dptName: $p->dpt_airport?->name,
             arrName: $p->arr_airport?->name,
             flightTime: $p->flight_time ? Time::minutesToTimeString((int) $p->flight_time) : null,
@@ -55,6 +57,8 @@ final class PirepListItemData extends Data
             state: $p->state->getLabel(),
             stateColor: self::stateColor($p->state),
             submittedAt: $p->submitted_at?->toIso8601String(),
+            airlineName: $p->airline?->name,
+            airlineLogo: $p->airline?->logo_url,
         );
     }
 

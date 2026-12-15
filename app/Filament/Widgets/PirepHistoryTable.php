@@ -63,7 +63,7 @@ class PirepHistoryTable extends TableWidget
 
                 TextColumn::make('route')
                     ->label(__('flights.route'))
-                    ->state(fn (Pirep $record): string => trim($record->dpt_airport_id.' → '.$record->arr_airport_id)),
+                    ->state(fn (Pirep $record): string => trim($record->dpt_airport->icao.' → '.$record->arr_airport->icao)),
 
                 TextColumn::make('flight_time')
                     ->label(__('pireps.flight_time'))

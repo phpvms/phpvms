@@ -31,6 +31,7 @@ use App\Models\PirepFare;
 use App\Models\PirepFieldValue;
 use App\Models\User;
 use App\Queries\JournalTransactionQuery;
+use App\Services\AirportService;
 use App\Services\Finance\PirepFinanceService;
 use App\Services\PirepService;
 use Carbon\Carbon;
@@ -52,6 +53,7 @@ class PirepController extends Controller
         private readonly PirepFinanceService $financeSvc,
         private readonly JournalTransactionQuery $journalTransactions,
         private readonly PirepService $pirepSvc,
+        private readonly AirportService $airportSvc,
     ) {}
 
     /**
@@ -62,6 +64,13 @@ class PirepController extends Controller
         // The state moves only through the service (prefile, file, accept,
         // reject); the key and the owner are never client-supplied.
         $attrs = Arr::except($request->input(), ['id', 'state', 'user_id']);
+
+        // The API hands out airport ICAOs and clients post them back; store the id.
+        foreach (['dpt_airport_id', 'arr_airport_id', 'alt_airport_id'] as $key) {
+            if (filled($attrs[$key] ?? null)) {
+                $attrs[$key] = $this->airportSvc->findAirport((string) $attrs[$key])->id ?? $attrs[$key];
+            }
+        }
 
         if (array_key_exists('created_at', $attrs)) {
             $attrs['created_at'] = Carbon::createFromTimeString($attrs['created_at']);
@@ -159,8 +168,12 @@ class PirepController extends Controller
             'aircraft',
             'arr_airport',
             'dpt_airport',
+            'alt_airport',
             'comments',
             'flight',
+            'flight.dpt_airport',
+            'flight.arr_airport',
+            'flight.alt_airport',
             'simbrief',
             'position',
             'user',

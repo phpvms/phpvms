@@ -14,16 +14,17 @@
         </x-slot:links>
     </x-vms::page.header>
 
-    <div class="flex w-fit gap-1 rounded-md p-1" role="group" aria-label="Tour filter">
+    <x-ts-button.group shadowless class="w-fit gap-1 rounded-md p-1 [&>*]:rounded! [&>*:not(:first-child)]:ml-0!" aria-label="Tour filter">
         @foreach (['all' => 'All tours', 'mine' => 'My tours'] as $value => $label)
-            <button
-                type="button"
-                class="rounded px-3 py-1 text-[13px] font-medium"
+            <x-ts-button
+                flat
+                color="slate"
+                class="px-3! py-1! text-[13px]! font-medium! text-inherit!"
                 x-bind:aria-pressed="filter === '{{ $value }}' ? 'true' : 'false'"
                 x-on:click="filter = '{{ $value }}'"
-            >{{ $label }}</button>
+            >{{ $label }}</x-ts-button>
         @endforeach
-    </div>
+    </x-ts-button.group>
 
     @if ($allCount > 0)
         <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">

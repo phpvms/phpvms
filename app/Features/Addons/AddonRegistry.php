@@ -25,7 +25,6 @@ use App\Features\Addons\Support\CoreTables;
 use App\Features\Addons\Support\ManifestParser;
 use App\Features\Addons\Support\OctaneReloader;
 use App\Features\Addons\Support\ThemeAddonRegistrar;
-use App\Features\Addons\Support\ThemeAssetLinker;
 use App\Models\Addon;
 use App\Services\AddonSettingService;
 use Closure;
@@ -49,7 +48,6 @@ class AddonRegistry
         private readonly AddonAssetLinker $assetLinker,
         private readonly OctaneReloader $octane,
         private readonly AddonValidator $validator,
-        private readonly ThemeAssetLinker $themeAssetLinker,
     ) {}
 
     /**
@@ -204,9 +202,6 @@ class AddonRegistry
         $bundledCopy = $this->bundledCopy($addon->registry_id);
 
         if ($bundledCopy instanceof AddonManifest) {
-            // Read before the files go: the overlay's theme.json names its link.
-            $outgoingTheme = $addon->type === 'theme' ? ThemeAddonRegistrar::themeName($addon->getPath(), $addon->getName()) : null;
-
             // Before any row state changes: a surviving update would keep the
             // link from being made, and the "revert" would be a lie.
             $this->removeAddonFilesOrFail($addon);
@@ -219,16 +214,10 @@ class AddonRegistry
             $addon->path = $bundledCopy->path;
             $addon->version = $bundledCopy->version;
             // The overlay may have changed the type (a theme updated into a
-            // module, or back); linkAssets() below branches on it.
+            // module, or back).
             $addon->type = $bundledCopy->type;
             $addon->namespace = $bundledCopy->namespace;
             $addon->save();
-
-            $incomingTheme = $addon->type === 'theme' ? ThemeAddonRegistrar::themeName($addon->getPath(), $addon->getName()) : null;
-
-            if ($outgoingTheme !== null && $outgoingTheme !== $incomingTheme) {
-                $this->themeAssetLinker->unlink($outgoingTheme);
-            }
 
             $this->linkAssets($addon);
 
@@ -238,9 +227,6 @@ class AddonRegistry
 
             return AddonDeleteOutcome::Reverted;
         }
-
-        // Read before the files go: theme.json names the theme link.
-        $themeName = $addon->type === 'theme' ? ThemeAddonRegistrar::themeName($addon->getPath(), $addon->getName()) : null;
 
         // Snapshot what the addon owns while its files are still in place and
         // its provider can still be loaded: afterwards the manifest and the
@@ -289,10 +275,6 @@ class AddonRegistry
         }
 
         $this->assetLinker->unlink($addon->getName());
-
-        if ($themeName !== null) {
-            $this->themeAssetLinker->unlink($themeName);
-        }
 
         $addon->delete();
 
@@ -606,6 +588,8 @@ class AddonRegistry
      */
     public function relinkAssets(): void
     {
+        $this->assetLinker->removeLegacyLinks();
+
         foreach ($this->enabled() as $addon) {
             $this->linkAssets($addon);
         }
@@ -785,10 +769,6 @@ class AddonRegistry
         // have picked the old one; rebuild again once it is gone.
         if ($this->removeSupersededCopy($prior['path'], $dest)) {
             app(AddonDiscoveryService::class)->rebuildCache();
-        }
-
-        if ($oldThemeName !== null && $oldThemeName !== $newThemeName) {
-            $this->themeAssetLinker->unlink($oldThemeName);
         }
 
         $this->linkAssets($existing);
@@ -1100,19 +1080,12 @@ class AddonRegistry
     }
 
     /**
-     * Link an addon's public assets: public/ext/{name} for every addon, plus
-     * the storage theme link for a theme addon.
+     * Link an addon's public assets to the assets base ({@see AddonAssetLinker}). A theme's assets are
+     * served from the same link.
      */
     private function linkAssets(Addon $addon): void
     {
         $this->assetLinker->link($addon->getName(), $addon->getPath());
-
-        if ($addon->type === 'theme') {
-            $this->themeAssetLinker->link(
-                ThemeAddonRegistrar::themeName($addon->getPath(), $addon->getName()),
-                $addon->getPath(),
-            );
-        }
     }
 
     /**

@@ -19,6 +19,7 @@ use App\Providers\ExtensionsServiceProvider;
 use App\Providers\Filament\AdminPanelProvider;
 use App\Providers\Filament\SystemPanelProvider;
 use App\Providers\FirstPartyMetricsServiceProvider;
+use App\Providers\FortifyServiceProvider;
 use App\Providers\MetricsServiceProvider;
 use App\Providers\PassportServiceProvider;
 use SocialiteProviders\Manager\ServiceProvider;
@@ -50,6 +51,7 @@ return [
 
     AddonServiceProvider::class,
     PassportServiceProvider::class,
+    FortifyServiceProvider::class,
 
     // Hooks the tour slice to the PIREP lifecycle; event discovery does not
     // reach app/Features, and the deletion hook is a model event.
