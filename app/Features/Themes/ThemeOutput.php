@@ -195,14 +195,20 @@ final readonly class ThemeOutput
      * Drops one `<script …>…</script>` pair wrapping the whole value, so pasted
      * tags do not nest, then neutralises any `</script` left inside. A value
      * with more than one block is not unwrapped.
+     *
+     * `<!--` is written as `\x3C!--`: it is the only way into the parser state
+     * where a later `<script` makes the closing `</script>` be ignored. The
+     * value stays the same inside strings, regex and template literals.
      */
     private function script(string $js): string
     {
-        if (preg_match('/^\s*<script\b[^>]*>((?:(?!<\/script).)*)<\/script\s*>\s*$/is', $js, $m) === 1) {
+        if (preg_match('/^\s*<script\b(?:[^>"\']|"[^"]*"|\'[^\']*\')*>((?:(?!<\/script).)*)<\/script\s*>\s*$/is', $js, $m) === 1) {
             $js = $m[1];
         }
 
-        return '<script>'.str_ireplace('</script', '<\/script', $js).'</script>';
+        $js = str_ireplace('</script', '<\/script', $js);
+
+        return '<script>'.str_replace('<!--', '\\x3C!--', $js).'</script>';
     }
 
     private function style(string $css): string

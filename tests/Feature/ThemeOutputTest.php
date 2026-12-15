@@ -198,6 +198,24 @@ it('does not unwrap a script row that holds more than one block', function (): v
     expect(renderFooter())->toContain('<script><script>a();<\/script><script>b();<\/script></script>');
 });
 
+it('keeps an html comment opener in a script row from swallowing the closing tag', function (): void {
+    GlobalSlot::factory()->footer()->script()->create(['value' => 'const snippet = "<!-- <script>";']);
+
+    $footer = renderFooter();
+
+    expect($footer)->toContain('<script>const snippet = "\x3C!-- <script>";</script>')
+        ->and($footer)->not->toContain('<!--');
+});
+
+it('unwraps a pasted script tag with a > inside a quoted attribute', function (): void {
+    GlobalSlot::factory()->footer()->script()->create(['value' => '<script data-example="a>b">track();</script>']);
+
+    $footer = renderFooter();
+
+    expect($footer)->toContain('<script>track();</script>')
+        ->and($footer)->not->toContain('b">');
+});
+
 it('keeps a script row from closing the script element', function (): void {
     GlobalSlot::factory()->footer()->script()->create(['value' => 'a();</script><b>x</b>']);
 
