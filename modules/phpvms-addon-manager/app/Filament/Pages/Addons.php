@@ -95,6 +95,17 @@ class Addons extends Page implements HasTable
     public string $activeTab = self::DEFAULT_TAB;
 
     /**
+     * `?install=author/package[&version=x]`: an "Install to phpVMS" link. Read
+     * once on mount, then cleared so a reload does not reopen the modal.
+     * Untyped because a crafted query string can send an array.
+     */
+    #[Url(as: 'install')]
+    public mixed $installLink = null;
+
+    #[Url(as: 'version')]
+    public mixed $installLinkVersion = null;
+
+    /**
      * Per-request memo for the assembled listing — allEntries() runs a catalog
      * read + a DB read and is consulted several times per render (records, counts,
      * categories, subheading). Fresh each request, and dropped after any state
@@ -277,6 +288,71 @@ class Addons extends Page implements HasTable
         }
 
         app(AddonDiscoveryService::class)->discoverNewAddons();
+
+        if ($this->installLink !== null) {
+            $this->openInstallLink();
+        }
+    }
+
+    /**
+     * Open the install modal (or, for an installed or blocked add-on, its
+     * details) named by an install link, through Filament's default table
+     * action so the card's own action and its authorization are reused.
+     */
+    private function openInstallLink(): void
+    {
+        // Decoded once more so a double-encoded acme%2Fdispatch still resolves.
+        $id = is_string($this->installLink) ? trim(rawurldecode($this->installLink)) : '';
+        $version = is_string($this->installLinkVersion) ? trim($this->installLinkVersion) : '';
+        $this->installLink = null;
+        $this->installLinkVersion = null;
+
+        if (preg_match('#^[a-z0-9][a-z0-9._-]*/[a-z0-9][a-z0-9._-]*$#i', $id) !== 1) {
+            Notification::make()
+                ->title(__('addon-manager::addons.link_invalid'))
+                ->body(__('addon-manager::addons.link_invalid_body'))
+                ->danger()
+                ->send();
+
+            return;
+        }
+
+        if (!static::canEdit()) {
+            Notification::make()
+                ->title(__('addon-manager::addons.link_no_permission'))
+                ->body(__('addon-manager::addons.link_no_permission_body'))
+                ->warning()
+                ->send();
+
+            return;
+        }
+
+        $row = $this->allEntries()->first(fn (array $row): bool => $row['in_catalog'] && Str::lower($row['id']) === Str::lower($id));
+
+        if ($row === null) {
+            Notification::make()
+                ->title(__('addon-manager::addons.link_not_found'))
+                ->body(__('addon-manager::addons.link_not_found_body', ['id' => $id]))
+                ->warning()
+                ->send();
+
+            return;
+        }
+
+        if ($version !== '' && $version !== $row['latest_version']) {
+            Notification::make()
+                ->title(__('addon-manager::addons.link_version_unavailable'))
+                ->body(__('addon-manager::addons.link_version_unavailable_body', ['name' => $row['name'], 'version' => $row['latest_version']]))
+                ->warning()
+                ->send();
+        }
+
+        // Table actions resolve their record from the current page of the
+        // current tab, so show the tab that lists it, narrowed to it.
+        $this->activeTab = $row['installed'] ? 'installed' : 'all';
+        $this->tableSearch = $row['id'];
+        $this->defaultTableAction = $row['installed'] || $this->installBlockedReason($row) !== null ? 'peek' : 'install';
+        $this->defaultTableActionRecord = $row['id'];
     }
 
     public function allEntries(): Collection
