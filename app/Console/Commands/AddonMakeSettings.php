@@ -9,7 +9,7 @@ use Illuminate\Console\Attributes\Signature;
 use Symfony\Component\Console\Attribute\AsCommand;
 
 #[AsCommand(name: 'addon:make-settings', description: 'Create an addon settings class')]
-#[Signature('addon:make-settings {addon : The addon name} {name : The settings class name}')]
+#[Signature('addon:make-settings {registryId : The addon registry ID} {name : The settings class name}')]
 class AddonMakeSettings extends AddonGeneratorCommand
 {
     public function handle(): int

@@ -10,7 +10,7 @@ use Illuminate\Console\Attributes\Signature;
 use Symfony\Component\Console\Attribute\AsCommand;
 
 #[AsCommand(name: 'addon:make-hook', description: 'Create an addon render-hook listener')]
-#[Signature('addon:make-hook {addon : The addon name} {name : The listener class name} {hook : The render hook point class}')]
+#[Signature('addon:make-hook {registryId : The addon registry ID} {name : The listener class name} {hook : The render hook point class}')]
 class AddonMakeHook extends AddonGeneratorCommand
 {
     public function handle(): int

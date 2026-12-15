@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Events\AddonInstalled;
 use App\Features\Addons\AddonAutoLoader;
+use App\Features\Addons\AddonRegistry;
 use App\Features\Addons\Services\AddonDiscoveryService;
 use App\Features\Addons\Support\BootCache;
 use App\Features\Addons\Support\ManifestParser;
@@ -12,14 +13,15 @@ use App\Hooks\Slots\SlotPirepDetail;
 use App\Models\Addon;
 use App\Models\User;
 use Illuminate\Support\Facades\File;
+use Symfony\Component\Console\Exception\RuntimeException;
 
-function scaffoldAddon(string $root, string $name, string $namespace, string $autoload): string
+function scaffoldAddon(string $root, string $registryId, string $name, string $namespace, string $autoload): string
 {
-    $path = $root.'/'.strtolower($name);
+    $path = $root.'/'.keyed_str(strtolower($registryId));
     File::ensureDirectoryExists($path);
     File::put($path.'/manifest.json', json_encode([
         'name'        => $name,
-        'registry_id' => 'test/'.strtolower($name),
+        'registry_id' => $registryId,
         'providers'   => [],
     ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
     File::put($path.'/composer.json', json_encode([
@@ -29,7 +31,7 @@ function scaffoldAddon(string $root, string $name, string $namespace, string $au
 
     Addon::factory()->create([
         'name'        => $name,
-        'registry_id' => 'test/'.strtolower($name),
+        'registry_id' => $registryId,
         'namespace'   => $namespace,
         'path'        => $path,
         'enabled'     => true,
@@ -49,9 +51,9 @@ afterEach(function (): void {
 });
 
 it('creates the Filament provider in the Composer app layout and custom namespace', function (): void {
-    $path = scaffoldAddon($this->scaffoldRoot, 'AppDemo', 'Vendor\\Custom', 'app/');
+    $path = scaffoldAddon($this->scaffoldRoot, 'test/app-demo', 'AppDemo', 'Vendor\\Custom', 'app/');
 
-    $this->artisan('addon:setup-filament', ['module' => 'AppDemo'])->assertSuccessful();
+    $this->artisan('addon:setup-filament', ['registryId' => 'test/app-demo'])->assertSuccessful();
 
     $provider = $path.'/app/Providers/Filament/AdminPanelProvider.php';
     $manifest = File::json($path.'/manifest.json');
@@ -60,7 +62,7 @@ it('creates the Filament provider in the Composer app layout and custom namespac
         ->and(File::get($provider))->toContain('namespace Vendor\\Custom\\Providers\\Filament;')
         ->and($manifest['providers'])->toBe(['Vendor\\Custom\\Providers\\Filament\\AdminPanelProvider']);
 
-    $this->artisan('addon:setup-filament', ['module' => 'AppDemo'])
+    $this->artisan('addon:setup-filament', ['registryId' => 'test/app-demo'])
         ->expectsOutputToContain('Refusing to overwrite')
         ->assertFailed();
 
@@ -73,16 +75,17 @@ it('creates the Filament provider in the Composer app layout and custom namespac
 });
 
 it('creates a minimal app-layout addon that can autoload and boot its provider', function (): void {
-    $this->artisan('addon:make', ['name' => 'Flight Tools'])
+    $this->artisan('addon:make', ['registryId' => 'acme/flight-tools', 'name' => 'Flight Tools'])
         ->expectsOutputToContain('Admin > Add-ons')
         ->assertSuccessful();
 
-    $path = $this->scaffoldRoot.'/flight-tools';
+    $path = $this->scaffoldRoot.'/acme-flight-tools';
     $manifest = app(ManifestParser::class)->parse($path);
 
     expect($manifest)->not->toBeNull()
         ->and($manifest->layout)->toBe('app')
         ->and($manifest->alias)->toBe('flight-tools')
+        ->and($manifest->registryId)->toBe('acme/flight-tools')
         ->and($manifest->namespace)->toBe('Modules\\FlightTools')
         ->and($manifest->providers)->toBe(['Modules\\FlightTools\\Providers\\FlightToolsServiceProvider'])
         ->and($path.'/app/Providers/FlightToolsServiceProvider.php')->toBeFile();
@@ -96,81 +99,124 @@ it('creates a minimal app-layout addon that can autoload and boot its provider',
 });
 
 it('refuses to overwrite a new addon or escape the addon root', function (): void {
-    $this->artisan('addon:make', ['name' => 'Safe Addon'])->assertSuccessful();
-    $provider = $this->scaffoldRoot.'/safe-addon/app/Providers/SafeAddonServiceProvider.php';
+    $this->artisan('addon:make', ['registryId' => 'acme/safe-addon', 'name' => 'Safe Addon'])->assertSuccessful();
+    $provider = $this->scaffoldRoot.'/acme-safe-addon/app/Providers/SafeAddonServiceProvider.php';
     File::put($provider, 'keep me');
 
-    $this->artisan('addon:make', ['name' => 'Safe Addon'])->assertFailed();
-    $this->artisan('addon:make', ['name' => '../outside'])->assertFailed();
+    $this->artisan('addon:make', ['registryId' => 'acme/safe-addon', 'name' => 'Renamed Addon'])->assertFailed();
+    $this->artisan('addon:make', ['registryId' => 'acme/outside', 'name' => '../outside'])->assertFailed();
 
     expect(File::get($provider))->toBe('keep me')
-        ->and(dirname($this->scaffoldRoot).'/outside')->not->toBeDirectory();
+        ->and($this->scaffoldRoot.'/acme-outside')->not->toBeDirectory();
+});
+
+it('requires a canonical registry ID and prevents identity and path collisions', function (): void {
+    expect(fn () => $this->artisan('addon:make', ['name' => 'Missing ID']))
+        ->toThrow(RuntimeException::class, 'missing: "registryId"')
+        ->and(fn () => $this->artisan('addon:make', ['registryId' => 'acme/missing-name']))
+        ->toThrow(RuntimeException::class, 'missing: "name"');
+
+    foreach (['acme', 'php', 'acme/dispatch/extra', 'acme dispatch/name', '../dispatch', 'Acme/Dispatch'] as $registryId) {
+        $this->artisan('addon:make', ['registryId' => $registryId, 'name' => 'Invalid'])
+            ->expectsOutputToContain('Invalid registry ID')
+            ->assertFailed();
+    }
+
+    $this->artisan('addon:make', ['registryId' => 'acme/alpha', 'name' => 'Alpha'])->assertSuccessful();
+    $this->artisan('addon:make', ['registryId' => 'acme/alpha', 'name' => 'Renamed Alpha'])->assertFailed();
+    $this->artisan('addon:make', ['registryId' => 'other/beta', 'name' => 'Beta'])->assertSuccessful();
+
+    Addon::factory()->create(['registry_id' => 'db/owned', 'path' => $this->scaffoldRoot.'/missing']);
+    $this->artisan('addon:make', ['registryId' => 'db/owned', 'name' => 'Database Owned'])
+        ->expectsOutputToContain('already exists')
+        ->assertFailed();
+
+    $this->artisan('addon:make', ['registryId' => 'acme/foo.bar', 'name' => 'Dot Path'])->assertSuccessful();
+    $this->artisan('addon:make', ['registryId' => 'acme/foo-bar', 'name' => 'Dash Path'])
+        ->expectsOutputToContain('Refusing to overwrite')
+        ->assertFailed();
+
+    expect($this->scaffoldRoot.'/acme-alpha')->toBeDirectory()
+        ->and($this->scaffoldRoot.'/other-beta')->toBeDirectory()
+        ->and($this->scaffoldRoot.'/db-owned')->not->toBeDirectory()
+        ->and($this->scaffoldRoot.'/acme-foo-bar')->toBeDirectory();
 });
 
 it('generates every addon class in an app layout and refuses reruns', function (): void {
-    $path = scaffoldAddon($this->scaffoldRoot, 'GeneratorsApp', 'Vendor\\GeneratorsApp', 'app/');
+    $this->artisan('addon:make', [
+        'registryId' => 'acme/dispatch',
+        'name'       => 'Acme Dispatch',
+    ])->assertSuccessful();
 
-    $this->artisan('addon:setup-filament', ['module' => 'GeneratorsApp'])->assertSuccessful();
+    $path = $this->scaffoldRoot.'/acme-dispatch';
+    app(AddonDiscoveryService::class)->discoverNewAddons();
+    app(AddonRegistry::class)->enable('Acme Dispatch');
+
+    $this->artisan('addon:setup-filament', ['registryId' => 'acme/dispatch'])->assertSuccessful();
     $this->artisan('addon:make-hook', [
-        'addon' => 'GeneratorsApp',
-        'name'  => 'ShowDetails',
-        'hook'  => SlotPirepDetail::class,
+        'registryId' => 'acme/dispatch',
+        'name'       => 'ShowDispatchNotice',
+        'hook'       => SlotPirepDetail::class,
     ])->assertSuccessful();
     $this->artisan('addon:make-filter', [
-        'addon'  => 'GeneratorsApp',
-        'name'   => 'ChangeTabs',
-        'filter' => FilterPirepDetailTabs::class,
+        'registryId' => 'acme/dispatch',
+        'name'       => 'ChangePirepTabs',
+        'filter'     => FilterPirepDetailTabs::class,
     ])->assertSuccessful();
     $this->artisan('addon:make-listener', [
-        'addon' => 'GeneratorsApp',
-        'name'  => 'AddonInstalledListener',
-        'event' => AddonInstalled::class,
+        'registryId' => 'acme/dispatch',
+        'name'       => 'OnAddonInstalled',
+        'event'      => AddonInstalled::class,
     ])->assertSuccessful();
     $this->artisan('addon:make-settings', [
-        'addon' => 'GeneratorsApp',
-        'name'  => 'GeneralSettings',
+        'registryId' => 'acme/dispatch',
+        'name'       => 'GeneralSettings',
     ])->expectsOutputToContain('registerSettings()')->assertSuccessful();
     $this->artisan('addon:make-policy', [
-        'addon' => 'GeneratorsApp',
-        'name'  => 'UserPolicy',
-        'model' => User::class,
+        'registryId' => 'acme/dispatch',
+        'name'       => 'UserPolicy',
+        'model'      => User::class,
     ])->assertSuccessful();
 
-    expect($path.'/app/Hooks/ShowDetails.php')->toBeFile()
-        ->and(File::get($path.'/app/Hooks/ShowDetails.php'))->toContain('namespace Vendor\\GeneratorsApp\\Hooks;')
-        ->and(File::get($path.'/app/Hooks/ShowDetails.php'))->toContain('use App\\Hooks\\Slots\\SlotPirepDetail as Target;')
-        ->and($path.'/app/Hooks/ChangeTabs.php')->toBeFile()
-        ->and(File::get($path.'/app/Hooks/ChangeTabs.php'))->toContain('use App\\Hooks\\Filters\\FilterPirepDetailTabs as Target;')
-        ->and($path.'/app/Listeners/AddonInstalledListener.php')->toBeFile()
-        ->and(File::get($path.'/app/Listeners/AddonInstalledListener.php'))->toContain('use App\\Events\\AddonInstalled as Target;')
+    expect(File::json($path.'/manifest.json')['registry_id'])->toBe('acme/dispatch')
+        ->and(File::json($path.'/composer.json')['name'])->toBe('acme/dispatch')
+        ->and($path.'/app/Hooks/ShowDispatchNotice.php')->toBeFile()
+        ->and(File::get($path.'/app/Hooks/ShowDispatchNotice.php'))->toContain('namespace Modules\\AcmeDispatch\\Hooks;')
+        ->and(File::get($path.'/app/Hooks/ShowDispatchNotice.php'))->toContain('use App\\Hooks\\Slots\\SlotPirepDetail as Target;')
+        ->and($path.'/app/Hooks/ChangePirepTabs.php')->toBeFile()
+        ->and(File::get($path.'/app/Hooks/ChangePirepTabs.php'))->toContain('use App\\Hooks\\Filters\\FilterPirepDetailTabs as Target;')
+        ->and($path.'/app/Listeners/OnAddonInstalled.php')->toBeFile()
+        ->and(File::get($path.'/app/Listeners/OnAddonInstalled.php'))->toContain('use App\\Events\\AddonInstalled as Target;')
         ->and($path.'/app/Settings/GeneralSettings.php')->toBeFile()
         ->and($path.'/app/Policies/UserPolicy.php')->toBeFile()
         ->and(File::get($path.'/app/Policies/UserPolicy.php'))->toContain('use App\\Models\\User as Target;');
 
     app(AddonDiscoveryService::class)->rebuildCache();
-    $cached = app(BootCache::class)->enabled()->firstWhere(fn ($entry): bool => $entry->namespace === 'Vendor\\GeneratorsApp');
+    $cached = app(BootCache::class)->enabled()->firstWhere(fn ($entry): bool => $entry->registryId === 'acme/dispatch');
     app(AddonAutoLoader::class)->register(app());
 
     expect($cached)->not->toBeNull()
         ->and($cached->discovered['hooks'])->toContain(
-            'Vendor\\GeneratorsApp\\Hooks\\ChangeTabs',
-            'Vendor\\GeneratorsApp\\Hooks\\ShowDetails',
+            'Modules\\AcmeDispatch\\Hooks\\ChangePirepTabs',
+            'Modules\\AcmeDispatch\\Hooks\\ShowDispatchNotice',
         )
-        ->and($cached->discovered['listeners'])->toContain('Vendor\\GeneratorsApp\\Listeners\\AddonInstalledListener')
-        ->and($cached->discovered['policies'])->toContain('Vendor\\GeneratorsApp\\Policies\\UserPolicy')
-        ->and(class_exists('Vendor\\GeneratorsApp\\Hooks\\ShowDetails'))->toBeTrue()
-        ->and(class_exists('Vendor\\GeneratorsApp\\Hooks\\ChangeTabs'))->toBeTrue()
-        ->and(class_exists('Vendor\\GeneratorsApp\\Listeners\\AddonInstalledListener'))->toBeTrue()
-        ->and(class_exists('Vendor\\GeneratorsApp\\Settings\\GeneralSettings'))->toBeTrue()
-        ->and(class_exists('Vendor\\GeneratorsApp\\Policies\\UserPolicy'))->toBeTrue()
-        ->and(app()->getProvider('Vendor\\GeneratorsApp\\Providers\\Filament\\AdminPanelProvider'))->not->toBeNull();
+        ->and($cached->discovered['listeners'])->toContain('Modules\\AcmeDispatch\\Listeners\\OnAddonInstalled')
+        ->and($cached->discovered['policies'])->toContain('Modules\\AcmeDispatch\\Policies\\UserPolicy')
+        ->and(class_exists('Modules\\AcmeDispatch\\Hooks\\ShowDispatchNotice'))->toBeTrue()
+        ->and(class_exists('Modules\\AcmeDispatch\\Hooks\\ChangePirepTabs'))->toBeTrue()
+        ->and(class_exists('Modules\\AcmeDispatch\\Listeners\\OnAddonInstalled'))->toBeTrue()
+        ->and(class_exists('Modules\\AcmeDispatch\\Settings\\GeneralSettings'))->toBeTrue()
+        ->and(class_exists('Modules\\AcmeDispatch\\Policies\\UserPolicy'))->toBeTrue()
+        ->and(app()->getProvider('Modules\\AcmeDispatch\\Providers\\Filament\\AdminPanelProvider'))->not->toBeNull();
 
     foreach ([
-        ['addon:make-hook', ['addon' => 'GeneratorsApp', 'name' => 'ShowDetails', 'hook' => SlotPirepDetail::class]],
-        ['addon:make-filter', ['addon' => 'GeneratorsApp', 'name' => 'ChangeTabs', 'filter' => FilterPirepDetailTabs::class]],
-        ['addon:make-listener', ['addon' => 'GeneratorsApp', 'name' => 'AddonInstalledListener', 'event' => AddonInstalled::class]],
-        ['addon:make-settings', ['addon' => 'GeneratorsApp', 'name' => 'GeneralSettings']],
-        ['addon:make-policy', ['addon' => 'GeneratorsApp', 'name' => 'UserPolicy', 'model' => User::class]],
+        ['addon:make', ['registryId' => 'acme/dispatch', 'name' => 'Acme Dispatch']],
+        ['addon:setup-filament', ['registryId' => 'acme/dispatch']],
+        ['addon:make-hook', ['registryId' => 'acme/dispatch', 'name' => 'ShowDispatchNotice', 'hook' => SlotPirepDetail::class]],
+        ['addon:make-filter', ['registryId' => 'acme/dispatch', 'name' => 'ChangePirepTabs', 'filter' => FilterPirepDetailTabs::class]],
+        ['addon:make-listener', ['registryId' => 'acme/dispatch', 'name' => 'OnAddonInstalled', 'event' => AddonInstalled::class]],
+        ['addon:make-settings', ['registryId' => 'acme/dispatch', 'name' => 'GeneralSettings']],
+        ['addon:make-policy', ['registryId' => 'acme/dispatch', 'name' => 'UserPolicy', 'model' => User::class]],
     ] as [$command, $arguments]) {
         $this->artisan($command, $arguments)
             ->expectsOutputToContain('Refusing to overwrite')
@@ -178,24 +224,28 @@ it('generates every addon class in an app layout and refuses reruns', function (
     }
 
     $this->artisan('addon:make-settings', [
-        'addon' => 'GeneratorsApp',
-        'name'  => '../Outside',
+        'registryId' => 'Acme Dispatch',
+        'name'       => 'NameOnly',
+    ])->expectsOutputToContain('registry ID [Acme Dispatch] was not found')->assertFailed();
+    $this->artisan('addon:make-settings', [
+        'registryId' => 'acme/dispatch',
+        'name'       => '../Outside',
     ])->assertFailed();
 });
 
 it('preserves a root Composer layout and custom namespace for generated code', function (): void {
-    $path = scaffoldAddon($this->scaffoldRoot, 'GeneratorsRoot', 'Vendor\\GeneratorsRoot', '.');
+    $path = scaffoldAddon($this->scaffoldRoot, 'test/generators-root', 'GeneratorsRoot', 'Vendor\\GeneratorsRoot', '.');
 
-    $this->artisan('addon:setup-filament', ['module' => 'GeneratorsRoot'])->assertSuccessful();
+    $this->artisan('addon:setup-filament', ['registryId' => 'test/generators-root'])->assertSuccessful();
     $this->artisan('addon:make-listener', [
-        'addon' => 'GeneratorsRoot',
-        'name'  => 'InstalledListener',
-        'event' => AddonInstalled::class,
+        'registryId' => 'test/generators-root',
+        'name'       => 'InstalledListener',
+        'event'      => AddonInstalled::class,
     ])->assertSuccessful();
     $this->artisan('addon:make-policy', [
-        'addon' => 'GeneratorsRoot',
-        'name'  => 'GeneratedUserPolicy',
-        'model' => User::class,
+        'registryId' => 'test/generators-root',
+        'name'       => 'GeneratedUserPolicy',
+        'model'      => User::class,
     ])->assertSuccessful();
 
     expect($path.'/Providers/Filament/AdminPanelProvider.php')->toBeFile()
@@ -220,16 +270,16 @@ it('preserves a root Composer layout and custom namespace for generated code', f
 });
 
 it('rejects target classes that do not match the generator contract', function (): void {
-    scaffoldAddon($this->scaffoldRoot, 'WrongTargets', 'Vendor\\WrongTargets', 'app/');
+    scaffoldAddon($this->scaffoldRoot, 'test/wrong-targets', 'WrongTargets', 'Vendor\\WrongTargets', 'app/');
 
     $this->artisan('addon:make-hook', [
-        'addon' => 'WrongTargets',
-        'name'  => 'WrongHook',
-        'hook'  => User::class,
+        'registryId' => 'test/wrong-targets',
+        'name'       => 'WrongHook',
+        'hook'       => User::class,
     ])->assertFailed();
     $this->artisan('addon:make-policy', [
-        'addon' => 'WrongTargets',
-        'name'  => 'WrongPolicy',
-        'model' => AddonInstalled::class,
+        'registryId' => 'test/wrong-targets',
+        'name'       => 'WrongPolicy',
+        'model'      => AddonInstalled::class,
     ])->assertFailed();
 });

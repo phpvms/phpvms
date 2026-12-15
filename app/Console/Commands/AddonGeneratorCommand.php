@@ -22,13 +22,14 @@ abstract class AddonGeneratorCommand extends Command
         parent::__construct();
     }
 
-    protected function addon(string $argument = 'addon'): ?AddonManifest
+    protected function addon(string $argument = 'registryId'): ?AddonManifest
     {
-        $name = (string) $this->argument($argument);
-        $addon = $this->addonRegistry->find($name);
+        $registryId = (string) $this->argument($argument);
+        $addon = $this->addonRegistry->all()
+            ->first(fn (Addon $candidate): bool => $candidate->registry_id === $registryId);
 
         if (!$addon instanceof Addon) {
-            $this->components->error(sprintf('Addon [%s] was not found.', $name));
+            $this->components->error(sprintf('Addon registry ID [%s] was not found.', $registryId));
 
             return null;
         }
@@ -36,7 +37,7 @@ abstract class AddonGeneratorCommand extends Command
         $manifest = $this->manifestParser->parse($addon->getPath());
 
         if (!$manifest instanceof AddonManifest) {
-            $this->components->error(sprintf('Addon [%s] has no loadable manifest.json and composer.json.', $name));
+            $this->components->error(sprintf('Addon registry ID [%s] has no loadable manifest.json and composer.json.', $registryId));
 
             return null;
         }

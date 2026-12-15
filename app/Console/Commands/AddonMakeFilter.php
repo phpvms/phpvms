@@ -10,7 +10,7 @@ use Illuminate\Console\Attributes\Signature;
 use Symfony\Component\Console\Attribute\AsCommand;
 
 #[AsCommand(name: 'addon:make-filter', description: 'Create an addon filter-hook listener')]
-#[Signature('addon:make-filter {addon : The addon name} {name : The listener class name} {filter : The filter hook point class}')]
+#[Signature('addon:make-filter {registryId : The addon registry ID} {name : The listener class name} {filter : The filter hook point class}')]
 class AddonMakeFilter extends AddonGeneratorCommand
 {
     public function handle(): int

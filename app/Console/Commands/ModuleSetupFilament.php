@@ -11,14 +11,14 @@ use Illuminate\Contracts\Console\PromptsForMissingInput as PromptsForMissingInpu
 use Symfony\Component\Console\Attribute\AsCommand;
 
 #[AsCommand(name: 'addon:setup-filament', description: 'Add Filament support to an addon')]
-#[Signature('addon:setup-filament {module : The addon name}')]
+#[Signature('addon:setup-filament {registryId : The addon registry ID}')]
 class ModuleSetupFilament extends AddonGeneratorCommand implements PromptsForMissingInputContract
 {
     use PromptsForMissingInput;
 
     public function handle(): int
     {
-        $addon = $this->addon('module');
+        $addon = $this->addon();
 
         if (!$addon instanceof AddonManifest) {
             return self::FAILURE;

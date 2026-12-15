@@ -4,7 +4,11 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
+use App\Features\Addons\AddonRegistry;
+use App\Features\Addons\Support\AddonRoots;
+use App\Features\Addons\Support\ManifestParser;
 use App\Support\Filesystem;
+use Composer\Package\Loader\ValidatingArrayLoader;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\File;
@@ -12,12 +16,30 @@ use Illuminate\Support\Str;
 use Symfony\Component\Console\Attribute\AsCommand;
 
 #[AsCommand(name: 'addon:make', description: 'Create a loadable phpVMS addon')]
-#[Signature('addon:make {name : The addon name}')]
+#[Signature('addon:make {registryId : The registry ID (author/package)} {name : The addon display name}')]
 class AddonMake extends Command
 {
+    public function __construct(
+        private readonly AddonRegistry $addonRegistry,
+        private readonly ManifestParser $manifestParser,
+    ) {
+        parent::__construct();
+    }
+
     public function handle(): int
     {
+        $registryId = (string) $this->argument('registryId');
         $name = trim((string) $this->argument('name'));
+
+        $registryIdError = substr_count($registryId, '/') === 1
+            ? ValidatingArrayLoader::hasPackageNamingError($registryId)
+            : 'The registry ID must contain one author/package separator.';
+
+        if ($registryIdError !== null) {
+            $this->components->error('Invalid registry ID: '.$registryIdError);
+
+            return self::FAILURE;
+        }
 
         if ($name === '' || str_contains($name, '/') || str_contains($name, '\\') || str_contains($name, '..')) {
             $this->components->error('Addon names must not contain a path.');
@@ -34,8 +56,8 @@ class AddonMake extends Command
             return self::FAILURE;
         }
 
-        $root = (string) config('addons.paths.root');
-        $path = $root.'/'.$slug;
+        $root = AddonRoots::root();
+        $path = $root.'/'.keyed_str(strtolower($registryId));
 
         if (!Filesystem::isWithin($root, $path)) {
             $this->components->error('The generated path would escape the addon root.');
@@ -49,10 +71,17 @@ class AddonMake extends Command
             return self::FAILURE;
         }
 
+        if ($this->registryIdExists($registryId)) {
+            $this->components->error(sprintf('Addon registry ID [%s] already exists.', $registryId));
+
+            return self::FAILURE;
+        }
+
         $namespace = 'Modules\\'.$studly;
         $provider = $namespace.'\\Providers\\'.$studly.'ServiceProvider';
         $values = [
             '{{ name_json }}'             => json_encode($name, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES),
+            '{{ registry_id_json }}'      => json_encode($registryId, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES),
             '{{ slug }}'                  => $slug,
             '{{ namespace }}'             => $namespace,
             '{{ namespace_prefix_json }}' => json_encode($namespace.'\\', JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES),
@@ -82,5 +111,22 @@ class AddonMake extends Command
         $this->components->info('Next: open Admin > Add-ons, enable the addon, run `php artisan addons:cache`, then restart long-running workers.');
 
         return self::SUCCESS;
+    }
+
+    private function registryIdExists(string $registryId): bool
+    {
+        if ($this->addonRegistry->all()->contains(fn ($addon): bool => $addon->registry_id === $registryId)) {
+            return true;
+        }
+
+        foreach ([AddonRoots::root(), AddonRoots::bundledSource()] as $root) {
+            foreach (is_dir($root) ? File::directories($root) : [] as $directory) {
+                if ($this->manifestParser->parse($directory)?->registryId === $registryId) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 }

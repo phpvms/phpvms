@@ -9,7 +9,7 @@ use Illuminate\Console\Attributes\Signature;
 use Symfony\Component\Console\Attribute\AsCommand;
 
 #[AsCommand(name: 'addon:make-listener', description: 'Create an addon event listener')]
-#[Signature('addon:make-listener {addon : The addon name} {name : The listener class name} {event : The event class}')]
+#[Signature('addon:make-listener {registryId : The addon registry ID} {name : The listener class name} {event : The event class}')]
 class AddonMakeListener extends AddonGeneratorCommand
 {
     public function handle(): int

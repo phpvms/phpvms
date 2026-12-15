@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Model;
 use Symfony\Component\Console\Attribute\AsCommand;
 
 #[AsCommand(name: 'addon:make-policy', description: 'Create an addon model policy')]
-#[Signature('addon:make-policy {addon : The addon name} {name : The policy class name} {model : The model class}')]
+#[Signature('addon:make-policy {registryId : The addon registry ID} {name : The policy class name} {model : The model class}')]
 class AddonMakePolicy extends AddonGeneratorCommand
 {
     public function handle(): int
