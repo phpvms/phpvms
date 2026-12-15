@@ -104,7 +104,7 @@ function mintIdempotencyKeys(): array
 it('installs an add-on from the registry', function (): void {
     serveDemoRelease($this->work, $this->secret, '1.0.0');
 
-    $this->artisan('addons:install', ['registry_id' => 'acme/demo', '--addon-version' => '1.0.0'])
+    $this->artisan('addons:install', ['registry_id' => 'acme/demo@1.0.0'])
         ->expectsOutputToContain('acme/demo 1.0.0 installed')
         ->assertSuccessful();
 
@@ -126,8 +126,8 @@ it('updates an add-on that is already installed', function (): void {
 it('refuses a version that is not the current one', function (): void {
     serveDemoRelease($this->work, $this->secret, '1.0.0');
 
-    $this->artisan('addons:install', ['registry_id' => 'acme/demo', '--addon-version' => '0.9.0'])
-        ->expectsOutputToContain('--addon-version=0.9.0 is not the current version of acme/demo. Only 1.0.0 can be installed.')
+    $this->artisan('addons:install', ['registry_id' => 'acme/demo@0.9.0'])
+        ->expectsOutputToContain('acme/demo@0.9.0 is not the current version of acme/demo. Only acme/demo@1.0.0 can be installed.')
         ->assertFailed();
 
     expect(Addon::where('registry_id', 'acme/demo')->exists())->toBeFalse();
@@ -169,3 +169,17 @@ it('sends the same Idempotency-Key when a queued install is retried', function (
         ->and($retry)->toBe($first)
         ->and($another)->not->toBe($first);
 });
+
+it('refuses an @ version that is not a valid version', function (string $argument, string $version): void {
+    serveDemoRelease($this->work, $this->secret, '1.0.0');
+
+    $this->artisan('addons:install', ['registry_id' => $argument])
+        ->expectsOutputToContain(sprintf('"%s" is not a valid version.', $version))
+        ->assertFailed();
+
+    Http::assertNothingSent();
+})->with([
+    'empty'    => ['acme/demo@', ''],
+    'words'    => ['acme/demo@latest', 'latest'],
+    'two dots' => ['acme/demo@1.0', '1.0'],
+]);

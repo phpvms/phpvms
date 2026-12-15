@@ -20,14 +20,32 @@ use Symfony\Component\Console\Attribute\AsCommand;
 #[AsCommand(name: 'addons:install', description: 'Install or update an addon from the registry')]
 #[Description('Install or update an addon from the registry')]
 #[Signature('addons:install
-    {registry_id : The addon to install, as author/package}
-    {--addon-version= : Must be the catalog\'s current version (the only one that can be installed)}
+    {registry_id : The addon to install, as author/package, or author/package@version (only the catalog\'s current version can be installed)}
     {--no-migrations : Do not run the addon\'s migrations}')]
 class InstallAddon extends Command
 {
+    /** Semantic version, with an optional pre-release and build part. */
+    private const string VERSION_PATTERN = '/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/';
+
     public function handle(RegistryClient $registry): int
     {
         $registryId = (string) $this->argument('registry_id');
+        $requested = null;
+
+        // author/package@1.2.0: the version is whatever follows the last @.
+        $at = strrpos($registryId, '@');
+
+        if ($at !== false) {
+            $requested = substr($registryId, $at + 1);
+            $registryId = substr($registryId, 0, $at);
+
+            if (preg_match(self::VERSION_PATTERN, $requested) !== 1) {
+                $this->components->error(sprintf('"%s" is not a valid version. Use author/package@1.2.0.', $requested));
+
+                return self::FAILURE;
+            }
+        }
+
         $catalog = $registry->refresh();
 
         if ($catalog['error'] !== null) {
@@ -45,7 +63,6 @@ class InstallAddon extends Command
         }
 
         $current = (string) ($entry['version'] ?? '');
-        $requested = $this->option('addon-version');
 
         if ($current === '') {
             $this->components->error(sprintf('%s has no installable version.', $registryId));
@@ -53,8 +70,8 @@ class InstallAddon extends Command
             return self::FAILURE;
         }
 
-        if (filled($requested) && $requested !== $current) {
-            $this->components->error(sprintf('--addon-version=%s is not the current version of %s. Only %s can be installed.', $requested, $registryId, $current));
+        if ($requested !== null && $requested !== $current) {
+            $this->components->error(sprintf('%s@%s is not the current version of %s. Only %s@%s can be installed.', $registryId, $requested, $registryId, $registryId, $current));
 
             return self::FAILURE;
         }
