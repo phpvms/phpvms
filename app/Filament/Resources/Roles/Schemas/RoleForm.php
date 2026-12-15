@@ -154,10 +154,6 @@ class RoleForm
             $options[$permission['name']] = $permission['label'];
         }
 
-        // Short ability labels (view/edit/delete) sit in a row; module-access
-        // and custom permissions tend to have longer labels, so they stack.
-        $columns = $group['type'] === 'resource' || $group['type'] === 'page' ? 3 : 1;
-
         return Fieldset::make($group['label'])
             ->columnSpan(1)
             ->columns(1)
@@ -166,7 +162,7 @@ class RoleForm
                     ->hiddenLabel()
                     ->options($options)
                     ->bulkToggleable()
-                    ->columns($columns),
+                    ->columns(1),
             ]);
     }
 }
