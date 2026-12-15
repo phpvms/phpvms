@@ -126,7 +126,8 @@ use Inertia\Inertia;
 use Intervention\Image\ImageManager as InterventionImageManager;
 use Laracasts\Flash\Flash;
 use Livewire\Livewire;
-use Opcodes\LogViewer\Facades\LogViewer;
+use Opcodes\LogViewer\Logs\LogType;
+use Opcodes\LogViewer\LogTypeRegistrar;
 use Override;
 use PhpUnitsOfMeasure\Exception\NonStringUnitName;
 use PhpUnitsOfMeasure\Exception\UnknownUnitOfMeasure;
@@ -427,9 +428,6 @@ class AppServiceProvider extends ServiceProvider
 
         PauseScheduleDuringSetup::register();
 
-        // The file channels write JSON lines; the admin log viewer needs a reader for them.
-        LogViewer::extend('laravel_json', JsonLog::class);
-
         // Post-upgrade tasks run in the order added; listeners only add().
         Event::listen(CollectingPostUpgradeTasks::class, static function (CollectingPostUpgradeTasks $event): void {
             $event->add(app(BackfillPirepEvents::class));
@@ -446,6 +444,13 @@ class AppServiceProvider extends ServiceProvider
     {
         LegacyEnumAliases::register();
         $this->app->singleton(LegacyModuleLinks::class);
+
+        // The admin log viewer's own reader can't parse our JSON lines. It takes every
+        // laravel*.log for its `laravel` type, so ours replaces that one. Hooked on
+        // resolving: the registrar is scoped, so Octane drops it after each request.
+        $this->app->afterResolving(LogTypeRegistrar::class, static function (LogTypeRegistrar $registrar): void {
+            $registrar->register(LogType::LARAVEL, JsonLog::class);
+        });
 
         // The cache store may be missing mid-setup, yet schedule:run and Livewire need one.
         // Skipped while a config cache is built, so the swap is never baked in.
