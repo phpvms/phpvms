@@ -29,4 +29,5 @@ return [
     'ready_map_size'            => 'Ready to fly map size',
     'ready_map_size_compact'    => 'Compact',
     'ready_map_size_hero'       => 'Large',
+    'hide_branding'             => 'Hide phpVMS branding',
 ];

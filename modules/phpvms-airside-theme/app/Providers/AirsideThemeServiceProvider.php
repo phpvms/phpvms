@@ -12,6 +12,7 @@ use App\Filament\Support\ExpandableEditor;
 use Filament\Forms\Components\CodeEditor;
 use Filament\Forms\Components\CodeEditor\Enums\Language;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Components\Text;
@@ -373,6 +374,9 @@ class AirsideThemeServiceProvider extends AddonServiceProvider
                     ->in(['compact', 'hero'])
                     ->default('compact')
                     ->required(),
+                Toggle::make('hide_branding')
+                    ->label(__('airside::customize.hide_branding'))
+                    ->default(false),
             ]),
         ];
     }

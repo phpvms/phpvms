@@ -24,7 +24,9 @@
 
         <footer class="mt-8 flex w-full items-center justify-between text-xs text-dark-500 dark:text-dark-400">
             <span>Copyright {{ date('Y') }} {{ $shell->appName() }}</span>
-            <span>Powered by <a class="text-primary-600 dark:text-primary-400" href="https://www.phpvms.net" target="_blank" rel="noopener">phpvms</a></span>
+            @unless(theme_option('hide_branding'))
+                <span>Powered by <a class="text-primary-600 dark:text-primary-400" href="https://www.phpvms.net" target="_blank" rel="noopener">phpvms</a></span>
+            @endunless
         </footer>
     </div>
 

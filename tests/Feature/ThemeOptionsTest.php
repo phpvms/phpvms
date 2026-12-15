@@ -42,8 +42,8 @@ function layoutTabs(): array
 it('has no tabs and no defaults for a theme with no registration', function (): void {
     $options = app(ThemeOptions::class);
 
-    expect($options->tabsFor('seven'))->toBe([])
-        ->and($options->defaults('seven'))->toBe([]);
+    expect($options->tabsFor('no-options-theme'))->toBe([])
+        ->and($options->defaults('no-options-theme'))->toBe([]);
 });
 
 it('builds an inherited registration with the child theme name and not for an unrelated theme', function (): void {
@@ -60,7 +60,7 @@ it('builds an inherited registration with the child theme name and not for an un
 
     expect($options->tabsFor('airside-child'))->toHaveCount(2)
         ->and($received)->toBe(['airside-child'])
-        ->and($options->tabsFor('seven'))->toBe([]);
+        ->and($options->tabsFor('no-options-theme'))->toBe([]);
 });
 
 it('prefers a child theme own registration over the parent one', function (): void {
