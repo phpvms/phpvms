@@ -122,16 +122,13 @@ class FlightController extends Controller
             'simbrief' => fn ($q) => $q->with('aircraft')->where('user_id', $user->id),
         ];
 
-        $relations = ['subfleets'];
-        if ($request->has('with')) {
-            $relations = array_map(trim(...), explode(',', (string) $request->input('with', '')));
-        }
-
-        $withBid = in_array('bid', $relations, true);
+        $withBid = $this->hasBidToken($request);
 
         $query->with($with);
 
-        if (!$withBid && in_array('subfleets', $relations, true)) {
+        // Whatever `with` asks for: the fares below load the subfleets anyway,
+        // and without this they'd include those the pilot can't fly.
+        if (!$withBid) {
             $query->withAccessibleSubfleets($user);
         }
 
