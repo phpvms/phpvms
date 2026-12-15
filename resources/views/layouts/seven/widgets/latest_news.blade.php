@@ -11,7 +11,7 @@
 
         @foreach ($news as $item)
             <div>
-                <h4>{{ $item->subject }}</h4>
+                <h4><a href="{{ route('frontend.news.show', $item) }}">{{ $item->subject }}</a></h4>
                 <p class="category">{{ $item->user->name_private }}
                     - {{ show_datetime($item->created_at) }}</p>
                 <span>

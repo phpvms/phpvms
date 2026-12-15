@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\PhpvmsAirsideTheme\Providers;
 
 use App\Contracts\Addons\AddonServiceProvider;
+use App\Features\Pages\Sections\SectionType;
 use App\Features\Themes\ThemeOptions;
 use App\Filament\Pages\Theme;
 use App\Filament\Support\ExpandableEditor;
@@ -17,6 +18,7 @@ use Filament\Schemas\Components\Text;
 use Filament\Support\Enums\FontFamily;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\File;
+use Modules\PhpvmsAirsideTheme\Sections\HeroSection;
 use Modules\PhpvmsAirsideTheme\Support\AirsideVite;
 use Modules\PhpvmsAirsideTheme\Support\NavigationIcon;
 use Override;
@@ -256,6 +258,19 @@ class AirsideThemeServiceProvider extends AddonServiceProvider
     public function registerAppComponents(): void
     {
         Blade::anonymousComponentNamespace('components', 'vms');
+    }
+
+    /**
+     * The section types this theme contributes. The hero is Airside's own; the
+     * core types stay in core and Airside only changes how one looks by
+     * shipping a view with the same name.
+     *
+     * @return list<class-string<SectionType>>
+     */
+    #[Override]
+    public function registerPageSections(): array
+    {
+        return [HeroSection::class];
     }
 
     #[Override]

@@ -17,6 +17,10 @@ use App\Features\Hooks\Facades\Hooks;
 use App\Features\Hooks\RenderHook;
 use App\Features\OAuth\Helpers\OAuthConnectionService;
 use App\Features\OAuth\Helpers\SocialiteProviderRegistry;
+use App\Features\Pages\Sections\HtmlSection;
+use App\Features\Pages\Sections\NewsSection;
+use App\Features\Pages\Sections\RichTextSection;
+use App\Features\Pages\Sections\SectionRegistry;
 use App\Features\Setup\Actions\RunPostUpgradeTasks;
 use App\Features\Setup\Actions\RunSetup;
 use App\Features\Setup\Events\CollectingPostUpgradeTasks;
@@ -544,6 +548,19 @@ class AppServiceProvider extends ServiceProvider
         $this->app->scoped(ActiveThemeService::class);
 
         $this->app->singleton(PirepViewTabRegistry::class);
+
+        // Page section catalog: core types plus whatever enabled addons and the
+        // effective theme declare. One instance per process, so the editor and
+        // the renderer see exactly the same definitions.
+        $this->app->singleton(static function (): SectionRegistry {
+            $registry = new SectionRegistry(static fn (): string => SectionRegistry::resolveFrontendTheme());
+
+            // Public-capable core types. Addons and the active theme add theirs
+            // through registerPageSections().
+            $registry->registerAll([RichTextSection::class, NewsSection::class, HtmlSection::class], 'core');
+
+            return $registry;
+        });
 
         // RouteForge lint catalog: tag every concrete rule class so adding a
         // rule means appending one entry here, not editing LintRunner. The

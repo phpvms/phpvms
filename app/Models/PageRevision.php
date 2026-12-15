@@ -7,8 +7,10 @@ namespace App\Models;
 use App\Contracts\Model;
 use Database\Factories\PageRevisionFactory;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 use Override;
 
@@ -28,6 +30,7 @@ use Override;
  * @property Carbon|null $updated_at
  * @property-read Page   $page
  * @property-read ?User  $author
+ * @property-read Collection<int, PageSection> $sections
  *
  * @method static Builder<static>|PageRevision newModelQuery()
  * @method static Builder<static>|PageRevision newQuery()
@@ -63,6 +66,19 @@ class PageRevision extends Model
     public function page(): BelongsTo
     {
         return $this->belongsTo(Page::class, 'page_id');
+    }
+
+    /**
+     * The section snapshot of this publish, in display order.
+     *
+     * @return HasMany<PageSection, $this>
+     */
+    public function sections(): HasMany
+    {
+        return $this->hasMany(PageSection::class, 'page_revision_id')
+            ->where('stage', PageSection::STAGE_REVISION)
+            ->orderBy('sort_order')
+            ->orderBy('id');
     }
 
     /**

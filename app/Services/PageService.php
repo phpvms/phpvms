@@ -6,13 +6,16 @@ namespace App\Services;
 
 use App\Contracts\Service;
 use App\Enums\PageStatus;
+use App\Enums\PageType;
 use App\Models\Page;
 use App\Models\PageRevision;
+use App\Models\PageSection;
 use App\Models\User;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\MethodNotAllowedHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
@@ -138,25 +141,36 @@ class PageService extends Service
     /**
      * Promote the draft to live content and record what was published.
      *
-     * The revision is written from the draft rather than from the outgoing body
-     * so that the list an author reads is a list of things that were live, and
-     * restoring one puts back exactly what visitors saw.
+     * The revision is written from the promoted rows rather than from the
+     * caller's in-memory draft so that the list an author reads is a list of
+     * things that were live, and restoring one puts back exactly what visitors
+     * saw. Publication is serialised on the Page row itself: the row is locked
+     * and re-read inside the transaction, so two editors publishing the same
+     * page cannot interleave into a half-written document.
      *
-     * Content that went live before revisions existed (a migrated page) has no
-     * revision of its own, so the outgoing body is retained first; otherwise the
-     * first publish after upgrade would destroy it.
+     * The published rows are replaced with copies of the draft rows, and the
+     * same content is copied again as the new revision's rows. Every copy gets
+     * a fresh id. Content that went live before revisions existed (a migrated
+     * page) has no revision of its own, so the outgoing representation is
+     * retained first; otherwise the first publish after upgrade would destroy
+     * it.
      *
      * @throws ValidationException When another page holds the path or a route answers it.
      */
     public function publish(Page $page, ?User $by = null): Page
     {
         return DB::transaction(function () use ($page, $by): Page {
-            $this->assertPathUnclaimed($page);
-            $this->retainOutgoingContent($page);
+            /** @var Page $locked */
+            $locked = Page::query()->whereKey($page->getKey())->lockForUpdate()->firstOrFail();
+
+            $this->assertPathUnclaimed($locked);
+            $this->retainOutgoingContent($locked);
+
+            $draftRows = $locked->draftSections()->get();
 
             try {
-                $page->forceFill([
-                    'body'         => $page->draft_body,
+                $locked->forceFill([
+                    'body'         => $locked->draft_body,
                     'status'       => PageStatus::PUBLISHED,
                     'published_at' => now(),
                 ])->save();
@@ -164,15 +178,144 @@ class PageService extends Service
                 throw $this->toPathValidationException($uniqueConstraintViolationException);
             }
 
-            PageRevision::create([
-                'page_id'      => $page->id,
-                'body'         => $page->body,
-                'published_at' => $page->published_at,
+            PageSection::query()
+                ->where('page_id', $locked->id)
+                ->where('stage', PageSection::STAGE_PUBLISHED)
+                ->delete();
+
+            PageSection::copyRows($draftRows, [
+                'page_id'          => $locked->id,
+                'page_revision_id' => null,
+                'stage'            => PageSection::STAGE_PUBLISHED,
+            ]);
+
+            $revision = PageRevision::create([
+                'page_id'      => $locked->id,
+                'body'         => $locked->body,
+                'published_at' => $locked->published_at,
                 'published_by' => $by?->id,
             ]);
 
+            PageSection::copyRows($draftRows, [
+                'page_id'          => $locked->id,
+                'page_revision_id' => $revision->id,
+                'stage'            => PageSection::STAGE_REVISION,
+            ]);
+
+            $locked->unsetRelation('draftSections');
+            $locked->unsetRelation('publishedSections');
+
             return $page->refresh();
         });
+    }
+
+    /**
+     * Write the draft rows from the canonical section document the editor
+     * submitted.
+     *
+     * A null document is an untouched legacy page: its draft body and rows stay
+     * exactly as they are. A non-null document is authoritative, so an empty
+     * list clears the draft rows and the legacy draft body (preview and publish
+     * then render nothing instead of falling back to the old body).
+     *
+     * The document array's order is the row order. A row that already exists
+     * keeps its id (the editor's instance id); a new row gets the id it carries
+     * or a fresh UUID; a row no longer in the document is deleted. An id
+     * already owned by another row (published, revision, another page) is
+     * replaced so ids stay unique per row.
+     *
+     * @param array<int, mixed>|null $document
+     */
+    public function syncDraftSections(Page $page, ?array $document): void
+    {
+        DB::transaction(function () use ($page, $document): void {
+            if ($document === null) {
+                return;
+            }
+
+            if ($document === []) {
+                if ($page->draft_body !== null) {
+                    $page->forceFill(['draft_body' => null])->save();
+                }
+
+                PageSection::query()
+                    ->where('page_id', $page->id)
+                    ->where('stage', PageSection::STAGE_DRAFT)
+                    ->delete();
+
+                return;
+            }
+
+            $existing = PageSection::query()
+                ->where('page_id', $page->id)
+                ->where('stage', PageSection::STAGE_DRAFT)
+                ->get()
+                ->keyBy('id');
+
+            $kept = [];
+
+            foreach (array_values($document) as $sortOrder => $instance) {
+                if (!is_array($instance)) {
+                    continue;
+                }
+
+                $type = (string) ($instance['type'] ?? '');
+
+                if ($type === '') {
+                    continue;
+                }
+
+                $id = is_string($instance['id'] ?? null) && $instance['id'] !== ''
+                    ? $instance['id']
+                    : (string) Str::uuid();
+                $enabled = (bool) ($instance['enabled'] ?? true);
+                $options = is_array($instance['options'] ?? null) ? $instance['options'] : [];
+
+                if ($existing->has($id)) {
+                    /** @var PageSection $row */
+                    $row = $existing->get($id);
+                    $row->forceFill([
+                        'type'       => $type,
+                        'enabled'    => $enabled,
+                        'sort_order' => $sortOrder,
+                        'options'    => $options,
+                    ])->save();
+
+                    $kept[$id] = true;
+
+                    continue;
+                }
+
+                if (PageSection::query()->whereKey($id)->exists()) {
+                    $id = (string) Str::uuid();
+                }
+
+                PageSection::create([
+                    'id'               => $id,
+                    'page_id'          => $page->id,
+                    'page_revision_id' => null,
+                    'stage'            => PageSection::STAGE_DRAFT,
+                    'type'             => $type,
+                    'enabled'          => $enabled,
+                    'sort_order'       => $sortOrder,
+                    'options'          => $options,
+                ]);
+
+                $kept[$id] = true;
+            }
+
+            $removed = $existing->keys()->reject(fn (string $id): bool => isset($kept[$id]))->all();
+
+            if ($removed !== []) {
+                PageSection::query()
+                    ->where('page_id', $page->id)
+                    ->where('stage', PageSection::STAGE_DRAFT)
+                    ->whereIn('id', $removed)
+                    ->delete();
+            }
+        });
+
+        $page->unsetRelation('draftSections');
     }
 
     /**
@@ -232,25 +375,115 @@ class PageService extends Service
     }
 
     /**
-     * Write the currently published body as a revision unless the latest
-     * revision already holds it.
+     * Write the currently published representation as a revision unless the
+     * latest revision already holds it. Section content is compared without
+     * row ids (copies get new ids) and without option key order.
      */
     private function retainOutgoingContent(Page $page): void
     {
-        if ($page->status !== PageStatus::PUBLISHED || !filled($page->body)) {
+        if ($page->status !== PageStatus::PUBLISHED) {
             return;
         }
 
-        if ($page->revisions()->first()?->body === $page->body) {
+        $publishedRows = $page->publishedSections()->get();
+
+        if (blank($page->body) && $publishedRows->isEmpty()) {
             return;
         }
 
-        PageRevision::create([
+        $latest = $page->revisions()->first();
+
+        if ($latest instanceof PageRevision
+            && $latest->body === $page->body
+            && PageSection::sameContent($latest->sections()->get(), $publishedRows)) {
+            return;
+        }
+
+        $revision = PageRevision::create([
             'page_id'      => $page->id,
             'body'         => $page->body,
             'published_at' => $page->published_at,
             'published_by' => null,
         ]);
+
+        PageSection::copyRows($publishedRows, [
+            'page_id'          => $page->id,
+            'page_revision_id' => $revision->id,
+            'stage'            => PageSection::STAGE_REVISION,
+        ]);
+
+        $page->unsetRelation('publishedSections');
+    }
+
+    /**
+     * The first free name for a homepage draft, so an unrelated page that is
+     * already called "Home" does not block creating one.
+     */
+    public function homepageDraftName(): string
+    {
+        $base = (string) __('filament.page_section_editor.homepage_name');
+        $name = $base;
+        $suffix = 2;
+
+        while (Page::query()->where('name', $name)->orWhere('slug', Str::slug($name))->exists()) {
+            $name = $base.' '.$suffix;
+            $suffix++;
+        }
+
+        return $name;
+    }
+
+    /**
+     * Start a public homepage draft that claims the root.
+     *
+     * The content is a starter Rich text paragraph and a News section, left as
+     * a draft so the author can shape it before anything goes live. Nothing
+     * else changes: the stock Home stays as the fallback while this page is a
+     * draft, and no menu item is created.
+     *
+     * @throws ValidationException When another page already holds the root.
+     */
+    public function createHomepageDraft(): Page
+    {
+        if (!$this->pathIsAvailable(self::ROOT_PATH)) {
+            throw ValidationException::withMessages([
+                'path' => __('filament.page_section_editor.homepage_claimed'),
+            ]);
+        }
+
+        $name = $this->homepageDraftName();
+
+        try {
+            $page = Page::create([
+                'name'       => $name,
+                'path'       => self::ROOT_PATH,
+                'type'       => PageType::PAGE,
+                'public'     => true,
+                'enabled'    => true,
+                'status'     => PageStatus::DRAFT,
+                'body'       => null,
+                'draft_body' => null,
+            ]);
+        } catch (UniqueConstraintViolationException $uniqueConstraintViolationException) {
+            throw $this->toPathValidationException($uniqueConstraintViolationException);
+        }
+
+        $this->syncDraftSections($page, [
+            [
+                'id'      => (string) Str::uuid(),
+                'type'    => 'core.rich-text',
+                'enabled' => true,
+                'options' => ['html' => '<p>'.__('filament.page_section_editor.homepage_welcome').'</p>'],
+            ],
+            [
+                'id'      => (string) Str::uuid(),
+                'type'    => 'core.news',
+                'enabled' => true,
+                'options' => ['heading' => null, 'count' => 3],
+            ],
+        ]);
+
+        return $page->refresh();
     }
 
     /**
@@ -271,13 +504,32 @@ class PageService extends Service
     /**
      * Copy a revision back onto the draft.
      *
-     * Deliberately does not publish. Restoring is how an author gets a known-good
-     * version in front of them; making it live is a second, separate decision.
+     * Both representations are copied: a legacy revision restores a body and no
+     * section rows, a section revision copies its rows over the draft rows
+     * (with fresh row ids, as copies always get new ids). Either way the
+     * publication stays exactly as it was -- restoring is how an author gets a
+     * known-good version in front of them; making it live is a second, separate
+     * decision.
      */
     public function restoreRevision(Page $page, PageRevision $revision): Page
     {
-        $page->forceFill(['draft_body' => $revision->body])->save();
+        return DB::transaction(function () use ($page, $revision): Page {
+            $revisionRows = $revision->sections()->get();
 
-        return $page->refresh();
+            PageSection::query()
+                ->where('page_id', $page->id)
+                ->where('stage', PageSection::STAGE_DRAFT)
+                ->delete();
+
+            PageSection::copyRows($revisionRows, [
+                'page_id'          => $page->id,
+                'page_revision_id' => null,
+                'stage'            => PageSection::STAGE_DRAFT,
+            ]);
+
+            $page->forceFill(['draft_body' => $revision->body])->save();
+
+            return $page->refresh();
+        });
     }
 }

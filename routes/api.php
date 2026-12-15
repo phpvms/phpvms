@@ -62,7 +62,9 @@ Route::get('pilots/{id}/routes', PilotRoutesController::class)->whereNumber('id'
 
 Route::get('cron/{id}', [MaintenanceController::class, 'cron'])->name('api.maintenance.cron');
 
-Route::get('news', [NewsController::class, 'index']);
+// Public: guests see published public news; valid API credentials (legacy key
+// or passport token) also see published private news.
+Route::get('news', [NewsController::class, 'index'])->middleware('api.auth.optional');
 Route::get('status', [StatusController::class, 'status']);
 Route::get('version', [StatusController::class, 'status']);
 

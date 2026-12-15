@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Contracts\Model;
 use Database\Factories\NewsFactory;
+use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -11,13 +12,19 @@ use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Notifications\DatabaseNotificationCollection;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Str;
 use Kyslik\ColumnSortable\Sortable;
+use Override;
 
 /**
  * @property int         $id
  * @property int         $user_id
  * @property string      $subject
+ * @property string      $slug
  * @property string      $body
+ * @property bool        $public
+ * @property Carbon|null $published_at
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read DatabaseNotificationCollection<int, DatabaseNotification> $notifications
@@ -51,8 +58,77 @@ class News extends Model
     protected $fillable = [
         'user_id',
         'subject',
+        'slug',
         'body',
+        'public',
+        'published_at',
     ];
+
+    protected $attributes = [
+        'public' => false,
+    ];
+
+    /**
+     * An empty slug is filled from the subject on save, and a slug that is
+     * already taken gets a -2, -3 suffix so the column stays unique.
+     */
+    #[Override]
+    protected static function booted(): void
+    {
+        static::saving(function (News $news): void {
+            $news->slug = $news->uniqueSlug();
+        });
+    }
+
+    private function uniqueSlug(): string
+    {
+        $base = filled($this->slug) ? Str::slug((string) $this->slug) : '';
+
+        if ($base === '') {
+            $base = (string) Str::slug((string) $this->subject);
+        }
+
+        if ($base === '') {
+            $base = 'news';
+        }
+
+        $slug = $base;
+        $suffix = 2;
+
+        while (static::query()
+            ->where('slug', $slug)
+            ->when($this->exists, fn (Builder $query) => $query->whereKeyNot($this->getKey()))
+            ->exists()) {
+            $slug = $base.'-'.$suffix;
+            $suffix++;
+        }
+
+        return $slug;
+    }
+
+    /**
+     * News a viewer may see: published (not a draft, not scheduled) and, for a
+     * guest, public. Signed-in viewers also see published private items.
+     */
+    #[Scope]
+    protected function visible(Builder $query, ?User $viewer = null): Builder
+    {
+        $viewer ??= Auth::user();
+
+        return $query
+            ->whereNotNull('published_at')
+            ->where('published_at', '<=', now())
+            ->unless($viewer instanceof User, fn (Builder $query) => $query->where('public', true));
+    }
+
+    #[Override]
+    protected function casts(): array
+    {
+        return [
+            'public'       => 'boolean',
+            'published_at' => 'datetime',
+        ];
+    }
 
     public $sortable = [
         'id',

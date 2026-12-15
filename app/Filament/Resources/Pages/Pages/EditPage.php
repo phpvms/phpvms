@@ -19,6 +19,7 @@ use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\On;
 use Override;
@@ -37,15 +38,16 @@ class EditPage extends EditRecord
     }
 
     /**
-     * A restore writes the draft from the revisions table, which is a separate
-     * component. Reload the field so a later save does not write the old draft
-     * back over the restored one.
+     * A restore writes the draft pair from the revisions table, which is a
+     * separate component. Reload the field so a later save does not write the
+     * old draft back over the restored one. Re-hydrating the Builder also reads
+     * the restored legacy body, so both representations move together.
      */
     #[On(PageRevisionsRelationManager::RESTORED_EVENT)]
-    public function refreshDraftBody(): void
+    public function refreshDraftSections(): void
     {
         $this->getRecord()->refresh();
-        $this->refreshFormData(['draft_body']);
+        $this->refreshFormData(['draft_sections']);
     }
 
     /**
@@ -56,8 +58,19 @@ class EditPage extends EditRecord
     #[Override]
     protected function handleRecordUpdate(Model $record, array $data): Model
     {
+        $document = $data['draft_sections'] ?? null;
+        unset($data['draft_sections']);
+
         try {
-            return parent::handleRecordUpdate($record, $data);
+            return DB::transaction(function () use ($record, $data, $document): Model {
+                $updated = parent::handleRecordUpdate($record, $data);
+
+                if ($updated instanceof Page) {
+                    app(PageService::class)->syncDraftSections($updated, is_array($document) ? $document : null);
+                }
+
+                return $updated;
+            });
         } catch (UniqueConstraintViolationException $uniqueConstraintViolationException) {
             throw app(PageService::class)->toPathValidationException($uniqueConstraintViolationException, 'data.path');
         }
@@ -121,6 +134,20 @@ class EditPage extends EditRecord
             ->color('gray')
             ->url(fn (Page $record): string => route('frontend.pages.preview', ['page' => $record->getKey()]))
             ->openUrlInNewTab()
+            // The preview reads the saved draft, so save it first. Filament
+            // renders a URL action as a link, so the save happens in the
+            // browser: hold the navigation, save without redirecting or
+            // notifying, then open the preview in the new tab. A validation
+            // error keeps the tab closed so the author sees the error.
+            ->alpineClickHandler(<<<'JS'
+                $event.preventDefault();
+                const previewUrl = $event.currentTarget.href;
+                $wire.save(false, false).then(() => {
+                    if (! document.querySelector('.fi-fo-field-wrp-error-message')) {
+                        window.open(previewUrl, '_blank');
+                    }
+                });
+                JS)
             ->visible(fn (Page $record): bool => $record->type === PageType::PAGE);
     }
 
