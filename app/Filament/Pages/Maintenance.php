@@ -22,8 +22,13 @@ use Filament\Infolists\Components\TextEntry;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Schemas\Components\Flex;
+use Filament\Schemas\Components\Group;
+use Filament\Schemas\Components\Icon;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Text;
 use Filament\Schemas\Schema;
+use Filament\Support\Enums\FontWeight;
+use Filament\Support\Enums\TextSize;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
@@ -69,22 +74,22 @@ class Maintenance extends Page
         ];
 
         $cronProblemExists = app(CronService::class)->cronProblemExists();
+        $upgradePending = app(DetectPendingWork::class)->handle()->blocksPanel();
 
         return $schema->components([
 
-            Section::make()
+            Section::make(__('filament.maintenance_actions'))
+                ->description(__('filament.maintenance_actions_description'))
                 ->schema([
-                    Flex::make([
-                        $this->updateDatabase(),
-                        $this->checkForPhpVMSUpdates(),
-                        $this->resyncAllSeeds(),
-                        $this->flushFailedJobs(),
-                    ]),
-                    Flex::make([
-                        $this->optimizeApp(),
-                        $this->clearCache(),
-                        $this->archivePirepFlights(),
-                    ]),
+                    Group::make([
+                        $this->actionRow($this->updateDatabase(), Phosphor::ArrowsClockwiseLight, $upgradePending ? __('filament.maintenance_update_database') : __('filament.maintenance_database_is_up_to_date'), __('filament.maintenance_update_database_description'), editOnly: false),
+                        $this->actionRow($this->checkForPhpVMSUpdates(), Phosphor::CloudArrowDownLight, __('filament.maintenance_check_update'), __('filament.maintenance_check_update_description')),
+                        $this->actionRow($this->resyncAllSeeds(), Phosphor::DatabaseLight, __('filament.maintenance_resync_all_seeds'), __('filament.maintenance_resync_all_seeds_description')),
+                        $this->actionRow($this->flushFailedJobs(), Phosphor::QueueLight, __('filament.maintenance_flush_failed_jobs'), __('filament.maintenance_flush_failed_jobs_description')),
+                        $this->actionRow($this->optimizeApp(), Phosphor::WrenchLight, __('filament.maintenance_optimize_app'), __('filament.maintenance_optimize_app_description')),
+                        $this->actionRow($this->clearCache(), Phosphor::TrashLight, __('filament.maintenance_clear_cache'), __('filament.maintenance_clear_cache_description')),
+                        $this->actionRow($this->archivePirepFlights(), Phosphor::ArchiveLight, __('filament.maintenance_archive_pirep_flights'), __('filament.maintenance_backfill_description')),
+                    ])->extraAttributes(['class' => 'maintenance-list']),
                 ]),
 
             Section::make(__('filament.maintenance_cron_setup'))
@@ -120,8 +125,7 @@ class Maintenance extends Page
     {
         return Action::make('checkForPhpVMSUpdates')
             ->authorize(fn (): bool => static::canEdit())
-            ->label(__('filament.maintenance_check_update'))
-            ->icon(Phosphor::ArrowsClockwiseLight)
+            ->label(__('filament.maintenance_check_button'))
             ->action(function (): void {
                 app(VersionService::class)->isNewVersionAvailable();
 
@@ -188,9 +192,8 @@ class Maintenance extends Page
     {
         return Action::make('clearCache')
             ->authorize(fn (): bool => static::canEdit())
-            ->icon(Phosphor::TrashLight)
             ->color('danger')
-            ->label(__('filament.maintenance_clear_cache'))
+            ->label(__('filament.maintenance_clear_button'))
             ->action(function (): void {
                 $calls = [
                     'cache:clear',
@@ -260,8 +263,7 @@ class Maintenance extends Page
         return Action::make('flushFailedJobs')
             ->authorize(fn (): bool => static::canEdit())
             ->color('danger')
-            ->icon(Phosphor::TrashLight)
-            ->label(__('filament.maintenance_flush_failed_jobs'))
+            ->label(__('filament.maintenance_flush_button'))
             ->action(function (): void {
                 if (function_exists('proc_open')) {
                     Process::run([$this->getPhpBinary(), base_path('artisan'), 'queue:flush'])->throw();
@@ -280,9 +282,8 @@ class Maintenance extends Page
     {
         return Action::make('resyncAllSeeds')
             ->authorize(fn (): bool => static::canEdit())
-            ->icon(Phosphor::DatabaseLight)
             ->color('warning')
-            ->label(__('filament.maintenance_resync_all_seeds'))
+            ->label(__('filament.maintenance_resync_button'))
             ->action(function (): void {
                 app(CoreSeeds::class)->sync();
 
@@ -326,8 +327,7 @@ class Maintenance extends Page
     {
         return Action::make('optimizeApp')
             ->authorize(fn (): bool => static::canEdit())
-            ->icon(Phosphor::WrenchLight)
-            ->label(__('filament.maintenance_optimize_app'))
+            ->label(__('filament.maintenance_optimize_button'))
             ->action(function (): void {
                 if (function_exists('proc_open')) {
                     Process::env(['APP_RUNNING_IN_CONSOLE' => true])
@@ -356,9 +356,9 @@ class Maintenance extends Page
     {
         return Action::make('archivePirepFlights')
             ->authorize(fn (): bool => static::canEdit())
-            ->icon(Phosphor::ArchiveLight)
-            ->label(__('filament.maintenance_archive_pirep_flights'))
+            ->label(__('filament.maintenance_backfill_button'))
             ->requiresConfirmation()
+            ->modalHeading(__('filament.maintenance_archive_pirep_flights'))
             ->modalDescription(__('filament.maintenance_archive_pirep_flights_confirm'))
             ->action(function (): void {
                 BackfillPirepsParentFlight::dispatch();
@@ -375,12 +375,31 @@ class Maintenance extends Page
         $upgradePending = app(DetectPendingWork::class)->handle()->blocksPanel();
 
         return Action::make('updateDatabase')
-            ->icon(Phosphor::ArrowsClockwiseLight)
             ->color('success')
             ->extraAttributes(['style' => 'text-align: center;'])
-            ->label($upgradePending ? __('filament.maintenance_update_database') : __('filament.maintenance_database_is_up_to_date'))
+            ->label(__('filament.maintenance_update_button'))
             ->disabled(!$upgradePending)
             ->url('/'); // TODO: link to the system page
+    }
+
+    /**
+     * One list row: icon tile, title and description, the action on the right.
+     * Edit-gated rows hide with their action so view-only admins see no empty rows.
+     */
+    private function actionRow(Action $action, Phosphor $icon, string $title, string $description, bool $editOnly = true): Flex
+    {
+        return Flex::make([
+            Icon::make($icon)->grow(false)->extraAttributes(['class' => 'maintenance-tile']),
+            Group::make([
+                Text::make($title)->weight(FontWeight::SemiBold),
+                Text::make($description)->size(TextSize::Small),
+            ]),
+            $action->extraAttributes(['aria-label' => e($title)], merge: true),
+        ])
+            ->dense()
+            ->verticallyAlignCenter()
+            ->visible(!$editOnly || static::canEdit())
+            ->extraAttributes(['class' => 'maintenance-row']);
     }
 
     private function getPhpBinary(): string

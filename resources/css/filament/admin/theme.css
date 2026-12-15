@@ -6088,3 +6088,44 @@ html.fi-editor-expanded-lock {
 .updater-wizard .fi-sc-wizard-footer {
   display: none;
 }
+
+/* ---------------------------------------------------------------------------
+ * Maintenance page task list: one ruled row per action, icon tile on the
+ * left, title + description, the action pushed right.
+ * ------------------------------------------------------------------------- */
+.maintenance-list {
+  @apply overflow-hidden border border-(--line) bg-(--surface);
+  border-radius: var(--radius-xl);
+}
+
+.maintenance-list > .fi-sc {
+  @apply gap-0;
+}
+
+.fi-sc-flex.maintenance-row {
+  @apply gap-3;
+  padding: calc(var(--section-pad) * 1.25) calc(var(--section-pad) * 1.5);
+}
+
+.maintenance-list > .fi-sc > * + * {
+  @apply border-t border-t-(--line-soft);
+}
+
+/* The svg is the tile: content-box padding + border keep the glyph at 16px. */
+.fi-sc-icon.maintenance-tile {
+  @apply box-content size-4 border border-(--line) bg-(--surface-2) text-(--ink-2);
+  padding: 7px;
+  border-radius: var(--radius-xl);
+}
+
+.maintenance-row .fi-growable .fi-sc {
+  @apply gap-0.5;
+}
+
+.maintenance-row .fi-sc-text {
+  @apply text-[12px] leading-snug text-(--ink-3);
+}
+
+.maintenance-row .fi-sc-text.fi-font-semibold {
+  @apply text-[13px] text-(--ink);
+}
