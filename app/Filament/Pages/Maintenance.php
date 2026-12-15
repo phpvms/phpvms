@@ -192,7 +192,6 @@ class Maintenance extends Page
     {
         return Action::make('clearCache')
             ->authorize(fn (): bool => static::canEdit())
-            ->color('danger')
             ->label(__('filament.maintenance_clear_button'))
             ->action(function (): void {
                 $calls = [
@@ -262,7 +261,6 @@ class Maintenance extends Page
     {
         return Action::make('flushFailedJobs')
             ->authorize(fn (): bool => static::canEdit())
-            ->color('danger')
             ->label(__('filament.maintenance_flush_button'))
             ->action(function (): void {
                 if (function_exists('proc_open')) {
@@ -282,7 +280,6 @@ class Maintenance extends Page
     {
         return Action::make('resyncAllSeeds')
             ->authorize(fn (): bool => static::canEdit())
-            ->color('warning')
             ->label(__('filament.maintenance_resync_button'))
             ->action(function (): void {
                 app(CoreSeeds::class)->sync();
@@ -375,7 +372,6 @@ class Maintenance extends Page
         $upgradePending = app(DetectPendingWork::class)->handle()->blocksPanel();
 
         return Action::make('updateDatabase')
-            ->color('success')
             ->extraAttributes(['style' => 'text-align: center;'])
             ->label(__('filament.maintenance_update_button'))
             ->disabled(!$upgradePending)

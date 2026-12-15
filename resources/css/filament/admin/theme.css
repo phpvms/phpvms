@@ -6129,3 +6129,8 @@ html.fi-editor-expanded-lock {
 .maintenance-row .fi-sc-text.fi-font-semibold {
   @apply text-[13px] text-(--ink);
 }
+
+/* Same width on every row button so the right edge reads as one column. */
+.maintenance-row .fi-ac-btn-action {
+  @apply w-24 justify-center;
+}
