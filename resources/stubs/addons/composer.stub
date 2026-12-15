@@ -1,0 +1,8 @@
+{
+    "name": {{ registry_id_json }},
+    "autoload": {
+        "psr-4": {
+            {{ namespace_prefix_json }}: "app/"
+        }
+    }
+}

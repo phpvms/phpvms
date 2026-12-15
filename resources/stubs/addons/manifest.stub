@@ -1,0 +1,8 @@
+{
+    "name": {{ name_json }},
+    "alias": "{{ slug }}",
+    "registry_id": {{ registry_id_json }},
+    "providers": [
+        {{ provider_json }}
+    ]
+}

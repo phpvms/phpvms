@@ -1,0 +1,12 @@
+<?php
+
+declare(strict_types=1);
+
+namespace {{ namespace }}\Providers;
+
+use App\Contracts\Addons\AddonServiceProvider;
+
+class {{ class }} extends AddonServiceProvider
+{
+    //
+}

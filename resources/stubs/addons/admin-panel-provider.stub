@@ -1,0 +1,16 @@
+<?php
+
+declare(strict_types=1);
+
+namespace {{ namespace }};
+
+use App\Contracts\Addons\AddonServiceProvider;
+use Filament\Panel;
+
+class {{ class }} extends AddonServiceProvider
+{
+    public function registerAdminFilamentPanel(Panel $panel): Panel
+    {
+        return $panel;
+    }
+}
