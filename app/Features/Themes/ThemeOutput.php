@@ -216,14 +216,15 @@ final readonly class ThemeOutput
 
         $js = str_ireplace('</script', '<\/script', $js);
 
+        // Line start is after CR, LF or CRLF, as browsers also end lines at a lone CR.
         $js = preg_replace_callback(
-            '/(^[ \t]*)?<!--/m',
+            '/((?<![^\r\n])[ \t]*)?<!--/',
             fn (array $m): string => $m[1] === null ? '\\x3C!--' : $m[0],
             $js,
             flags: PREG_UNMATCHED_AS_NULL,
         ) ?? $js;
 
-        if (preg_match('/^[ \t]*<!--/m', $js) === 1) {
+        if (preg_match('/(?<![^\r\n])[ \t]*<!--/', $js) === 1) {
             $js = preg_replace('/<(script[\s\/>])/i', '\\x3C$1', $js) ?? $js;
         }
 

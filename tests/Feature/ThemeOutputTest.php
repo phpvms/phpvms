@@ -213,6 +213,12 @@ it('keeps a legacy html comment line in a script row and still closes the elemen
     expect(renderFooter())->toContain("<script><!-- legacy \\x3Cscript>\nfoo();</script>");
 });
 
+it('treats a lone carriage return as a line break before a legacy html comment', function (): void {
+    GlobalSlot::factory()->footer()->script()->create(['value' => "foo();\r<!-- legacy <script>\rbar();"]);
+
+    expect(renderFooter())->toContain("<script>foo();\r<!-- legacy \\x3Cscript>\rbar();</script>");
+});
+
 it('emits a pasted script tag with a src attribute unchanged', function (): void {
     $tag = '<script data-x="a>b" src="https://cdn.example.com/x.js" async></script>';
     GlobalSlot::factory()->footer()->script()->create(['value' => $tag]);
