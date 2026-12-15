@@ -196,9 +196,11 @@ final readonly class ThemeOutput
      * tags do not nest, then neutralises any `</script` left inside. A value
      * with more than one block is not unwrapped.
      *
-     * `<!--` is written as `\x3C!--`: it is the only way into the parser state
-     * where a later `<script` makes the closing `</script>` be ignored. The
-     * value stays the same inside strings, regex and template literals.
+     * `<!--` followed by `<script` makes the parser ignore the closing
+     * `</script>`. So `<!--` is written as `\x3C!--`, which keeps its value
+     * inside strings, regex and template literals. A `<!--` that starts a line
+     * is a legacy JS comment and stays; while one is left, `<script` is written
+     * as `\x3Cscript` instead.
      */
     private function script(string $js): string
     {
@@ -208,7 +210,18 @@ final readonly class ThemeOutput
 
         $js = str_ireplace('</script', '<\/script', $js);
 
-        return '<script>'.str_replace('<!--', '\\x3C!--', $js).'</script>';
+        $js = preg_replace_callback(
+            '/(^[ \t]*)?<!--/m',
+            fn (array $m): string => $m[1] === null ? '\\x3C!--' : $m[0],
+            $js,
+            flags: PREG_UNMATCHED_AS_NULL,
+        ) ?? $js;
+
+        if (preg_match('/^[ \t]*<!--/m', $js) === 1) {
+            $js = preg_replace('/<(script[\s\/>])/i', '\\x3C$1', $js) ?? $js;
+        }
+
+        return '<script>'.$js.'</script>';
     }
 
     private function style(string $css): string

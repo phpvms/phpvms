@@ -207,6 +207,12 @@ it('keeps an html comment opener in a script row from swallowing the closing tag
         ->and($footer)->not->toContain('<!--');
 });
 
+it('keeps a legacy html comment line in a script row and still closes the element', function (): void {
+    GlobalSlot::factory()->footer()->script()->create(['value' => "<!-- legacy <script>\nfoo();"]);
+
+    expect(renderFooter())->toContain("<script><!-- legacy \\x3Cscript>\nfoo();</script>");
+});
+
 it('unwraps a pasted script tag with a > inside a quoted attribute', function (): void {
     GlobalSlot::factory()->footer()->script()->create(['value' => '<script data-example="a>b">track();</script>']);
 
