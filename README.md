@@ -139,3 +139,9 @@ npx skills add phpvms/addon-kit
 ## Contributors
 
 Thank you to everyone who've contributed to phpVMS!
+
+<a href="https://github.com/phpvms/phpvms/graphs/contributors">
+  <img src="https://contrib.rocks/image?repo=phpvms/phpvms" />
+</a>
+
+Made with [contrib.rocks](https://contrib.rocks).
