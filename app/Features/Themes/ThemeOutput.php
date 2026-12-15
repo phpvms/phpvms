@@ -20,7 +20,8 @@ use Illuminate\Support\Facades\Schema;
  * fields, global `head` rows. Footer order: the theme's `footer` fields, global
  * `footer` rows. Global rows follow the theme's values in `order`. CSS (a
  * `css` field or a row of type `css`) is wrapped in `<style>` with any
- * `</style` neutralised; everything else is raw HTML. Blank values emit nothing.
+ * `</style` neutralised; a row of type `script` is wrapped in one `<script>`
+ * (see {@see self::script()}); everything else is raw HTML. Blank values emit nothing.
  *
  * Output is cached in the default store under
  * `theme-output:{theme}:{versions}:v{N}:{head|footer}`. `N` is the counter
@@ -180,10 +181,27 @@ final readonly class ThemeOutput
                 continue;
             }
 
-            $out[] = $row->type === GlobalSlotType::CSS ? $this->style($value) : $value;
+            $out[] = match ($row->type) {
+                GlobalSlotType::CSS    => $this->style($value),
+                GlobalSlotType::SCRIPT => $this->script($value),
+                GlobalSlotType::HTML   => $value,
+            };
         }
 
         return $out;
+    }
+
+    /**
+     * Drops one `<script …>…</script>` pair wrapping the whole value, so pasted
+     * tags do not nest, then neutralises any `</script` left inside.
+     */
+    private function script(string $js): string
+    {
+        if (preg_match('/^\s*<script\b[^>]*>(.*)<\/script\s*>\s*$/is', $js, $m) === 1) {
+            $js = $m[1];
+        }
+
+        return '<script>'.str_ireplace('</script', '<\/script', $js).'</script>';
     }
 
     private function style(string $css): string
