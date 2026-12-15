@@ -213,6 +213,16 @@ it('keeps a legacy html comment line in a script row and still closes the elemen
     expect(renderFooter())->toContain("<script><!-- legacy \\x3Cscript>\nfoo();</script>");
 });
 
+it('emits a pasted script tag with a src attribute unchanged', function (): void {
+    $tag = '<script data-x="a>b" src="https://cdn.example.com/x.js" async></script>';
+    GlobalSlot::factory()->footer()->script()->create(['value' => $tag]);
+
+    $footer = renderFooter();
+
+    expect($footer)->toContain($tag)
+        ->and(substr_count($footer, '<script'))->toBe(1);
+});
+
 it('unwraps a pasted script tag with a > inside a quoted attribute', function (): void {
     GlobalSlot::factory()->footer()->script()->create(['value' => '<script data-example="a>b">track();</script>']);
 

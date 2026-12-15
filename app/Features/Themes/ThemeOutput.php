@@ -194,7 +194,8 @@ final readonly class ThemeOutput
     /**
      * Drops one `<script …>…</script>` pair wrapping the whole value, so pasted
      * tags do not nest, then neutralises any `</script` left inside. A value
-     * with more than one block is not unwrapped.
+     * with more than one block is not unwrapped. A single pair whose opening
+     * tag has a `src` attribute is returned unchanged.
      *
      * `<!--` followed by `<script` makes the parser ignore the closing
      * `</script>`. So `<!--` is written as `\x3C!--`, which keeps its value
@@ -204,8 +205,13 @@ final readonly class ThemeOutput
      */
     private function script(string $js): string
     {
-        if (preg_match('/^\s*<script\b(?:[^>"\']|"[^"]*"|\'[^\']*\')*>((?:(?!<\/script).)*)<\/script\s*>\s*$/is', $js, $m) === 1) {
-            $js = $m[1];
+        if (preg_match('/^\s*<script\b((?:[^>"\']|"[^"]*"|\'[^\']*\')*)>((?:(?!<\/script).)*)<\/script\s*>\s*$/is', $js, $m) === 1) {
+            // A pasted external script tag already is the element, so it goes out as-is.
+            if (preg_match('/[\s\/]src(?![\w-])/i', preg_replace('/"[^"]*"|\'[^\']*\'/', '', $m[1]) ?? $m[1]) === 1) {
+                return $js;
+            }
+
+            $js = $m[2];
         }
 
         $js = str_ireplace('</script', '<\/script', $js);
