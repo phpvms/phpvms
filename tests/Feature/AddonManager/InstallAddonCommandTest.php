@@ -17,6 +17,7 @@ use Illuminate\Support\Str;
 use Modules\AddonManager\Console\Commands\InstallAddon;
 use Modules\AddonManager\Jobs\InstallAddonJob;
 use Modules\AddonManager\Services\RegistryClient;
+use Modules\AddonManager\Support\InstallProgress;
 
 /**
  * `addons:install` and the Idempotency-Key the install job sends when it mints
@@ -183,3 +184,71 @@ it('refuses an @ version that is not a valid version', function (string $argumen
     'words'    => ['acme/demo@latest', 'latest'],
     'two dots' => ['acme/demo@1.0', '1.0'],
 ]);
+
+it('refuses an add-on this site cannot run, with the reason the page shows', function (): void {
+    Http::fake(['registry.test/v1/registry/packages' => Http::response(['data' => [[
+        'registry_id' => 'acme/demo',
+        'version'     => '1.0.0',
+        'release_id'  => 'rel-1.0.0',
+        'versions'    => ['phpvms' => '999.0'],
+    ]]], 200)]);
+
+    $this->artisan('addons:install', ['registry_id' => 'acme/demo'])
+        ->expectsOutputToContain('acme/demo cannot be installed: requires phpvms ≥ 999.0')
+        ->assertFailed();
+
+    Http::assertNotSent(fn (Request $request): bool => str_contains($request->url(), '/download'));
+});
+
+it('refuses to replace an installed add-on with an older catalog version', function (): void {
+    serveDemoRelease($this->work, $this->secret, '1.1.0');
+    $this->artisan('addons:install', ['registry_id' => 'acme/demo'])->assertSuccessful();
+
+    serveDemoRelease($this->work, $this->secret, '1.0.0');
+
+    $this->artisan('addons:install', ['registry_id' => 'acme/demo'])
+        ->expectsOutputToContain("acme/demo 1.1.0 is installed, which is newer than the catalog's 1.0.0.")
+        ->assertFailed();
+
+    expect(Addon::where('registry_id', 'acme/demo')->sole()->version)->toBe('1.1.0');
+});
+
+it('fails when the registry cannot be reached and only a cached catalog is left', function (): void {
+    Http::fake(['registry.test/v1/registry/packages' => Http::sequence()
+        ->push(['data' => [['registry_id' => 'acme/demo', 'version' => '1.0.0', 'release_id' => 'rel-1.0.0']]], 200)
+        ->push('', 500)]);
+    app(RegistryClient::class)->refresh();
+
+    $this->artisan('addons:install', ['registry_id' => 'acme/demo'])
+        ->expectsOutputToContain('Could not reach the registry')
+        ->assertFailed();
+
+    Http::assertNotSent(fn (Request $request): bool => str_contains($request->url(), '/download'));
+});
+
+it('finds the add-on in the catalog whatever the case of the id', function (): void {
+    serveDemoRelease($this->work, $this->secret, '1.0.0');
+
+    $this->artisan('addons:install', ['registry_id' => 'ACME/Demo@1.0.0'])
+        ->expectsOutputToContain('acme/demo 1.0.0 installed')
+        ->assertSuccessful();
+
+    expect(Addon::where('registry_id', 'acme/demo')->exists())->toBeTrue();
+});
+
+it('runs a job queued before it carried an Idempotency-Key', function (): void {
+    serveDemoRelease($this->work, $this->secret, '1.0.0');
+
+    // Serialize a job, then drop the key, as a payload queued by the old code would be.
+    $payload = serialize(new InstallAddonJob('acme/demo', '1.0.0', false, 0));
+    $payload = preg_replace('/s:14:"idempotencyKey";s:36:"[^"]+";/', '', $payload, 1, $removed);
+    $payload = preg_replace_callback('/^O:(\d+):"([^"]+)":(\d+):/', fn (array $m): string => sprintf('O:%s:"%s":%d:', $m[1], $m[2], $m[3] - 1), $payload);
+
+    expect($removed)->toBe(1);
+
+    $job = unserialize($payload);
+    $job->handle(app(RegistryClient::class), app(RegistrySignatureVerifier::class), app(AddonRegistry::class));
+
+    expect(InstallProgress::get('acme/demo')['status'])->toBe('done')
+        ->and(Str::isUuid(mintIdempotencyKeys()[0] ?? ''))->toBeTrue();
+});

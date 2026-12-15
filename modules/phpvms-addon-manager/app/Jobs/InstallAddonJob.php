@@ -46,7 +46,7 @@ class InstallAddonJob implements ShouldQueue
      * serialized with the job, so a queued retry reuses it and the registry
      * counts the install once.
      */
-    public readonly string $idempotencyKey;
+    public string $idempotencyKey;
 
     public function __construct(
         public readonly string $registryId,
@@ -98,6 +98,11 @@ class InstallAddonJob implements ShouldQueue
     {
         try {
             InstallProgress::set($this->registryId, 'minting', 10, 'Requesting a download from the registry…');
+
+            // A job queued before the key existed unserializes without it (no constructor runs).
+            if (!isset($this->idempotencyKey)) {
+                $this->idempotencyKey = (string) Str::uuid();
+            }
 
             $mint = $client->mintDownload($this->registryId, $this->version, $this->idempotencyKey);
 
