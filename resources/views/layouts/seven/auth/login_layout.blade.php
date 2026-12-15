@@ -68,8 +68,10 @@
                     {{ config('app.name') }}</span>
             </div>
             <div class="col-md-4 d-flex align-items-center justify-content-end">
-                <span class="mb-3 mb-md-0 text-end">Powered by <a style="color: orange" href="https://www.phpvms.net"
-                        target="_blank">phpVMS</a></span>
+                @unless(theme_option('hide_branding'))
+                    <span class="mb-3 mb-md-0 text-end">Powered by <a style="color: orange" href="https://www.phpvms.net"
+                            target="_blank">phpVMS</a></span>
+                @endunless
             </div>
         </div>
     </footer>

@@ -6,6 +6,8 @@ namespace App\Features\Themes;
 
 use App\Features\Themes\Listeners\BumpThemeOutput;
 use App\Models\ThemeSetting;
+use Filament\Forms\Components\Toggle;
+use Filament\Schemas\Components\Tabs\Tab;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 
@@ -28,5 +30,14 @@ class ThemeFieldsServiceProvider extends ServiceProvider
     {
         Event::listen('eloquent.saved: '.ThemeSetting::class, BumpThemeOutput::class);
         Event::listen('eloquent.deleted: '.ThemeSetting::class, BumpThemeOutput::class);
+
+        // seven ships in core, not as an addon, so it registers its options here.
+        $this->app->make(ThemeOptions::class)->register('seven', fn (string $theme): array => [
+            Tab::make(__('filament.theme_customize_tab'))->schema([
+                Toggle::make('hide_branding')
+                    ->label(__('filament.theme_hide_branding'))
+                    ->default(false),
+            ]),
+        ]);
     }
 }

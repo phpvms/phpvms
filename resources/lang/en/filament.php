@@ -302,6 +302,7 @@ return [
     'theme_field_reset'                         => 'Reset a field',
     'theme_field_reset_confirm'                 => "Discard your saved value for this field and return to the theme's default?",
     'theme_field_reset_done'                    => 'Field reset',
+    'theme_hide_branding'                       => 'Hide phpVMS branding',
     'theme_saved'                               => 'Theme saved',
     'theme_save_failed'                         => 'The theme could not be saved',
     'theme_save_failed_body'                    => 'The general.theme setting is missing from the database. Run `php artisan migrate-data` to create it, then try again.',
