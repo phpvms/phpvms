@@ -380,9 +380,6 @@ class Pirep extends Model
     }
 
     /**
-     * Return if this PIREP can be edited or not
-     */
-    /**
      * Whether the ACARS API can still change the PIREP's custom fields
      */
     public function fieldsWritable(): Attribute
@@ -394,6 +391,9 @@ class Pirep extends Model
         ));
     }
 
+    /**
+     * Return if this PIREP can be edited or not
+     */
     public function readOnly(): Attribute
     {
         return Attribute::make(get: fn ($_, $attrs): bool => \in_array(
