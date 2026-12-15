@@ -766,6 +766,7 @@ return [
         'position_footer' => 'Footer',
         'type_css'        => 'CSS',
         'type_html'       => 'HTML',
+        'type_script'     => 'Script',
         'unknown_slot'    => 'This slot does not exist.',
         'create'          => 'Add row',
         'edit'            => 'Edit row',
