@@ -82,6 +82,7 @@ it('creates a minimal app-layout addon that can autoload and boot its provider',
 
     expect($manifest)->not->toBeNull()
         ->and($manifest->layout)->toBe('app')
+        ->and($manifest->alias)->toBe('flight-tools')
         ->and($manifest->namespace)->toBe('Modules\\FlightTools')
         ->and($manifest->providers)->toBe(['Modules\\FlightTools\\Providers\\FlightToolsServiceProvider'])
         ->and($path.'/app/Providers/FlightToolsServiceProvider.php')->toBeFile();
@@ -137,10 +138,14 @@ it('generates every addon class in an app layout and refuses reruns', function (
 
     expect($path.'/app/Hooks/ShowDetails.php')->toBeFile()
         ->and(File::get($path.'/app/Hooks/ShowDetails.php'))->toContain('namespace Vendor\\GeneratorsApp\\Hooks;')
+        ->and(File::get($path.'/app/Hooks/ShowDetails.php'))->toContain('use App\\Hooks\\Slots\\SlotPirepDetail as Target;')
         ->and($path.'/app/Hooks/ChangeTabs.php')->toBeFile()
+        ->and(File::get($path.'/app/Hooks/ChangeTabs.php'))->toContain('use App\\Hooks\\Filters\\FilterPirepDetailTabs as Target;')
         ->and($path.'/app/Listeners/AddonInstalledListener.php')->toBeFile()
+        ->and(File::get($path.'/app/Listeners/AddonInstalledListener.php'))->toContain('use App\\Events\\AddonInstalled as Target;')
         ->and($path.'/app/Settings/GeneralSettings.php')->toBeFile()
-        ->and($path.'/app/Policies/UserPolicy.php')->toBeFile();
+        ->and($path.'/app/Policies/UserPolicy.php')->toBeFile()
+        ->and(File::get($path.'/app/Policies/UserPolicy.php'))->toContain('use App\\Models\\User as Target;');
 
     app(AddonDiscoveryService::class)->rebuildCache();
     $cached = app(BootCache::class)->enabled()->firstWhere(fn ($entry): bool => $entry->namespace === 'Vendor\\GeneratorsApp');

@@ -23,7 +23,7 @@ class AddonMakeHook extends AddonGeneratorCommand
             return self::FAILURE;
         }
 
-        if ($this->write($addon, 'Hooks', $class, 'render-listener', ['{{ target }}' => '\\'.$hook]) === null) {
+        if ($this->write($addon, 'Hooks', $class, 'render-listener', ['{{ target }}' => $hook]) === null) {
             return self::FAILURE;
         }
 

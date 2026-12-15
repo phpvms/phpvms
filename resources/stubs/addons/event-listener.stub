@@ -5,11 +5,12 @@ declare(strict_types=1);
 namespace {{ namespace }};
 
 use App\Contracts\Addons\Attributes\AddonListener;
+use {{ target }} as Target;
 
 #[AddonListener]
 class {{ class }}
 {
-    public function handle({{ target }} $event): void
+    public function handle(Target $event): void
     {
         // Handle the event.
     }

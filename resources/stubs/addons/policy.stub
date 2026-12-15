@@ -5,8 +5,9 @@ declare(strict_types=1);
 namespace {{ namespace }};
 
 use App\Contracts\Addons\Attributes\PolicyFor;
+use {{ target }} as Target;
 
-#[PolicyFor({{ target }}::class)]
+#[PolicyFor(Target::class)]
 class {{ class }}
 {
     // Add policy methods for the model.

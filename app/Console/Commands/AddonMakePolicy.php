@@ -23,7 +23,7 @@ class AddonMakePolicy extends AddonGeneratorCommand
             return self::FAILURE;
         }
 
-        if ($this->write($addon, 'Policies', $class, 'policy', ['{{ target }}' => '\\'.$model]) === null) {
+        if ($this->write($addon, 'Policies', $class, 'policy', ['{{ target }}' => $model]) === null) {
             return self::FAILURE;
         }
 

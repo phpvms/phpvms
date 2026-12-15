@@ -6,11 +6,12 @@ namespace {{ namespace }};
 
 use App\Contracts\Addons\Attributes\AddonListener;
 use App\Features\Hooks\Listeners\FilterListener;
+use {{ target }} as Target;
 
 #[AddonListener]
 class {{ class }} extends FilterListener
 {
-    public function filter({{ target }} $hook): mixed
+    public function filter(Target $hook): mixed
     {
         return $hook->value;
     }

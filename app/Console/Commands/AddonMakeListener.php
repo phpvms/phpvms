@@ -22,7 +22,7 @@ class AddonMakeListener extends AddonGeneratorCommand
             return self::FAILURE;
         }
 
-        if ($this->write($addon, 'Listeners', $class, 'event-listener', ['{{ target }}' => '\\'.$event]) === null) {
+        if ($this->write($addon, 'Listeners', $class, 'event-listener', ['{{ target }}' => $event]) === null) {
             return self::FAILURE;
         }
 

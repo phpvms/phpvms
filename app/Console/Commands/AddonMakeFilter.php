@@ -23,7 +23,7 @@ class AddonMakeFilter extends AddonGeneratorCommand
             return self::FAILURE;
         }
 
-        if ($this->write($addon, 'Hooks', $class, 'filter-listener', ['{{ target }}' => '\\'.$filter]) === null) {
+        if ($this->write($addon, 'Hooks', $class, 'filter-listener', ['{{ target }}' => $filter]) === null) {
             return self::FAILURE;
         }
 

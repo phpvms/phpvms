@@ -6,11 +6,12 @@ namespace {{ namespace }};
 
 use App\Contracts\Addons\Attributes\AddonListener;
 use App\Features\Hooks\Listeners\RenderListener;
+use {{ target }} as Target;
 
 #[AddonListener]
 class {{ class }} extends RenderListener
 {
-    public function render({{ target }} $hook): void
+    public function render(Target $hook): void
     {
         // Add rendered content to the hook.
     }
