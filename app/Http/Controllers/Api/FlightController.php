@@ -259,7 +259,7 @@ class FlightController extends Controller
             ])
             ->when(
                 setting('operations.block_aircraft'),
-                fn ($q) => $q->having('simbriefs_count', 0),
+                fn ($q) => $q->whereDoesntHave('simbriefs', fn ($sb) => $sb->whereNull('pirep_id')),
             )
             ->orderBy('icao')
             ->orderBy('registration')
