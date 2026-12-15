@@ -42,11 +42,12 @@ class RegistryClient
      * body and `Registry-Signature` header UNVERIFIED — the caller must verify
      * the signature over the raw body before trusting the `url`/`sha256` it
      * carries. Non-2xx statuses (404 yanked, 503 not-ready) are returned, not
-     * thrown, so the caller can map them to user-facing messages.
+     * thrown, so the caller can map them to user-facing messages. The
+     * `Idempotency-Key` lets the registry treat retries of one install as one.
      *
      * @return array{status: int, body: string, signature: ?string}
      */
-    public function mintDownload(string $registryId, string $version): array
+    public function mintDownload(string $registryId, string $version, string $idempotencyKey): array
     {
         // The download route is keyed by the release id the catalog lists for
         // its current version. A stale catalog (version moved on, or cached
@@ -61,6 +62,7 @@ class RegistryClient
         $response = Http::timeout($this->timeout())
             ->connectTimeout(3)
             ->acceptJson()
+            ->withHeaders(['Idempotency-Key' => $idempotencyKey])
             ->post($this->url(sprintf('/v1/registry/releases/%s/download', rawurlencode($releaseId))), [
                 'va_global_id'   => (string) setting('va_global_id'),
                 'domain'         => $this->appDomain(),
