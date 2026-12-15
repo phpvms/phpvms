@@ -206,10 +206,10 @@ return [
      * Installer related config
      */
     'installer' => [
-        'php_version' => '8.3',
+        'php_version' => '8.4.1',
 
         'extensions' => [
-            // 'bcmath',
+            'bcmath',
             'fileinfo',
             'openssl',
             'pdo',
@@ -219,6 +219,8 @@ return [
             'json',
             'curl',
             'dom',
+            'simplexml',
+            'sodium',
             'zip',
         ],
 
