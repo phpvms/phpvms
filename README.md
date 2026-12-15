@@ -1,37 +1,43 @@
+![phpVMS](resources/images/readme_hero.png)
+
 # phpVMS 8 - Build, Fly, Extend
 
-![Build](https://github.com/phpvms/phpvms/actions/workflows/build.yml/badge.svg)![StyleCI](https://github.styleci.io/repos/93688482/shield?branch=dev)![License](https://poser.pugx.org/nabeel/phpvms/license)
+![Build](https://github.com/phpvms/phpvms/actions/workflows/build.yml/badge.svg) ![License](https://poser.pugx.org/nabeel/phpvms/license)
 
-phpVMS is a PHP application to run and simulate an airline. It allowed users to register, view flight schedules that you create, and file flight reports, built on the Laravel framework. The latest documentation, with installation instructions is available on the [phpVMS documentation](https://docs.phpvms.net/) site.
+phpVMS is a PHP application to run and simulate an airline. It lets users register, view flight schedules that you create, and file flight reports, built on the Laravel framework. The latest documentation, with installation instructions, is available on the [phpVMS documentation](https://docs.phpvms.net/docs/v8) site.
 
 ## Installation
 
-A full distribution, with all the composer dependencies, is available at this [GitHub Releases](https://github.com/nabeelio/phpvms/releases) link.
+A full distribution, with all the composer dependencies, is available at this [GitHub Releases](https://github.com/phpvms/phpvms/releases) link.
 
 ### Requirements
 
-- PHP 8.3+, extensions:
+- PHP 8.4.1+, extensions:
+  - bcmath
   - cURL
-  - JSON
+  - dom
   - fileinfo
+  - intl
+  - JSON
   - mbstring
   - openssl
   - pdo
+  - simplexml
+  - sodium
   - tokenizer
-  - intl
   - zip
 
 - Database:
-  - PostgreSQL 16+
+  - PostgreSQL 17+
   - MySQL 8.0+
-  - MariaDB 10.6+
+  - MariaDB 10.3+
   - Redis 6.0+ (optional, recommended)
 
-[View more details on requirements](https://docs.phpvms.net/requirements)
+[View more details on requirements](https://docs.phpvms.net/docs/v8/getting-started/requirements)
 
 ## Production Deployment with Docker
 
-The reference production stack is `compose.deploy.yml`. It runs the official phpvms image (built from the repo `Dockerfile`, based on `serversideup/php:8.5-frankenphp`) with Laravel Octane worker mode enabled, plus PostgreSQL and Redis. No separate web-server sidecar is needed — FrankenPHP serves HTTP/HTTPS directly.
+The reference production stack is `compose.deploy.yml`. It runs the official phpvms image (built from the repo `Dockerfile.prod`, based on `serversideup/php:8.5-frankenphp`) with Laravel Octane worker mode enabled, plus a scheduler and a queue worker. Bring your own database and Redis, or uncomment the MariaDB and Redis services and their `database` and `redis` entries under `volumes:` at the bottom of the file. No separate web-server sidecar is needed — FrankenPHP serves HTTP/HTTPS directly.
 
 ```shellscript
 docker compose -f compose.deploy.yml up -d
@@ -49,7 +55,7 @@ services:
     # command: [...octane:start...]   # remove this line
 ```
 
-Module authors: under Octane the framework stays booted across requests, so avoid per-request data in singleton-bound services, `static` array accumulators, and `boot()`-time toggles without a matching per-request reset. See `app/Http/Middleware/DisableActivityLoggingByDefault.php` for the pattern used to keep activity logging request-scoped.
+Addon authors: under Octane the framework stays booted across requests, so avoid per-request data in singleton-bound services, `static` array accumulators, and `boot()`-time toggles without a matching per-request reset. See `app/Http/Middleware/DisableActivityLoggingByDefault.php` for the pattern used to keep activity logging request-scoped.
 
 ## Development Environment
 
@@ -59,15 +65,11 @@ The development environment uses mise. You can read about mise and install it fr
 mise install
 ```
 
-If you install the `mise` shell script integration, the correct PHP version will automatically be selected for you.~~~~
+If you install the `mise` shell script integration, the correct PHP version will automatically be selected for you.
 
-A full development environment can be brought up using Docker and [Laravel Sail](https://laravel.com/docs/10.x/sail), without having to install composer/npm locally
+A full development environment can be brought up using Docker and [Laravel Sail](https://laravel.com/docs/sail), without having to install composer/npm locally
 
 ```shellscript
-make docker-test
-
-# **OR** with docker directly
-
 docker run --rm \
     -u "$(id -u):$(id -g)" \
     -v "$(pwd):/var/www/html" \
@@ -103,17 +105,18 @@ sail composer install
 sail pnpm run dev
 ```
 
-To interact with databases (MariaDB, Redis...), please refer to the Laravel Sail documentation
+To interact with databases (PostgreSQL, Redis...), please refer to the Laravel Sail documentation
 
 ### Building JS/CSS assets
 
-Yarn is required, run:
+pnpm is required, run:
 
 ```shellscript
-make build-assets
+pnpm install
+pnpm run build
 ```
 
-This will build all the assets according to the webpack file.
+This will build all the assets with Vite.
 
 ### Laravel Boost
 
@@ -123,8 +126,22 @@ If you want to use AI agents for your development workflow, please ensure you in
 php artisan boost:install
 ```
 
+## Building Addons
+
+Start from the [phpVMS Addon Kit](https://github.com/phpvms/addon-kit), a template repository. Run `php configure.php` to set up your addon, `composer test` to test it, and `composer build` to build a release ZIP. Install its AI skills with:
+
+```shellscript
+npx skills add phpvms/addon-kit
+```
+
 ---
 
 ## Contributors
 
 Thank you to everyone who've contributed to phpVMS!
+
+<a href="https://github.com/phpvms/phpvms/graphs/contributors">
+  <img src="https://contrib.rocks/image?repo=phpvms/phpvms" />
+</a>
+
+Made with [contrib.rocks](https://contrib.rocks).
