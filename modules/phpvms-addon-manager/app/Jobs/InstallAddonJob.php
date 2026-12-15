@@ -41,12 +41,21 @@ class InstallAddonJob implements ShouldQueue
 {
     use Queueable;
 
+    /**
+     * One key per logical install/update, sent with the download mint. It is
+     * serialized with the job, so a queued retry reuses it and the registry
+     * counts the install once.
+     */
+    public string $idempotencyKey;
+
     public function __construct(
         public readonly string $registryId,
         public readonly string $version,
         public readonly bool $runMigrations,
         public readonly int $userId,
-    ) {}
+    ) {
+        $this->idempotencyKey = (string) Str::uuid();
+    }
 
     /**
      * Dispatch the install, falling back to synchronous execution when no queue
@@ -90,7 +99,12 @@ class InstallAddonJob implements ShouldQueue
         try {
             InstallProgress::set($this->registryId, 'minting', 10, 'Requesting a download from the registry…');
 
-            $mint = $client->mintDownload($this->registryId, $this->version);
+            // A job queued before the key existed unserializes without it (no constructor runs).
+            if (!isset($this->idempotencyKey)) {
+                $this->idempotencyKey = (string) Str::uuid();
+            }
+
+            $mint = $client->mintDownload($this->registryId, $this->version, $this->idempotencyKey);
 
             if ($mint['status'] >= 400) {
                 // Yanked release / artifact not yet uploaded: refresh the catalog

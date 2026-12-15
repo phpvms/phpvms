@@ -119,4 +119,14 @@ return [
     'addon_ships_with_phpvms'    => 'This add-on ships with phpVMS, so its files cannot be removed here. It has been switched off and stays listed, and its data was left untouched. It will go when you deploy a version of phpVMS that no longer includes it.',
     'addon_reverted'             => 'Reverted to the bundled version',
     'addon_reverted_body'        => 'The version you installed from the registry has been removed, and the version that ships with phpVMS is running again. The add-on stays enabled and its data was left untouched.',
+
+    // Install links (?install=author/package)
+    'link_invalid'                  => 'That install link is not valid',
+    'link_invalid_body'             => 'An add-on is named as author/package.',
+    'link_no_permission'            => 'You cannot install add-ons',
+    'link_no_permission_body'       => 'Ask an administrator with permission to edit add-ons.',
+    'link_not_found'                => 'Add-on not found',
+    'link_not_found_body'           => 'The registry catalog does not list :id.',
+    'link_version_unavailable'      => 'Only the current version can be installed',
+    'link_version_unavailable_body' => 'The registry offers :name v:version, not the version in the link.',
 ];
