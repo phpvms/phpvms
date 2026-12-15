@@ -192,6 +192,12 @@ it('drops script tags pasted around a script row', function (): void {
         ->and($footer)->not->toContain('text/javascript');
 });
 
+it('does not unwrap a script row that holds more than one block', function (): void {
+    GlobalSlot::factory()->footer()->script()->create(['value' => '<script>a();</script><script>b();</script>']);
+
+    expect(renderFooter())->toContain('<script><script>a();<\/script><script>b();<\/script></script>');
+});
+
 it('keeps a script row from closing the script element', function (): void {
     GlobalSlot::factory()->footer()->script()->create(['value' => 'a();</script><b>x</b>']);
 

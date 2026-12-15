@@ -193,11 +193,12 @@ final readonly class ThemeOutput
 
     /**
      * Drops one `<script …>…</script>` pair wrapping the whole value, so pasted
-     * tags do not nest, then neutralises any `</script` left inside.
+     * tags do not nest, then neutralises any `</script` left inside. A value
+     * with more than one block is not unwrapped.
      */
     private function script(string $js): string
     {
-        if (preg_match('/^\s*<script\b[^>]*>(.*)<\/script\s*>\s*$/is', $js, $m) === 1) {
+        if (preg_match('/^\s*<script\b[^>]*>((?:(?!<\/script).)*)<\/script\s*>\s*$/is', $js, $m) === 1) {
             $js = $m[1];
         }
 
