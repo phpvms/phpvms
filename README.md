@@ -30,7 +30,7 @@ A full distribution, with all the composer dependencies, is available at this [G
 - Database:
   - PostgreSQL 17+
   - MySQL 8.0+
-  - MariaDB 10.2+
+  - MariaDB 10.3+
   - Redis 6.0+ (optional, recommended)
 
 [View more details on requirements](https://docs.phpvms.net/docs/v8/getting-started/requirements)
