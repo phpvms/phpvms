@@ -160,7 +160,7 @@ it('updates the oldest of the values older data already holds under one slug', f
         ->and($pirep->fresh()->fields->firstWhere('slug', 'departure-gate')->value)->toBe('G3');
 });
 
-it('keeps the fields of a filed pirep that a prefile reuses', function (): void {
+it('keeps the fields of a filed pirep when the same leg is prefiled again', function (): void {
     updateSetting('pilots.only_flights_from_current', false);
     updateSetting('pireps.restrict_aircraft_to_rank', false);
     $pirep = Pirep::factory()->create([
@@ -182,7 +182,8 @@ it('keeps the fields of a filed pirep that a prefile reuses', function (): void 
         new PirepFieldValue(['name' => 'Network Check', 'value' => 'passed', 'source' => PirepFieldSource::ACARS]),
     ]);
 
-    expect($prefiled->id)->toBe($pirep->id)
+    expect($prefiled->id)->not->toBe($pirep->id)
+        ->and(fieldValue($prefiled, 'network-check'))->toBe('passed')
         ->and(fieldValue($pirep, 'network-check'))->toBe('failed');
 });
 
