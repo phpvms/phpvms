@@ -164,6 +164,17 @@ it('exports per-row currency without converting', function (): void {
         ->and($byMemo['Euros'][7])->toBe('EUR');
 });
 
+// The padded value stands in for postgres reading back a `char(5)` column.
+it('exports the bare currency code when the column comes back blank-padded', function (): void {
+    ledgerTx($this->airline, ['credit' => 1234, 'currency' => 'USD  ', 'memo' => 'Dollars']);
+
+    $rows = exportedCsvRows(livewire(FinanceTransactionsTable::class, ledgerFilters()));
+
+    expect($rows)->toHaveCount(2)
+        ->and($rows[1][5])->toBe('12.34')
+        ->and($rows[1][7])->toBe('USD');
+});
+
 it('lists and exports only the currency the page picked', function (): void {
     $dollars = ledgerTx($this->airline, ['credit' => 1234, 'memo' => 'Dollars']);
     $euros = ledgerTx($this->airline, ['credit' => 999, 'currency' => 'EUR', 'memo' => 'Euros']);

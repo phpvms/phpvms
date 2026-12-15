@@ -292,7 +292,8 @@ class FinanceTransactionsTable extends TableWidget
                 $transaction->memo,
                 $this->majorUnits($transaction->credit, $transaction->currency),
                 $this->majorUnits($transaction->debit, $transaction->currency),
-                $transaction->currency,
+                // A `char(5)` column, which postgres reads back blank-padded.
+                rtrim($transaction->currency),
             ]);
         }
 
