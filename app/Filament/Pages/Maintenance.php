@@ -82,7 +82,7 @@ class Maintenance extends Page
                 ->description(__('filament.maintenance_actions_description'))
                 ->schema([
                     Group::make([
-                        $this->actionRow($this->updateDatabase(), Phosphor::ArrowsClockwiseLight, $upgradePending ? __('filament.maintenance_update_database') : __('filament.maintenance_database_is_up_to_date'), __('filament.maintenance_update_database_description'), editOnly: false),
+                        $this->actionRow($this->updateDatabase($upgradePending), Phosphor::ArrowsClockwiseLight, $upgradePending ? __('filament.maintenance_update_database') : __('filament.maintenance_database_is_up_to_date'), __('filament.maintenance_update_database_description'), editOnly: false),
                         $this->actionRow($this->checkForPhpVMSUpdates(), Phosphor::CloudArrowDownLight, __('filament.maintenance_check_update'), __('filament.maintenance_check_update_description')),
                         $this->actionRow($this->resyncAllSeeds(), Phosphor::DatabaseLight, __('filament.maintenance_resync_all_seeds'), __('filament.maintenance_resync_all_seeds_description')),
                         $this->actionRow($this->flushFailedJobs(), Phosphor::QueueLight, __('filament.maintenance_flush_failed_jobs'), __('filament.maintenance_flush_failed_jobs_description')),
@@ -367,10 +367,8 @@ class Maintenance extends Page
             });
     }
 
-    public function updateDatabase(): Action
+    public function updateDatabase(bool $upgradePending): Action
     {
-        $upgradePending = app(DetectPendingWork::class)->handle()->blocksPanel();
-
         return Action::make('updateDatabase')
             ->extraAttributes(['style' => 'text-align: center;'])
             ->label(__('filament.maintenance_update_button'))
