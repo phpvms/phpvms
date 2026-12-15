@@ -37,7 +37,7 @@ A full distribution, with all the composer dependencies, is available at this [G
 
 ## Production Deployment with Docker
 
-The reference production stack is `compose.deploy.yml`. It runs the official phpvms image (built from the repo `Dockerfile.prod`, based on `serversideup/php:8.5-frankenphp`) with Laravel Octane worker mode enabled, plus a scheduler and a queue worker. Bring your own database and Redis, or uncomment the MariaDB and Redis services in the file. No separate web-server sidecar is needed — FrankenPHP serves HTTP/HTTPS directly.
+The reference production stack is `compose.deploy.yml`. It runs the official phpvms image (built from the repo `Dockerfile.prod`, based on `serversideup/php:8.5-frankenphp`) with Laravel Octane worker mode enabled, plus a scheduler and a queue worker. Bring your own database and Redis, or uncomment the MariaDB and Redis services and their `database` and `redis` entries under `volumes:` at the bottom of the file. No separate web-server sidecar is needed — FrankenPHP serves HTTP/HTTPS directly.
 
 ```shellscript
 docker compose -f compose.deploy.yml up -d
