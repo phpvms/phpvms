@@ -63,7 +63,7 @@
                         <x-ts-badge color="black" light round class="font-mono">{{ $pilot['callsign'] }}</x-ts-badge>
                     @endif
                     @if (filled($currentAirport ?? null))
-                        <x-ts-badge color="black" light round>At <b class="font-mono font-semibold">{{ $currentAirport }}</b></x-ts-badge>
+                        <x-ts-badge color="black" light round class="gap-1">At <b class="font-mono font-semibold">{{ $currentAirport }}</b></x-ts-badge>
                     @endif
                 </p>
             </div>

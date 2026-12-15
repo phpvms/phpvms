@@ -3,12 +3,12 @@
 namespace App\Filament\Resources\Pages\Schemas;
 
 use App\Enums\PageType;
+use App\Features\Pages\Sections\SectionType;
 use App\Models\NavigationItem;
 use App\Models\Page;
 use App\Services\PageService;
 use Closure;
 use Filafly\Icons\Phosphor\Enums\Phosphor;
-use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -58,30 +58,6 @@ class PageForm
                     ->columnSpanFull()
                     ->columns(3),
 
-                Section::make(__('filament.page_visibility'))
-                    ->schema([
-                        Toggle::make('public')
-                            ->label(__('common.public'))
-                            ->columnSpanFull()
-                            ->inlineLabel()
-                            ->offIcon(Phosphor::XLight)
-                            ->offColor('danger')
-                            ->onIcon(Phosphor::CheckLight)
-                            ->onColor('success'),
-
-                        Toggle::make('enabled')
-                            ->label(__('common.enabled'))
-                            ->columnSpanFull()
-                            ->inlineLabel()
-                            ->offIcon(Phosphor::XLight)
-                            ->offColor('danger')
-                            ->onIcon(Phosphor::CheckLight)
-                            ->onColor('success'),
-                    ])
-                    ->aside()
-                    ->description(__('filament.page_visibility_description'))
-                    ->columnSpanFull(),
-
                 // Create-only and not stored on the page: CreatePage reads
                 // these once the page exists and builds the menu item.
                 Section::make(__('filament.page_menu_item'))
@@ -119,10 +95,28 @@ class PageForm
 
                 Section::make(__('common.content'))
                     ->schema([
-                        RichEditor::make('draft_body')
-                            ->label(__('filament.system_pages.draft_content'))
-                            ->helperText(__('filament.system_pages.draft_helper'))
-                            ->requiredIf('type', PageType::PAGE)
+                        SectionBuilder::make('draft_sections')
+                            ->label(__('filament.page_section_editor.sections'))
+                            ->helperText(__('filament.page_section_editor.sections_helper'))
+                            ->addActionLabel(__('filament.page_section_editor.add_section'))
+                            ->blockNumbers(false)
+                            ->collapsible(false)
+                            ->columnSpanFull()
+                            // Only types the page's audience allows can be added.
+                            ->blocks(fn (Get $get): array => SectionFormState::blocks(
+                                $get('public') === false
+                                    ? SectionType::AUDIENCE_PRIVATE
+                                    : SectionType::AUDIENCE_PUBLIC
+                            ))
+                            // A body-only draft with text appears as one Rich
+                            // text row; an untouched legacy page stays body-only.
+                            ->formatStateUsing(fn (?array $state, ?Page $record): array => SectionFormState::forRecord($record)->builderState())
+                            ->dehydrateStateUsing(fn (?array $state, ?Page $record): ?array => SectionFormState::forRecord($record)->documentFrom($state ?? []))
+                            // The Builder's own mutation turns a null document into
+                            // an empty list, which would silently migrate a legacy
+                            // page; keep null as "still body-only".
+                            ->mutateDehydratedStateUsing(static fn (?array $state): ?array => $state === null ? null : array_values($state))
+                            ->rules([SectionFormState::validationRule(...)])
                             ->visibleJs(<<<'JS'
                                     $get('type') == '0'
                                 JS), // Hardcoded PageType::PAGE
@@ -149,6 +143,32 @@ class PageForm
                     ])
                     ->aside()
                     ->description(__('filament.page_content_description'))
+                    ->columnSpanFull(),
+
+                // Last on the form: who may see the page, once its content is
+                // in front of the author.
+                Section::make(__('filament.page_visibility'))
+                    ->schema([
+                        Toggle::make('public')
+                            ->label(__('common.public'))
+                            ->columnSpanFull()
+                            ->inlineLabel()
+                            ->offIcon(Phosphor::XLight)
+                            ->offColor('danger')
+                            ->onIcon(Phosphor::CheckLight)
+                            ->onColor('success'),
+
+                        Toggle::make('enabled')
+                            ->label(__('common.enabled'))
+                            ->columnSpanFull()
+                            ->inlineLabel()
+                            ->offIcon(Phosphor::XLight)
+                            ->offColor('danger')
+                            ->onIcon(Phosphor::CheckLight)
+                            ->onColor('success'),
+                    ])
+                    ->aside()
+                    ->description(__('filament.page_visibility_description'))
                     ->columnSpanFull(),
             ]);
     }

@@ -7,10 +7,12 @@ use App\Enums\UserState;
 use App\Models\Page;
 use App\Models\User;
 use App\Services\PageService;
+use App\View\Components\PageSections;
+use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
-use Illuminate\View\View;
+use Illuminate\Support\Facades\View as ViewFacade;
 use PDOException;
 
 class HomeController extends Controller
@@ -48,7 +50,9 @@ class HomeController extends Controller
         // than throwing. Locking anonymous visitors out of the site root would
         // be a worse failure than showing them the stock home page.
         if ($page instanceof Page && ($page->public || Auth::check())) {
-            return view('pages.index', ['page' => $page]);
+            // An authored, section-based Home renders in the theme's landing
+            // shell when it has one; everything else keeps the ordinary page.
+            return ViewFacade::make(PageSections::wrapperFor($page), ['page' => $page]);
         }
 
         return view('home', [

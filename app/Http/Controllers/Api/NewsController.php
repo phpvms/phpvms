@@ -11,13 +11,18 @@ use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 class NewsController extends Controller
 {
     /**
-     * Return all the news items, paginated
+     * Return the visible news items, paginated.
+     *
+     * Visibility is the model's `visible` scope: published items only, and
+     * private ones only when ApiAuthOptional attached an authenticated API
+     * client (legacy api_key or Passport token) to the request.
      */
     public function index(Request $request): AnonymousResourceCollection
     {
         $limit = paginate_limit($request->integer('limit') ?: null);
 
         $news = News::with('user')
+            ->visible()
             ->latest()
             ->paginate($limit)
             ->appends($request->except(['page', 'user']));

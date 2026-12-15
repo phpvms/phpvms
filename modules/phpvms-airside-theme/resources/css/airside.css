@@ -665,20 +665,6 @@
         margin-top: 34px;
     }
 
-    .vms-landing-hero .vms-pill--dark {
-        background: var(--vms-hero-ink);
-        color: var(--vms-hero-button-ink);
-    }
-
-    .vms-landing-hero .vms-pill--dark:hover {
-        background: var(--vms-hero-ink-soft);
-    }
-
-    .vms-landing-hero .vms-pill--light {
-        background: color-mix(in srgb, var(--vms-hero-ink) 14%, transparent);
-        color: var(--vms-hero-ink);
-    }
-
     .vms-landing-stories {
         display: grid;
         grid-template-columns: repeat(3, 1fr);
@@ -713,7 +699,10 @@
         @apply text-dark-600 dark:text-dark-300;
     }
 
-    .vms-landing-news {
+    /* Shared landing content container: the news grid and authored copy sit in
+       the same column with the same horizontal padding. */
+    .vms-landing-news,
+    .vms-landing-copy {
         padding: 110px 64px 0;
     }
 
@@ -737,6 +726,102 @@
         font-size: 48px;
         font-weight: 800;
         letter-spacing: -0.04em;
+    }
+
+    /* Authored rich text: normal prose rhythm for paragraphs, headings and
+       lists, in the landing column. */
+    .vms-prose {
+        max-width: 46rem;
+        font-size: 16px;
+        line-height: 1.7;
+        @apply text-dark-600 dark:text-dark-300;
+    }
+
+    .vms-prose > * + * {
+        margin-top: 1em;
+    }
+
+    .vms-prose h1,
+    .vms-prose h2,
+    .vms-prose h3,
+    .vms-prose h4,
+    .vms-prose h5,
+    .vms-prose h6 {
+        margin-top: 1.6em;
+        font-weight: 700;
+        line-height: 1.25;
+        letter-spacing: -0.02em;
+        @apply text-dark-900 dark:text-dark-50;
+    }
+
+    .vms-prose h1 {
+        font-size: 2.25rem;
+    }
+
+    .vms-prose h2 {
+        font-size: 1.75rem;
+    }
+
+    .vms-prose h3 {
+        font-size: 1.375rem;
+    }
+
+    .vms-prose h4 {
+        font-size: 1.125rem;
+    }
+
+    .vms-prose h5,
+    .vms-prose h6 {
+        font-size: 1rem;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+    }
+
+    .vms-prose ul,
+    .vms-prose ol {
+        padding-left: 1.5em;
+    }
+
+    .vms-prose ul {
+        list-style: disc;
+    }
+
+    .vms-prose ol {
+        list-style: decimal;
+    }
+
+    .vms-prose li + li {
+        margin-top: 0.35em;
+    }
+
+    .vms-prose li::marker {
+        color: var(--vms-brand);
+    }
+
+    .vms-prose a {
+        color: var(--vms-brand);
+        text-decoration: underline;
+        text-underline-offset: 2px;
+    }
+
+    .vms-prose strong {
+        font-weight: 700;
+        @apply text-dark-900 dark:text-dark-50;
+    }
+
+    .vms-prose blockquote {
+        padding-left: 1em;
+        border-left: 3px solid var(--vms-brand);
+        font-style: italic;
+    }
+
+    .vms-prose img {
+        border-radius: var(--vms-radius-lg);
+    }
+
+    .vms-prose hr {
+        margin-top: 2em;
+        @apply border-gray-200 dark:border-dark-700;
     }
 
     .vms-news-grid {
@@ -768,6 +853,16 @@
         font-size: 15px;
         line-height: 1.6;
         @apply text-dark-600 dark:text-dark-300;
+    }
+
+    .vms-news-link {
+        display: block;
+        color: inherit;
+        text-decoration: none;
+    }
+
+    .vms-news-link:hover h4 {
+        color: var(--vms-brand);
     }
 
     .vms-landing-footer {
@@ -1014,7 +1109,8 @@
             grid-template-columns: 1fr;
         }
 
-        .vms-landing-news {
+        .vms-landing-news,
+        .vms-landing-copy {
             padding: 72px 24px 0;
         }
 
@@ -1172,5 +1268,34 @@
         border-color: var(--vms-hero-badge-border);
         background-color: var(--vms-hero-badge-bg);
         color: var(--vms-hero-ink);
+    }
+}
+
+/*
+ * Hero buttons keep the hero inks over the button component's own colour
+ * utilities (TallStackUI emits background and text colour utilities for the
+ * button's colour prop).
+ * These rules are deliberately unlayered: every Tailwind utility lives in a
+ * @layer, and unlayered CSS wins over all layers without !important, whatever
+ * order the build emits them in. The two-class selector also keeps this rule
+ * above the base .vms-pill--dark/--light colours in the components layer.
+ */
+.vms-landing-hero .vms-pill--dark {
+    background-color: var(--vms-hero-ink);
+    color: var(--vms-hero-button-ink);
+}
+
+.vms-landing-hero .vms-pill--dark:hover {
+    background-color: var(--vms-hero-ink-soft);
+}
+
+.vms-landing-hero .vms-pill--light {
+    color: var(--vms-hero-ink);
+    background-color: var(--vms-hero-ink);
+}
+
+@supports (color: color-mix(in lab, red, red)) {
+    .vms-landing-hero .vms-pill--light {
+        background-color: color-mix(in srgb, var(--vms-hero-ink) 14%, transparent);
     }
 }

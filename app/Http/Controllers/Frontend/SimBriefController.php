@@ -121,9 +121,6 @@ class SimBriefController
                 ->where('status', AircraftStatus::ACTIVE)
                 ->whereIn('subfleet_id', $subfleet_ids)
                 ->with(['sbaircraft', 'sbairframes'])
-                ->withCount([
-                    'simbriefs' => fn ($q) => $q->whereNull('pirep_id'),
-                ])
                 ->orderBy('icao')
                 ->orderBy('registration')
                 ->get();
