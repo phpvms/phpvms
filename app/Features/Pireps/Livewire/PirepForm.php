@@ -421,7 +421,6 @@ class PirepForm extends Component
         return collect(json_decode((string) $data, true) ?: [])
             ->map(function (array $fare): Fare {
                 $model = new Fare($fare);
-                // @phpstan-ignore property.notFound
                 $model->count = $fare['count'] ?? null;
 
                 return $model;

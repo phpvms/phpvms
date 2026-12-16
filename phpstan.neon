@@ -52,13 +52,6 @@ parameters:
         # PHPStan is not able to understand the pivot attributes at the moment
         - '#Access to an undefined property Illuminate\\Database\\Eloquent\\Relations\\Pivot::\$[a-zA-Z_]+#'
 
-        # The other half of the same gap: `pivot` itself, which Eloquent attaches
-        # to BelongsToMany results at runtime, so it has no declaration to
-        # resolve against. The entry above covers properties *on* the pivot
-        # object; this covers the property that holds it.
-        - identifier: property.notFound
-          message: '#Access to an undefined property App\\Models\\[A-Za-z]+::\$pivot#'
-
         # MorphTo, Model::resolveRouteBinding() and Filament's
         # InteractsWithRecord::getRecord() all return the base Model by design;
         # the concrete type is only known at runtime.
@@ -89,14 +82,6 @@ parameters:
           message: '#\$callback of method Illuminate\\Database\\Eloquent\\Builder<App\\Models\\User>::has\(\)#'
           path: app/Services/Awards/Constraints/Operators/PirepCountOperator.php
 
-        # A PIREP with no custom field values maps to an empty collection, which
-        # is what this guard is for. The analyser infers the mapWithKeys() result
-        # as non-empty and calls the check impossible; dropping it would build a
-        # landing block out of nothing.
-        - identifier: method.impossibleType
-          message: '#Collection<string,string\|null>::isEmpty\(\)#'
-          path: app/Services/Pirep/PerformanceChartService.php
-
         # $airline is the foreach variable, so it is unset when the loop body
         # never runs -- an install with no airlines. The analyser treats it as
         # always defined (removing the @var above the loop does not change that),
@@ -114,13 +99,6 @@ parameters:
         # facade's static surface.
         - identifier: staticMethod.notFound
           message: '#Call to an undefined static method Illuminate\\Support\\Facades\\Log::(shouldHaveReceived|shouldNotHaveReceived)\(\)#'
-          path: tests/
-
-        # Pest's test() helper is typed as the union it can return outside a
-        # test closure; mock() lives on the TestCase that `test()` proxies to.
-        # Used by helper functions, which have no $this to call it on.
-        - identifier: method.notFound
-          message: '#Call to an undefined method Pest\\PendingCalls\\TestCall\|Pest\\Support\\HigherOrderTapProxy::mock\(\)#'
           path: tests/
 
         # A Mockery mock is typed as the union of Mockery's own interfaces rather
@@ -144,12 +122,6 @@ parameters:
         # runtime the two names are literally the same class.
         - message: '#App\\Enums\\PirepStatus#'
           path: tests/Feature/PirepPhaseEnumTest.php
-
-        # Pest's arch expectations are built through a fluent proxy whose properties
-        # (->classes, ->not, ...) are resolved dynamically.
-        - identifier: property.notFound
-          message: '#Pest\\(Arch\\Contracts\\ArchExpectation|PendingCalls\\TestCall|Support\\HigherOrderTapProxy)#'
-          path: tests/
 
         # appIsBooted() exists precisely because these instanceof checks are not
         # always true at runtime: Pest's Tia engine reaches afterEach with app()
