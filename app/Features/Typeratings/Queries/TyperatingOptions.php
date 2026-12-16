@@ -26,7 +26,7 @@ final class TyperatingOptions
 
         $query
             ->when($search !== '', function (Builder $query) use ($search): void {
-                $pattern = generate_search_pattern($search, hasLeadingWildcard: true, hasTrailingWildcard: true);
+                $pattern = generate_search_pattern($search, hasLeadingWildcard: true, hasTrailingWildcard: true, databaseConnection: $query->getConnection());
 
                 $query->where(function (Builder $query) use ($pattern): void {
                     apply_search_constraint($query, 'name', $pattern);
