@@ -59,6 +59,8 @@ class CriteriaCompiler
             throw CriteriaCompilationFailed::exceedsBounds($this->maxRules, $this->maxNestingDepth);
         }
 
+        $filter->assertConstraintsRegistered($tree);
+
         $ruleBuilder = $this->hydrateRuleBuilder($tree, $filter->getConstraints());
 
         // The hydrated state, never `$tree`: `Builder` regenerates item keys on

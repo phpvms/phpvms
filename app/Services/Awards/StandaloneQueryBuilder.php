@@ -6,9 +6,7 @@ namespace App\Services\Awards;
 
 use Filament\QueryBuilder\Constraints\Constraint;
 use Filament\QueryBuilder\Forms\Components\RuleBuilder;
-use Filament\Schemas\Schema;
 use Filament\Tables\Filters\QueryBuilder;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Override;
 
@@ -54,36 +52,39 @@ class StandaloneQueryBuilder extends QueryBuilder
     }
 
     /**
-     * Drop rules whose constraint is no longer registered.
+     * Refuse a stored tree that names a constraint no longer registered.
      *
      * A stored tree outlives the constraint set that produced it: a snippet
      * row can be deleted, and an imported tree can name a constraint that
-     * never existed here. `RuleBuilder` silently omits an unknown block type
-     * from its child schemas, and the parent then throws an opaque
-     * `LogicException` for the missing schema (`QueryBuilder.php:213`).
+     * never existed here. `RuleBuilder::getDefaultChildSchemas()` silently
+     * strips such rules while hydrating, so this must run on the raw tree,
+     * before the rule builder is filled.
      *
      * Turn that into a named failure rather than skipping the rule. Dropping
      * it would leave the query missing a criterion, and for an award "fewer
      * criteria" means "more users qualify" -- a silent mass grant. Nested OR
-     * groups recurse through `$this`, so they are covered too.
+     * groups are walked too.
      *
-     * @template TModel of Model
-     *
-     * @param  Builder<TModel>      $query
-     * @param  array<string, mixed> $rules
-     * @return Builder<TModel>
+     * @param array<array-key, mixed> $rules
      *
      * @throws CriteriaCompilationFailed
      */
-    #[Override]
-    public function applyRulesToQuery(Builder $query, array $rules, RuleBuilder $ruleBuilder): Builder
+    public function assertConstraintsRegistered(array $rules): void
     {
         foreach ($rules as $key => $rule) {
-            if (!$ruleBuilder->getChildSchema((string) $key) instanceof Schema) {
-                throw CriteriaCompilationFailed::unknownConstraint((string) ($rule['type'] ?? $key));
+            $type = is_array($rule) ? ($rule['type'] ?? null) : null;
+
+            if ($type === RuleBuilder::OR_BLOCK_NAME) {
+                foreach ($rule['data'][RuleBuilder::OR_BLOCK_GROUPS_REPEATER_NAME] ?? [] as $group) {
+                    $this->assertConstraintsRegistered(is_array($group) ? ($group['rules'] ?? []) : []);
+                }
+
+                continue;
+            }
+
+            if (!is_string($type) || !array_key_exists($type, $this->constraints)) {
+                throw CriteriaCompilationFailed::unknownConstraint(is_string($type) ? $type : (string) $key);
             }
         }
-
-        return parent::applyRulesToQuery($query, $rules, $ruleBuilder);
     }
 }
