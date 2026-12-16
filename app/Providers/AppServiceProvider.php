@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Auth\InstallSafeUserProvider;
 use App\Console\DataMigrationInstallCommand;
+use App\Console\MigrateDataCommand;
 use App\Contracts\Metar;
 use App\Contracts\Model as BaseModel;
 use App\Enums\ActiveState;
@@ -101,6 +102,7 @@ use Igaster\LaravelTheme\Facades\Theme;
 use Illuminate\Auth\Access\Response;
 use Illuminate\Console\Events\CommandFinished;
 use Illuminate\Console\Events\CommandStarting;
+use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Contracts\Support\Arrayable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Events\MigrationsEnded;
@@ -487,6 +489,12 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(
             'command.migrate-data.install',
             fn (Application $app): DataMigrationInstallCommand => new DataMigrationInstallCommand($app['migration.data.repository'])
+        );
+        // Same rebinding for `migrate-data`, whose package signature lacks the
+        // --schema-only option Laravel's MigrateCommand now reads.
+        $this->app->singleton(
+            'command.migrate-data',
+            fn (Application $app): MigrateDataCommand => new MigrateDataCommand($app['migrator.data'], $app[Dispatcher::class])
         );
 
         // The "this site is installed" marker file. Stateless/Octane-safe;
