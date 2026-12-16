@@ -160,6 +160,7 @@ abstract class BasePanelProvider extends FilamentPanelProvider
             ->spa(hasPrefetching: config('phpvms.use_prefetching_in_admin', false))
             ->errorNotifications()
             ->databaseNotifications()
+            ->lazyLoadedDatabaseNotifications(false)
             ->viteTheme('resources/css/filament/admin/theme.css');
     }
 }
