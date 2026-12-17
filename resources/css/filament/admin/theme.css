@@ -2184,25 +2184,16 @@
 }
 
 /* ---------------------------------------------------------------------------
- * Brand switcher (resources/views/filament/plugins/panel-switcher.blade.php).
+ * Brand button (resources/views/filament/plugins/panel-brand.blade.php) and
+ * panel switcher (panel-switcher.blade.php).
  *
- * The console's brand button: mark, product name and current panel, doubling
- * as the panel switcher. The dropdown panel is the mockup's brandmenu: a
- * 250px surface with an eyebrow label and dense ruled rows.
+ * The brand button is the console's mark, product name and current panel.
+ * The switcher's dropdown panel is the mockup's brandmenu: a 250px surface
+ * with an eyebrow label and dense ruled rows.
  * ------------------------------------------------------------------------- */
-.fi-brand-switcher {
-  @apply flex items-stretch;
-  flex: none;
-  order: -1;
-}
-
 /* The brand leads the bar; the vendor's sidebar-collapse button follows it. */
 .fi-topbar-start > .fi-brandbtn {
   order: -1;
-}
-
-.fi-brand-switcher .fi-dropdown-trigger {
-  @apply flex items-stretch;
 }
 
 .fi-brandbtn {
@@ -2274,15 +2265,6 @@
   border-bottom: 2px solid color-mix(in srgb, var(--primary-600) 55%, var(--chrome-top));
 }
 
-.fi-sidebar-top .fi-brand-switcher {
-  @apply flex-1 min-w-0;
-  order: 0;
-}
-
-.fi-sidebar-top .fi-brand-switcher .fi-dropdown-trigger {
-  @apply w-full;
-}
-
 .fi-sidebar-top .fi-brandbtn {
   @apply flex-1 min-w-0 h-8 px-1.5 rounded-[5px] border-0;
 }
@@ -2300,20 +2282,52 @@
   @apply justify-center px-0;
 }
 
-.fi-sidebar:not(.fi-sidebar-open) .fi-sidebar-top .fi-brand-switcher {
-  @apply flex-none;
-}
-
-.fi-sidebar:not(.fi-sidebar-open) .fi-sidebar-top .fi-brand-switcher .fi-dropdown-trigger {
-  @apply w-auto;
-}
-
 .fi-sidebar:not(.fi-sidebar-open) .fi-sidebar-top .fi-brandbtn {
   @apply flex-none px-1.5;
 }
 
-.fi-sidebar:not(.fi-sidebar-open) .fi-sidebar-top :is(.fi-brandbtn-text, .fi-brandbtn-chev) {
+.fi-sidebar:not(.fi-sidebar-open) .fi-sidebar-top .fi-brandbtn-text {
   @apply hidden;
+}
+
+/* Panel switcher: a select-style box in the topbar tools, ahead of search.
+ * Same dark field as the search trigger (.cmdk-trigger) beside it. */
+.fi-topbar-end > .fi-panel-select {
+  @apply flex items-center;
+  order: 0;
+}
+
+.fi-panel-select .fi-brandbtn {
+  @apply h-7 min-w-36 max-w-56 gap-2 rounded-lg px-1.5 text-[12px] leading-none;
+  padding-inline-end: 8px;
+  background-color: color-mix(in oklab, #1b1f24 75%, black);
+  border: 1px solid #333b45;
+}
+
+.fi-panel-select button.fi-brandbtn:hover {
+  @apply bg-[#2c333c];
+  border-color: #46505c;
+}
+
+.fi-panel-select button.fi-brandbtn:focus-visible {
+  outline: 2px solid var(--primary-600);
+  outline-offset: 1px;
+}
+
+.fi-panel-select .fi-brandbtn .fi-brandmenu-item-mark {
+  @apply w-4.5 h-4.5 shrink-0 rounded text-[8px];
+}
+
+.fi-panel-select .fi-brandbtn .fi-brandmenu-item-mark img {
+  @apply w-3.5 h-3.5;
+}
+
+.fi-panel-select .fi-brandbtn .fi-brandmark-custom img {
+  @apply w-full h-full;
+}
+
+.fi-panel-select-label {
+  @apply flex-1 min-w-0 truncate text-left font-medium;
 }
 
 .fi-brand-switcher .fi-dropdown-panel {
