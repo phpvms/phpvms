@@ -16,6 +16,7 @@ use App\Models\User;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Log;
 
 /**
  * Prefile a flight through the API, as an ACARS client does.
@@ -287,3 +288,33 @@ test('decimal speeds are rounded into the integer columns, keyed or not', functi
     expect($rows->map(fn ($r): array => [(float) $r->gs, (float) $r->ias])->all())
         ->toBe([[245.0, 230.0], [247.0, 231.0], [245.0, 230.0]]);
 });
+
+/*
+ * A simulator in a menu or reloading can report a position no aircraft can be at:
+ * one seen in production had latitude 0, longitude 90 and altitudes of -1.38
+ * million feet, which overflows the altitude columns. Such a point is dropped with
+ * a warning, and the rest of its batch is written.
+ */
+test('a position no aircraft can be at is dropped, and the rest of the batch is written', function (array $junk): void {
+    Log::spy();
+    [$pirep] = prefileFlight();
+    $at = Carbon::now('UTC');
+
+    test()->post('/api/pireps/'.$pirep->id.'/acars/positions', ['positions' => [
+        point($at->copy(), 40.64, -73.78, ['altitude_agl' => 1200, 'altitude_msl' => 1213]),
+        point($at->copy()->addSeconds(10), 40.65, -73.77, ['altitude' => 1500]),
+        // The newest: it must not become the flight's position either.
+        point($at->copy()->addSeconds(20), $junk['lat'], $junk['lon'], $junk['extra']),
+    ]])->assertStatus(200)->assertJson(['count' => 2]);
+
+    expect(DB::table('acars')->where('pirep_id', $pirep->id)->count())->toBe(2)
+        ->and((float) positionRow($pirep)->lat)->toBe(40.65);
+
+    Log::shouldHaveReceived('warning')->once()->withArgs(fn (string $message, array $context): bool => $context['pirep_id'] === $pirep->id);
+    Log::shouldNotHaveReceived('error');
+})->with([
+    'seen in production'          => [['lat' => 0, 'lon' => 90.00032, 'extra' => ['altitude_agl' => -1376274.87, 'altitude_msl' => -1376257.75]]],
+    'latitude past a pole'        => [['lat' => 91.5, 'lon' => 2.35, 'extra' => []]],
+    'longitude past 180'          => [['lat' => 48.85, 'lon' => 181.2, 'extra' => []]],
+    'altitude above any aircraft' => [['lat' => 48.85, 'lon' => 2.35, 'extra' => ['altitude' => 150000]]],
+]);

@@ -153,6 +153,18 @@ class AcarsController extends Controller
                 unset($position['altitude']);
             }
 
+            if (!$this->isPossiblePosition($position)) {
+                Log::warning('Dropped an ACARS position no aircraft can be at', [
+                    'pirep_id'     => $id,
+                    'lat'          => $position['lat'] ?? null,
+                    'lon'          => $position['lon'] ?? null,
+                    'altitude_agl' => $position['altitude_agl'] ?? null,
+                    'altitude_msl' => $position['altitude_msl'] ?? null,
+                ]);
+
+                continue;
+            }
+
             // Integer columns; Postgres rejects a decimal (22P02) and the row is lost.
             foreach (['gs', 'ias'] as $speed) {
                 if (isset($position[$speed]) && is_numeric($position[$speed])) {
@@ -227,6 +239,23 @@ class AcarsController extends Controller
         event(new AcarsUpdate($pirep, $latest));
 
         return $this->message($count.' positions added', $count);
+    }
+
+    /**
+     * Whether an aircraft can be there. A simulator in a menu or reloading can
+     * report junk (latitude 0, longitude 90, altitudes of -1.38 million feet),
+     * which would also overflow the altitude columns and lose the row anyway.
+     */
+    private function isPossiblePosition(array $position): bool
+    {
+        $within = fn (string $key, float $min, float $max): bool => !isset($position[$key])
+            || !is_numeric($position[$key])
+            || ((float) $position[$key] >= $min && (float) $position[$key] <= $max);
+
+        return $within('lat', -90, 90)
+            && $within('lon', -180, 180)
+            && $within('altitude_agl', -2000, 100000)
+            && $within('altitude_msl', -2000, 100000);
     }
 
     /**
