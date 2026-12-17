@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Awards;
 
+use App\Models\AwardRule;
 use Filament\QueryBuilder\Constraints\Constraint;
 use Filament\QueryBuilder\Forms\Components\RuleBuilder;
 use Filament\Tables\Filters\QueryBuilder;
@@ -71,6 +72,11 @@ class StandaloneQueryBuilder extends QueryBuilder
      */
     public function assertConstraintsRegistered(array $rules): void
     {
+        // The builder strips malformed rules the same way, so check the shape first.
+        if (!AwardRule::isWellFormedTree($rules)) {
+            throw CriteriaCompilationFailed::malformedTree();
+        }
+
         foreach ($rules as $key => $rule) {
             $type = is_array($rule) ? ($rule['type'] ?? null) : null;
 
