@@ -3,6 +3,7 @@
 namespace App\Contracts;
 
 use Exception;
+use GuzzleHttp\Exception\GuzzleException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 
@@ -43,7 +44,7 @@ abstract class Metar
             $raw_metar = $this->get_metar($icao);
         } catch (Exception $exception) {
             // Not cached: the report shows again as soon as the provider answers.
-            Log::error('Error getting METAR: '.$exception->getMessage(), ['exception' => $exception]);
+            $this->logFailure('METAR', $exception);
 
             return '';
         }
@@ -71,7 +72,7 @@ abstract class Metar
             $taf = $this->get_taf($icao);
         } catch (Exception $exception) {
             // Not cached: the report shows again as soon as the provider answers.
-            Log::error('Error getting TAF: '.$exception->getMessage(), ['exception' => $exception]);
+            $this->logFailure('TAF', $exception);
 
             return '';
         }
@@ -79,5 +80,17 @@ abstract class Metar
         Cache::put($key, $taf, $taf === '' ? ($cache['missing_time'] ?? 15 * 60) : $cache['time']);
 
         return $taf;
+    }
+
+    /**
+     * A provider that times out or answers with an error is an outage outside
+     * phpVMS, and the page just shows no report: a warning. Anything else is a
+     * bug in the provider: an error.
+     */
+    private function logFailure(string $report, Exception $exception): void
+    {
+        $level = $exception instanceof GuzzleException ? 'warning' : 'error';
+
+        Log::{$level}("Error getting {$report}: ".$exception->getMessage(), ['exception' => $exception]);
     }
 }
