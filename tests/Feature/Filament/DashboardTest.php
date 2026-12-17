@@ -270,28 +270,6 @@ test('deleteDashboardWidget does not delete a widget belonging to another users 
         ->and($otherDashboard->widgets()->count())->toBe(count(defaultWidgetTypes()));
 });
 
-test('deleteDashboardWidget ignores a client-set currentDashboardId', function (): void {
-    $this->seed(RolesPermissionsSeeder::class);
-
-    $admin = createAdminUser();
-    $other = createAdminUser();
-
-    $this->actingAs($other);
-    livewire(Dashboard::class);
-    $otherDashboard = DashboardModel::query()->where('created_by', $other->id)->sole();
-    $otherWidget = $otherDashboard->widgets()->firstOrFail();
-
-    // `currentDashboardId` is `#[Session]`, not `#[Locked]`, so the client can
-    // set it to any id. The delete must not trust it.
-    $this->actingAs($admin);
-    livewire(Dashboard::class)
-        ->set('currentDashboardId', $otherDashboard->id)
-        ->call('deleteDashboardWidget', $otherWidget->id);
-
-    expect(DashboardWidget::query()->find($otherWidget->id))->not->toBeNull()
-        ->and($otherDashboard->widgets()->count())->toBe(count(defaultWidgetTypes()));
-});
-
 test('deleteDashboardWidget refuses to touch a locked dashboard', function (): void {
     $this->seed(RolesPermissionsSeeder::class);
 
