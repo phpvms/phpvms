@@ -26,7 +26,7 @@ it('loads each pilot airline with the awards instead of once per row', function 
 
     DB::flushQueryLog();
     DB::enableQueryLog();
-    $html = (new LatestAwards())->run()->render();
+    $html = new LatestAwards()->run()->render();
     $airlineQueries = collect(DB::getQueryLog())->filter(fn (array $query): bool => str_contains($query['query'], 'from "airlines"') || str_contains($query['query'], 'from `airlines`'));
     DB::disableQueryLog();
 

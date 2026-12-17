@@ -15,6 +15,8 @@ use App\Enums\PirepState;
 use App\Enums\SimType;
 use App\Events\PirepStateChange;
 use App\Events\PirepStatusChange;
+use App\Features\AircraftHolds\Contracts\HoldsAircraft;
+use App\Filament\Resources\Pireps\PirepResource;
 use App\Support\Units\Fuel;
 use App\Traits\HasNanoIds;
 use Database\Factories\PirepFactory;
@@ -37,6 +39,7 @@ use Override;
 use Spatie\Activitylog\LogOptions;
 use Spatie\Activitylog\Models\Activity;
 use Spatie\Activitylog\Traits\LogsActivity;
+use Throwable;
 
 /**
  * @property string      $id
@@ -162,7 +165,7 @@ use Spatie\Activitylog\Traits\LogsActivity;
  * @mixin \Eloquent
  */
 #[WithoutIncrementing]
-class Pirep extends Model
+class Pirep extends Model implements HoldsAircraft
 {
     use AttributeEvents;
 
@@ -616,6 +619,26 @@ class Pirep extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class, 'user_id');
+    }
+
+    public function aircraftHoldLabel(): string
+    {
+        $flight = filled($this->ident) ? $this->ident : 'pirep '.$this->id;
+        $pilot = $this->user->ident ?? 'pilot '.$this->user_id;
+
+        return 'PIREP: '.$flight.' ('.$pilot.')';
+    }
+
+    /**
+     * The admin view of the PIREP. Null when no panel can build the URL.
+     */
+    public function aircraftHoldUrl(): ?string
+    {
+        try {
+            return PirepResource::getUrl('view', ['record' => $this]);
+        } catch (Throwable) {
+            return null;
+        }
     }
 
     #[Override]

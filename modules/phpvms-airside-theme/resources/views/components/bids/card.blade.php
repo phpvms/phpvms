@@ -37,6 +37,9 @@
     </x-slot:header>
 
     <x-vms::ui.stats :items="$stats" :columns="3" />
+    @if ($row->bid->aircraftReleased)
+        <x-ts-alert color="amber" light shadowless class="mt-2" role="status">Your aircraft was released. Pick another before generating a flight plan.</x-ts-alert>
+    @endif
     <p class="mt-2 text-xs">
         @if ($row->expiresAt)
             @php($expires = \Illuminate\Support\Carbon::parse($row->expiresAt)->utc())

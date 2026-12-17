@@ -5,8 +5,13 @@ declare(strict_types=1);
 namespace App\Features\Tour;
 
 use App\Contracts\Service;
+use App\Exceptions\BidExistsForAircraft;
 use App\Exceptions\BidExistsForFlight;
 use App\Exceptions\UserBidLimit;
+use App\Features\AircraftHolds\Actions\HoldAircraft;
+use App\Features\AircraftHolds\Actions\ReleaseAircraft;
+use App\Features\AircraftHolds\Actions\RenewAircraftHold;
+use App\Features\AircraftHolds\Exceptions\AircraftAlreadyHeld;
 use App\Features\Tour\Enums\TourStatus;
 use App\Features\Tour\Events\TourCancelled;
 use App\Features\Tour\Events\TourCompleted;
@@ -20,6 +25,7 @@ use App\Models\Flight;
 use App\Models\Pirep;
 use App\Models\User;
 use App\Services\BidService;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -37,6 +43,9 @@ class TourService extends Service
 {
     public function __construct(
         private readonly BidService $bidSvc,
+        private readonly HoldAircraft $holdAircraft,
+        private readonly RenewAircraftHold $renewHold,
+        private readonly ReleaseAircraft $releaseAircraft,
     ) {}
 
     /**
@@ -47,6 +56,10 @@ class TourService extends Service
      * flight they named — BidService::addBid() is typed `: Bid` and its callers
      * expect that flight's bid.
      *
+     * The run holds the aircraft for the pilot; the leg bids hold nothing of
+     * their own.
+     *
+     * @throws BidExistsForAircraft when the aircraft is held for another pilot
      * @throws ValidationException
      */
     public function start(Flight $anyLeg, User $user, ?Aircraft $aircraft = null): Bid
@@ -75,10 +88,9 @@ class TourService extends Service
         $firstLeg = $legs->first();
 
         return DB::transaction(function () use ($anyLeg, $user, $aircraft, $bundle, $legs, $firstLeg): Bid {
-            // Same three locks in the same order as BidService::addBid(), taken
-            // before any consistent read. `bids` has no unique index on
-            // aircraft_id, so the aircraft lock is the only thing stopping two
-            // pilots reserving one airframe; the user lock is what makes a
+            // Same three locks in the same order as PlaceBid, taken before any
+            // consistent read, so a tour start, a bid and a hold never deadlock
+            // against each other. The user lock is what makes a
             // double-submitted start return the existing tour instead of dying
             // on bids_user_flight_unique.
             $lockedUser = User::query()->whereKey($user->id)->lockForUpdate()->firstOrFail();
@@ -162,6 +174,10 @@ class TourService extends Service
                 'started_at' => Carbon::now('UTC'),
             ]);
 
+            if ($lockedAircraft instanceof Aircraft) {
+                $this->holdForRun($lockedAircraft, $tour, $lockedUser);
+            }
+
             foreach ($legs as $leg) {
                 Bid::query()->updateOrCreate(
                     ['user_id' => $lockedUser->id, 'flight_id' => $leg->id],
@@ -244,6 +260,12 @@ class TourService extends Service
 
         $tour->save();
 
+        if ($everyLegFiled) {
+            $this->releaseRunAircraft($tour);
+        } else {
+            $this->renewAircraftHold($tour);
+        }
+
         if ($newlyFiledLegs !== []) {
             $flight = $pirep->flight;
 
@@ -268,7 +290,65 @@ class TourService extends Service
         }
 
         $tour = $this->liveTourForFlight($pirep->user_id, $pirep->flight_id);
-        $tour?->update(['pirep_id' => $pirep->id]);
+        if (!$tour instanceof UserTour) {
+            return;
+        }
+
+        $tour->update(['pirep_id' => $pirep->id]);
+        $this->renewAircraftHold($tour);
+    }
+
+    /**
+     * Push the run's aircraft hold out to `tours.aircraft_hold_days` from now,
+     * on leg activity. A hold that has lapsed is not revived: the pilot picks
+     * an aircraft again.
+     */
+    public function renewAircraftHold(UserTour $tour): void
+    {
+        if ($tour->status !== TourStatus::InProgress || !$tour->aircraft instanceof Aircraft) {
+            return;
+        }
+
+        $this->renewHold->handle($tour->aircraft, $tour, $this->aircraftHoldUntil());
+    }
+
+    /**
+     * Give the run another aircraft: hold it for the pilot, free the one the run
+     * held before, and put it on the run and every leg bid still open (a filed
+     * leg's bid is gone already). Used when the pilot picks again after the
+     * hold lapsed, and by the admin reassign.
+     *
+     * @throws BidExistsForAircraft when the aircraft is held for another pilot
+     */
+    public function reassignAircraft(UserTour $tour, Aircraft $aircraft): void
+    {
+        DB::transaction(function () use ($tour, $aircraft): void {
+            $previous = $tour->aircraft;
+
+            $this->holdForRun($aircraft, $tour, $tour->user);
+
+            if ($previous instanceof Aircraft && !$previous->is($aircraft)) {
+                $this->releaseAircraft->handle($previous, $tour);
+            }
+
+            $tour->aircraft()->associate($aircraft);
+            $tour->save();
+
+            Bid::query()
+                ->where('user_tour_id', $tour->id)
+                ->update(['aircraft_id' => $aircraft->id, 'aircraft_released_at' => null]);
+        });
+    }
+
+    /**
+     * When a tour hold taken or renewed now lapses: `tours.aircraft_hold_days`
+     * from now, or null when that setting is 0.
+     */
+    public function aircraftHoldUntil(): ?CarbonInterface
+    {
+        $days = max(0, (int) setting('tours.aircraft_hold_days', 7));
+
+        return $days === 0 ? null : Carbon::now('UTC')->addDays($days);
     }
 
     /** The pilot gave up, was removed, or a leg failed to complete cleanly. */
@@ -346,6 +426,11 @@ class TourService extends Service
         }
 
         DB::transaction(function () use ($tour, $status): void {
+            // The pilot first, as PlaceBid does: picking an aircraft again
+            // writes the run after locking a leg, and this locks the run before
+            // the legs, so without it the two could deadlock.
+            User::query()->whereKey($tour->user_id)->lockForUpdate()->first();
+
             // Re-read under a row lock: a pilot cancelling while the hourly
             // expiry sweeps the same run must not both get past the check above.
             $current = UserTour::query()->whereKey($tour->id)->lockForUpdate()->first();
@@ -366,6 +451,12 @@ class TourService extends Service
             // and left behind it would hold an aircraft forever.
             Bid::query()->where('user_tour_id', $tour->id)->delete();
 
+            // The aircraft last, as PlaceBid locks a leg's flight before the
+            // aircraft: writing the aircraft before removeBid() locks the legs
+            // could deadlock against it. The run's bids are gone by now, so
+            // the hold cannot be handed to one of them.
+            $this->releaseRunAircraft($current);
+
             $tour->status = $status;
             $tour->save();
 
@@ -375,6 +466,25 @@ class TourService extends Service
                 default               => null,
             };
         });
+    }
+
+    /**
+     * @throws BidExistsForAircraft when the aircraft is held for another pilot
+     */
+    private function holdForRun(Aircraft $aircraft, UserTour $tour, ?User $pilot): void
+    {
+        try {
+            $this->holdAircraft->handle($aircraft, $tour, $pilot, $this->aircraftHoldUntil());
+        } catch (AircraftAlreadyHeld) {
+            throw new BidExistsForAircraft($aircraft);
+        }
+    }
+
+    private function releaseRunAircraft(UserTour $tour): void
+    {
+        if ($tour->aircraft instanceof Aircraft) {
+            $this->releaseAircraft->handle($tour->aircraft, $tour);
+        }
     }
 
     /**
