@@ -81,7 +81,9 @@ test('admin dashboard renders the welcome heading and the new widgets', function
     // The widgets are lazy-loaded, so their content is checked via livewire().
     $response = $this->get(Dashboard::getUrl())
         ->assertSuccessful()
-        ->assertSee('Welcome back, Jordan Rivera')
+        // The private name, as on the public pages: the heading shows on any shared screen.
+        ->assertSee('Welcome back, Jordan R')
+        ->assertDontSee('Welcome back, Jordan Rivera')
         ->assertSee(__('filament.dashboard.edit_layout'))
         ->assertSee(__('filament.dashboard.save_layout'))
         ->assertSeeHtml('data-dashboard-layout-edit')
