@@ -314,7 +314,12 @@ test('a tampered SQL-fragment setting never reaches the SQL string', function (a
         expect($criteriaCompilationFailed->getMessage())->not->toContain($fragment);
     }
 
-    expect(collect(DB::getQueryLog())->pluck('query')->implode("\n"))
+    // Schema introspection (e.g. MariaDB's column listing) has its own "select 1".
+    $awardSql = collect(DB::getQueryLog())->pluck('query')
+        ->reject(fn (string $sql): bool => (bool) preg_match('/information_schema|pg_catalog|sqlite_master|pragma_/i', $sql))
+        ->implode("\n");
+
+    expect($awardSql)
         ->not->toContain($fragment)
         ->not->toContain('drop table');
 })->with([
