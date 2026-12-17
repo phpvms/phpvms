@@ -7,6 +7,7 @@ namespace App\Features\OAuth;
 use App\Contracts\Service;
 use App\Features\OAuth\Helpers\OAuthConnectionService;
 use App\Models\UserOAuthToken;
+use GuzzleHttp\Exception\ClientException;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Log;
 use InvalidArgumentException;
@@ -88,7 +89,10 @@ class OAuthService extends Service
             Log::debug('OAuth token refresh for user_id '.$token->user_id.' and connection '.$token->connection_id);
         } catch (Throwable $throwable) {
             // Whatever went wrong with this token, the others still need refreshing.
-            Log::error('Error updating OAuth tokens: '.$throwable->getMessage(), ['exception' => $throwable, 'token_id' => $token->id]);
+            // A provider refusing the refresh token (revoked by the user, or invalidated)
+            // is nothing phpVMS can fix, the user links the account again: a warning.
+            $level = $throwable instanceof ClientException ? 'warning' : 'error';
+            Log::{$level}('Error updating OAuth tokens: '.$throwable->getMessage(), ['exception' => $throwable, 'token_id' => $token->id]);
         }
 
         // The account may have been unlinked in the meantime; refresh() would throw.
