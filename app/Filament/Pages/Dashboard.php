@@ -196,7 +196,7 @@ class Dashboard extends DynamicDashboard
         /** @var User $user */
         $user = auth()->user();
 
-        return __('filament.dashboard.welcome', ['name' => $user->name]);
+        return __('filament.dashboard.welcome', ['name' => $user->name_private]);
     }
 
     #[Override]
