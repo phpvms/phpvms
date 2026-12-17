@@ -83,6 +83,19 @@ class AwardRunService
     }
 
     /**
+     * Compile `$tree` against the award's vocabulary without running it, so a
+     * tree that would fail at run time is caught where it is loaded or imported.
+     *
+     * @param array<string, mixed> $tree
+     *
+     * @throws CriteriaCompilationFailed
+     */
+    public static function assertCompiles(Award $award, array $tree): void
+    {
+        app(CriteriaCompiler::class)->compile(User::query(), $tree, self::constraints($award), User::class);
+    }
+
+    /**
      * The award vocabulary: every `users` column, every saved snippet, the
      * PIREP constraint, and the tour constraint.
      *

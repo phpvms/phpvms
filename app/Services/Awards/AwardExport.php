@@ -62,11 +62,19 @@ class AwardExport
             throw new InvalidArgumentException('Award document has a conditions tree the rule builder cannot read.');
         }
 
+        $trigger = AwardTrigger::tryFrom((string) ($document['trigger'] ?? '')) ?? AwardTrigger::Pirep;
+
+        try {
+            AwardRunService::assertCompiles(new Award(['trigger' => $trigger]), $document['conditions']);
+        } catch (CriteriaCompilationFailed $criteriaCompilationFailed) {
+            throw new InvalidArgumentException('Award document has conditions that cannot be applied: '.$criteriaCompilationFailed->getMessage(), 0, $criteriaCompilationFailed);
+        }
+
         $award = Award::create([
             'name'        => $document['name'],
             'description' => is_string($document['description'] ?? null) ? $document['description'] : null,
             'image_url'   => is_string($document['image_url'] ?? null) ? $document['image_url'] : null,
-            'trigger'     => AwardTrigger::tryFrom((string) ($document['trigger'] ?? '')) ?? AwardTrigger::Pirep,
+            'trigger'     => $trigger,
             'active'      => 0,
         ]);
 

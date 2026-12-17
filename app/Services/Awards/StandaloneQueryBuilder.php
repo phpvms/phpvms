@@ -5,8 +5,11 @@ declare(strict_types=1);
 namespace App\Services\Awards;
 
 use App\Models\AwardRule;
+use Closure;
 use Filament\QueryBuilder\Constraints\Constraint;
+use Filament\QueryBuilder\Constraints\Operators\Operator;
 use Filament\QueryBuilder\Forms\Components\RuleBuilder;
+use Filament\Schemas\Schema;
 use Filament\Tables\Filters\QueryBuilder;
 use Illuminate\Database\Eloquent\Model;
 use Override;
@@ -91,6 +94,33 @@ class StandaloneQueryBuilder extends QueryBuilder
             if (!is_string($type) || !array_key_exists($type, $this->constraints)) {
                 throw CriteriaCompilationFailed::unknownConstraint(is_string($type) ? $type : (string) $key);
             }
+        }
+    }
+
+    /**
+     * Fail when a rule applies no filter.
+     *
+     * The vendor skips a rule whose operator is blank or unknown, or whose
+     * settings fail the rule's own validation, and returns the query without
+     * that criterion. For an award that is a grant to every user, so any rule
+     * the callback never reached throws instead.
+     *
+     * @param array<string, mixed> $rule
+     *
+     * @throws CriteriaCompilationFailed
+     */
+    #[Override]
+    protected function tapOperatorFromRule(array $rule, Schema $schema, Closure $callback, bool $shouldUseRawSettings = false): void
+    {
+        $applied = false;
+
+        parent::tapOperatorFromRule($rule, $schema, function (Operator $operator) use ($callback, &$applied): void {
+            $applied = true;
+            $callback($operator);
+        }, $shouldUseRawSettings);
+
+        if (!$applied) {
+            throw CriteriaCompilationFailed::ruleNotApplied(is_string($rule['type'] ?? null) ? $rule['type'] : '');
         }
     }
 }

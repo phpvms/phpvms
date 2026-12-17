@@ -120,8 +120,8 @@ class EditAward extends EditRecord
      * A tree the builder cannot read opens empty rather than fataling the
      * page: `Builder` assumes every node is an array and throws a TypeError on
      * anything else, which leaves the award uneditable and so unrepairable.
-     * A malformed rule or one naming an unregistered constraint would instead
-     * be stripped silently. Either way the admin is told, because saving from
+     * A malformed rule, one naming an unregistered constraint, or one whose
+     * operator or settings cannot be applied would instead be dropped silently. Either way the admin is told, because saving from
      * here replaces what is stored.
      *
      * @param  array<string, mixed> $data
@@ -134,7 +134,7 @@ class EditAward extends EditRecord
 
         $constraintNames = array_keys(AwardForm::criteriaField($this->getRecord())->getConstraints());
 
-        if (!AwardRule::isWellFormedTree($tree, $constraintNames)) {
+        if (!AwardRule::isWellFormedTree($tree, $constraintNames) || !$this->treeCompiles($tree)) {
             Notification::make()
                 ->warning()
                 ->title(__('filament.award_conditions_unreadable'))
@@ -148,6 +148,23 @@ class EditAward extends EditRecord
         $data['conditions'] = $tree;
 
         return $data;
+    }
+
+    /**
+     * A rule whose operator or settings the builder cannot apply opens as an
+     * empty rule; compiling the stored tree is what tells the two apart.
+     *
+     * @param array<string, mixed> $tree
+     */
+    private function treeCompiles(array $tree): bool
+    {
+        try {
+            AwardRunService::assertCompiles($this->getRecord(), $tree);
+        } catch (CriteriaCompilationFailed) {
+            return false;
+        }
+
+        return true;
     }
 
     /**
