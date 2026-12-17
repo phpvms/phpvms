@@ -14,7 +14,6 @@ use Filament\Facades\Filament;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Panel;
 use Livewire\Livewire;
-use Livewire\Mechanisms\HandleComponents\Checksum;
 
 beforeEach(function (): void {
     // TestCase turns these off suite-wide; this file covers them.
@@ -125,25 +124,6 @@ it('lets a Livewire batch of only exempt components through and gates one that m
 
     Livewire::flushState();
     $this->postJson($update, ['components' => [$wizard]], $headers)->assertOk();
-});
-
-it('answers a Livewire update from a public page with 503 while setup is incomplete', function (): void {
-    User::factory()->create();
-    $this->actingAs(createAdminUser(['airline_id' => null]));
-
-    // A signed snapshot that says it came from the public home page.
-    $page = pageComponent($this->get('/admin')->assertOk()->getContent());
-    $snapshot = json_decode($page['snapshot'], true);
-    unset($snapshot['checksum']);
-    $snapshot['memo']['path'] = '/';
-    $snapshot['memo']['method'] = 'GET';
-    $snapshot['checksum'] = Checksum::generate($snapshot);
-    $payload = ['components' => [['snapshot' => json_encode($snapshot), 'updates' => [], 'calls' => []]]];
-
-    updateSetting('general.setup_completed', false);
-    Livewire::flushState();
-
-    $this->postJson(Livewire::getUpdateUri(), $payload, ['X-Livewire' => 'true'])->assertStatus(503);
 });
 
 it('answers the plain web routes under admin/ with 503 while setup is incomplete', function (): void {

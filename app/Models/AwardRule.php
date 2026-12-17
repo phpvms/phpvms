@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Models;
 
 use Database\Factories\AwardRuleFactory;
+use Filament\QueryBuilder\Constraints\Constraint;
+use Filament\QueryBuilder\Forms\Components\RuleBuilder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -72,36 +74,56 @@ class AwardRule extends Model
     }
 
     /**
-     * True when every node in a tree is shaped the way the rule builder needs:
-     * an array carrying a string `type`, with nested groups likewise.
+     * True when every node in a tree is shaped the way the rule builder needs,
+     * and, given `$constraintNames`, names a registered constraint.
      *
-     * Filament's `Builder` assumes that shape while hydrating the form and
-     * fatals on anything else, which strands the award on a 500 edit page. The
-     * criteria the admin builds are always well formed; an imported document is
-     * not, so it is checked before it is stored. Same walk as `snippetNames()`,
-     * but rejecting what that one steps over.
+     * Mirrors `RuleBuilder::getValidRules()` (Filament 5.12): an array with a
+     * string `type` and an array `data`; for a constraint, a string-or-null
+     * `operator` and an array-or-null `settings`; for an OR block, an array of
+     * groups, each an array whose `rules` is an array. The builder silently
+     * strips any rule failing those checks while hydrating, so the edit form
+     * opens without it and the compiler builds a query missing a criterion --
+     * for an award, a grant to every user. Callers reject the tree instead.
      *
-     * @param array<string, mixed> $rules
+     * @param array<array-key, mixed> $rules
+     * @param list<string>|null       $constraintNames
      */
-    public static function isWellFormedTree(array $rules): bool
+    public static function isWellFormedTree(array $rules, ?array $constraintNames = null): bool
     {
         foreach ($rules as $rule) {
-            if (!is_array($rule) || !is_string($rule['type'] ?? null)) {
+            if (!is_array($rule) || !is_string($rule['type'] ?? null) || !is_array($rule['data'] ?? [])) {
                 return false;
             }
 
-            $groups = $rule['data']['groups'] ?? [];
+            $data = $rule['data'] ?? [];
 
-            if (!is_array($groups)) {
-                return false;
-            }
+            if ($rule['type'] === RuleBuilder::OR_BLOCK_NAME) {
+                $groups = $data[RuleBuilder::OR_BLOCK_GROUPS_REPEATER_NAME] ?? [];
 
-            foreach ($groups as $group) {
-                $nested = is_array($group) ? $group['rules'] ?? [] : null;
-
-                if (!is_array($nested) || !self::isWellFormedTree($nested)) {
+                if (!is_array($groups)) {
                     return false;
                 }
+
+                foreach ($groups as $group) {
+                    $nested = is_array($group) ? $group['rules'] ?? [] : null;
+
+                    if (!is_array($nested) || !self::isWellFormedTree($nested, $constraintNames)) {
+                        return false;
+                    }
+                }
+
+                continue;
+            }
+
+            $operator = $data[Constraint::OPERATOR_SELECT_NAME] ?? null;
+            $settings = $data['settings'] ?? null;
+
+            if (($operator !== null && !is_string($operator)) || ($settings !== null && !is_array($settings))) {
+                return false;
+            }
+
+            if ($constraintNames !== null && !in_array($rule['type'], $constraintNames, true)) {
+                return false;
             }
         }
 

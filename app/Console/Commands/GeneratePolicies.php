@@ -102,7 +102,7 @@ class GeneratePolicies extends Command
             }
         }
 
-        if ($bestPrefix === null || $bestDir === null) {
+        if ($bestPrefix === null) {
             return null;
         }
 

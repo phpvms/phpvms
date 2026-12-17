@@ -272,9 +272,10 @@ class Dashboard extends DynamicDashboard
      *
      * Scoped through `getCurrentDashboard()`, which resolves via
      * `getAvailableDashboards()` and so only ever yields a dashboard owned by
-     * the current user. The raw `currentDashboardId` property is *not* usable
-     * as a scope: the vendor base class declares it `#[Session]`, not
-     * `#[Locked]`, so a client can set it to any id.
+     * the current user. The vendor base class declares `currentDashboardId`
+     * `#[Locked]` as well as `#[Session]` (filament-dynamic-dashboard 1.2), so
+     * a client can no longer set it; the ownership scope is kept so the delete
+     * does not depend on that vendor guarantee.
      *
      * Silently no-ops if the widget isn't on that dashboard — the client
      * already removed it from the DOM, so a 500 here would just be noise.

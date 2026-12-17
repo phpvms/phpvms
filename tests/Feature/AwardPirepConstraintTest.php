@@ -9,8 +9,10 @@ use App\Services\Awards\Constraints\Operators\PirepAggregateOperator;
 use App\Services\Awards\Constraints\Operators\PirepCountOperator;
 use App\Services\Awards\Constraints\Operators\PirepOperator;
 use App\Services\Awards\Constraints\PirepConstraint;
+use App\Services\Awards\CriteriaCompilationFailed;
 use App\Services\Awards\CriteriaCompiler;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Compile a tree consisting solely of PIREP rules against `users`.
@@ -298,19 +300,28 @@ test('a tampered setting applies nothing at apply time', function (PirepOperator
 
 /*
  * The parts of an aggregate that cannot be bound -- the function, the column
- * and the comparison -- come from server-side allowlists. A tampered value is
- * additionally replaced by the field's default before it ever reaches them, so
- * these settings survive as a valid query rather than applying nothing; what
- * matters is that the payload never reaches the SQL string.
+ * and the comparison -- come from server-side allowlists. A tampered value
+ * fails the operator's validation, so the rule cannot be applied and the
+ * compile fails closed; the payload never reaches the SQL string.
  */
 test('a tampered SQL-fragment setting never reaches the SQL string', function (array $tree, string $fragment): void {
-    $query = compilePirepTree($tree);
+    DB::enableQueryLog();
 
-    expect($query->toSql())->not->toContain($fragment)
-        ->and($query->toSql())->not->toContain('drop table');
+    try {
+        compilePirepTree($tree);
+        $this->fail('Expected the tampered rule to fail compilation.');
+    } catch (CriteriaCompilationFailed $criteriaCompilationFailed) {
+        expect($criteriaCompilationFailed->getMessage())->not->toContain($fragment);
+    }
 
-    // Still a runnable query, not a broken one.
-    expect($query->count())->toBe(0);
+    // Schema introspection (e.g. MariaDB's column listing) has its own "select 1".
+    $awardSql = collect(DB::getQueryLog())->pluck('query')
+        ->reject(fn (string $sql): bool => (bool) preg_match('/information_schema|pg_catalog|sqlite_master|pragma_/i', $sql))
+        ->implode("\n");
+
+    expect($awardSql)
+        ->not->toContain($fragment)
+        ->not->toContain('drop table');
 })->with([
     'aggregate function' => [
         fn (): array => pirepRule('aggregate', [

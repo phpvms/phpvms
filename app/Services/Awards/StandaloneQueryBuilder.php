@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace App\Services\Awards;
 
+use App\Models\AwardRule;
+use Closure;
 use Filament\QueryBuilder\Constraints\Constraint;
+use Filament\QueryBuilder\Constraints\Operators\Operator;
 use Filament\QueryBuilder\Forms\Components\RuleBuilder;
 use Filament\Schemas\Schema;
 use Filament\Tables\Filters\QueryBuilder;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Override;
 
@@ -54,36 +56,71 @@ class StandaloneQueryBuilder extends QueryBuilder
     }
 
     /**
-     * Drop rules whose constraint is no longer registered.
+     * Refuse a stored tree that names a constraint no longer registered.
      *
      * A stored tree outlives the constraint set that produced it: a snippet
      * row can be deleted, and an imported tree can name a constraint that
-     * never existed here. `RuleBuilder` silently omits an unknown block type
-     * from its child schemas, and the parent then throws an opaque
-     * `LogicException` for the missing schema (`QueryBuilder.php:213`).
+     * never existed here. `RuleBuilder::getDefaultChildSchemas()` silently
+     * strips such rules while hydrating, so this must run on the raw tree,
+     * before the rule builder is filled.
      *
      * Turn that into a named failure rather than skipping the rule. Dropping
      * it would leave the query missing a criterion, and for an award "fewer
      * criteria" means "more users qualify" -- a silent mass grant. Nested OR
-     * groups recurse through `$this`, so they are covered too.
+     * groups are walked too.
      *
-     * @template TModel of Model
+     * @param array<array-key, mixed> $rules
      *
-     * @param  Builder<TModel>      $query
-     * @param  array<string, mixed> $rules
-     * @return Builder<TModel>
+     * @throws CriteriaCompilationFailed
+     */
+    public function assertConstraintsRegistered(array $rules): void
+    {
+        // The builder strips malformed rules the same way, so check the shape first.
+        if (!AwardRule::isWellFormedTree($rules)) {
+            throw CriteriaCompilationFailed::malformedTree();
+        }
+
+        foreach ($rules as $key => $rule) {
+            $type = is_array($rule) ? ($rule['type'] ?? null) : null;
+
+            if ($type === RuleBuilder::OR_BLOCK_NAME) {
+                foreach ($rule['data'][RuleBuilder::OR_BLOCK_GROUPS_REPEATER_NAME] ?? [] as $group) {
+                    $this->assertConstraintsRegistered(is_array($group) ? ($group['rules'] ?? []) : []);
+                }
+
+                continue;
+            }
+
+            if (!is_string($type) || !array_key_exists($type, $this->constraints)) {
+                throw CriteriaCompilationFailed::unknownConstraint(is_string($type) ? $type : (string) $key);
+            }
+        }
+    }
+
+    /**
+     * Fail when a rule applies no filter.
+     *
+     * The vendor skips a rule whose operator is blank or unknown, or whose
+     * settings fail the rule's own validation, and returns the query without
+     * that criterion. For an award that is a grant to every user, so any rule
+     * the callback never reached throws instead.
+     *
+     * @param array<string, mixed> $rule
      *
      * @throws CriteriaCompilationFailed
      */
     #[Override]
-    public function applyRulesToQuery(Builder $query, array $rules, RuleBuilder $ruleBuilder): Builder
+    protected function tapOperatorFromRule(array $rule, Schema $schema, Closure $callback, bool $shouldUseRawSettings = false): void
     {
-        foreach ($rules as $key => $rule) {
-            if (!$ruleBuilder->getChildSchema((string) $key) instanceof Schema) {
-                throw CriteriaCompilationFailed::unknownConstraint((string) ($rule['type'] ?? $key));
-            }
-        }
+        $applied = false;
 
-        return parent::applyRulesToQuery($query, $rules, $ruleBuilder);
+        parent::tapOperatorFromRule($rule, $schema, function (Operator $operator) use ($callback, &$applied): void {
+            $applied = true;
+            $callback($operator);
+        }, $shouldUseRawSettings);
+
+        if (!$applied) {
+            throw CriteriaCompilationFailed::ruleNotApplied(is_string($rule['type'] ?? null) ? $rule['type'] : '');
+        }
     }
 }

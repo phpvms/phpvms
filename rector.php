@@ -23,14 +23,13 @@ return RectorConfig::configure()
         __DIR__.'/routes',
         __DIR__.'/resources',
         __DIR__.'/tests',
-    ])->withSetProviders()
+    ])
     ->withComposerBased(laravel: true)
     ->withPreparedSets(
         deadCode: true,
         codeQuality: true,
         codingStyle: true,
         typeDeclarations: true,
-        earlyReturn: true,
     )
     ->withPhpSets()
     ->withSkip([

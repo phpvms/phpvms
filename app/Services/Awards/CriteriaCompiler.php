@@ -55,6 +55,8 @@ class CriteriaCompiler
             ->maxRules($this->maxRules)
             ->maxNestingDepth($this->maxNestingDepth);
 
+        $filter->assertConstraintsRegistered($tree);
+
         if ($filter->exceedsRuleLimits($tree)) {
             throw CriteriaCompilationFailed::exceedsBounds($this->maxRules, $this->maxNestingDepth);
         }
