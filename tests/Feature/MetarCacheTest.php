@@ -10,7 +10,9 @@ use GuzzleHttp\Exception\ConnectException;
 use GuzzleHttp\Handler\MockHandler;
 use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Psr7\Request;
+use GuzzleHttp\Psr7\Response;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
 
 /*
  * Only a report was cached. An airport without a METAR or TAF (many small
@@ -106,3 +108,41 @@ it('does not remember an AviationWeather request that failed', function (): void
         // Both asked the provider: the failure was not cached as "no report".
         ->and($handler->count())->toBe(0);
 });
+
+/*
+ * A weather provider that cannot be reached, or answers with an error, is an
+ * outage outside phpVMS: the page shows no report, so it is a warning. Any other
+ * failure is a bug in the provider and stays an error.
+ */
+
+it('logs a weather provider that cannot be reached as a warning', function (string $report): void {
+    Log::spy();
+    $failure = new ConnectException('Operation timed out', new Request('GET', 'https://aviationweather.gov'));
+    $provider = new CountingMetarProvider([$failure]);
+
+    expect($provider->{$report}('LFPG'))->toBe('');
+
+    Log::shouldHaveReceived('warning')->once()->withArgs(fn (string $message): bool => str_contains($message, 'Operation timed out'));
+    Log::shouldNotHaveReceived('error');
+})->with(['METAR' => 'metar', 'TAF' => 'taf']);
+
+it('logs a weather provider answering with an error status as a warning', function (string $report): void {
+    Log::spy();
+    $handler = new MockHandler([new Response(503)]);
+    $provider = new AviationWeather(new HttpClient(new GuzzleClient(['handler' => HandlerStack::create($handler)])));
+
+    expect($provider->{$report}('LFPG'))->toBe('');
+
+    Log::shouldHaveReceived('warning')->once();
+    Log::shouldNotHaveReceived('error');
+})->with(['METAR' => 'metar', 'TAF' => 'taf']);
+
+it('still logs any other weather provider failure as an error', function (string $report): void {
+    Log::spy();
+    $provider = new CountingMetarProvider([new RuntimeException('Undefined array key 0')]);
+
+    expect($provider->{$report}('LFPG'))->toBe('');
+
+    Log::shouldHaveReceived('error')->once()->withArgs(fn (string $message): bool => str_contains($message, 'Undefined array key 0'));
+    Log::shouldNotHaveReceived('warning');
+})->with(['METAR' => 'metar', 'TAF' => 'taf']);
