@@ -2,11 +2,14 @@
 
 declare(strict_types=1);
 
+use Database\Seeders\RolesPermissionsSeeder;
+
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
 
 it('renders the panel switcher in the topbar tools, ahead of search, and a static brand in the sidebar', function (): void {
-    actingAs(actAsAdmin());
+    $this->seed(RolesPermissionsSeeder::class);
+    actingAs(createAdminUser());
 
     $html = get('/admin')->assertOk()->getContent();
 
