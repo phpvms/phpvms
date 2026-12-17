@@ -2204,10 +2204,6 @@
   transition: background-color 100ms;
 }
 
-.fi-brandbtn:hover {
-  @apply bg-[#2c333c];
-}
-
 .fi-brandbtn-mark {
   @apply grid w-6.75 h-6.75 rounded-[5px] bg-(--primary-600) text-white;
   place-items: center;
@@ -2298,7 +2294,8 @@
 }
 
 .fi-panel-select .fi-brandbtn {
-  @apply h-7 min-w-36 max-w-56 gap-2 rounded-lg px-1.5 text-[12px] leading-none;
+  /* Below sm the topbar is tight: shrink to the mark and chevron. */
+  @apply h-7 max-w-56 gap-2 sm:min-w-36 rounded-lg px-1.5 text-[12px] leading-none;
   padding-inline-end: 8px;
   background-color: color-mix(in oklab, #1b1f24 75%, black);
   border: 1px solid #333b45;
@@ -2327,7 +2324,7 @@
 }
 
 .fi-panel-select-label {
-  @apply flex-1 min-w-0 truncate text-left font-medium;
+  @apply flex-1 min-w-0 truncate text-left font-medium max-sm:hidden;
 }
 
 .fi-brand-switcher .fi-dropdown-panel {
