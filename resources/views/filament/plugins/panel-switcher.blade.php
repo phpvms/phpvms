@@ -9,54 +9,72 @@
             : \Illuminate\Support\Str::headline($panel->getId());
     };
 
-    $brandName ??= 'phpvms';
     $addonsUrl ??= null;
     // Addon icon URLs keyed by panel id; a panel without one shows initials.
     $panelIcons ??= [];
-    // Null means no airline logo uploaded: both marks below keep their
-    // built-in artwork.
+    // Null means no airline logo uploaded: the admin mark keeps its built-in
+    // artwork.
     $brandMark ??= null;
 
     // Colours for non-admin panel marks, from the v1 mockup; cycles if there
-    // are more panels than colours.
+    // are more panels than colours. Keyed by panel id so the trigger and its
+    // menu row get the same colour.
     $markColors = ['#6a4ddb', '#0e8585', '#b8365f'];
+    $panelColors = [];
+    foreach ($panels as $panel) {
+        if ($panel->getId() !== 'admin') {
+            $panelColors[$panel->getId()] = $markColors[count($panelColors) % count($markColors)];
+        }
+    }
 @endphp
 
-{{--
-    The console's brand button: mark, product name and current panel, doubling
-    as the panel switcher. Replaces the vendor logo, which theme.css hides.
-    With a single accessible panel there is nothing to switch to, so the same
-    button renders static, without the chevron or dropdown.
---}}
-@capture($brandButtonContent, $withChevron = true)
-    <span @class(['fi-brandbtn-mark', 'fi-brandmark-custom' => $brandMark !== null])>
-        {{-- Same built-in mark as the dropdown's admin row, so the two match. --}}
-        <img src="{{ $brandMark ?? asset('/assets/img/logo_blue.svg') }}" alt="" />
-    </span>
-    <span class="fi-brandbtn-text">
-        <span class="fi-brandbtn-name">{{ $brandName }}</span>
-        <span class="fi-brandbtn-panel">{{ $panelLabel($current) }}</span>
-    </span>
+@capture($panelMark, $panel)
+    @if ($panel->getId() === 'admin')
+        <span @class(['fi-brandmenu-item-mark', 'fi-brandmark-custom' => $brandMark !== null])>
+            <img src="{{ $brandMark ?? asset('/assets/img/logo_blue.svg') }}" alt="" />
+        </span>
+    @elseif (isset($panelIcons[$panel->getId()]))
+        <span class="fi-brandmenu-item-mark fi-brandmark-custom">
+            <img src="{{ $panelIcons[$panel->getId()] }}" alt="" />
+        </span>
+    @else
+        <span class="fi-brandmenu-item-mark" style="background-color: {{ $panelColors[$panel->getId()] ?? $markColors[0] }}" aria-hidden="true">
+            {{ mb_strtoupper(mb_substr($panelLabel($panel), 0, 2)) }}
+        </span>
+    @endif
+@endcapture
+
+@capture($triggerContent, $withChevron = true)
+    {{ $panelMark($current) }}
+    <span class="fi-panel-select-label">{{ $panelLabel($current) }}</span>
     @if ($withChevron)
         <x-filament::icon :icon="\Filafly\Icons\Phosphor\Enums\Phosphor::CaretDownLight" class="fi-brandbtn-chev" />
     @endif
 @endcapture
 
-<div class="fi-sidebar-top">
+{{--
+    Panel switcher, a select-style box in the topbar ahead of search: shows the
+    current panel and opens the list of panels plus the add-on manager. With a
+    single accessible panel there is nothing to switch to, so the box renders
+    static, without the chevron or dropdown.
+--}}
+<div class="fi-panel-select">
 @if (count($panels) > 1)
-    <x-filament::dropdown placement="bottom-start" :offset="2" width="none" class="fi-brand-switcher">
+    <x-filament::dropdown placement="bottom-end" :offset="4" width="none" class="fi-brand-switcher">
         <x-slot name="trigger">
-            <button type="button" class="fi-brandbtn">
-                {{ $brandButtonContent() }}
+            <button
+                type="button"
+                class="fi-brandbtn"
+                aria-label="{{ __('common.panels') }}: {{ $panelLabel($current) }}"
+            >
+                {{ $triggerContent() }}
             </button>
         </x-slot>
 
         <div class="fi-brandmenu-label">{{ __('common.panels') }}</div>
 
-        @php($nonAdminIndex = 0)
         @foreach ($panels as $panel)
             @php($isCurrent = $panel->getId() === $current->getId())
-            @php($isAdmin = $panel->getId() === 'admin')
             <a
                 href="{{ $panel->getUrl() ?? url($panel->getPath()) }}"
                 class="fi-brandmenu-item"
@@ -64,22 +82,10 @@
                 tabindex="-1"
                 @if ($isCurrent) aria-current="true" @endif
             >
-                @if ($isAdmin)
-                    <span @class(['fi-brandmenu-item-mark', 'fi-brandmark-custom' => $brandMark !== null])>
-                        <img src="{{ $brandMark ?? asset('/assets/img/logo_blue.svg') }}" alt="" />
-                    </span>
-                @elseif (isset($panelIcons[$panel->getId()]))
-                    <span class="fi-brandmenu-item-mark fi-brandmark-custom">
-                        <img src="{{ $panelIcons[$panel->getId()] }}" alt="" />
-                    </span>
-                @else
-                    <span class="fi-brandmenu-item-mark" style="background-color: {{ $markColors[$nonAdminIndex++ % count($markColors)] }}">
-                        {{ mb_strtoupper(mb_substr($panelLabel($panel), 0, 2)) }}
-                    </span>
-                @endif
+                {{ $panelMark($panel) }}
                 <span class="fi-brandmenu-item-text">
                     <strong>{{ $panelLabel($panel) }}</strong>
-                    <span>{{ $isAdmin ? 'Core phpvms' : '/'.$panel->getPath() }}</span>
+                    <span>{{ $panel->getId() === 'admin' ? 'Core phpvms' : '/'.$panel->getPath() }}</span>
                 </span>
                 @if ($isCurrent)
                     <x-filament::icon :icon="\Filafly\Icons\Phosphor\Enums\Phosphor::CheckLight" class="fi-brandmenu-check" />
@@ -96,7 +102,7 @@
     </x-filament::dropdown>
 @else
     <div class="fi-brandbtn">
-        {{ $brandButtonContent(withChevron: false) }}
+        {{ $triggerContent(withChevron: false) }}
     </div>
 @endif
 </div>

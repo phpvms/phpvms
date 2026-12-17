@@ -16,8 +16,8 @@ use Modules\AddonManager\Filament\Pages\Addons;
 use Throwable;
 
 /**
- * Renders a panel-switcher dropdown in the 44px brand band at the top of the
- * sidebar, which lines up with the topbar so the two read as one bar.
+ * Renders the static brand in the 44px band at the top of the sidebar, and a
+ * select-style panel switcher in the topbar, just ahead of the search box.
  *
  * Registered on the main admin panel and on every module panel (via the base
  * module panel-provider contract), it lists the main panel plus each module
@@ -45,6 +45,16 @@ final class PanelSwitcherPlugin implements Plugin
     {
         $panel->renderHook(
             PanelsRenderHook::SIDEBAR_START,
+            fn (): View => view('filament.plugins.panel-brand', [
+                'current'   => Filament::getCurrentOrDefaultPanel(),
+                'brandName' => app(Branding::class)->name(),
+                'brandMark' => $this->brandMark(),
+            ]),
+        );
+
+        // theme.css orders it ahead of the search trigger in the tools cluster.
+        $panel->renderHook(
+            PanelsRenderHook::GLOBAL_SEARCH_BEFORE,
             fn (): View => $this->renderSwitcher(),
         );
     }
@@ -82,18 +92,24 @@ final class PanelSwitcherPlugin implements Plugin
         usort($panels, static fn (Panel $a, Panel $b): int => ($b->getId() === 'admin') <=> ($a->getId() === 'admin'));
 
         return view('filament.plugins.panel-switcher', [
-            'panels'    => $panels,
-            'current'   => $current,
-            'brandName' => app(Branding::class)->name(),
-            // 64px is the switcher/table icon derivative. Null when the airline
-            // has uploaded nothing, so the blade keeps the built-in mark and an
-            // unconfigured install looks exactly as it did.
-            'brandMark' => app(Branding::class)->hasLogo()
-                ? app(Branding::class)->logo(64)
-                : null,
+            'panels'     => $panels,
+            'current'    => $current,
+            'brandMark'  => $this->brandMark(),
             'addonsUrl'  => $this->addonsUrl(),
             'panelIcons' => $this->panelIcons($panels),
         ]);
+    }
+
+    /**
+     * 64px is the switcher/table icon derivative. Null when the airline has
+     * uploaded nothing, so the blades keep the built-in mark and an
+     * unconfigured install looks exactly as it did.
+     */
+    private function brandMark(): ?string
+    {
+        return app(Branding::class)->hasLogo()
+            ? app(Branding::class)->logo(64)
+            : null;
     }
 
     /**
