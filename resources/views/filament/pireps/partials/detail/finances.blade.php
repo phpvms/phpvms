@@ -1,35 +1,38 @@
 @php
     /** @var \App\Models\Pirep $record */
-    $totalRevenue = $record->transactions->sum('credit');
-    $totalExpenses = $record->transactions->sum('debit');
-    $netCents = $totalRevenue - $totalExpenses;
+    // Airline books only: the pilot's own journal rows are their income, not airline revenue.
+    $summaries = \App\Queries\FinanceReportQuery::pirepSummary($record);
     $currency = setting('units.currency');
 
-    $fmtMoney = fn (int $cents): string => \Illuminate\Support\Number::currency($cents / 100, $currency);
-
-    $marginPct = $totalRevenue > 0 ? round(($netCents / $totalRevenue) * 100) : null;
+    // Amounts are in the currency's subunit (1 for JPY, 1000 for BHD), so money() divides.
+    $fmtMoney = fn (int $cents, ?string $code = null): string => money($cents, $code ?? $currency)->format();
 @endphp
 
-<div class="overview [grid-template-columns:repeat(3,minmax(0,1fr))]" aria-label="Finance figures">
-    <div class="overview__cell">
-        <span class="overview__icon overview__icon--blue">@svg('phosphor-money-light')</span>
-        <span class="overview__label">{{ __('common.revenue') }}</span>
-        <span class="overview__value">{{ $fmtMoney($totalRevenue) }}</span>
-        <span class="overview__note">{{ trans_choice('pireps.fare', 2) }}</span>
+@foreach ($summaries ?: [$currency => ['credits' => 0, 'debits' => 0, 'net' => 0]] as $rowCurrency => $summary)
+    @php
+        $marginPct = $summary['credits'] > 0 ? round(($summary['net'] / $summary['credits']) * 100) : null;
+    @endphp
+    <div class="overview [grid-template-columns:repeat(3,minmax(0,1fr))]" aria-label="Finance figures">
+        <div class="overview__cell">
+            <span class="overview__icon overview__icon--blue">@svg('phosphor-money-light')</span>
+            <span class="overview__label">{{ __('common.revenue') }}</span>
+            <span class="overview__value">{{ $fmtMoney($summary['credits'], (string) $rowCurrency) }}</span>
+            <span class="overview__note">{{ trans_choice('pireps.fare', 2) }}</span>
+        </div>
+        <div class="overview__cell">
+            <span class="overview__icon overview__icon--amber">@svg('phosphor-gas-pump-light')</span>
+            <span class="overview__label">{{ __('common.expenses') }}</span>
+            <span class="overview__value">{{ $fmtMoney($summary['debits'], (string) $rowCurrency) }}</span>
+            <span class="overview__note">{{ trans_choice('pireps.transaction', 2) }}</span>
+        </div>
+        <div class="overview__cell">
+            <span class="overview__icon overview__icon--teal">@svg('phosphor-gauge-light')</span>
+            <span class="overview__label">{{ __('common.net') }}</span>
+            <span class="overview__value {{ $summary['net'] >= 0 ? 'text-ok' : 'text-bad' }}">{{ $fmtMoney($summary['net'], (string) $rowCurrency) }}</span>
+            <span class="overview__note">{{ $marginPct !== null ? $marginPct.'% margin' : '—' }}</span>
+        </div>
     </div>
-    <div class="overview__cell">
-        <span class="overview__icon overview__icon--amber">@svg('phosphor-gas-pump-light')</span>
-        <span class="overview__label">{{ __('common.expenses') }}</span>
-        <span class="overview__value">{{ $fmtMoney($totalExpenses) }}</span>
-        <span class="overview__note">{{ trans_choice('pireps.transaction', 2) }}</span>
-    </div>
-    <div class="overview__cell">
-        <span class="overview__icon overview__icon--teal">@svg('phosphor-gauge-light')</span>
-        <span class="overview__label">{{ __('common.net') }}</span>
-        <span class="overview__value {{ $netCents >= 0 ? 'text-ok' : 'text-bad' }}">{{ $fmtMoney($netCents) }}</span>
-        <span class="overview__note">{{ $marginPct !== null ? $marginPct.'% margin' : '—' }}</span>
-    </div>
-</div>
+@endforeach
 
 @if ($record->fares->isNotEmpty())
     <div class="panel__head rounded-none">
@@ -88,7 +91,12 @@
             <tbody>
                 @foreach ($record->transactions->sortByDesc(fn ($tx): bool => $tx->credit > 0) as $tx)
                     <tr>
-                        <td class="tbl__primary">{{ $tx->memo ?? '—' }}</td>
+                        <td class="tbl__primary">
+                            {{ $tx->memo ?? '—' }}
+                            @if ($tx->journal?->type === \App\Enums\JournalType::USER)
+                                <span class="chip chip--mute chip--plain">{{ __('filament.finances.pilot_side') }}</span>
+                            @endif
+                        </td>
                         <td>
                             @if (filled($tx->transaction_group))
                                 <span class="chip chip--mute chip--plain">{{ $tx->transaction_group }}</span>
@@ -96,8 +104,8 @@
                                 —
                             @endif
                         </td>
-                        <td class="r"><span class="id {{ $tx->credit > 0 ? 'text-ok' : 'text-ink-4' }}">{{ $tx->credit > 0 ? '+'.$fmtMoney($tx->credit) : '—' }}</span></td>
-                        <td class="r"><span class="id {{ $tx->debit > 0 ? 'text-bad' : 'text-ink-4' }}">{{ $tx->debit > 0 ? '−'.$fmtMoney($tx->debit) : '—' }}</span></td>
+                        <td class="r"><span class="id {{ $tx->credit > 0 ? 'text-ok' : 'text-ink-4' }}">{{ $tx->credit > 0 ? '+'.$fmtMoney($tx->credit, $tx->currency) : '—' }}</span></td>
+                        <td class="r"><span class="id {{ $tx->debit > 0 ? 'text-bad' : 'text-ink-4' }}">{{ $tx->debit > 0 ? '−'.$fmtMoney($tx->debit, $tx->currency) : '—' }}</span></td>
                     </tr>
                 @endforeach
             </tbody>
