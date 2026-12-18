@@ -392,7 +392,7 @@ jobs:
           args: ${{ steps.version.outputs.discord_msg }}
 
       - name: Upload artifact for deployment job
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: phpvms-package
           path: "dist/*"
