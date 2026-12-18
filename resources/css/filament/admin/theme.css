@@ -571,6 +571,9 @@
  * 32px wrapper, anchored top, and the value reads high. Fill the whole chain,
  * then let the button's own flex centre the value. Block padding goes with it;
  * the inline padding stays because it is what clears the chevron. */
+/* Filament 5.12 lazy-loads the select inside an auto-height grid,
+ * .fi-async-component, which breaks that chain unless it fills the box too. */
+.fi-fo-field-content-col .fi-input-wrp > .fi-input-wrp-content-ctn > .fi-async-component,
 .fi-fo-field-content-col .fi-select-input,
 .fi-fo-field-content-col .fi-select-input > div,
 .fi-fo-field-content-col .fi-select-input-ctn,
