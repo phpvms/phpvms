@@ -5,6 +5,8 @@ declare(strict_types=1);
 require_once __DIR__.'/Support.php';
 
 use App\Models\SimBriefAttempt;
+use App\Services\SkylightSimBriefService;
+use Igaster\LaravelTheme\Facades\Theme;
 
 /**
  * 7.6: the OFP planning page under airside renders Blade with the SPA props.
@@ -51,4 +53,29 @@ it('sends a pilot with an existing briefing to it', function (): void {
     $this->actingAs($this->fixture['user'])
         ->get('/ofp/planning?flight_id='.$this->fixture['flight']->id)
         ->assertRedirect(route('frontend.ofp.briefing', $briefing->id));
+});
+
+it('refuses to plan an aircraft with no SimBrief type', function (): void {
+    $this->fixture['subfleet']->update(['simbrief_type' => null]);
+    $this->fixture['aircraft']->update(['icao' => '']);
+
+    $this->actingAs($this->fixture['user'])
+        ->get('/ofp/planning?flight_id='.$this->fixture['flight']->id.'&aircraft_id='.$this->fixture['aircraft']->id)
+        ->assertSessionHasErrors(['aircraftId' => SkylightSimBriefService::MISSING_TYPE]);
+
+    expect(SimBriefAttempt::query()->count())->toBe(0);
+});
+
+it('refuses the seven SimBrief form for an aircraft with no SimBrief type', function (): void {
+    updateSetting('general.theme', 'seven');
+    Theme::set('seven');
+    $this->fixture['user']->update(['simbrief_username' => 'pilot']);
+    $this->fixture['subfleet']->update(['simbrief_type' => null]);
+    $this->fixture['aircraft']->update(['icao' => '']);
+
+    $this->actingAs($this->fixture['user'])
+        ->get(route('frontend.simbrief.generate', ['flight_id' => $this->fixture['flight']->id, 'aircraft_id' => $this->fixture['aircraft']->id]))
+        ->assertRedirect(route('frontend.flights.index'));
+
+    expect(session('flash_notification')->first()->message)->toBe(SkylightSimBriefService::MISSING_TYPE);
 });

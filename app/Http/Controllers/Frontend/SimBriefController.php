@@ -149,6 +149,12 @@ class SimBriefController
         /** @var Aircraft $aircraft */
         $aircraft = Aircraft::with(['airline', 'sbaircraft', 'sbairframes', 'subfleet.fares'])->where('id', $aircraft_id)->first();
 
+        if (blank($aircraft->subfleet->simbrief_type) && blank($aircraft->icao)) {
+            flash()->error(SkylightSimBriefService::MISSING_TYPE);
+
+            return redirect(route('frontend.flights.index'));
+        }
+
         // Figure out the proper fares to use for this flight/aircraft
         $all_fares = $this->fareSvc->getFareWithOverrides($aircraft->subfleet->fares, $flight->fares);
 

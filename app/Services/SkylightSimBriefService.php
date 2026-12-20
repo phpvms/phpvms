@@ -19,6 +19,9 @@ use Illuminate\Validation\ValidationException;
 
 final readonly class SkylightSimBriefService
 {
+    // SimBrief answers a blank type with an opaque "Missing parameters!".
+    public const string MISSING_TYPE = 'This aircraft has no SimBrief type. Ask an admin to set the aircraft ICAO or the subfleet SimBrief type.';
+
     public function __construct(
         private BidService $bidService,
         private FareService $fareService,
@@ -49,6 +52,10 @@ final readonly class SkylightSimBriefService
             throw ValidationException::withMessages([
                 'aircraftId' => 'This aircraft is no longer eligible. Refresh the aircraft list.',
             ]);
+        }
+
+        if (blank($aircraft->subfleet->simbrief_type) && blank($aircraft->icao)) {
+            throw ValidationException::withMessages(['aircraftId' => self::MISSING_TYPE]);
         }
 
         $fares = $this->fareService->getFareWithOverrides($aircraft->subfleet->fares, $flight->fares);
