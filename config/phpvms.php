@@ -165,6 +165,11 @@ return [
      */
     'run_queued_jobs_in_cron' => env('RUN_QUEUED_JOBS_IN_CRON', false),
 
+    /**
+     * Managed hosting: the host runs backups, so core hides the Backups page and skips the backup schedule
+     */
+    'managed' => env('PHPVMS_MANAGED', false),
+
     /*
      * Default pagination limits for paginated endpoints. Replaces the
      * removed `config/repository.php` (Prettus l5-repository) defaults.

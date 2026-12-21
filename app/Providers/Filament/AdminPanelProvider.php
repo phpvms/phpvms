@@ -5,7 +5,7 @@ namespace App\Providers\Filament;
 use App\Contracts\Addons\AddonServiceProvider;
 use App\Enums\NavigationGroup as EnumsNavigationGroup;
 use App\Features\Addons\Support\BootCache;
-use App\Filament\Pages\Backups;
+use App\Filament\Backups\Backups;
 use App\Filament\Pages\Dashboard;
 use App\Filament\Setup\CreateFirstUser;
 use App\Filament\Setup\WebInstaller;
@@ -113,7 +113,8 @@ class AdminPanelProvider extends BasePanelProvider
             ])
             // Base plugins (panel switcher, caches, language) come from
             // applyConsoleChrome(); plugins() is additive.
-            ->plugins([
+            // Managed hosts run backups themselves, so the page is not registered.
+            ->plugins(config('phpvms.managed') ? [] : [
                 FilamentSpatieLaravelBackupPlugin::make()
                     ->usingPage(Backups::class),
             ]);
