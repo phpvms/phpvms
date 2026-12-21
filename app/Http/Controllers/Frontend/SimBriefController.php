@@ -34,6 +34,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Inertia\Response as InertiaResponse;
 
@@ -529,7 +530,17 @@ class SimBriefController
             return redirect()->route('frontend.ofp.briefing', $existing->id);
         }
 
-        if ($aircraftId === null) {
+        $result = null;
+        if ($aircraftId !== null) {
+            try {
+                $result = $this->skylightSimBriefService->begin($user, $flight, $aircraftId);
+            } catch (ValidationException $exception) {
+                // A GET has no form to send errors back to, so show the message over the aircraft picker.
+                $request->session()->now('error', collect($exception->errors())->flatten()->first());
+            }
+        }
+
+        if ($result === null) {
             return response()->themed(
                 'Ofp/Simbrief/Planning',
                 'ofp.planning',
@@ -540,11 +551,6 @@ class SimBriefController
             );
         }
 
-        $result = $this->skylightSimBriefService->begin(
-            $user,
-            $flight,
-            $aircraftId,
-        );
         if ($result instanceof SimBrief) {
             return redirect()->route('frontend.ofp.briefing', $result->id);
         }

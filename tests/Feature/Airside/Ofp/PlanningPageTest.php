@@ -61,7 +61,8 @@ it('refuses to plan an aircraft with no SimBrief type', function (): void {
 
     $this->actingAs($this->fixture['user'])
         ->get('/ofp/planning?flight_id='.$this->fixture['flight']->id.'&aircraft_id='.$this->fixture['aircraft']->id)
-        ->assertSessionHasErrors(['aircraftId' => SkylightSimBriefService::MISSING_TYPE]);
+        ->assertOk()
+        ->assertSee(SkylightSimBriefService::MISSING_TYPE);
 
     expect(SimBriefAttempt::query()->count())->toBe(0);
 });

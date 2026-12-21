@@ -14,6 +14,7 @@ use App\Http\Data\EligibleSubfleetData;
 use App\Models\Aircraft;
 use App\Models\Bid;
 use App\Models\User;
+use App\Services\SkylightSimBriefService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
@@ -106,6 +107,12 @@ class AircraftSelection extends Component
         if (!$aircraft instanceof Aircraft) {
             $this->failure = 'This aircraft is no longer eligible. Refresh the aircraft list.';
             unset($this->aircraft);
+
+            return;
+        }
+
+        if (blank($aircraft->subfleet->simbrief_type) && blank($aircraft->icao)) {
+            $this->failure = SkylightSimBriefService::MISSING_TYPE;
 
             return;
         }
