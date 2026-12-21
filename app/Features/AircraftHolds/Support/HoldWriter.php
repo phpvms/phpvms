@@ -97,11 +97,16 @@ final readonly class HoldWriter
     }
 
     /**
-     * The aircraft as stored now, deleted or not.
+     * The aircraft as stored now, deleted or not. Inside a transaction the read
+     * locks the row: a snapshot read under MySQL's REPEATABLE READ would show
+     * both attempts in replace() the same stale row.
      */
     public function read(Aircraft $aircraft): Aircraft
     {
-        return Aircraft::withTrashed()->whereKey($aircraft->getKey())->firstOrFail();
+        return Aircraft::withTrashed()
+            ->whereKey($aircraft->getKey())
+            ->when($aircraft->getConnection()->transactionLevel() > 0, fn ($query) => $query->lockForUpdate())
+            ->firstOrFail();
     }
 
     /**
