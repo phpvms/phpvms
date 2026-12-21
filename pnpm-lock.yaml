@@ -80,13 +80,13 @@ importers:
     devDependencies:
       '@preact/preset-vite':
         specifier: ^2.10.6
-        version: 2.10.6(@babel/core@7.29.7)(preact@10.29.8)(rollup@4.64.12)(vite@8.4.4(@types/node@25.9.13)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0))
+        version: 2.10.6(@babel/core@7.29.7)(preact@10.29.8)(rollup@4.64.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0))
       '@tailwindcss/vite':
         specifier: ^4.3.3
-        version: 4.3.5(vite@8.4.4(@types/node@25.9.13)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0))
+        version: 4.3.5(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0))
       '@types/node':
-        specifier: ^25.9.9
-        version: 25.9.13
+        specifier: ^26.0.0
+        version: 26.6.12
       esbuild:
         specifier: ^0.28.2
         version: 0.28.2
@@ -95,7 +95,7 @@ importers:
         version: 21.0.4
       laravel-vite-plugin:
         specifier: ^3.2.0
-        version: 3.2.1(fontaine@1.0.3(esbuild@0.28.2)(postcss@8.5.33)(rolldown@1.5.1)(rollup@4.64.12)(vite@8.4.4(@types/node@25.9.13)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)))(vite@8.4.4(@types/node@25.9.13)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0))
+        version: 3.2.1(fontaine@1.0.3(esbuild@0.28.2)(postcss@8.5.33)(rolldown@1.5.1)(rollup@4.64.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0))
       oxfmt:
         specifier: ^0.83.0
         version: 0.83.0
@@ -113,10 +113,10 @@ importers:
         version: 6.0.3
       vite:
         specifier: ^8.3.4
-        version: 8.4.4(@types/node@25.9.13)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)
+        version: 8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)
       vitest:
         specifier: ^4.1.12
-        version: 4.1.12(@types/node@25.9.13)(happy-dom@21.0.4)(jsdom@29.1.1)(vite@8.4.4(@types/node@25.9.13)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0))
+        version: 4.1.12(@types/node@26.6.12)(happy-dom@21.0.4)(jsdom@29.1.1)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0))
 
   modules/phpvms-airside-theme:
     dependencies:
@@ -144,7 +144,7 @@ importers:
         version: 0.5.11(tailwindcss@4.3.5)
       '@tailwindcss/vite':
         specifier: ^4.3.3
-        version: 4.3.5(vite@8.4.4(@types/node@25.9.13)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0))
+        version: 4.3.5(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0))
       '@types/geojson':
         specifier: ^7946.0.16
         version: 7946.0.16
@@ -153,13 +153,13 @@ importers:
         version: 0.187.0
       laravel-vite-plugin:
         specifier: ^3.2.0
-        version: 3.2.1(fontaine@1.0.3(esbuild@0.28.2)(postcss@8.5.33)(rolldown@1.5.1)(rollup@4.64.12)(vite@8.4.4(@types/node@25.9.13)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)))(vite@8.4.4(@types/node@25.9.13)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0))
+        version: 3.2.1(fontaine@1.0.3(esbuild@0.28.2)(postcss@8.5.33)(rolldown@1.5.1)(rollup@4.64.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0))
       tailwindcss:
         specifier: ^4.3.3
         version: 4.3.5
       vite:
         specifier: ^8.3.4
-        version: 8.4.4(@types/node@25.9.13)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)
+        version: 8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)
 
   resources/js/packages/infinite-select:
     dependencies:
@@ -187,7 +187,7 @@ importers:
         version: 0.187.0
       vite:
         specifier: ^8.3.4
-        version: 8.4.4(@types/node@25.9.13)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)
+        version: 8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)
       vue:
         specifier: ^3.5.44
         version: 3.5.47(typescript@6.0.3)
@@ -1362,8 +1362,8 @@ packages:
   '@types/geojson@7946.0.16':
     resolution: {integrity: sha512-6C8nqWur3j98U6+lXDfTUWIfgvZU+EumvpHKcYjujKH7woYyLj2sUmff0tRhrqM7BohUw7Pz3ZB1jj2gW9Fvmg==}
 
-  '@types/node@25.9.13':
-    resolution: {integrity: sha512-vzPPlEs2Veumo9M6+khDmALe3ToEonwvctSNFye/nwEFS3KhUzyxCKfZkbZLnDi03qF4PfUiB81X7thgjAbntg==}
+  '@types/node@26.6.12':
+    resolution: {integrity: sha512-h66s0eBOU3ft10iH445vz5xkINr7pxStqYUwrKDsTPlSFX8cpr95NvPL7//EXRZSWHAS5lhQMp+sRWO5a3teXg==}
 
   '@types/stats.js@0.17.4':
     resolution: {integrity: sha512-jIBvWWShCvlBqBNIZt0KAshWpvSjhkwkEu4ZUcASoAvhmrgAUI2t1dXrjSL4xXVLB4FznPrIsX3nKXFl/Dt4vA==}
@@ -2353,8 +2353,8 @@ packages:
     engines: {node: '>=14.17'}
     hasBin: true
 
-  undici-types@7.24.6:
-    resolution: {integrity: sha512-WRNW+sJgj5OBN4/0JpHFqtqzhpbnV0GuB+OozA9gCL7a993SmU+1JBZCzLNxYsbMfIeDL+lTsphD5jN5N+n0zg==}
+  undici-types@8.9.0:
+    resolution: {integrity: sha512-KTDyRTYX8sWmKXAikPHHSyc63CRPETMctyjKFupcC6OBLXT3xsN0e9aF7m+mIXutFWpUXuedtowG7iLOzp0kQg==}
 
   undici@7.30.1:
     resolution: {integrity: sha512-03KrMbjIFDWQR5RNPrSw3bd1r12JpyFQl9/yxjUbJtqkjmllqC5lFjZh6ujeuJCKr8EOQvRW872Oy/az+nLYxg==}
@@ -3124,19 +3124,19 @@ snapshots:
       '@parcel/watcher-win32-x64': 2.6.0
     optional: true
 
-  '@preact/preset-vite@2.10.6(@babel/core@7.29.7)(preact@10.29.8)(rollup@4.64.12)(vite@8.4.4(@types/node@25.9.13)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0))':
+  '@preact/preset-vite@2.10.6(@babel/core@7.29.7)(preact@10.29.8)(rollup@4.64.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0))':
     dependencies:
       '@babel/core': 7.29.7
       '@babel/plugin-transform-react-jsx': 7.29.7(@babel/core@7.29.7)
       '@babel/plugin-transform-react-jsx-development': 7.29.7(@babel/core@7.29.7)
-      '@prefresh/vite': 2.4.12(preact@10.29.8)(vite@8.4.4(@types/node@25.9.13)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0))
+      '@prefresh/vite': 2.4.12(preact@10.29.8)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0))
       '@rollup/pluginutils': 5.4.0(rollup@4.64.12)
       babel-plugin-transform-hook-names: 1.0.2(@babel/core@7.29.7)
       debug: 4.4.3
       magic-string: 0.30.21
       picocolors: 1.1.1
-      vite: 8.4.4(@types/node@25.9.13)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)
-      vite-prerender-plugin: 0.5.14(vite@8.4.4(@types/node@25.9.13)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0))
+      vite: 8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)
+      vite-prerender-plugin: 0.5.14(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0))
       zimmerframe: 1.1.5
     transitivePeerDependencies:
       - preact
@@ -3160,7 +3160,7 @@ snapshots:
 
   '@prefresh/utils@1.2.1': {}
 
-  '@prefresh/vite@2.4.12(preact@10.29.8)(vite@8.4.4(@types/node@25.9.13)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0))':
+  '@prefresh/vite@2.4.12(preact@10.29.8)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0))':
     dependencies:
       '@babel/core': 7.29.7
       '@prefresh/babel-plugin': 0.5.4(@babel/core@7.29.7)
@@ -3168,7 +3168,7 @@ snapshots:
       '@prefresh/utils': 1.2.1
       '@rollup/pluginutils': 4.2.1
       preact: 10.29.8
-      vite: 8.4.4(@types/node@25.9.13)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)
+      vite: 8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)
     transitivePeerDependencies:
       - supports-color
 
@@ -3382,12 +3382,12 @@ snapshots:
       '@tailwindcss/oxide-win32-arm64-msvc': 4.3.5
       '@tailwindcss/oxide-win32-x64-msvc': 4.3.5
 
-  '@tailwindcss/vite@4.3.5(vite@8.4.4(@types/node@25.9.13)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0))':
+  '@tailwindcss/vite@4.3.5(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0))':
     dependencies:
       '@tailwindcss/node': 4.3.5
       '@tailwindcss/oxide': 4.3.5
       tailwindcss: 4.3.5
-      vite: 8.4.4(@types/node@25.9.13)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)
+      vite: 8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)
 
   '@tweenjs/tween.js@23.1.3': {}
 
@@ -3402,9 +3402,9 @@ snapshots:
 
   '@types/geojson@7946.0.16': {}
 
-  '@types/node@25.9.13':
+  '@types/node@26.6.12':
     dependencies:
-      undici-types: 7.24.6
+      undici-types: 8.9.0
 
   '@types/stats.js@0.17.4': {}
 
@@ -3423,7 +3423,7 @@ snapshots:
 
   '@types/ws@8.18.2':
     dependencies:
-      '@types/node': 25.9.13
+      '@types/node': 26.6.12
 
   '@vitest/expect@4.1.12':
     dependencies:
@@ -3434,13 +3434,13 @@ snapshots:
       chai: 6.3.0
       tinyrainbow: 3.2.0
 
-  '@vitest/mocker@4.1.12(vite@8.4.4(@types/node@25.9.13)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0))':
+  '@vitest/mocker@4.1.12(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0))':
     dependencies:
       '@vitest/spy': 4.1.12
       estree-walker: 3.0.3
       magic-string: 0.30.21
     optionalDependencies:
-      vite: 8.4.4(@types/node@25.9.13)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)
+      vite: 8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)
 
   '@vitest/pretty-format@4.1.12':
     dependencies:
@@ -3566,7 +3566,7 @@ snapshots:
 
   buffer-image-size@0.6.4:
     dependencies:
-      '@types/node': 25.9.13
+      '@types/node': 26.6.12
 
   call-bind-apply-helpers@1.0.2:
     dependencies:
@@ -3906,12 +3906,12 @@ snapshots:
     optionalDependencies:
       debug: 4.4.3
 
-  fontaine@1.0.3(esbuild@0.28.2)(postcss@8.5.33)(rolldown@1.5.1)(rollup@4.64.12)(vite@8.4.4(@types/node@25.9.13)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)):
+  fontaine@1.0.3(esbuild@0.28.2)(postcss@8.5.33)(rolldown@1.5.1)(rollup@4.64.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)):
     dependencies:
       '@capsizecss/unpack': 4.0.1
       css-tree: 3.2.1
       magic-string: 1.4.3
-      unplugin: 3.4.0(esbuild@0.28.2)(rolldown@1.5.1)(rollup@4.64.12)(vite@8.4.4(@types/node@25.9.13)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0))
+      unplugin: 3.4.0(esbuild@0.28.2)(rolldown@1.5.1)(rollup@4.64.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0))
     optionalDependencies:
       postcss: 8.5.33
     transitivePeerDependencies:
@@ -3973,7 +3973,7 @@ snapshots:
 
   happy-dom@21.0.4:
     dependencies:
-      '@types/node': 25.9.13
+      '@types/node': 26.6.12
       '@types/whatwg-mimetype': 3.0.2
       '@types/ws': 8.18.2
       buffer-image-size: 0.6.4
@@ -4072,14 +4072,14 @@ snapshots:
 
   kolorist@1.8.0: {}
 
-  laravel-vite-plugin@3.2.1(fontaine@1.0.3(esbuild@0.28.2)(postcss@8.5.33)(rolldown@1.5.1)(rollup@4.64.12)(vite@8.4.4(@types/node@25.9.13)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)))(vite@8.4.4(@types/node@25.9.13)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)):
+  laravel-vite-plugin@3.2.1(fontaine@1.0.3(esbuild@0.28.2)(postcss@8.5.33)(rolldown@1.5.1)(rollup@4.64.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)):
     dependencies:
       picocolors: 1.1.1
       tinyglobby: 0.2.17
-      vite: 8.4.4(@types/node@25.9.13)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)
+      vite: 8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)
       vite-plugin-full-reload: 1.2.0
     optionalDependencies:
-      fontaine: 1.0.3(esbuild@0.28.2)(postcss@8.5.33)(rolldown@1.5.1)(rollup@4.64.12)(vite@8.4.4(@types/node@25.9.13)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0))
+      fontaine: 1.0.3(esbuild@0.28.2)(postcss@8.5.33)(rolldown@1.5.1)(rollup@4.64.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0))
 
   leaflet-providers@2.0.0: {}
 
@@ -4496,12 +4496,12 @@ snapshots:
 
   typescript@6.0.3: {}
 
-  undici-types@7.24.6: {}
+  undici-types@8.9.0: {}
 
   undici@7.30.1:
     optional: true
 
-  unplugin@3.4.0(esbuild@0.28.2)(rolldown@1.5.1)(rollup@4.64.12)(vite@8.4.4(@types/node@25.9.13)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)):
+  unplugin@3.4.0(esbuild@0.28.2)(rolldown@1.5.1)(rollup@4.64.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)):
     dependencies:
       '@jridgewell/remapping': 2.3.5
       picomatch: 4.0.7
@@ -4510,7 +4510,7 @@ snapshots:
       esbuild: 0.28.2
       rolldown: 1.5.1
       rollup: 4.64.12
-      vite: 8.4.4(@types/node@25.9.13)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)
+      vite: 8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)
     optional: true
 
   update-browserslist-db@1.3.4(browserslist@4.29.4):
@@ -4524,7 +4524,7 @@ snapshots:
       picocolors: 1.1.1
       picomatch: 2.3.2
 
-  vite-prerender-plugin@0.5.14(vite@8.4.4(@types/node@25.9.13)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)):
+  vite-prerender-plugin@0.5.14(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)):
     dependencies:
       kolorist: 1.8.0
       magic-string: 0.30.21
@@ -4532,9 +4532,9 @@ snapshots:
       simple-code-frame: 1.3.0
       source-map: 0.7.6
       stack-trace: 1.0.0
-      vite: 8.4.4(@types/node@25.9.13)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)
+      vite: 8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)
 
-  vite@8.4.4(@types/node@25.9.13)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0):
+  vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0):
     dependencies:
       lightningcss: 1.33.0
       picomatch: 4.0.7
@@ -4542,17 +4542,17 @@ snapshots:
       rolldown: 1.5.1
       tinyglobby: 0.2.17
     optionalDependencies:
-      '@types/node': 25.9.13
+      '@types/node': 26.6.12
       esbuild: 0.28.2
       fsevents: 2.3.3
       jiti: 2.7.0
       napi-windows-process-start-time: 0.1.0
       sass: 1.109.0
 
-  vitest@4.1.12(@types/node@25.9.13)(happy-dom@21.0.4)(jsdom@29.1.1)(vite@8.4.4(@types/node@25.9.13)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)):
+  vitest@4.1.12(@types/node@26.6.12)(happy-dom@21.0.4)(jsdom@29.1.1)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)):
     dependencies:
       '@vitest/expect': 4.1.12
-      '@vitest/mocker': 4.1.12(vite@8.4.4(@types/node@25.9.13)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0))
+      '@vitest/mocker': 4.1.12(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0))
       '@vitest/pretty-format': 4.1.12
       '@vitest/runner': 4.1.12
       '@vitest/snapshot': 4.1.12
@@ -4569,10 +4569,10 @@ snapshots:
       tinyexec: 1.3.1
       tinyglobby: 0.2.17
       tinyrainbow: 3.2.0
-      vite: 8.4.4(@types/node@25.9.13)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)
+      vite: 8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)
       why-is-node-running: 2.3.0
     optionalDependencies:
-      '@types/node': 25.9.13
+      '@types/node': 26.6.12
       happy-dom: 21.0.4
       jsdom: 29.1.1
     transitivePeerDependencies:
