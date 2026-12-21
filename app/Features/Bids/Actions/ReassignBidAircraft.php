@@ -42,14 +42,20 @@ final readonly class ReassignBidAircraft
             $lockedAircraft = Aircraft::query()->whereKey($aircraft->id)->lockForUpdate()->firstOrFail();
             $lockedBid = Bid::query()->whereKey($bid->id)->lockForUpdate()->firstOrFail();
 
-            $this->bids->assertAircraftMayBeBid($lockedFlight, $lockedUser, $lockedAircraft);
-
             $tour = $lockedBid->user_tour_id === null
                 ? null
                 : UserTour::query()
                     ->whereKey($lockedBid->user_tour_id)
                     ->where('status', TourStatus::InProgress)
                     ->first();
+
+            // The whole run moves, so the aircraft must suit the leg it is on,
+            // not the leg of the row the admin picked.
+            $legFlight = $tour instanceof UserTour
+                ? Flight::query()->find($tour->flight_id) ?? $lockedFlight
+                : $lockedFlight;
+
+            $this->bids->assertAircraftMayBeBid($legFlight, $lockedUser, $lockedAircraft);
 
             if ($tour instanceof UserTour) {
                 $this->tours->reassignAircraft($tour, $lockedAircraft);

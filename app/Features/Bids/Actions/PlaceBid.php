@@ -89,8 +89,7 @@ final readonly class PlaceBid
 
             if ($existing instanceof Bid) {
                 if ($existing->aircraft_id === null && $lockedAircraft instanceof Aircraft) {
-                    $this->bids->assertAircraftMayBeBid($lockedFlight, $lockedUser, $lockedAircraft);
-                    $this->fillInAircraft($existing, $lockedAircraft);
+                    $this->fillInAircraft($existing, $lockedFlight, $lockedUser, $lockedAircraft);
                 }
 
                 $this->bids->recomputeFlightBidState($lockedFlight);
@@ -151,7 +150,7 @@ final readonly class PlaceBid
      *
      * @throws BidExistsForAircraft
      */
-    private function fillInAircraft(Bid $bid, Aircraft $aircraft): void
+    private function fillInAircraft(Bid $bid, Flight $flight, User $user, Aircraft $aircraft): void
     {
         $tour = $bid->user_tour_id === null
             ? null
@@ -159,6 +158,13 @@ final readonly class PlaceBid
                 ->whereKey($bid->user_tour_id)
                 ->where('status', TourStatus::InProgress)
                 ->first();
+
+        // A tour bid moves the whole run, so check against the leg it is on.
+        $this->bids->assertAircraftMayBeBid(
+            $tour instanceof UserTour ? Flight::query()->find($tour->flight_id) ?? $flight : $flight,
+            $user,
+            $aircraft,
+        );
 
         if ($tour instanceof UserTour) {
             $this->tours->reassignAircraft($tour, $aircraft);
