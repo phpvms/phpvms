@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Filament\Pages;
+namespace App\Filament\Backups;
 
 use App\Enums\NavigationGroup;
 use App\Filament\Concerns\AuthorizesAccess;

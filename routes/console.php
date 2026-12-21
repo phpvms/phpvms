@@ -100,7 +100,7 @@ Schedule::call(static function (): void {
     ->monthly()
     ->withoutOverlapping(120);
 
-if (config('backup.backup.enabled', false)) {
+if (config('backup.backup.enabled', false) && !config('phpvms.managed')) {
     Schedule::command('backup:run')->dailyAt('01:15');
     Schedule::command('backup:clean')->dailyAt('01:30');
     Schedule::command('backup:monitor')->dailyAt('01:45');
