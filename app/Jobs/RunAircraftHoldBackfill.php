@@ -11,8 +11,8 @@ use Illuminate\Foundation\Queue\Queueable;
 /**
  * Take holds for the bids, flight plans, tours and flights already in the
  * database, once an admin turns aircraft blocking on (see
- * SettingsChangeSubscriber). A busy VA has many rows, so it runs off the
- * settings save.
+ * SettingsChangeSubscriber), on the sync connection so the holds exist
+ * before the next request.
  */
 class RunAircraftHoldBackfill implements ShouldQueue
 {

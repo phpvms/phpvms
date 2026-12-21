@@ -119,8 +119,10 @@ final class SettingsChangeSubscriber
                 ChangeJournalCurrencies::dispatch($userId);
             }
 
+            // On the sync connection: availability reads only the hold columns,
+            // so until the backfill runs, existing bids and flights block nothing.
             if ($blockingTurnedOn) {
-                RunAircraftHoldBackfill::dispatch();
+                RunAircraftHoldBackfill::dispatch()->onConnection('sync');
             }
         });
     }
