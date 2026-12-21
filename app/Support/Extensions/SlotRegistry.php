@@ -12,7 +12,7 @@ use App\Features\Hooks\Fill;
  *
  * Bound `scoped`, so each request starts empty (Octane flushes scoped
  * instances between requests). Controllers fill it through `themed()`; the
- * entries reach the SPA in the shared `skylight.slots` prop.
+ * entries reach the SPA in the shared `extensions.slots` prop.
  */
 final class SlotRegistry
 {

@@ -18,7 +18,7 @@ use Inertia\Middleware;
 use Override;
 
 /**
- * Inertia request handler for the SPA (skylight) theme.
+ * Inertia request handler for SPA themes.
  *
  * Extends the base Inertia middleware to provide the SHARED-PROPS layer every
  * SPA page receives without each controller having to supply it: the
@@ -110,7 +110,7 @@ class HandleInertiaRequests extends Middleware
 
             'pilotChrome' => fn (): ?PilotChromeData => $user ? PilotChromeData::fromUser($user) : null,
 
-            // Basemap + overlay config for every skylight map surface. One
+            // Basemap + overlay config for every SPA map surface. One
             // resolver shared with the admin live-map Blade component
             // (design.md D7) — lazy because resolving it queries enabled
             // map_layers rows, and not every SPA page renders a map.

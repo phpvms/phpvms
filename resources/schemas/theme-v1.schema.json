@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://phpvms.net/schemas/skylight-theme-v1.schema.json",
-  "title": "phpVMS Skylight theme document version 1",
+  "$id": "https://phpvms.net/schemas/theme-v1.schema.json",
+  "title": "phpVMS theme document version 1",
   "type": "object",
   "additionalProperties": false,
   "required": ["version", "nuxtUi", "phpvms"],

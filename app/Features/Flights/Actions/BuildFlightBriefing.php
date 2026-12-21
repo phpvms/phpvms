@@ -16,7 +16,7 @@ use App\Models\Airport;
 use App\Models\Flight;
 use App\Models\SimBrief;
 use App\Models\User;
-use App\Services\SkylightSimBriefService;
+use App\Services\SimBriefPlanningService;
 use App\Support\Dto\SimBriefOfp\SimBriefOfp;
 use App\Support\Dto\SimBriefOfp\SimBriefOfpNavlog;
 
@@ -32,7 +32,7 @@ use App\Support\Dto\SimBriefOfp\SimBriefOfpNavlog;
  */
 final readonly class BuildFlightBriefing
 {
-    public function __construct(private SkylightSimBriefService $simBrief) {}
+    public function __construct(private SimBriefPlanningService $simBrief) {}
 
     public function handle(Flight $flight, User $user): FlightBriefingData
     {

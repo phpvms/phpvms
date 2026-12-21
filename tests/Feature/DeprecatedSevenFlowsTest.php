@@ -9,7 +9,7 @@ use Laravel\Passport\ClientRepository;
 
 /**
  * The seven-only pages (design D9): unchanged for seven, redirected to their
- * skylight-flow equivalents for a theme that opts in to the SPA data.
+ * SPA-flow equivalents for a theme that opts in to the SPA data.
  */
 function activateSpaDataTheme(): void
 {

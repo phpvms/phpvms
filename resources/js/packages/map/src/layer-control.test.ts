@@ -178,7 +178,7 @@ describe("LayerControl", () => {
     // Without restoring it, a real mouse click fell through to the canvas and
     // rotated the globe — while keyboard activation kept working, so every
     // behavioural test below still passed. Only fe-vue loads that stylesheet,
-    // so it reproduced on skylight and not on the admin maps.
+    // so it reproduced on the pilot SPA and not on the admin maps.
     document.getElementById("phpvms-map-layer-control-styles")?.remove();
     const layers = [fakeLayer()];
     new LayerControl({ layers, storage: memoryStorage() }).onAdd(

@@ -67,7 +67,7 @@ export async function renderPirepMapFromApi(el, { pirepId, config, theme, fallba
       // `RoutePoint.altitude` is METRES (packages/map/src/types.ts). Without
       // this a 33,000ft point drew at 33,000 METRES, ~3.28x too high. The SPA
       // has always converted (LiveMapCanvas.vue); this surface did not, so the
-      // same track rendered differently in admin and skylight.
+      // same track rendered differently in admin and the pilot SPA.
       altitude: point.altitude * FEET_TO_METRES,
       phase: point.phase ?? undefined,
     }));

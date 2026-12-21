@@ -12,10 +12,9 @@ class LiveMapController extends Controller
 {
     /**
      * seven keeps its own server-rendered Leaflet page unchanged (blade path
-     * below, maplibre-map-platform proposal.md non-goal). skylight gets a new
-     * in-SPA page (map-surfaces spec, "skylight has its own live map page")
-     * that polls `GET api/map/live` itself — the only thing this controller
-     * hands it is the operator-configured poll interval and the resolved
+     * below, maplibre-map-platform proposal.md non-goal). An SPA theme has its own
+     * live map page that polls `GET api/map/live` itself — the only thing
+     * this controller hands it is the operator-configured poll interval and the resolved
      * initial camera centre, since flights, basemap/layers (Inertia's shared
      * `map` prop), and everything else the page needs is already reachable
      * client-side.

@@ -6,7 +6,7 @@ namespace App\Features\Dashboard\Support;
 
 /**
  * The nav display readout: initial great-circle bearing and distance between
- * two points, as skylight's geo helpers compute them.
+ * two points.
  */
 final class RouteReadout
 {

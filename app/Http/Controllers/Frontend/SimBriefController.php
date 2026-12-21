@@ -27,8 +27,8 @@ use App\Models\User;
 use App\Services\BidService;
 use App\Services\FareService;
 use App\Services\SimBriefEmbedCapabilityService;
+use App\Services\SimBriefPlanningService;
 use App\Services\SimBriefService;
-use App\Services\SkylightSimBriefService;
 use Exception;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -44,7 +44,7 @@ class SimBriefController
         private readonly FareService $fareSvc,
         private readonly SimBriefService $simBriefSvc,
         private readonly AddonRegistry $addonRegistry,
-        private readonly SkylightSimBriefService $skylightSimBriefService,
+        private readonly SimBriefPlanningService $simBriefPlanningService,
         private readonly BidService $bidService,
         private readonly SimBriefEmbedCapabilityService $simBriefEmbedCapability,
     ) {}
@@ -151,7 +151,7 @@ class SimBriefController
         $aircraft = Aircraft::with(['airline', 'sbaircraft', 'sbairframes', 'subfleet.fares'])->where('id', $aircraft_id)->first();
 
         if (blank($aircraft->subfleet->simbrief_type) && blank($aircraft->icao)) {
-            flash()->error(SkylightSimBriefService::MISSING_TYPE);
+            flash()->error(SimBriefPlanningService::MISSING_TYPE);
 
             return redirect(route('frontend.flights.index'));
         }
@@ -508,7 +508,7 @@ class SimBriefController
         ]);
     }
 
-    public function skylightPlanning(Request $request): InertiaResponse|View|RedirectResponse
+    public function ofpPlanning(Request $request): InertiaResponse|View|RedirectResponse
     {
         /** @var User $user */
         $user = $request->user();
@@ -516,16 +516,16 @@ class SimBriefController
         $bid = $bidId === null
             ? null
             : $user->bids()->whereKey($bidId)->firstOrFail();
-        $flight = $this->skylightFlight(
+        $flight = $this->planningFlight(
             $user,
             $bid instanceof Bid ? $bid->flight_id : (string) $request->query('flight_id'),
         );
         $aircraftId = $bid instanceof Bid
             ? $bid->aircraft_id
             : ($request->integer('aircraft_id') ?: null);
-        $this->skylightSimBriefService->assertAvailable($user, $flight);
+        $this->simBriefPlanningService->assertAvailable($user, $flight);
 
-        $existing = $this->skylightSimBriefService->existingBriefingFor($user, $flight);
+        $existing = $this->simBriefPlanningService->existingBriefingFor($user, $flight);
         if ($existing instanceof SimBrief) {
             return redirect()->route('frontend.ofp.briefing', $existing->id);
         }
@@ -533,7 +533,7 @@ class SimBriefController
         $result = null;
         if ($aircraftId !== null) {
             try {
-                $result = $this->skylightSimBriefService->begin($user, $flight, $aircraftId);
+                $result = $this->simBriefPlanningService->begin($user, $flight, $aircraftId);
             } catch (ValidationException $exception) {
                 // A GET has no form to send errors back to, so show the message over the aircraft picker.
                 $request->session()->now('error', collect($exception->errors())->flatten()->first());
@@ -573,11 +573,11 @@ class SimBriefController
         );
     }
 
-    public function skylightApiCode(Request $request, string $staticId): JsonResponse
+    public function ofpApiCode(Request $request, string $staticId): JsonResponse
     {
         /** @var User $user */
         $user = $request->user();
-        $attempt = $this->skylightSimBriefService->attemptFor($user, $staticId);
+        $attempt = $this->simBriefPlanningService->attemptFor($user, $staticId);
         $request->validate(['apiRequest' => ['required', 'string', 'max:2048']]);
 
         return response()->json([
@@ -587,12 +587,12 @@ class SimBriefController
         ]);
     }
 
-    public function skylightPoll(Request $request, string $staticId): JsonResponse
+    public function ofpPoll(Request $request, string $staticId): JsonResponse
     {
         /** @var User $user */
         $user = $request->user();
-        $attempt = $this->skylightSimBriefService->attemptFor($user, $staticId);
-        $briefing = $this->skylightSimBriefService->download($user, $attempt);
+        $attempt = $this->simBriefPlanningService->attemptFor($user, $staticId);
+        $briefing = $this->simBriefPlanningService->download($user, $attempt);
 
         if (!$briefing instanceof SimBrief) {
             return response()->json([
@@ -607,11 +607,11 @@ class SimBriefController
         ]);
     }
 
-    public function skylightBriefing(Request $request, string $id): InertiaResponse|View
+    public function ofpBriefing(Request $request, string $id): InertiaResponse|View
     {
         /** @var User $user */
         $user = $request->user();
-        $briefing = $this->skylightSimBriefService->briefingFor($user, $id);
+        $briefing = $this->simBriefPlanningService->briefingFor($user, $id);
 
         // Built once, on demand: both the page props and the render hook read it.
         $data = null;
@@ -637,22 +637,22 @@ class SimBriefController
         );
     }
 
-    public function skylightCancel(Request $request, string $id): JsonResponse
+    public function ofpCancel(Request $request, string $id): JsonResponse
     {
         /** @var User $user */
         $user = $request->user();
-        $briefing = $this->skylightSimBriefService->cancel($user, $id);
+        $briefing = $this->simBriefPlanningService->cancel($user, $id);
 
         return response()->json([
             'flightUrl' => route('frontend.flights.show', $briefing->flight_id),
         ]);
     }
 
-    public function skylightRegenerate(Request $request, string $id): JsonResponse
+    public function ofpRegenerate(Request $request, string $id): JsonResponse
     {
         /** @var User $user */
         $user = $request->user();
-        $briefing = $this->skylightSimBriefService->regenerate($user, $id);
+        $briefing = $this->simBriefPlanningService->regenerate($user, $id);
 
         return response()->json([
             'planningUrl' => route('frontend.ofp.planning', [
@@ -662,11 +662,11 @@ class SimBriefController
         ]);
     }
 
-    public function skylightEditSync(Request $request, string $id): JsonResponse
+    public function ofpEditSync(Request $request, string $id): JsonResponse
     {
         /** @var User $user */
         $user = $request->user();
-        $briefing = $this->skylightSimBriefService->syncEdited($user, $id);
+        $briefing = $this->simBriefPlanningService->syncEdited($user, $id);
 
         if (!$briefing instanceof SimBrief) {
             return response()->json([
@@ -683,7 +683,7 @@ class SimBriefController
         ]);
     }
 
-    private function skylightFlight(User $user, string $id): Flight
+    private function planningFlight(User $user, string $id): Flight
     {
         return Flight::query()
             ->visible()

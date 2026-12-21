@@ -101,7 +101,7 @@ export function applyLayerVisibility(
  * made it easy to miss.
  *
  * Only fe-vue loads maplibre-gl.css (`src/app/app.css`), so this reproduced on
- * skylight and not on the admin maps. Fixed here rather than by adding
+ * the pilot SPA and not on the admin maps. Fixed here rather than by adding
  * maplibre's own `.maplibregl-ctrl` class to the container: this package
  * styles itself so both surfaces behave identically, and depending on a
  * stylesheet only one of them loads is exactly what produced the bug. The

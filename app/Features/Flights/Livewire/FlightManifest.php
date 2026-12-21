@@ -21,8 +21,8 @@ use Livewire\Component;
  * with a selected-flight panel, and a pager.
  *
  * Filters apply on submit only; the form fields are not live. The query-string
- * names match skylight's (`airline_id`, `dgt`, ...), so a shared link opens the
- * same schedule in either theme.
+ * names (`airline_id`, `dgt`, ...) are the shared filter names, so a shared link
+ * opens the same schedule in any theme.
  *
  * @property-read array{flights: list<FlightListItemData>, policy: FlightDispatchPolicyData, page: array{current: int, last: int, total: int}} $results
  */

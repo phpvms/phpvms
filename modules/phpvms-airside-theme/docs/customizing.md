@@ -314,7 +314,7 @@ Recorded as they are made. Newest last.
 
 | Date | Decision | Why |
 | --- | --- | --- |
-| 2026-10-31 | Superseded by the `vms` row below: Hooks start with `pv-` and go on blocks a site would plausibly restyle, not every element. | `pv-` matches skylight and avoids collisions with utilities and addons. |
+| 2026-10-31 | Superseded by the `vms` row below: Hooks start with `pv-` and go on blocks a site would plausibly restyle, not every element. | `pv-` avoids collisions with utilities and addons. |
 | 2026-10-31 | Scope hooks on pages and component roots (`vms-flight-manifest`); pattern hooks on repeated parts (`vms-table-row`); combine them to target one place. | Half the class names of per-block names, and one rule restyles every table; still works when a component is reused on another page. |
 | 2026-10-31 | Markup keeps layout utilities only; the look goes in `airside.css` under `@layer components`. | One place to change the look; inline look utilities would beat the hook rule. |
 | 2026-10-31 | State is styled from ARIA or `data-state` attributes, not state classes. | One source of truth that also serves accessibility; the Radix and Headless UI convention. |

@@ -79,7 +79,7 @@ class MapController extends Controller
      * Anonymous callers are refused unless the PIREP is on the live map —
      * see the class docblock. `routes/api.php` puts this action behind the
      * `web` middleware group so `Auth::check()` reflects a logged-in admin
-     * or skylight browser session (this route carries no Passport/API-key
+     * or pilot browser session (this route carries no Passport/API-key
      * auth; `web` session is the only credential accepted here).
      *
      * @throws PirepNotFound

@@ -9,7 +9,7 @@
  *
  * This file is that fix: a broad, explicit `@source inline(...)` safelist of
  * named, scale-based utilities, imported by both Tailwind builds in the repo
- * (`resources/js/apps/fe-vue/src/app/app.css` for the skylight SPA,
+ * (`resources/js/apps/fe-vue/src/app/app.css` for the pilot SPA,
  * `resources/css/filament/admin/theme.css` for the Filament admin panel) so
  * the same vocabulary resolves in both. It is a contract: if a class is
  * listed below, it compiles, in either build, regardless of which file uses

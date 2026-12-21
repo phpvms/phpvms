@@ -25,7 +25,7 @@ beforeEach(function (): void {
     app()->register(PhpvmsWidgetsServiceProvider::class);
 });
 
-it('registers every twin under a Livewire name that resolves, in the skylight default order', function (): void {
+it('registers every twin under a Livewire name that resolves, in the default order', function (): void {
     $registry = app(Tiles::class);
 
     foreach ($registry->all() as $tile) {

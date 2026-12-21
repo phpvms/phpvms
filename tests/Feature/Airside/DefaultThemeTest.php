@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\DB;
  * 9.2: airside is the default theme for fresh installs. An install that
  * already saved a theme keeps it.
  *
- * tests/TestCase.php pins every test to skylight, so these tests remove that
+ * tests/TestCase.php pins every test to a theme, so these tests remove that
  * row first.
  */
 it('defaults to airside on a fresh install', function (): void {

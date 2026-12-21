@@ -7,7 +7,7 @@
 ])
 
 {{--
-  A searchable select that opens in place (skylight's USelectMenu). Use it where TallStackUI's styled select
+  A searchable select that opens in place. Use it where TallStackUI's styled select
   cannot go: its list teleports to the body, outside a focus-trapped drawer. Props: items (list of
   ['value', 'title', 'sub', 'meta', 'disabled' => bool]), placeholder, searchPlaceholder, emptyText, disabled.
   Choosing an item dispatches `select` with `{ value }`: x-on:select="$wire.selectSubfleet($event.detail.value)".

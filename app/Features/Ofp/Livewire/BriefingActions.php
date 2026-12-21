@@ -10,7 +10,7 @@ use App\Hooks\Slots\SlotBriefingActions;
 use App\Http\Data\SimBriefBriefingData;
 use App\Models\SimBrief;
 use App\Models\User;
-use App\Services\SkylightSimBriefService;
+use App\Services\SimBriefPlanningService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Session;
@@ -23,7 +23,7 @@ use Livewire\Component;
  * The briefing page's action card: addon slot, Edit OFP, Regenerate, Cancel,
  * Downloads and the network prefile links.
  *
- * Calls `SkylightSimBriefService` directly; the service scopes every lookup to
+ * Calls `SimBriefPlanningService` directly; the service scopes every lookup to
  * the signed-in pilot, so another pilot's briefing id is a 404.
  *
  * @property-read SimBriefBriefingData $briefing
@@ -45,7 +45,7 @@ class BriefingActions extends Component
     public function briefing(): SimBriefBriefingData
     {
         $user = $this->pilot();
-        $briefing = app(SkylightSimBriefService::class)->briefingFor($user, $this->briefingId);
+        $briefing = app(SimBriefPlanningService::class)->briefingFor($user, $this->briefingId);
 
         return SimBriefBriefingData::fromModel(
             $briefing,
@@ -75,7 +75,7 @@ class BriefingActions extends Component
         $this->failure = null;
 
         try {
-            $briefing = app(SkylightSimBriefService::class)->regenerate($this->pilot(), $this->briefingId);
+            $briefing = app(SimBriefPlanningService::class)->regenerate($this->pilot(), $this->briefingId);
         } catch (ValidationException $validationException) {
             $this->failure = $this->firstError($validationException);
 
@@ -96,7 +96,7 @@ class BriefingActions extends Component
         $this->failure = null;
 
         try {
-            $briefing = app(SkylightSimBriefService::class)->cancel($this->pilot(), $this->briefingId);
+            $briefing = app(SimBriefPlanningService::class)->cancel($this->pilot(), $this->briefingId);
         } catch (ValidationException $validationException) {
             $this->failure = $this->firstError($validationException);
 
@@ -115,7 +115,7 @@ class BriefingActions extends Component
         $this->failure = null;
 
         try {
-            $briefing = app(SkylightSimBriefService::class)->syncEdited($this->pilot(), $this->briefingId);
+            $briefing = app(SimBriefPlanningService::class)->syncEdited($this->pilot(), $this->briefingId);
         } catch (ValidationException $validationException) {
             $this->failure = $this->firstError($validationException);
 

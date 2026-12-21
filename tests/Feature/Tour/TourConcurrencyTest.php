@@ -22,7 +22,7 @@ beforeEach(function (): void {
  * Race N addBid() calls in separate processes, using the same worker the
  * ordinary bid race uses — the tour path is reached through addBid().
  *
- * A near-copy of raceBidAttempts() in tests/Feature/Skylight/BidConcurrencyTest.php,
+ * A near-copy of raceBidAttempts() in tests/Feature/BidConcurrencyTest.php,
  * under its own name: Pest loads both files into one process, so sharing the
  * name would be a redeclaration.
  *
