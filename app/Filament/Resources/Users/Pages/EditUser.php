@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Users\Pages;
 
 use App\Enums\UserState;
+use App\Events\UserAccepted;
 use App\Events\UserStateChanged;
 use App\Events\UserStatsChanged;
 use App\Filament\Concerns\HasRelationManagerTabs;
@@ -211,6 +212,11 @@ class EditUser extends EditRecord
     {
         if ($this->record instanceof User && $this->oldState !== $this->record->state) {
             event(new UserStateChanged($this->record, $this->oldState));
+
+            // Also from REJECTED: an admin can accept a pilot they turned down.
+            if (in_array($this->oldState, [UserState::PENDING, UserState::REJECTED], true) && $this->record->state === UserState::ACTIVE) {
+                event(new UserAccepted($this->record));
+            }
         }
 
         if ($this->record instanceof User && $this->oldRankId !== $this->record->rank_id) {

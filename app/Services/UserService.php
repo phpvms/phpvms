@@ -7,6 +7,7 @@ namespace App\Services;
 use App\Contracts\Service;
 use App\Enums\PirepState;
 use App\Enums\UserState;
+use App\Events\UserAccepted;
 use App\Events\UserStateChanged;
 use App\Events\UserStatsChanged;
 use App\Exceptions\PilotIdNotFound;
@@ -152,6 +153,11 @@ class UserService extends Service
         });
 
         event(new Registered($user));
+
+        // Active from the start (auto-accept, or created active by an admin).
+        if ($user->state === UserState::ACTIVE) {
+            event(new UserAccepted($user));
+        }
 
         return $user;
     }

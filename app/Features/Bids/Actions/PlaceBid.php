@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Features\Bids\Actions;
 
 use App\Enums\BundleType;
+use App\Events\BidPlaced;
 use App\Exceptions\BidExistsForAircraft;
 use App\Exceptions\BidExistsForFlight;
 use App\Exceptions\UserBidLimit;
@@ -126,6 +127,11 @@ final readonly class PlaceBid
 
             return $created;
         }, 3);
+
+        // After the commit, so a listener never sees a bid that rolls back.
+        if ($bid->wasRecentlyCreated) {
+            BidPlaced::dispatch($bid);
+        }
 
         $flight->refresh();
 

@@ -2,7 +2,9 @@
 
 namespace App\Filament\Resources\Users\RelationManagers;
 
+use App\Events\AwardRemoved;
 use App\Models\Award;
+use App\Models\UserAward;
 use Filament\Actions\AttachAction;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DetachAction;
@@ -18,6 +20,9 @@ use Override;
 class AwardsRelationManager extends RelationManager
 {
     protected static string $relationship = 'awards';
+
+    /** @var list<UserAward> rows a detach is about to delete, announced once it has */
+    private array $detaching = [];
 
     #[Override]
     public function form(Schema $schema): Schema
@@ -50,7 +55,19 @@ class AwardsRelationManager extends RelationManager
                 AttachAction::make(),
             ])
             ->recordActions([
-                DetachAction::make(),
+                DetachAction::make()
+                    ->before(function (Award $record): void {
+                        $this->detaching = UserAward::query()
+                            ->where('user_id', $this->getOwnerRecord()->getKey())
+                            ->where('award_id', $record->getKey())
+                            ->get()
+                            ->all();
+                    })
+                    ->after(function (): void {
+                        foreach ($this->detaching as $userAward) {
+                            AwardRemoved::dispatch($userAward);
+                        }
+                    }),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
