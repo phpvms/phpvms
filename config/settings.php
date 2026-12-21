@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Settings\ActivityFeedSettings;
 use App\Settings\AirportsSettings;
 use App\Settings\AuthenticationSettings;
 use App\Settings\BidsSettings;
@@ -46,6 +47,7 @@ return [
         AirportsSettings::class,
         BidsSettings::class,
         ToursSettings::class,
+        ActivityFeedSettings::class,
         FlightsSettings::class,
         OperationsSettings::class,
         SimbriefSettings::class,

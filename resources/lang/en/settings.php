@@ -185,6 +185,12 @@ return [
             'description' => 'How many tours a pilot can have in progress at once. 0 for unlimited',
         ],
     ],
+    'activity_feed' => [
+        'remove_cancelled_pirep_entries' => [
+            'label'       => 'Remove cancelled flights from the feed',
+            'description' => 'When a PIREP is cancelled, remove all of its entries from the activity feed',
+        ],
+    ],
     'flights' => [
         'default_load_factor' => [
             'label'       => 'Load Factor',

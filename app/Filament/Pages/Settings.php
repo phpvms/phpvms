@@ -76,7 +76,7 @@ class Settings extends Page
 
     protected function sectionLabel(string $section): string
     {
-        return Str::ucfirst($section);
+        return Str::headline($section);
     }
 
     protected function cancelUrl(): string
