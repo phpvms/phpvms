@@ -10,6 +10,7 @@ use App\Features\AircraftHolds\Queries\NextHolderForPilot;
 use App\Features\AircraftHolds\Support\HoldWriter;
 use App\Models\Aircraft;
 use Carbon\CarbonInterface;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -52,6 +53,21 @@ final readonly class ReleaseAircraft
         AircraftReleased::dispatch($aircraft, $holderType, $holderId, $previous->held_for_user_id, AircraftReleaseReason::Released);
 
         return true;
+    }
+
+    /**
+     * Release every aircraft recorded against $holder. Found by holder, not
+     * through a relation: that skips trashed aircraft, and the holder's
+     * aircraft_id may have moved on since the hold was taken.
+     */
+    public function handleAllHeldBy(Model $holder, int|string|null $except = null): void
+    {
+        Aircraft::withTrashed()
+            ->where('held_by_type', $holder->getMorphClass())
+            ->where('held_by_id', (string) $holder->getKey())
+            ->when($except !== null, fn (Builder $query): Builder => $query->whereKeyNot($except))
+            ->get()
+            ->each(fn (Aircraft $aircraft): bool => $this->handle($aircraft, $holder));
     }
 
     /**

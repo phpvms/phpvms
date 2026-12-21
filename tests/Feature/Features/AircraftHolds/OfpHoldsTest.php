@@ -2,12 +2,14 @@
 
 declare(strict_types=1);
 
+use App\Enums\PirepState;
 use App\Features\AircraftHolds\Exceptions\AircraftAlreadyHeld;
 use App\Features\Bids\Actions\PlaceBid;
 use App\Models\Aircraft;
 use App\Models\Airport;
 use App\Models\Bid;
 use App\Models\Flight;
+use App\Models\Pirep;
 use App\Models\SimBrief;
 use App\Models\SimBriefAttempt;
 use App\Models\Subfleet;
@@ -229,4 +231,14 @@ it('takes no hold when blocking is off', function (): void {
 
     expect(downloadOfpHolding($user, $flight, $aircraft))->toBeInstanceOf(SimBrief::class)
         ->and($aircraft->refresh()->held_by_type)->toBe('App\Modules\Foo');
+});
+
+it('releases the OFP hold when the OFP is attached to a manual PIREP', function (): void {
+    ['user' => $user, 'flight' => $flight, 'aircraft' => $aircraft] = ofpHoldFixture();
+    $ofp = downloadOfpHolding($user, $flight, $aircraft);
+    $pirep = Pirep::factory()->create(['user_id' => $user->id, 'aircraft_id' => $aircraft->id, 'state' => PirepState::PENDING]);
+
+    app(SimBriefService::class)->attachSimbriefToPirep($pirep, $ofp);
+
+    expect($aircraft->refresh()->held_by_type)->toBeNull();
 });

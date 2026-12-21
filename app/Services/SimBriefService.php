@@ -197,6 +197,9 @@ class SimBriefService extends Service
      * 3. Update the planned flight route in the acars table
      * 4. Add additional flight fields (ones which match ACARS)
      *
+     * 5. Release the briefing's aircraft hold: a used briefing is never swept
+     *    as expired, so a hold it kept would block the aircraft until it lapsed
+     *
      * @param SimBrief $simBrief    The briefing to create the PIREP from
      * @param bool     $keep_flight True keeps the flight_id, default is false
      */
@@ -207,6 +210,8 @@ class SimBriefService extends Service
         $simBrief->pirep_id = $pirep->id;
         $simBrief->flight_id = empty($keep_flight) ? null : $pirep->flight_id;
         $simBrief->save();
+
+        app(ReleaseAircraft::class)->handleAllHeldBy($simBrief);
 
         return $pirep;
     }

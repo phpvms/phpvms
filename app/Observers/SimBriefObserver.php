@@ -3,7 +3,6 @@
 namespace App\Observers;
 
 use App\Features\AircraftHolds\Actions\ReleaseAircraft;
-use App\Models\Aircraft;
 use App\Models\SimBrief;
 use Illuminate\Support\Facades\Storage;
 
@@ -19,8 +18,6 @@ class SimBriefObserver
             Storage::delete($simbrief->ofp_json_path);
         }
 
-        if ($simbrief->aircraft instanceof Aircraft) {
-            app(ReleaseAircraft::class)->handle($simbrief->aircraft, $simbrief);
-        }
+        app(ReleaseAircraft::class)->handleAllHeldBy($simbrief);
     }
 }

@@ -9,9 +9,7 @@ use App\Events\PirepFiled;
 use App\Features\AircraftHolds\Actions\ReleaseAircraft;
 use App\Features\AircraftHolds\Events\AircraftReleased;
 use App\Features\AircraftHolds\Listeners\ClearReleasedAircraftFromBids;
-use App\Models\Aircraft;
 use App\Models\Pirep;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 
@@ -53,21 +51,8 @@ class AircraftHoldsServiceProvider extends ServiceProvider
         });
     }
 
-    /**
-     * Release every aircraft recorded against the PIREP, found by holder rather
-     * than by its current `aircraft_id`, which may have moved on since the
-     * hold was taken.
-     */
     private function releaseAircraftHeldBy(Pirep $pirep, int|string|null $except = null): void
     {
-        $held = Aircraft::withTrashed()
-            ->where('held_by_type', $pirep->getMorphClass())
-            ->where('held_by_id', (string) $pirep->getKey())
-            ->when($except !== null, fn (Builder $query): Builder => $query->whereKeyNot($except))
-            ->get();
-
-        foreach ($held as $aircraft) {
-            $this->app->make(ReleaseAircraft::class)->handle($aircraft, $pirep);
-        }
+        $this->app->make(ReleaseAircraft::class)->handleAllHeldBy($pirep, $except);
     }
 }

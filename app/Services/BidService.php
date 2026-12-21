@@ -272,12 +272,8 @@ class BidService extends Service
         }
 
         DB::transaction(function () use ($bids): void {
-            $bids->loadMissing('aircraft');
-
             foreach ($bids as $bid) {
-                if ($bid->aircraft instanceof Aircraft) {
-                    app(ReleaseAircraft::class)->handle($bid->aircraft, $bid);
-                }
+                app(ReleaseAircraft::class)->handleAllHeldBy($bid);
             }
 
             Bid::query()->whereKey($bids->modelKeys())->delete();

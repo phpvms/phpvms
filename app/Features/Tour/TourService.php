@@ -179,6 +179,18 @@ class TourService extends Service
             }
 
             foreach ($legs as $leg) {
+                // An earlier bid on a leg (bids.allow_multiple_bids) joins the
+                // run: free the aircraft it held, or nothing would ever release it.
+                $existing = Bid::query()
+                    ->where('user_id', $lockedUser->id)
+                    ->where('flight_id', $leg->id)
+                    ->first();
+
+                if ($existing instanceof Bid) {
+                    $this->releaseAircraft->handleAllHeldBy($existing);
+                    Bid::query()->whereKey($existing->id)->update(['aircraft_released_at' => null]);
+                }
+
                 Bid::query()->updateOrCreate(
                     ['user_id' => $lockedUser->id, 'flight_id' => $leg->id],
                     ['aircraft_id' => $lockedAircraft?->id, 'user_tour_id' => $tour->id],
@@ -454,7 +466,8 @@ class TourService extends Service
             // The aircraft last, as PlaceBid locks a leg's flight before the
             // aircraft: writing the aircraft before removeBid() locks the legs
             // could deadlock against it. The run's bids are gone by now, so
-            // the hold cannot be handed to one of them.
+            // the hold cannot be handed to one of them; a leg in flight on the
+            // aircraft takes it over (NextHolderForPilot).
             $this->releaseRunAircraft($current);
 
             $tour->status = $status;
@@ -482,9 +495,7 @@ class TourService extends Service
 
     private function releaseRunAircraft(UserTour $tour): void
     {
-        if ($tour->aircraft instanceof Aircraft) {
-            $this->releaseAircraft->handle($tour->aircraft, $tour);
-        }
+        $this->releaseAircraft->handleAllHeldBy($tour);
     }
 
     /**
