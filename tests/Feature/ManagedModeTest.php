@@ -46,10 +46,8 @@ it('drops the Backups page and schedule when managed', function (): void {
     expect($surface['pages'])->not->toContain(Backups::class)
         ->and($surface['commands'])->toBeEmpty();
 
-    // config/roles.php reads the env var directly, so load it again with the flag on.
-    $_SERVER['PHPVMS_MANAGED'] = 'true';
+    // Config files are read at boot, so load roles.php again with the flag on.
     config(['roles' => require config_path('roles.php')]);
-    unset($_SERVER['PHPVMS_MANAGED']);
 
     // Saving a role keeps only registry names, so the backup grants must be declared without the page.
     expect(array_keys(config('roles.custom_permissions.Backups', [])))
