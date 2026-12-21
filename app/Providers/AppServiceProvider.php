@@ -245,7 +245,7 @@ class AppServiceProvider extends ServiceProvider
         Str::macro('isNanoid', fn (mixed $value): bool => is_string($value) && preg_match('/^['.BaseModel::ID_ALPHABET.']{'.BaseModel::ID_MAX_LENGTH.'}$/', $value) === 1);
 
         /**
-         * Dual-projection render switch (Decision D2 in skylight-dashboard-slice/design.md).
+         * Dual-projection render switch.
          *
          * Usage in a controller:
          *   return response()->themed('Dashboard', 'dashboard.index', $presenter);

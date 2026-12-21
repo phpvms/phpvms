@@ -14,7 +14,7 @@ use App\Http\Data\EligibleSubfleetData;
 use App\Models\Aircraft;
 use App\Models\Bid;
 use App\Models\User;
-use App\Services\SkylightSimBriefService;
+use App\Services\SimBriefPlanningService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
@@ -112,7 +112,7 @@ class AircraftSelection extends Component
         }
 
         if (blank($aircraft->subfleet->simbrief_type) && blank($aircraft->icao)) {
-            $this->failure = SkylightSimBriefService::MISSING_TYPE;
+            $this->failure = SimBriefPlanningService::MISSING_TYPE;
 
             return;
         }

@@ -10,7 +10,7 @@ import airportIconUrl from "@airside/lib/map/icons/airport.svg?url";
 import { routeGeometry } from "./ofp/route-points";
 
 /**
- * The route globe on the OFP briefing page (skylight's BriefingRouteGlobe):
+ * The route globe on the OFP briefing page:
  * the navlog's fixes split into SID, enroute and STAR, a great circle between
  * the airports when there is no navlog, and an empty state when neither can be
  * drawn. A Tier 0 line, no terrain.

@@ -32,7 +32,7 @@ Route::get('map/live', [MapController::class, 'live']);
 
 // NOT fully public, despite living outside the `scope:` group below: cookie
 // + session middleware boots so `Auth::check()` inside MapController::pirep()
-// reflects an admin-panel or skylight browser login. Anonymous callers are
+// reflects an admin-panel or pilot browser login. Anonymous callers are
 // still let through, but only for a PIREP on the live map — MapController
 // enforces that, not this route. See design.md D10, "Auth posture —
 // corrected 2026-09-01 after review".

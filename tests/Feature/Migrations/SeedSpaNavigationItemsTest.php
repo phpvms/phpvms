@@ -14,7 +14,7 @@ beforeEach(function (): void {
     NavigationItem::query()->delete();
 });
 
-it('seeds the built-in skylight links ahead of existing items, for members only', function (): void {
+it('seeds the built-in SPA links ahead of existing items, for members only', function (): void {
     NavigationItem::factory()->create(['label' => 'Docs', 'sort' => 0]);
 
     seedSpaNavigationItems();

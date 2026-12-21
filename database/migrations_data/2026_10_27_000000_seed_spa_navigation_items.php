@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Schema;
 /**
  * Data migration: make the SPA shell's built-in links navigation items.
  *
- * The skylight sidebar used to hard-code these seven destinations, so an
+ * The SPA sidebar used to hard-code these seven destinations, so an
  * admin could neither reorder nor hide them, and a menu item added in the
  * admin never appeared beside them. They become ordinary rows here and the
  * sidebar renders the menu alone.

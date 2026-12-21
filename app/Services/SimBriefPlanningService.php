@@ -17,7 +17,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
-final readonly class SkylightSimBriefService
+final readonly class SimBriefPlanningService
 {
     // SimBrief answers a blank type with an opaque "Missing parameters!".
     public const string MISSING_TYPE = 'This aircraft has no SimBrief type. Ask an admin to set the aircraft ICAO or the subfleet SimBrief type.';

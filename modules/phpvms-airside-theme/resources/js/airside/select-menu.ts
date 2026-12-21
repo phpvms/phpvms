@@ -1,5 +1,5 @@
 /**
- * A searchable select that renders in place (skylight's USelectMenu), for
+ * A searchable select that renders in place, for
  * `<x-vms::ui.select-menu>`. TallStackUI's styled select teleports its list to
  * the body, outside a focus-trapped drawer, which takes the focus back from
  * its search box; this one stays inside the drawer.

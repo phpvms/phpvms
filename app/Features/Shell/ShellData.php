@@ -17,7 +17,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 
 /**
- * Shell data for Blade pilot themes: the same values skylight receives as
+ * Shell data for Blade pilot themes: the same values an SPA theme receives as
  * Inertia shared props (`HandleInertiaRequests::share()`), read from the same
  * sources.
  *

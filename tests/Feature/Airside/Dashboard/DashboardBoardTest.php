@@ -120,7 +120,7 @@ it('cannot have its route changed from the browser', function (): void {
     dashboardBoard()->set('route', ['from' => ['icao' => 'KJFK']]);
 })->throws(CannotUpdateLockedPropertyException::class);
 
-it('computes the readout like skylight (JFK to LHR is about 2999 nm, bearing 51)', function (): void {
+it('computes the great-circle readout (JFK to LHR is about 2999 nm, bearing 51)', function (): void {
     expect(RouteReadout::distanceNm(40.6398, -73.7789, 51.47, -0.4543))->toBeBetween(2990, 3010)
         ->and(RouteReadout::bearing(40.6398, -73.7789, 51.47, -0.4543))->toBe(51);
 });

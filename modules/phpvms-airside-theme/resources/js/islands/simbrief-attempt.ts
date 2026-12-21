@@ -8,8 +8,7 @@ import type { ProviderFields, ProviderSubmission } from "@airside/lib/simbrief";
 import { departureTiming } from "./ofp/departure-timing";
 
 /**
- * The SimBrief generate flow on the OFP planning page, as skylight's
- * useSimBriefAttempt does it: the popup is reserved synchronously on click (so
+ * The SimBrief generate flow on the OFP planning page: the popup is reserved synchronously on click (so
  * the browser does not block it), the api code is requested, the provider form
  * is submitted into the popup, then the attempt is polled every 3s up to 60
  * times. When the briefing is ready the popup closes and the page shows the

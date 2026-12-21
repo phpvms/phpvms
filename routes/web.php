@@ -116,13 +116,13 @@ Route::group([
     // Deprecated (seven only, removed with seven): simbrief.generate and
     // simbrief.briefing render seven views; opted-in themes are redirected to ofp.*.
     Route::get('simbrief/generate', [SimBriefController::class, 'generate'])->name('simbrief.generate');
-    Route::get('ofp/planning', [SimBriefController::class, 'skylightPlanning'])->name('ofp.planning');
-    Route::post('ofp/attempts/{staticId}/api-code', [SimBriefController::class, 'skylightApiCode'])->name('ofp.attempt.api-code');
-    Route::post('ofp/attempts/{staticId}/poll', [SimBriefController::class, 'skylightPoll'])->name('ofp.attempt.poll');
-    Route::get('ofp/briefings/{id}', [SimBriefController::class, 'skylightBriefing'])->name('ofp.briefing');
-    Route::delete('ofp/briefings/{id}', [SimBriefController::class, 'skylightCancel'])->name('ofp.briefing.cancel');
-    Route::post('ofp/briefings/{id}/regenerate', [SimBriefController::class, 'skylightRegenerate'])->name('ofp.briefing.regenerate');
-    Route::post('ofp/briefings/{id}/edit-sync', [SimBriefController::class, 'skylightEditSync'])->name('ofp.briefing.edit-sync');
+    Route::get('ofp/planning', [SimBriefController::class, 'ofpPlanning'])->name('ofp.planning');
+    Route::post('ofp/attempts/{staticId}/api-code', [SimBriefController::class, 'ofpApiCode'])->name('ofp.attempt.api-code');
+    Route::post('ofp/attempts/{staticId}/poll', [SimBriefController::class, 'ofpPoll'])->name('ofp.attempt.poll');
+    Route::get('ofp/briefings/{id}', [SimBriefController::class, 'ofpBriefing'])->name('ofp.briefing');
+    Route::delete('ofp/briefings/{id}', [SimBriefController::class, 'ofpCancel'])->name('ofp.briefing.cancel');
+    Route::post('ofp/briefings/{id}/regenerate', [SimBriefController::class, 'ofpRegenerate'])->name('ofp.briefing.regenerate');
+    Route::post('ofp/briefings/{id}/edit-sync', [SimBriefController::class, 'ofpEditSync'])->name('ofp.briefing.edit-sync');
     Route::post('simbrief/apicode', [SimBriefController::class, 'api_code'])->name('simbrief.api_code');
     Route::get('simbrief/check_ofp', [SimBriefController::class, 'check_ofp'])->name('simbrief.check_ofp')->middleware('throttle:10,1');
     Route::get('simbrief/update_ofp', [SimBriefController::class, 'update_ofp'])->name('simbrief.update_ofp');

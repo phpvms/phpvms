@@ -278,7 +278,7 @@ test('anonymous access to the detail endpoint succeeds for a PIREP on the live m
 });
 
 test('authenticated access to the detail endpoint succeeds for a PIREP not on the live map', function (): void {
-    // The admin PIREP view and the skylight briefing both need this: an
+    // The admin PIREP view and the OFP briefing both need this: an
     // authenticated browser session, no position row required.
     $pirep = Pirep::factory()->create(['state' => PirepState::ACCEPTED]);
     $user = User::factory()->create();

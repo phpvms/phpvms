@@ -10,7 +10,7 @@
 ])
 
 {{--
-  Aircraft assignment for a bid (skylight's AircraftSelection): pick a subfleet, then an aircraft, each from a
+  Aircraft assignment for a bid: pick a subfleet, then an aircraft, each from a
   searchable x-vms::ui.select-menu; a choice collapses to a card with Edit. Props: subfleets (EligibleSubfleetData
   collection), aircraft (list of EligibleAircraftData for the chosen subfleet; null when they failed to load),
   subfleetId, aircraftId, editingSubfleet, editingAircraft, required (aircraft required by policy), heading (false

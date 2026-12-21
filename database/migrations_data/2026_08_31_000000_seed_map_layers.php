@@ -76,7 +76,7 @@ return new class() extends Migration
                 // long-standing phpVMS default pointing at a third-party service nobody
                 // here operates (ogcie.iblsoft.com), and until this change it only reached
                 // two seven-theme blades. Turning it into a layer row would otherwise put
-                // it on the admin PIREP map, admin live flights, the skylight live map and
+                // it on the admin PIREP map, admin live flights, the pilot live map and
                 // the briefing globe at once — new visual behaviour, and a new outbound
                 // request on page loads that never made one. Operators opt in from the
                 // admin panel instead; seven's own two pages read the config directly and

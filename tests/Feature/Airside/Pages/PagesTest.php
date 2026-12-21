@@ -8,7 +8,7 @@ require_once __DIR__.'/../Flights/Support.php';
 use App\Models\User;
 
 /**
- * 8.2: the pages skylight has no design for. Only the roster ordering rule is behaviour.
+ * 8.2: the pages with no earlier SPA design. Only the roster ordering rule is behaviour.
  */
 beforeEach(function (): void {
     useAirside();

@@ -12,7 +12,7 @@ import { greatCircle, readout } from "./flights/geo";
 import type { LonLat } from "./flights/geo";
 
 /**
- * The nav display route map (skylight's NavDisplay): an EFIS-style header, a
+ * The nav display route map: an EFIS-style header, a
  * globe with the great circle between two airports, and a track / distance /
  * ETE / level readout. A Tier 0 line, no terrain.
  *

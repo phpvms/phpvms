@@ -9,7 +9,7 @@ use BladeUI\Icons\Exceptions\SvgNotFound;
 /**
  * Resolves an icon name to the Phosphor set the admin uses (light style), so
  * both halves of the app draw from one pack. Menu icons are stored as tabler
- * names for skylight, and the theme's own views still carry a few heroicon
+ * names, and the theme's own views still carry a few heroicon
  * names, so both are mapped; any other name is tried as a Phosphor name of
  * the same spelling, and an unknown one renders no icon.
  */
