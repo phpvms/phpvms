@@ -26,10 +26,8 @@ use App\Services\PirepService;
 use App\Services\UserService;
 use Filament\Actions\Testing\TestAction;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Schema;
 use Livewire\Livewire;
 
 /**
@@ -46,11 +44,11 @@ function feedKeysFor(Model $subject): array
 it('records boarding and landing once each, however often the phase repeats', function (): void {
     $pirep = Pirep::factory()->create(['status' => PirepPhase::SCHEDULED]);
 
-    foreach ([PirepPhase::BOARDING, PirepPhase::TAXI, PirepPhase::BOARDING, PirepPhase::LANDED] as $phase) {
+    foreach ([PirepPhase::BOARDING, PirepPhase::TAXI, PirepPhase::BOARDING, PirepPhase::ARRIVED] as $phase) {
         $pirep->update(['status' => $phase]);
     }
 
-    expect(feedKeysFor($pirep))->toBe(['pirep.started', 'pirep.landed'])
+    expect(feedKeysFor($pirep))->toBe(['pirep.started', 'pirep.arrived'])
         ->and(FeedEntry::query()->with('subject')->first()->subject->is($pirep))->toBeTrue();
 });
 
@@ -60,24 +58,23 @@ it("removes a cancelled flight's entries only while the setting is on", function
 
     event(new PirepPrefiled($pirep));
     $pirep->update(['status' => PirepPhase::BOARDING]);
-    $pirep->update(['status' => PirepPhase::LANDED]);
+    $pirep->update(['status' => PirepPhase::ARRIVED]);
     event(new PirepCancelled($pirep));
 
     expect(feedKeysFor($pirep))->toBe($kept);
 })->with([
     'on'  => [true, []],
-    'off' => [false, ['pirep.prefiled', 'pirep.started', 'pirep.landed']],
+    'off' => [false, ['pirep.prefiled', 'pirep.started', 'pirep.arrived']],
 ]);
 
-it('records a flight only once accepted, and removes it when rejected or deleted', function (string $remove): void {
-    $pirep = Pirep::factory()->create(['state' => PirepState::PENDING]);
+it('records no state change, and removes a flight when rejected or deleted', function (string $remove): void {
+    $pirep = Pirep::factory()->create(['state' => PirepState::PENDING, 'status' => PirepPhase::SCHEDULED]);
     $pirepSvc = app(PirepService::class);
+    $pirep->update(['status' => PirepPhase::ARRIVED]);
 
     event(new PirepFiled($pirep));
-    expect(feedKeysFor($pirep))->toBe([]);
-
     $pirepSvc->accept($pirep);
-    expect(feedKeysFor($pirep))->toBe(['pirep.accepted']);
+    expect(feedKeysFor($pirep))->toBe(['pirep.arrived']);
 
     $pirepSvc->{$remove}($pirep);
     expect(feedKeysFor($pirep))->toBe([]);
@@ -107,13 +104,14 @@ it("removes an award's entry when an admin removes the award", function (): void
 
 it('reports a failed feed write without failing the action', function (): void {
     Exceptions::fake();
-    $pirep = Pirep::factory()->create(['state' => PirepState::PENDING]);
-    Schema::drop('activity_feed');
+    $pirep = Pirep::factory()->create(['status' => PirepPhase::SCHEDULED]);
+    // A thrown model event, not dropped DDL: MySQL commits on DDL, which breaks the test transaction.
+    FeedEntry::creating(fn (): never => throw new RuntimeException('feed down'));
 
-    app(PirepService::class)->accept($pirep);
+    $pirep->update(['status' => PirepPhase::BOARDING]);
 
-    expect($pirep->refresh()->state)->toBe(PirepState::ACCEPTED);
-    Exceptions::assertReported(QueryException::class);
+    expect($pirep->refresh()->status)->toBe(PirepPhase::BOARDING);
+    Exceptions::assertReported(RuntimeException::class);
 });
 
 it('records a new bid with a snapshot, and not a repeat of the same bid', function (): void {
@@ -186,23 +184,24 @@ it('records a tour as started and then finished', function (): void {
     expect(feedKeysFor($tour))->toBe(['tour.started', 'tour.completed']);
 });
 
-it('backfills the last two weeks once, skipping pending pilots and flights not accepted', function (): void {
+it('backfills the last two weeks once, skipping pending pilots and rejected flights', function (): void {
     $pilot = User::factory()->create();
     $pending = User::factory()->create(['state' => UserState::PENDING]);
-    $filed = Pirep::factory()->create(['user_id' => $pilot->id, 'state' => PirepState::ACCEPTED, 'source' => PirepSource::MANUAL, 'submitted_at' => now()->subDay()]);
-    $draft = Pirep::factory()->create(['user_id' => $pilot->id, 'state' => PirepState::PENDING]);
-    $old = Pirep::factory()->create(['user_id' => $pilot->id, 'state' => PirepState::ACCEPTED, 'source' => PirepSource::MANUAL, 'submitted_at' => now()->subDays(15)]);
+    $acars = ['user_id' => $pilot->id, 'state' => PirepState::ACCEPTED, 'source' => PirepSource::ACARS, 'block_off_time' => null];
+    $filed = Pirep::factory()->create([...$acars, 'block_on_time' => now()->subDay()]);
+    $rejected = Pirep::factory()->create([...$acars, 'state' => PirepState::REJECTED]);
+    $old = Pirep::factory()->create([...$acars, 'created_at' => now()->subDays(15), 'block_on_time' => now()->subDays(15)]);
     $award = UserAward::query()->create(['user_id' => $pilot->id, 'award_id' => Award::factory()->create()->id]);
     FeedEntry::query()->delete();
 
     $this->artisan('phpvms:backfill-activity-feed')->assertSuccessful();
     $this->artisan('phpvms:backfill-activity-feed')->assertSuccessful();
 
-    expect(feedKeysFor($filed))->toBe(['pirep.accepted'])
+    expect(feedKeysFor($filed))->toBe(['pirep.prefiled', 'pirep.arrived'])
         ->and(feedKeysFor($award))->toBe(['award.earned'])
         ->and(feedKeysFor($pilot))->toBe(['pilot.joined'])
         ->and(feedKeysFor($pending))->toBe([])
-        ->and(feedKeysFor($draft))->toBe([])
+        ->and(feedKeysFor($rejected))->toBe([])
         ->and(feedKeysFor($old))->toBe([])
-        ->and(FeedEntry::query()->where('listener', 'pirep.accepted')->sole()->created_at->isSameDay(now()->subDay()))->toBeTrue();
+        ->and(FeedEntry::query()->where('listener', 'pirep.arrived')->sole()->created_at->isSameDay(now()->subDay()))->toBeTrue();
 });

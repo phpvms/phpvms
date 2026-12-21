@@ -7,7 +7,6 @@ namespace App\Features\ActivityFeed;
 use App\Events\AwardAwarded;
 use App\Events\AwardRemoved;
 use App\Events\BidPlaced;
-use App\Events\PirepAccepted;
 use App\Events\PirepCancelled;
 use App\Events\PirepPrefiled;
 use App\Events\PirepRejected;
@@ -16,7 +15,6 @@ use App\Events\UserAccepted;
 use App\Features\ActivityFeed\Listeners\AwardAwardedListener;
 use App\Features\ActivityFeed\Listeners\AwardRemovedListener;
 use App\Features\ActivityFeed\Listeners\BidPlacedListener;
-use App\Features\ActivityFeed\Listeners\PirepAcceptedListener;
 use App\Features\ActivityFeed\Listeners\PirepCancelledListener;
 use App\Features\ActivityFeed\Listeners\PirepDeletedListener;
 use App\Features\ActivityFeed\Listeners\PirepPrefiledListener;
@@ -50,7 +48,6 @@ class ActivityFeedServiceProvider extends ServiceProvider
         // Record
         Event::listen(PirepPrefiled::class, PirepPrefiledListener::class);
         Event::listen(PirepStatusChange::class, PirepStatusChangeListener::class);
-        Event::listen(PirepAccepted::class, PirepAcceptedListener::class);
         Event::listen(BidPlaced::class, BidPlacedListener::class);
         Event::listen(AwardAwarded::class, AwardAwardedListener::class);
         Event::listen(TourStarted::class, TourStartedListener::class);

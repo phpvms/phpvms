@@ -8,7 +8,6 @@ use App\Enums\PirepSource;
 use App\Enums\PirepState;
 use App\Enums\UserState;
 use App\Features\ActivityFeed\Listeners\AwardAwardedListener;
-use App\Features\ActivityFeed\Listeners\PirepAcceptedListener;
 use App\Features\ActivityFeed\Listeners\PirepPrefiledListener;
 use App\Features\ActivityFeed\Listeners\PirepStatusChangeListener;
 use App\Features\ActivityFeed\Listeners\TourCompletedListener;
@@ -32,13 +31,14 @@ use Symfony\Component\Console\Attribute\AsCommand;
  * Fill the activity feed from history, so it is not empty after the upgrade.
  *
  * Writes what the live listeners would have written in the last 14 days,
- * where the tables still hold it: accepted PIREPs (prefiled at creation, started at block off,
- * landed at block on, for ACARS flights; accepted for all), awards, started
+ * where the tables still hold it: the phases of ACARS PIREPs that were not
+ * rejected or cancelled (prefiled at creation, started at block off, arrived
+ * at block on), awards, started
  * and completed tours that were not cancelled or expired, and accepted
- * pilots. Pending and rejected PIREPs and bids are not backfilled. Safe to run
+ * pilots. Bids are not backfilled. Safe to run
  * again: the feed's unique key skips entries that exist.
  */
-#[AsCommand(name: 'phpvms:backfill-activity-feed', description: 'Backfill the activity feed from accepted PIREPs, awards, started and completed tours, and pilots')]
+#[AsCommand(name: 'phpvms:backfill-activity-feed', description: 'Backfill the activity feed from PIREP phases, awards, started and completed tours, and pilots')]
 #[Signature('phpvms:backfill-activity-feed')]
 class BackfillActivityFeed extends Command
 {
@@ -49,14 +49,15 @@ class BackfillActivityFeed extends Command
 
     public function handle(): int
     {
-        $accepted = fn (): Builder => Pirep::query()->where('state', PirepState::ACCEPTED);
-        $acars = fn (): Builder => $accepted()->where('source', PirepSource::ACARS);
+        // Manual PIREPs never pass through the live phases, so they write nothing.
+        $acars = fn (): Builder => Pirep::query()
+            ->where('source', PirepSource::ACARS)
+            ->whereNotIn('state', [PirepState::REJECTED, PirepState::CANCELLED]);
         $tours = fn (): Builder => UserTour::query()->whereIn('status', [TourStatus::InProgress, TourStatus::Completed]);
 
         $added = $this->backfill(PirepPrefiledListener::KEY, $acars(), 'created_at')
             + $this->backfill(PirepStatusChangeListener::STARTED, $acars(), 'block_off_time')
-            + $this->backfill(PirepStatusChangeListener::LANDED, $acars(), 'block_on_time')
-            + $this->backfill(PirepAcceptedListener::KEY, $accepted(), 'submitted_at')
+            + $this->backfill(PirepStatusChangeListener::ARRIVED, $acars(), 'block_on_time')
             + $this->backfill(AwardAwardedListener::KEY, UserAward::query(), 'created_at')
             + $this->backfill(TourStartedListener::KEY, $tours(), 'started_at')
             + $this->backfill(TourCompletedListener::KEY, $tours()->where('status', TourStatus::Completed), 'completed_at')

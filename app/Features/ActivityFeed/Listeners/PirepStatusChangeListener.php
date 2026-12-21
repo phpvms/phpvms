@@ -9,14 +9,15 @@ use App\Events\PirepStatusChange;
 use App\Features\ActivityFeed\Actions\RecordEntry;
 
 /**
- * "Started flight {flight}" on boarding and "Landed at Y" on landing. The event
- * fires on every phase change, so every other phase returns at once.
+ * "Started flight {flight}" on boarding and "Flight ended" on arrival. The feed
+ * tracks phases only, never the PIREP state. The event fires on every phase
+ * change, so every other phase returns at once.
  */
 final readonly class PirepStatusChangeListener
 {
     public const string STARTED = 'pirep.started';
 
-    public const string LANDED = 'pirep.landed';
+    public const string ARRIVED = 'pirep.arrived';
 
     public function __construct(private RecordEntry $record) {}
 
@@ -24,7 +25,7 @@ final readonly class PirepStatusChangeListener
     {
         $key = match ($event->pirep->status) {
             PirepPhase::BOARDING => self::STARTED,
-            PirepPhase::LANDED   => self::LANDED,
+            PirepPhase::ARRIVED  => self::ARRIVED,
             default              => null,
         };
 
