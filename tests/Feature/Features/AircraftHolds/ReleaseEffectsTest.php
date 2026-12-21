@@ -217,3 +217,21 @@ it('does not clear a hold renewed between the select and the update', function (
     expect($cleared)->toBeFalse()
         ->and($aircraft->fresh()->held_by_type)->toBe(Bid::class);
 });
+
+it('passes an expired hold to the pilot next bid on the aircraft', function (): void {
+    $aircraft = Aircraft::factory()->create();
+    $pilot = User::factory()->create();
+    $lapsed = Bid::factory()->create(['user_id' => $pilot->id, 'aircraft_id' => $aircraft->id]);
+    $next = Bid::factory()->create(['user_id' => $pilot->id, 'aircraft_id' => $aircraft->id]);
+    setHold($aircraft, [
+        'held_by_type'     => Bid::class,
+        'held_by_id'       => (string) $lapsed->id,
+        'held_for_user_id' => $pilot->id,
+        'held_until'       => Carbon::now('UTC')->subMinute(),
+    ]);
+
+    app(ReleaseExpiredAircraftHolds::class)->handle(new CronFiveMinute());
+
+    expect($aircraft->refresh()->isHeldBy($next))->toBeTrue()
+        ->and($next->fresh()->aircraft_id)->toBe($aircraft->id);
+});

@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Features\AircraftHolds\Queries;
 
+use App\Enums\PirepState;
 use App\Features\Tour\Models\UserTour;
 use App\Models\Aircraft;
 use App\Models\Bid;
+use App\Models\Pirep;
 use App\Models\SimBrief;
 use App\Services\BidService;
 use App\Services\SimBriefService;
@@ -16,6 +18,7 @@ use Illuminate\Support\Carbon;
 
 /**
  * Who a pilot's hold on an aircraft passes to when its holder is done: their
+ * flight in progress on it (a tour leg holds nothing of its own), else their
  * oldest bid on it, else their oldest unused flight plan on it. The releasing
  * holder is skipped, and so are the bids of a tour run being released (they go
  * with it) and any candidate whose own hold would already have lapsed.
@@ -30,9 +33,21 @@ final readonly class NextHolderForPilot
     /**
      * @return array{holder: Model, until: CarbonInterface|null}|null
      */
-    public function for(Aircraft $aircraft, int $userId, Model $excluding): ?array
+    public function for(Aircraft $aircraft, int $userId, ?Model $excluding): ?array
     {
         $now = Carbon::now('UTC');
+
+        $pirep = Pirep::query()
+            ->where('user_id', $userId)
+            ->where('aircraft_id', $aircraft->getKey())
+            ->where('state', PirepState::IN_PROGRESS)
+            ->when($excluding instanceof Pirep, fn ($query) => $query->whereKeyNot($excluding->getKey()))
+            ->oldest()
+            ->first();
+
+        if ($pirep instanceof Pirep) {
+            return ['holder' => $pirep, 'until' => null];
+        }
 
         $bids = Bid::query()
             ->where('user_id', $userId)

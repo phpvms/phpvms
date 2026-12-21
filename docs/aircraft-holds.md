@@ -37,10 +37,11 @@ A trips module that books an aircraft for a pilot's whole trip:
    `app(RenewAircraftHold::class)->handle($aircraft, $trip, now()->addDays(7))`.
    It returns `false` once your hold has gone (expired or overridden).
 5. **Release** at the end: `app(ReleaseAircraft::class)->handle($aircraft, $trip)`.
-   If the pilot still has bids on that aircraft (the trip's remaining legs,
-   say), the hold is handed to the oldest of them rather than freed, and it
-   then ends with those bids. Remove the trip's bids first if the aircraft
-   should be free at once.
+   If the pilot still uses that aircraft, the hold is handed on rather than
+   freed: to their flight in progress on it, else their oldest bid on it (the
+   trip's remaining legs, say), else their oldest unused flight plan on it.
+   It then ends with that holder. Remove the trip's bids first if the aircraft
+   should be free at once. A hold that expires is handed on the same way.
 
 `TransferAircraftHold::handle($aircraft, $from, $to, $until)` hands a hold to
 another holder in one step, keeping the pilot. A new holder for the *same*

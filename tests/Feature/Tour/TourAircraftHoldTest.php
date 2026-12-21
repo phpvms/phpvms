@@ -11,6 +11,7 @@ use App\Features\Tour\TourService;
 use App\Models\Aircraft;
 use App\Models\Bid;
 use App\Models\Flight;
+use App\Models\Pirep;
 use App\Models\User;
 use Illuminate\Support\Carbon;
 use Illuminate\Testing\TestResponse;
@@ -195,4 +196,16 @@ it('lets the same pilot start a tour on an aircraft their own bid holds', functi
     expect($aircraft->refresh()->isHeldBy($tour))->toBeTrue()
         ->and($aircraft->held_for_user_id)->toBe($user->id)
         ->and(Bid::query()->where('user_tour_id', $tour->id)->count())->toBe(3);
+});
+
+it('hands the hold to the leg in flight when the tour is cancelled', function (): void {
+    ['user' => $user, 'flights' => $flights, 'aircraft' => $aircraft] = makeTour(2);
+    app(PlaceBid::class)->handle($flights[0], $user, $aircraft);
+    $pirepId = prefileTourLegThroughApi($user, $flights[0], $aircraft)->assertSuccessful()->json('data.id');
+
+    app(TourService::class)->cancel(UserTour::query()->where('user_id', $user->id)->sole());
+
+    $aircraft->refresh();
+    expect($aircraft->held_by_type)->toBe(Pirep::class)
+        ->and($aircraft->held_by_id)->toBe($pirepId);
 });
