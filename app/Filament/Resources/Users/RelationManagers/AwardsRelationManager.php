@@ -2,13 +2,9 @@
 
 namespace App\Filament\Resources\Users\RelationManagers;
 
-use App\Events\AwardRemoved;
+use App\Filament\Concerns\DispatchesUserAwardEvents;
 use App\Models\Award;
-use App\Models\UserAward;
-use Filament\Actions\AttachAction;
 use Filament\Actions\BulkActionGroup;
-use Filament\Actions\DetachAction;
-use Filament\Actions\DetachBulkAction;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\ImageColumn;
@@ -19,10 +15,9 @@ use Override;
 
 class AwardsRelationManager extends RelationManager
 {
-    protected static string $relationship = 'awards';
+    use DispatchesUserAwardEvents;
 
-    /** @var list<UserAward> rows a detach is about to delete, announced once it has */
-    private array $detaching = [];
+    protected static string $relationship = 'awards';
 
     #[Override]
     public function form(Schema $schema): Schema
@@ -52,26 +47,14 @@ class AwardsRelationManager extends RelationManager
                 //
             ])
             ->headerActions([
-                AttachAction::make(),
+                $this->userAwardAttachAction(),
             ])
             ->recordActions([
-                DetachAction::make()
-                    ->before(function (Award $record): void {
-                        $this->detaching = UserAward::query()
-                            ->where('user_id', $this->getOwnerRecord()->getKey())
-                            ->where('award_id', $record->getKey())
-                            ->get()
-                            ->all();
-                    })
-                    ->after(function (): void {
-                        foreach ($this->detaching as $userAward) {
-                            AwardRemoved::dispatch($userAward);
-                        }
-                    }),
+                $this->userAwardDetachAction(),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
-                    DetachBulkAction::make(),
+                    $this->userAwardDetachBulkAction(),
                 ]),
             ])
             ->emptyStateActions([

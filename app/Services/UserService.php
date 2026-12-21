@@ -187,8 +187,11 @@ class UserService extends Service
             $user->email = Utils::generateApiKey().'@deleted-user.com';
             $user->api_key = Utils::generateApiKey();
             $user->password = Hash::make(Utils::generateApiKey());
+            $old_state = $user->state;
             $user->state = UserState::DELETED;
             $user->save();
+
+            event(new UserStateChanged($user, $old_state));
         } else {
             $user->forceDelete();
         }

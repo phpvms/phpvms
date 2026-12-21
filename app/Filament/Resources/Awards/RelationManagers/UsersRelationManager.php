@@ -2,10 +2,8 @@
 
 namespace App\Filament\Resources\Awards\RelationManagers;
 
-use Filament\Actions\AttachAction;
+use App\Filament\Concerns\DispatchesUserAwardEvents;
 use Filament\Actions\BulkActionGroup;
-use Filament\Actions\DetachAction;
-use Filament\Actions\DetachBulkAction;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
@@ -15,6 +13,8 @@ use Override;
 
 class UsersRelationManager extends RelationManager
 {
+    use DispatchesUserAwardEvents;
+
     protected static string $relationship = 'users';
 
     #[Override]
@@ -46,15 +46,15 @@ class UsersRelationManager extends RelationManager
                 //
             ])
             ->headerActions([
-                AttachAction::make()
+                $this->userAwardAttachAction()
                     ->preloadRecordSelect(),
             ])
             ->recordActions([
-                DetachAction::make(),
+                $this->userAwardDetachAction(),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
-                    DetachBulkAction::make(),
+                    $this->userAwardDetachBulkAction(),
                 ]),
             ]);
     }

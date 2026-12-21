@@ -11,6 +11,8 @@ use App\Events\PirepFiled;
 use App\Events\PirepPrefiled;
 use App\Features\ActivityFeed\Models\FeedEntry;
 use App\Features\Tour\Models\UserTour;
+use App\Filament\Resources\Awards\Pages\EditAward;
+use App\Filament\Resources\Awards\RelationManagers\UsersRelationManager;
 use App\Filament\Resources\Users\Pages\EditUser;
 use App\Filament\Resources\Users\RelationManagers\AwardsRelationManager;
 use App\Models\Airport;
@@ -80,25 +82,35 @@ it('records no state change, and removes a flight when rejected or deleted', fun
     expect(feedKeysFor($pirep))->toBe([]);
 })->with(['reject', 'delete']);
 
-it("removes a deleted pilot's entries", function (): void {
+it("removes a deleted pilot's entries", function (Closure $remove): void {
     $entry = FeedEntry::factory()->create();
 
-    $entry->user->delete();
+    $remove($entry->user);
 
     expect(FeedEntry::query()->count())->toBe(0);
-});
+})->with([
+    'soft delete'                  => [fn (User $user) => $user->delete()],
+    'marked deleted, with flights' => [function (User $user): void {
+        Pirep::factory()->create(['user_id' => $user->id]);
+        app(UserService::class)->removeUser($user);
+    }],
+]);
 
-it("removes an award's entry when an admin removes the award", function (): void {
+it('records an award an admin attaches, and removes it on bulk detach', function (): void {
     $this->actingAs(createAdminUser());
     $user = User::factory()->create();
     $award = Award::factory()->create();
-    $userAward = UserAward::query()->create(['user_id' => $user->id, 'award_id' => $award->id]);
-    expect(feedKeysFor($userAward))->toBe(['award.earned']);
 
     Livewire::test(AwardsRelationManager::class, ['ownerRecord' => $user, 'pageClass' => EditUser::class])
-        ->callAction(TestAction::make('detach')->table($award))
+        ->callAction(TestAction::make('attach')->table(), ['recordId' => $award->id])
         ->assertHasNoActionErrors();
+    $userAward = UserAward::query()->where('user_id', $user->id)->sole();
+    expect(feedKeysFor($userAward))->toBe(['award.earned']);
 
+    Livewire::test(UsersRelationManager::class, ['ownerRecord' => $award, 'pageClass' => EditAward::class])
+        ->selectTableRecords([$user->id])
+        ->callAction(TestAction::make('detach')->table()->bulk())
+        ->assertHasNoActionErrors();
     expect(feedKeysFor($userAward))->toBe([]);
 });
 

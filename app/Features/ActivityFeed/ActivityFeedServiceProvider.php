@@ -12,6 +12,7 @@ use App\Events\PirepPrefiled;
 use App\Events\PirepRejected;
 use App\Events\PirepStatusChange;
 use App\Events\UserAccepted;
+use App\Events\UserStateChanged;
 use App\Features\ActivityFeed\Listeners\AwardAwardedListener;
 use App\Features\ActivityFeed\Listeners\AwardRemovedListener;
 use App\Features\ActivityFeed\Listeners\BidPlacedListener;
@@ -26,6 +27,7 @@ use App\Features\ActivityFeed\Listeners\TourExpiredListener;
 use App\Features\ActivityFeed\Listeners\TourStartedListener;
 use App\Features\ActivityFeed\Listeners\UserAcceptedListener;
 use App\Features\ActivityFeed\Listeners\UserDeletedListener;
+use App\Features\ActivityFeed\Listeners\UserStateChangedListener;
 use App\Features\Tour\Events\TourCancelled;
 use App\Features\Tour\Events\TourCompleted;
 use App\Features\Tour\Events\TourExpired;
@@ -62,5 +64,6 @@ class ActivityFeedServiceProvider extends ServiceProvider
         Event::listen(TourExpired::class, TourExpiredListener::class);
         Pirep::deleted(PirepDeletedListener::class);
         User::deleted(UserDeletedListener::class);
+        Event::listen(UserStateChanged::class, UserStateChangedListener::class);
     }
 }
