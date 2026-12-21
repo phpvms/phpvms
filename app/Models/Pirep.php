@@ -626,7 +626,7 @@ class Pirep extends Model implements HoldsAircraft
         $flight = filled($this->ident) ? $this->ident : 'pirep '.$this->id;
         $pilot = $this->user->ident ?? 'pilot '.$this->user_id;
 
-        return 'PIREP: '.$flight.' ('.$pilot.')';
+        return __('aircraft.hold_label.pirep', ['flight' => $flight, 'pilot' => $pilot]);
     }
 
     /**

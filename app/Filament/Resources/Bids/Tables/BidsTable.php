@@ -73,8 +73,7 @@ class BidsTable
                 SelectFilter::make('user_id')
                     ->label(trans_choice('common.pilot', 1))
                     ->relationship('user', 'name')
-                    ->searchable()
-                    ->preload(),
+                    ->searchable(),
 
                 TernaryFilter::make('has_aircraft')
                     ->label(__('bids.has_aircraft'))
