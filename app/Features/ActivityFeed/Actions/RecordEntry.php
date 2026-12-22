@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Features\ActivityFeed\Actions;
 
 use App\Features\ActivityFeed\Models\FeedEntry;
+use App\Features\ActivityFeed\Models\FeedListener;
 use Closure;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
@@ -13,7 +14,7 @@ use Throwable;
 /**
  * Write one feed entry. A second call with the same listener, subject and
  * occurrence returns the entry already written, so an event delivered twice
- * never doubles an entry.
+ * never doubles an entry. A listener switched off in admin writes nothing.
  */
 final class RecordEntry
 {
@@ -27,7 +28,7 @@ final class RecordEntry
         // The feed must never fail the action that fired the event. The
         // savepoint keeps a failed write from aborting an outer Postgres transaction.
         try {
-            return DB::transaction(fn (): FeedEntry => FeedEntry::query()->createOrFirst(
+            return DB::transaction(fn (): ?FeedEntry => FeedListener::isOn($listener) ? FeedEntry::query()->createOrFirst(
                 [
                     'listener'     => $listener,
                     'subject_type' => FeedEntry::typeFor($subject),
@@ -38,7 +39,7 @@ final class RecordEntry
                     'user_id' => $userId,
                     'data'    => value($data),
                 ],
-            ));
+            ) : null);
         } catch (Throwable $throwable) {
             report($throwable);
 
