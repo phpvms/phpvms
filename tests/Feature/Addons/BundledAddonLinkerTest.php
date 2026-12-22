@@ -53,15 +53,7 @@ it('leaves an existing link alone', function (): void {
     expect(app(BundledAddonLinker::class)->link())->toBe(['shipped' => BundledAddonLinker::PRESENT]);
 });
 
-it('keeps a registry update that is newer than the bundled copy', function (): void {
-    linkerAddon($this->source.'/shipped', '1.0.0');
-    linkerAddon($this->root.'/shipped', '1.1.0');
-
-    expect(app(BundledAddonLinker::class)->link())->toBe(['shipped' => BundledAddonLinker::KEPT])
-        ->and(is_link($this->root.'/shipped'))->toBeFalse();
-});
-
-it('replaces a registry update with the link once the bundled copy catches up', function (string $installed): void {
+it('replaces a left-over registry update with the link', function (string $installed): void {
     linkerAddon($this->source.'/shipped', '1.1.0');
     linkerAddon($this->root.'/shipped', $installed);
 
@@ -70,7 +62,7 @@ it('replaces a registry update with the link once the bundled copy catches up', 
         ->and(File::exists($this->source.'/shipped/manifest.json'))->toBeTrue()
         // The replaced copy is not left in the root for discovery to find.
         ->and(array_values(array_diff(scandir($this->root), ['.', '..'])))->toBe(['shipped']);
-})->with(['equal version' => '1.1.0', 'older version' => '1.0.0']);
+})->with(['newer version' => '1.2.0', 'equal version' => '1.1.0', 'older version' => '1.0.0']);
 
 it('skips a bundled addon whose files are not in the release', function (): void {
     expect(app(BundledAddonLinker::class)->link())->toBe([])

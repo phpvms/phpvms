@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Features\Addons\Support;
 
 use App\Features\Addons\Models\AddonBootCache;
+use App\Features\Addons\Models\AddonManifest;
+use App\Features\Addons\Services\AddonDiscoveryService;
 use Illuminate\Support\Collection;
 use RuntimeException;
 
@@ -22,6 +24,9 @@ use RuntimeException;
  */
 class BootCache
 {
+    /** @var list<AddonBootCache>|null */
+    private ?array $bundled = null;
+
     /**
      * Cache schema version. Increment when the on-disk shape changes
      * so stale-schema files are treated as absent (D2-09).
@@ -38,7 +43,7 @@ class BootCache
      */
     public function enabled(): Collection
     {
-        return collect($this->read());
+        return $this->entries();
     }
 
     /**
@@ -48,7 +53,51 @@ class BootCache
      */
     public function all(): Collection
     {
-        return collect($this->read());
+        return $this->entries();
+    }
+
+    /**
+     * The bundled addons, read from the release on disk so a worker with no
+     * or a stale cache still loads them, then the cached ones. A cached entry
+     * with the same registry ID wins: it is a registry update an admin installed.
+     *
+     * @return Collection<int, AddonBootCache>
+     */
+    private function entries(): Collection
+    {
+        $cached = collect($this->read());
+        $ids = $cached->pluck('registryId')->all();
+
+        return collect($this->bundled())
+            ->reject(fn (AddonBootCache $entry): bool => in_array($entry->registryId, $ids, true))
+            ->concat($cached)
+            ->values();
+    }
+
+    /**
+     * Release files only change with a restart, unlike the cache file, so
+     * these are kept for the life of the instance.
+     *
+     * @return list<AddonBootCache>
+     */
+    private function bundled(): array
+    {
+        if ($this->bundled !== null) {
+            return $this->bundled;
+        }
+
+        $parser = new ManifestParser();
+        $this->bundled = [];
+
+        foreach (AddonRoots::bundled() as $name) {
+            $manifest = $parser->parse(AddonRoots::bundledSource().'/'.$name);
+
+            if ($manifest instanceof AddonManifest) {
+                $this->bundled[] = AddonDiscoveryService::buildBootCacheRow($manifest);
+            }
+        }
+
+        return $this->bundled;
     }
 
     /**

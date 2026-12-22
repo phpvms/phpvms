@@ -94,7 +94,7 @@ it('changes the fingerprint when an addon directory is removed', function (): vo
     Addon::where('namespace', 'Modules\\Beta')->delete();
 
     expect($svc->primeIfNeeded())->toBeTrue()
-        ->and(app(BootCache::class)->enabled()->pluck('namespace')->all())
+        ->and(collect(app(BootCache::class)->read())->pluck('namespace')->all())
         ->toBe(['Modules\\Alpha']);
 });
 

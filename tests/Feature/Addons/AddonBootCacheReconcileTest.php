@@ -47,7 +47,7 @@ it('does not rebuild when the cache already matches the DB addons state', functi
 
     // Cache was just built from the current DB — nothing to reconcile.
     expect($svc->primeIfNeeded())->toBeFalse()
-        ->and(app(BootCache::class)->enabled()->pluck('namespace')->all())->toBe(['Modules\\Alpha']);
+        ->and(collect(app(BootCache::class)->read())->pluck('namespace')->all())->toBe(['Modules\\Alpha']);
 });
 
 it('rebuilds when an addon is enabled in the DB after the cache was written', function (): void {

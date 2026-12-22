@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Features\Addons\AddonRegistry;
 use App\Features\Addons\Services\AddonDiscoveryService;
+use App\Features\Addons\Support\BundledAddonLinker;
 use App\Models\Addon;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\File;
@@ -18,6 +19,7 @@ beforeEach(function (): void {
 
 afterEach(function (): void {
     File::deleteDirectory($this->modules);
+    File::deleteDirectory($this->modules.'-release');
 });
 
 /**
@@ -37,7 +39,11 @@ function placeBundledAddonOnDisk(string $base, string $name, bool $bundled): voi
 }
 
 it('discovers a bundled on-disk addon as enabled and bundled', function (): void {
-    placeBundledAddonOnDisk($this->modules, 'CoreMod', bundled: true);
+    $release = $this->modules.'-release';
+    placeBundledAddonOnDisk($release, 'CoreMod', bundled: false);
+    Config::set('addons.paths.bundled', $release);
+    Config::set('addons.bundled', ['coremod']);
+    app(BundledAddonLinker::class)->link();
 
     app(AddonDiscoveryService::class)->discoverNewAddons();
 
@@ -48,8 +54,8 @@ it('discovers a bundled on-disk addon as enabled and bundled', function (): void
         ->and($addon->isBundled())->toBeTrue();
 });
 
-it('discovers a normal on-disk addon as disabled and not bundled', function (): void {
-    placeBundledAddonOnDisk($this->modules, 'PlainMod', bundled: false);
+it('ignores the bundled flag a dropped-in addon sets for itself', function (): void {
+    placeBundledAddonOnDisk($this->modules, 'PlainMod', bundled: true);
 
     app(AddonDiscoveryService::class)->discoverNewAddons();
 

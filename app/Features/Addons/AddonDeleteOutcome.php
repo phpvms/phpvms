@@ -27,11 +27,4 @@ enum AddonDeleteOutcome: string
      * instead, with its row and files intact.
      */
     case Disabled = 'disabled';
-
-    /**
-     * A registry update had replaced a bundled addon's link. The update is
-     * gone, the link is back and the row points at the bundled version —
-     * a revert, not an uninstall, so tables and settings were left alone.
-     */
-    case Reverted = 'reverted';
 }

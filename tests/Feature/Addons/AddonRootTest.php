@@ -185,63 +185,22 @@ it('install() rejects an addon whose registry_id already has a row', function ()
 
 // ── Update ──────────────────────────────────────────────────────────────────
 
-it("update() replaces a bundled addon's link in place with the new version", function (): void {
-    placeBundledAddon('Shipped', 'acme/shipped', '1.0.0');
-    app(AddonDiscoveryService::class)->discoverNewAddons();
-
-    $zip = addonZip($this->work, 'Shipped', 'acme/shipped', '1.1.0');
-    app(AddonRegistry::class)->update('Shipped', new ZipSource($zip));
-
-    // One entry in the root, now a real directory rather than the link.
-    expect(is_link($this->root.'/shipped'))->toBeFalse()
-        ->and(File::directories($this->root))->toHaveCount(1)
-        ->and(realpath((string) Addon::query()->where('registry_id', 'acme/shipped')->value('path')))
-        ->toBe(realpath($this->root.'/shipped'))
-        ->and(Addon::query()->where('registry_id', 'acme/shipped')->value('version'))->toBe('1.1.0');
-});
-
-it('updating a bundled addon never touches the files in its bundled source', function (): void {
-    // The hazard: File::deleteDirectory() on a symlink empties its target,
-    // which for a bundled link is modules/<name>.
+it('updates a bundled addon in modules/ through its link', function (): void {
     $source = placeBundledAddon('Shipped', 'acme/shipped', '1.0.0');
-    $manifest = File::get($source.'/manifest.json');
     app(AddonDiscoveryService::class)->discoverNewAddons();
 
     app(AddonRegistry::class)->update('Shipped', new ZipSource(addonZip($this->work, 'Shipped', 'acme/shipped', '1.1.0')));
 
-    expect(File::get($source.'/manifest.json'))->toBe($manifest)
-        ->and(File::get($source.'/resources/views/keep.blade.php'))->toBe('keep me');
+    $addon = Addon::query()->where('registry_id', 'acme/shipped')->first();
 
-    // And a second update, which now moves a real directory aside, still
-    // leaves the bundled source alone.
-    app(AddonRegistry::class)->update('Shipped', new ZipSource(addonZip($this->work, 'Shipped', 'acme/shipped', '1.2.0')));
-
-    expect(File::get($source.'/manifest.json'))->toBe($manifest)
-        ->and(File::get($source.'/resources/views/keep.blade.php'))->toBe('keep me');
-});
-
-it('a failed update of a bundled addon restores the link and leaves its source intact', function (): void {
-    $source = placeBundledAddon('Shipped', 'acme/shipped', '1.0.0');
-    $manifest = File::get($source.'/manifest.json');
-    app(AddonDiscoveryService::class)->discoverNewAddons();
-    $path = Addon::query()->where('registry_id', 'acme/shipped')->value('path');
-
-    expect(fn () => app(AddonRegistry::class)->update(
-        'Shipped',
-        new ZipSource(addonZip($this->work, 'Shipped', 'acme/shipped', '1.1.0')),
-        function (): void {
-            throw new RuntimeException('migration blew up');
-        },
-    ))->toThrow(AddonInstallException::class);
-
-    expect(is_link($this->root.'/shipped'))->toBeTrue()
+    expect(json_decode(File::get($source.'/manifest.json'), true)['version'])->toBe('1.1.0')
+        ->and(File::exists($source.'/resources/views/keep.blade.php'))->toBeFalse()
+        ->and(is_link($this->root.'/shipped'))->toBeTrue()
         ->and(realpath($this->root.'/shipped'))->toBe(realpath($source))
-        ->and(File::get($source.'/manifest.json'))->toBe($manifest)
-        ->and(File::get($source.'/resources/views/keep.blade.php'))->toBe('keep me')
-        ->and(Addon::query()->where('registry_id', 'acme/shipped')->value('path'))->toBe($path)
-        ->and(Addon::query()->where('registry_id', 'acme/shipped')->value('version'))->toBe('1.0.0')
-        // No backup entry left behind in the root.
-        ->and(array_values(array_diff(scandir($this->root), ['.', '..'])))->toBe(['shipped']);
+        ->and($addon->version)->toBe('1.1.0')
+        ->and($addon->isBundled())->toBeTrue()
+        // No backup left behind next to the bundled copy.
+        ->and(array_values(array_filter(scandir(dirname($source)), fn (string $f): bool => str_starts_with($f, '.shipped'))))->toBe([]);
 });
 
 // ── Delete ──────────────────────────────────────────────────────────────────
@@ -331,24 +290,4 @@ it('delete() disables a symlinked dev checkout and keeps its files', function ()
     expect($outcome)->toBe(AddonDeleteOutcome::Disabled)
         ->and(Addon::query()->where('registry_id', 'acme/linked')->value('enabled'))->toBeFalsy()
         ->and(File::exists($target.'/manifest.json'))->toBeTrue();
-});
-
-it('delete() of a registry update of a bundled addon reverts to the bundled link', function (): void {
-    // Not an uninstall: the release still bundles the addon, so removing the
-    // update hands it back to the bundled version. The row survives,
-    // re-points at the bundled copy, and the addon keeps running.
-    $source = placeBundledAddon('Twin', 'acme/twin', '1.0.0');
-    app(AddonDiscoveryService::class)->discoverNewAddons();
-    app(AddonRegistry::class)->update('Twin', new ZipSource(addonZip($this->work, 'Twin', 'acme/twin', '1.1.0')));
-
-    expect(is_link($this->root.'/twin'))->toBeFalse();
-
-    $outcome = app(AddonRegistry::class)->delete('Twin');
-
-    expect($outcome)->toBe(AddonDeleteOutcome::Reverted)
-        ->and(is_link($this->root.'/twin'))->toBeTrue()
-        ->and(File::exists($source.'/manifest.json'))->toBeTrue()
-        ->and(Addon::query()->where('registry_id', 'acme/twin')->exists())->toBeTrue()
-        ->and(Addon::query()->where('registry_id', 'acme/twin')->value('path'))->toBe(realpath($source))
-        ->and(Addon::query()->where('registry_id', 'acme/twin')->value('version'))->toBe('1.0.0');
 });

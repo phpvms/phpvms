@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Features\Addons\Models;
 
+use App\Features\Addons\Support\AddonRoots;
+
 /**
  * Immutable parse-result contract returned by ManifestParser.
  *
@@ -73,12 +75,13 @@ final readonly class AddonManifest
     ) {}
 
     /**
-     * Whether the addon is bundled with phpVMS (declared via `"bundled": true`
-     * in manifest.json). Bundled addons are enabled by default and cannot be
-     * disabled or deleted from the panel.
+     * Whether the addon is bundled with phpVMS: its files are a bundled module
+     * shipped in the release. Never the manifest's own `"bundled"` flag, which
+     * any dropped-in addon could set. Bundled addons are enabled by default and
+     * cannot be disabled or deleted from the panel.
      */
     public function isBundled(): bool
     {
-        return (bool) ($this->raw['bundled'] ?? false);
+        return AddonRoots::isBundledPath($this->path);
     }
 }

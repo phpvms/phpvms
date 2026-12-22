@@ -165,6 +165,12 @@ class AddonAutoLoader
 
         $prefix = rtrim($entry->namespace, '\\').'\\';
 
+        // addPsr4() appends, so every boot in a long-lived process (Octane, a
+        // test worker) would add the same directory again.
+        if (in_array($entry->autoloadPath, $loader->getPrefixesPsr4()[$prefix] ?? [], true)) {
+            return;
+        }
+
         // Composer tolerates non-existent paths; stale-path rows simply load nothing.
         $loader->addPsr4($prefix, $entry->autoloadPath);
     }

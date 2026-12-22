@@ -957,19 +957,13 @@ class Addons extends Page implements HasTable
                     (bool) ($data['remove_tables'] ?? false),
                 );
 
-                // Three outcomes, and they are genuinely different things: an
-                // uninstall, a disable (a linked addon's files are not in the
-                // addon root), and a revert to the bundled version. Reporting any
-                // of them as another misdescribes what just happened to the
-                // operator's install.
+                // Two outcomes, and they are genuinely different things: an
+                // uninstall, and a disable (a linked addon's files are not in the
+                // addon root). Reporting one as the other misdescribes what just
+                // happened to the operator's install.
                 match ($outcome) {
                     AddonDeleteOutcome::Removed => Notification::make()
                         ->title(__('addon-manager::addons.addon_deleted'))
-                        ->success()
-                        ->send(),
-                    AddonDeleteOutcome::Reverted => Notification::make()
-                        ->title(__('addon-manager::addons.addon_reverted'))
-                        ->body(__('addon-manager::addons.addon_reverted_body'))
                         ->success()
                         ->send(),
                     AddonDeleteOutcome::Disabled => Notification::make()

@@ -42,5 +42,5 @@ it('rebuildCache() omits disabled addons', function (): void {
 
     app(AddonDiscoveryService::class)->rebuildCache();
 
-    expect(app(BootCache::class)->enabled())->toHaveCount(0);
+    expect(app(BootCache::class)->read())->toHaveCount(0);
 });
