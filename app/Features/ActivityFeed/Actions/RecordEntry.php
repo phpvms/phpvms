@@ -28,11 +28,7 @@ final class RecordEntry
         // The feed must never fail the action that fired the event. The
         // savepoint keeps a failed write from aborting an outer Postgres transaction.
         try {
-            if (!FeedListener::isOn($listener)) {
-                return null;
-            }
-
-            return DB::transaction(fn (): FeedEntry => FeedEntry::query()->createOrFirst(
+            return DB::transaction(fn (): ?FeedEntry => FeedListener::isOn($listener) ? FeedEntry::query()->createOrFirst(
                 [
                     'listener'     => $listener,
                     'subject_type' => FeedEntry::typeFor($subject),
@@ -43,7 +39,7 @@ final class RecordEntry
                     'user_id' => $userId,
                     'data'    => value($data),
                 ],
-            ));
+            ) : null);
         } catch (Throwable $throwable) {
             report($throwable);
 

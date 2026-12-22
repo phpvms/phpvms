@@ -24,7 +24,6 @@ use Filament\Schemas\Components\Form;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Support\Enums\Alignment;
-use Illuminate\Support\Arr;
 use Override;
 use UnitEnum;
 
@@ -74,8 +73,7 @@ class FeedListeners extends Page
     {
         $off = FeedListener::query()->where('enabled', false)->pluck('key')->all();
 
-        // Keys hold dots, so the form state nests them; undot here, dot on save.
-        $this->form->fill(Arr::undot(collect($this->keys())->mapWithKeys(fn (string $key): array => [$key => !in_array($key, $off, true)])->all()));
+        $this->form->fill(collect($this->keys())->mapWithKeys(fn (string $key): array => [$this->field($key) => !in_array($key, $off, true)])->all());
     }
 
     public function content(Schema $schema): Schema
@@ -97,7 +95,7 @@ class FeedListeners extends Page
                     ->icon(Phosphor::RssLight)
                     ->collapsible()
                     ->persistCollapsed()
-                    ->schema(array_map(fn (string $key): Toggle => Toggle::make($key)
+                    ->schema(array_map(fn (string $key): Toggle => Toggle::make($this->field($key))
                         ->label($key)
                         ->columnSpanFull()
                         ->inlineLabel()
@@ -121,12 +119,25 @@ class FeedListeners extends Page
     {
         abort_unless(static::canEdit(), 403);
 
+        $state = $this->form->getState();
+
         // Only known keys: the form state comes from the browser.
-        foreach (Arr::only(Arr::dot($this->form->getState()), $this->keys()) as $key => $enabled) {
-            FeedListener::query()->updateOrCreate(['key' => $key], ['enabled' => (bool) $enabled]);
+        foreach ($this->keys() as $key) {
+            if (array_key_exists($this->field($key), $state)) {
+                FeedListener::query()->updateOrCreate(['key' => $key], ['enabled' => (bool) $state[$this->field($key)]]);
+            }
         }
 
         Notification::make()->success()->title(__('filament.feed_listeners_saved'))->send();
+    }
+
+    /**
+     * The toggle's field name. Dot-free, because a dot nests the form state
+     * and `addon.event` would collide with `addon.event.done`.
+     */
+    private function field(string $key): string
+    {
+        return 'k'.bin2hex($key);
     }
 
     /**

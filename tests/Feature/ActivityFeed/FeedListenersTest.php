@@ -35,21 +35,26 @@ it('records and backfills a key with no row, and skips a key switched off', func
 it('lets staff switch core and addon keys off and back on', function (): void {
     $this->seed(RolesPermissionsSeeder::class);
     $this->actingAs(createAdminUser());
-    FeedEntry::factory()->create(['listener' => 'addon.thing']);
+    // A key that is a prefix of another must keep its own toggle.
+    FeedEntry::factory()->create(['listener' => 'addon.event']);
+    FeedEntry::factory()->create(['listener' => 'addon.event.done']);
+    $field = fn (string $key): string => 'data.k'.bin2hex($key);
 
     Livewire::test(FeedListeners::class)
-        ->assertSet('data.addon.thing', true)
-        ->set('data.addon.thing', false)
-        ->set('data.bid.placed', false)
+        ->assertSet($field('addon.event'), true)
+        ->assertSet($field('addon.event.done'), true)
+        ->set($field('addon.event'), false)
+        ->set($field('bid.placed'), false)
         ->call('save');
 
-    expect(FeedListener::isOn('addon.thing'))->toBeFalse()
+    expect(FeedListener::isOn('addon.event'))->toBeFalse()
+        ->and(FeedListener::isOn('addon.event.done'))->toBeTrue()
         ->and(FeedListener::isOn('bid.placed'))->toBeFalse()
         ->and(FeedListener::isOn('pilot.joined'))->toBeTrue();
 
     Livewire::test(FeedListeners::class)
-        ->assertSet('data.bid.placed', false)
-        ->set('data.bid.placed', true)
+        ->assertSet($field('bid.placed'), false)
+        ->set($field('bid.placed'), true)
         ->call('save');
 
     expect(FeedListener::isOn('bid.placed'))->toBeTrue();
