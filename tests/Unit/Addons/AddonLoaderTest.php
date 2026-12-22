@@ -94,6 +94,17 @@ it('register() adds the PSR-4 prefix to the injected loader for an enabled addon
         ->and($prefixes['Modules\\TestSample\\'])->toContain($autoloadPath);
 });
 
+it('register() adds the PSR-4 directory once across repeated boots', function (): void {
+    $autoloadPath = app_path('Features/Addons');
+    $injectedLoader = new ClassLoader();
+    $addonLoader = loaderWithRows([addonRow('Modules\\TestSample', $autoloadPath)]);
+
+    $addonLoader->register(app(), $injectedLoader);
+    $addonLoader->register(app(), $injectedLoader);
+
+    expect($injectedLoader->getPrefixesPsr4()['Modules\\TestSample\\'])->toBe([$autoloadPath]);
+});
+
 it('register() registers declared service providers on the application', function (): void {
     // Inline test provider — class is defined here so no autoloading needed.
     $providerClass = AddonLoaderTestServiceProvider::class;
