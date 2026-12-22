@@ -8,9 +8,8 @@ use Spatie\LaravelData\Data;
 use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 
 /**
- * Payload for the VA-wide activity feed widget: a live "pilots flying now" count
- * plus the most recent activity across the whole VA (PIREPs, joins, new flights,
- * awards), newest first. Served by FeedController@index at GET /api/activity.
+ * Payload for GET /api/activity (FeedController@index): a live "pilots flying
+ * now" count plus the latest feed entries across the VA, newest first.
  */
 #[TypeScript]
 final class ActivityFeedData extends Data

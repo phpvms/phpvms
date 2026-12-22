@@ -70,7 +70,7 @@ Route::group([
         ->name('weather.show')
         ->middleware('throttle:30,1');
 
-    // VA-wide activity feed JSON endpoint for the PvActivityFeed dashboard widget.
+    // VA-wide activity feed JSON endpoint.
     Route::get('api/activity', [FeedController::class, 'index'])->name('activity');
 
     Route::get('airports/{id}', [AirportController::class, 'show'])->name('airports.show');
@@ -146,6 +146,7 @@ Route::group([
 
     Route::get('page/{slug}', [PageController::class, 'show'])->name('pages.show');
     Route::get('news/{news:slug}', [NewsController::class, 'show'])->name('news.show');
+    Route::get('feed/{id}', [FeedController::class, 'show'])->whereNumber('id')->name('feed.show');
 
     Route::get('profile/{id}', [ProfileController::class, 'show'])->name('profile.show.public');
 

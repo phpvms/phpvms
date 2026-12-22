@@ -16,6 +16,8 @@ final class ActivityFeedSettings extends Settings
 {
     public bool $remove_cancelled_pirep_entries = true;
 
+    public bool $public_permalinks = false;
+
     #[Override]
     public static function group(): string
     {

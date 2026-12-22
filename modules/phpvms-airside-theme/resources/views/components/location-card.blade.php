@@ -24,25 +24,26 @@
 @endphp
 
 {{-- A place (ICAO and country) beside a map with one pin. Documented in docs/theme-hooks.md. --}}
-<div {{ $attributes->class(['vms-location-card', "vms-location-card--{$variant}", "vms-location-card--{$size}", 'grid gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] sm:items-stretch']) }}>
+<div {{ $attributes->class(['vms-location-card', "vms-location-card--{$variant}", "vms-location-card--{$size}", 'grid gap-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center']) }}>
     <div class="vms-location-card-place min-w-0 self-start p-5.5 sm:order-1">
         <h2 class="vms-location-card-icao m-0 text-3xl font-bold tracking-tight tabular-nums">{{ $hasPlace ? $icao : '—' }}</h2>
         @if ($hasPlace && filled($country))
             <p class="vms-location-card-country m-0 mt-1 text-sm text-dark-400">{{ $country }}</p>
         @endif
-        @isset($aside)
-            <div class="mt-3">{{ $aside }}</div>
-        @endisset
         @if (isset($details) && $details->isNotEmpty())
             <div class="mt-3">{{ $details }}</div>
         @endif
+        @isset($aside)
+            <div class="mt-3">{{ $aside }}</div>
+        @endisset
     </div>
 
+    {{-- From sm up the map column is exactly as wide as the map, so no empty band is left beside it. --}}
     <div @class([
-        'vms-location-card-map relative order-first min-w-0 sm:order-2',
+        'vms-location-card-map relative order-first min-w-0 sm:order-2 sm:aspect-(--vms-map-ratio)',
         'h-48 sm:h-56' => $size === 'compact',
         'h-60 sm:h-80' => $size === 'hero',
-    ])>
+    ]) style="--vms-map-ratio: {{ $map->width }} / {{ $map->height }}">
         <x-map.svg
             :map="$map"
             :pins="$hasPin ? [['lat' => (float) $lat, 'lon' => (float) $lon, 'label' => $icao]] : []"
