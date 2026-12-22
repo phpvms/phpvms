@@ -850,9 +850,11 @@ it('only logs a bundled addon on the wrong base, and keeps it enabled', function
 it('schedules the addon manager update check on its configured cadence', function (): void {
     Config::set('addon-manager.update_check_cadence', 'hourly');
 
-    registerProbe(AddonManagerServiceProvider::class);
+    // Bundled, so it already registered at boot with the default cadence.
+    $schedule = new Schedule();
+    new AddonManagerServiceProvider(app())->registerSchedule($schedule);
 
-    $events = collect(app(Schedule::class)->events())
+    $events = collect($schedule->events())
         ->filter(fn ($event): bool => str_contains((string) $event->command, 'addons:check-updates'));
 
     expect($events)->toHaveCount(1)

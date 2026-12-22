@@ -219,7 +219,7 @@ function rebuildDiscoveryCache(): ?AddonBootCache
     Addon::factory()->create(['name' => 'Disc', 'registry_id' => 'acme/disc', 'enabled' => true]);
     app(AddonDiscoveryService::class)->rebuildCache();
 
-    return app(BootCache::class)->enabled()->first();
+    return app(BootCache::class)->read()[0] ?? null;
 }
 
 it('saves the discovered classes in the rebuilt boot cache', function (): void {

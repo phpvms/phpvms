@@ -20,7 +20,6 @@ use App\Features\Addons\Support\AddonAssetLinker;
 use App\Features\Addons\Support\AddonRoots;
 use App\Features\Addons\Support\AddonSeedMarkers;
 use App\Features\Addons\Support\AddonValidator;
-use App\Features\Addons\Support\BundledAddonLinker;
 use App\Features\Addons\Support\CoreTables;
 use App\Features\Addons\Support\ManifestParser;
 use App\Features\Addons\Support\OctaneReloader;
@@ -194,40 +193,6 @@ class AddonRegistry
             return AddonDeleteOutcome::Disabled;
         }
 
-        // The loaded copy is a registry update that replaced a bundled link.
-        // Removing it is a revert, not an uninstall: the bundled copy is linked
-        // back in, so the row stays (now pointing at the bundled path) and the
-        // addon's tables and settings must survive — the addon is still
-        // installed, just at the bundled version.
-        $bundledCopy = $this->bundledCopy($addon->registry_id);
-
-        if ($bundledCopy instanceof AddonManifest) {
-            // Before any row state changes: a surviving update would keep the
-            // link from being made, and the "revert" would be a lie.
-            $this->removeAddonFilesOrFail($addon);
-            app(BundledAddonLinker::class)->link();
-
-            // Re-point the row at the bundled copy explicitly. rebuildCache()
-            // below only regenerates the boot cache. Left alone, the row would
-            // still name the directory just deleted and the addon would stop
-            // loading entirely.
-            $addon->path = $bundledCopy->path;
-            $addon->version = $bundledCopy->version;
-            // The overlay may have changed the type (a theme updated into a
-            // module, or back).
-            $addon->type = $bundledCopy->type;
-            $addon->namespace = $bundledCopy->namespace;
-            $addon->save();
-
-            $this->linkAssets($addon);
-
-            app(AddonDiscoveryService::class)->rebuildCache();
-            $this->bustPanelComponentCache();
-            $this->octane->reload();
-
-            return AddonDeleteOutcome::Reverted;
-        }
-
         // Snapshot what the addon owns while its files are still in place and
         // its provider can still be loaded: afterwards the manifest and the
         // migrations are gone, and "Also remove its data" would drop nothing.
@@ -286,112 +251,13 @@ class AddonRegistry
     }
 
     /**
-     * The bundled copy of this addon in modules/, if phpvms bundles it.
-     *
-     * Read off disk rather than from the addons table: the row points at the
-     * registry update that is loading, so it cannot say whether a bundled copy
-     * exists as well.
-     */
-    private function bundledCopy(?string $registryId): ?AddonManifest
-    {
-        if ($registryId === null || $registryId === '') {
-            return null;
-        }
-
-        $parser = app(ManifestParser::class);
-
-        foreach (AddonRoots::bundled() as $name) {
-            // Parse the resolved path, exactly as
-            // AddonDiscoveryService::scanLocation() does, so the manifest path
-            // written back to the row matches what discovery would store.
-            $resolved = realpath(AddonRoots::bundledSource().'/'.$name);
-
-            if ($resolved === false) {
-                continue;
-            }
-
-            $manifest = $parser->parse($resolved);
-
-            if ($manifest?->registryId === $registryId) {
-                return $manifest;
-            }
-        }
-
-        return null;
-    }
-
-    /**
-     * Delete an addon's files from the addon root, or throw.
-     *
-     * Without this, uninstalling is not durable: delete() removes the row, and
-     * the next `discoverNewAddons()` pass finds the untouched manifest and
-     * re-adds it, with `scan_for_new_on_boot` on by default. The addon
-     * reappears after a restart.
-     *
-     * Verified by re-checking the directory rather than trusting the return
-     * value. `Filesystem::deleteDirectory()` discards the result of its own
-     * recursive calls and uses `@rmdir()`, then returns true unconditionally,
-     * so it reports success even when files survive — a read-only file or a
-     * permissions problem would otherwise leave the addon on disk while its row
-     * disappeared.
-     *
-     * Containment guard: only paths inside the addon root are touched. The
-     * caller has already excluded linked addons, but `addons.path` is a
-     * stored string — a hand-edited or legacy row must not be able to aim a
-     * recursive delete at an arbitrary directory. A path outside the root is
-     * logged and left alone, and is not an error: there is nothing of ours
-     * there to remove.
-     *
-     * @throws RuntimeException when the directory is still present afterwards
-     */
-    private function removeAddonFilesOrFail(Addon $addon): void
-    {
-        $path = rtrim($addon->getPath(), '/');
-
-        // Resolved, because discovery stores realpath()s and the configured
-        // root may itself contain a symlinked component. Resolving also closes
-        // the direction that matters for a recursive delete — a symlink inside
-        // the root pointing elsewhere resolves outside it and is refused.
-        $path = realpath($path) ?: $path;
-
-        if (!AddonRoots::contains($path)) {
-            Log::warning(sprintf(
-                'AddonRegistry: not removing files for "%s" — path %s is outside the addon root %s',
-                $addon->getName(),
-                $path === '' ? '(empty)' : $path,
-                AddonRoots::root(),
-            ));
-
-            return;
-        }
-
-        if (!File::isDirectory($path)) {
-            return;
-        }
-
-        File::deleteDirectory($path);
-
-        // PHP caches stat results per request, so the check below has to be
-        // told to look at the filesystem again rather than answer from the
-        // cached entry that said the directory existed a moment ago.
-        clearstatcache(true, $path);
-
-        if (file_exists($path)) {
-            throw new RuntimeException(sprintf(
-                'Failed to remove the files for the "%s" addon at %s. Nothing was changed; the addon is still installed.',
-                $addon->getName(),
-                $path,
-            ));
-        }
-    }
-
-    /**
      * Rename the addon's directory to a hidden staging name inside its own
      * the addon root, so the rename is atomic and on one filesystem. Discovery
      * ignores dot-directories, so a staged addon is not found again.
      *
-     * Same containment guard as {@see removeAddonFilesOrFail()}: only a
-     * directory inside the addon root is touched.
+     * Containment guard: only a directory inside the addon root is touched,
+     * because `addons.path` is a stored string a hand-edited row could aim
+     * anywhere.
      *
      * @return string|null the staged path, or null when there is nothing to stage
      */
@@ -426,7 +292,8 @@ class AddonRegistry
 
     /**
      * Delete a staged addon directory, or throw. Verified by re-checking the
-     * directory, for the same reason as {@see removeAddonFilesOrFail()}.
+     * directory: `Filesystem::deleteDirectory()` returns true even when files
+     * survive.
      *
      * @throws RuntimeException when the directory is still present afterwards
      */
@@ -675,6 +542,10 @@ class AddonRegistry
 
         if (!$existing instanceof Addon) {
             throw new AddonInstallException(sprintf('Addon not installed: %s', $name));
+        }
+
+        if ($existing->isBundled()) {
+            throw new AddonInstallException(sprintf('The "%s" addon is bundled with phpVMS and updates only with phpVMS releases.', $name));
         }
 
         // Snapshot the prior DB state so it can be restored on failure.

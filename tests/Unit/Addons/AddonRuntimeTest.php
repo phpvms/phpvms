@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 use App\Features\Addons\Models\AddonBootCache;
 use App\Features\Addons\Support\BootCache;
-use Illuminate\Support\Collection;
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -199,44 +198,4 @@ it('leaves no leftover temp files after write()', function (): void {
     $tmpFiles = glob(config('addons.paths.boot_cache').'.tmp*') ?: [];
 
     expect($tmpFiles)->toBeEmpty();
-});
-
-// ---------------------------------------------------------------------------
-// enabled() filtering
-// ---------------------------------------------------------------------------
-
-it('enabled() returns empty Collection when cache is absent', function (): void {
-    $runtime = new BootCache();
-
-    $result = $runtime->enabled();
-
-    expect($result)->toBeInstanceOf(Collection::class)
-        ->and($result)->toBeEmpty();
-});
-
-// ---------------------------------------------------------------------------
-// all()
-// ---------------------------------------------------------------------------
-
-it('all() returns a Collection of every row', function (): void {
-    $runtime = new BootCache();
-
-    $addon1 = makeAddonBootCache(['name' => 'Alpha', 'namespace' => 'Modules\\Alpha', 'enabled' => true]);
-    $addon2 = makeAddonBootCache(['name' => 'Beta',  'namespace' => 'Modules\\Beta',  'enabled' => false]);
-
-    $runtime->write([$addon1, $addon2]);
-
-    $result = $runtime->all();
-
-    expect($result)->toBeInstanceOf(Collection::class)
-        ->and($result)->toHaveCount(2);
-});
-
-it('all() returns empty Collection when cache is absent', function (): void {
-    $runtime = new BootCache();
-
-    $result = $runtime->all();
-
-    expect($result)->toBeInstanceOf(Collection::class)
-        ->and($result)->toBeEmpty();
 });

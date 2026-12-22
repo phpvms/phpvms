@@ -5,11 +5,9 @@ declare(strict_types=1);
 use App\Exceptions\AddonInstallException;
 use App\Features\Addons\AddonDeleteOutcome;
 use App\Features\Addons\AddonRegistry;
-use App\Features\Addons\Services\AddonDiscoveryService;
 use App\Features\Addons\Sources\ZipSource;
 use App\Features\Addons\Support\AddonAssetLinker;
 use App\Features\Addons\Support\BootCache;
-use App\Features\Addons\Support\BundledAddonLinker;
 use App\Features\Addons\Support\ThemeAddonRegistrar;
 use App\Features\Setup\Steps\StorageLink;
 use App\Features\Setup\Support\StepContext;
@@ -240,7 +238,7 @@ it('skips a theme addon whose name cannot be registered, without breaking boot',
 
     app(ThemeAddonRegistrar::class)->register();
 
-    expect(config('themes.themes'))->toBe([]);
+    expect(array_keys(config('themes.themes')))->toBe(['airside']);
 });
 
 it('refuses an update that renames the active theme', function (): void {
@@ -305,7 +303,7 @@ it('drops a theme it registered earlier once the addon is disabled', function ()
     app(ThemeAddonRegistrar::class)->register();
 
     expect(config('themes.themes'))->not->toHaveKey('testsky')
-        ->and(config('themes.addon_themes'))->toBe([]);
+        ->and(config('themes.addon_themes'))->toBe(['airside']);
 });
 
 it('rewrites the cached active theme when a theme addon is enabled', function (): void {
@@ -411,32 +409,6 @@ it('rebuilds the addon boot cache from the command line', function (): void {
 });
 
 // ── PR review fixes ─────────────────────────────────────────────────────────
-
-it('restores the type and the theme link when reverting to the bundled copy', function (): void {
-    // The bundled theme, as the release ships it, linked into the root.
-    Config::set('addons.bundled', ['testsky']);
-    $bundled = $this->work.'/bundled/testsky';
-    File::ensureDirectoryExists($bundled.'/resources/views');
-    File::ensureDirectoryExists($bundled.'/public/css');
-    File::put($bundled.'/manifest.json', json_encode(addonManifest([
-        'name' => 'Testsky', 'registry_id' => 'acme/testsky', 'type' => 'theme', 'version' => '1.0.0', 'providers' => [],
-    ])));
-    File::put($bundled.'/composer.json', json_encode(['autoload' => ['psr-4' => ['Modules\\Testsky\\' => '']]]));
-    File::put($bundled.'/theme.json', json_encode(['name' => 'testsky']));
-    File::put($bundled.'/public/css/app.css', 'bundled');
-    app(BundledAddonLinker::class)->link();
-    app(AddonDiscoveryService::class)->discoverNewAddons();
-    updateSetting('general.theme', 'seven');
-
-    $registry = app(AddonRegistry::class);
-    $registry->update('Testsky', new ZipSource(themeAddonZip($this->work, version: '2.0.0', type: 'module')));
-
-    expect(Addon::query()->value('type'))->toBe('module');
-
-    expect($registry->delete('Testsky'))->toBe(AddonDeleteOutcome::Reverted)
-        ->and(Addon::query()->value('type'))->toBe('theme')
-        ->and(File::get($this->work.'/ext/testsky/css/app.css'))->toBe('bundled');
-});
 
 it('refuses a theme name configured by hand in config/themes.php', function (): void {
     Config::set('themes.themes', ['testsky' => ['views-path' => 'elsewhere']]);

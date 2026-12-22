@@ -7,6 +7,7 @@ use App\Features\Addons\Services\AddonDiscoveryService;
 use App\Features\Addons\Support\AddonAssetLinker;
 use App\Features\Addons\Support\AddonCacheRefresher;
 use App\Features\Addons\Support\BootCache;
+use App\Features\Addons\Support\BundledAddonLinker;
 use App\Features\Addons\Support\OctaneReloader;
 use App\Models\Addon;
 use Illuminate\Support\Facades\Config;
@@ -32,11 +33,12 @@ afterEach(function (): void {
 });
 
 /**
- * A bundled theme in the addon root, shaped like modules/phpvms-airside-theme.
+ * A theme shaped like modules/phpvms-airside-theme: bundled means shipped in
+ * the release's modules folder and linked into the root, else dropped in the root.
  */
 function bundledThemeInImage(string $work, bool $bundled = true): string
 {
-    $dir = $work.'/root/phpvms-fixture-theme';
+    $dir = $work.($bundled ? '/modules' : '/root').'/phpvms-fixture-theme';
     File::ensureDirectoryExists($dir.'/public/build');
     File::ensureDirectoryExists($dir.'/resources/views');
 
@@ -51,6 +53,12 @@ function bundledThemeInImage(string $work, bool $bundled = true): string
     File::put($dir.'/composer.json', json_encode(['autoload' => ['psr-4' => ['Modules\\FixtureTheme\\' => 'app']]]));
     File::put($dir.'/theme.json', json_encode(['name' => 'fixture', 'kind' => 'blade']));
     File::put($dir.'/public/build/manifest.json', '{}');
+
+    if ($bundled) {
+        Config::set('addons.paths.bundled', $work.'/modules');
+        Config::set('addons.bundled', ['phpvms-fixture-theme']);
+        app(BundledAddonLinker::class)->link();
+    }
 
     return $dir;
 }

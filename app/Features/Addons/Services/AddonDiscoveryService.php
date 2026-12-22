@@ -75,8 +75,11 @@ class AddonDiscoveryService
         /** @var list<AddonBootCache> $rows */
         $rows = [];
 
+        // No addons table to say what an admin enabled, so only the bundled ones load.
         foreach ($manifests as $m) {
-            $rows[] = $this->buildBootCacheRow($m);
+            if ($m->isBundled()) {
+                $rows[] = self::buildBootCacheRow($m);
+            }
         }
 
         $this->bootCache->write($rows, null, $this->diskFingerprint());
@@ -323,7 +326,7 @@ class AddonDiscoveryService
                 || $this->isLegacyRowFor($a, $m));
 
             if ($addon !== null) {
-                $cacheRows[] = $this->buildBootCacheRow($m);
+                $cacheRows[] = self::buildBootCacheRow($m);
             }
         }
 
@@ -511,7 +514,7 @@ class AddonDiscoveryService
     /**
      * Build a boot cache row from a manifest.
      */
-    private function buildBootCacheRow(AddonManifest $m): AddonBootCache
+    public static function buildBootCacheRow(AddonManifest $m): AddonBootCache
     {
         return new AddonBootCache(
             name: $m->name,
@@ -523,7 +526,7 @@ class AddonDiscoveryService
             path: $m->path,
             autoloadPath: $m->autoloadPath,
             files: $m->files,
-            discovered: $this->discoverClasses($m),
+            discovered: self::discoverClasses($m),
             icon: $m->icon,
         );
     }
@@ -534,7 +537,7 @@ class AddonDiscoveryService
      *
      * @return array{listeners: list<class-string>, hooks: list<class-string>, policies: list<class-string>}
      */
-    private function discoverClasses(AddonManifest $m): array
+    private static function discoverClasses(AddonManifest $m): array
     {
         $namespace = rtrim($m->namespace, '\\');
         $scanner = new AddonClassScanner();

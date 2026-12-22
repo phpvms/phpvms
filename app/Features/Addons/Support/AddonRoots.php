@@ -67,6 +67,22 @@ final class AddonRoots
     }
 
     /**
+     * Whether $path is one of the bundled addons shipped in the release, after
+     * resolving symlinks, so a bundled link in the root counts. Based on where
+     * the files live, not on anything a manifest can claim.
+     */
+    public static function isBundledPath(string $path): bool
+    {
+        $real = realpath($path);
+
+        if ($real === false) {
+            return false;
+        }
+
+        return array_any(self::bundled(), fn (string $name): bool => $real === realpath(self::bundledSource().'/'.$name));
+    }
+
+    /**
      * Whether $path lies inside the root, after resolving symlinks on both sides.
      *
      * A bundled or dev addon is a symlink in the root, so its resolved path is
