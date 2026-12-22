@@ -35,7 +35,7 @@ final class PostComment
         $key = 'pirep-comment:'.$author->id;
 
         if (RateLimiter::tooManyAttempts($key, self::PER_MINUTE)) {
-            throw ValidationException::withMessages(['body' => __('auth.throttle', ['seconds' => RateLimiter::availableIn($key)])]);
+            throw ValidationException::withMessages(['body' => __('comments.throttle', ['seconds' => RateLimiter::availableIn($key)])]);
         }
 
         RateLimiter::hit($key);

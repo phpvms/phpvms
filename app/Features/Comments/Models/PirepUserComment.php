@@ -50,7 +50,7 @@ class PirepUserComment extends Model
     /** @return BelongsTo<Pirep, $this> */
     public function pirep(): BelongsTo
     {
-        return $this->belongsTo(Pirep::class);
+        return $this->belongsTo(Pirep::class)->withTrashed();
     }
 
     /** @return BelongsTo<User, $this> */

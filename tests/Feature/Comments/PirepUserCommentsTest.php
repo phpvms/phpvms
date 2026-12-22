@@ -80,3 +80,22 @@ it('lets the author or staff delete, only staff hide, and queues reported commen
         ->assertCanSeeTableRecords([$reported])
         ->assertCanNotSeeTableRecords([$quiet]);
 });
+
+it('renders two reported comments and searches them by pilot name', function (): void {
+    $this->seed(RolesPermissionsSeeder::class);
+    $this->actingAs(createAdminUser());
+    $reporter = User::factory()->create();
+    $amy = User::factory()->create(['name' => 'Amy Pond']);
+    $rory = User::factory()->create(['name' => 'Rory Williams']);
+    $post = app(PostComment::class);
+    $first = $post->handle($amy, Pirep::factory()->create(), 'First');
+    $second = $post->handle($rory, Pirep::factory()->create(), 'Second');
+    app(ReportComment::class)->handle($reporter, $first);
+    app(ReportComment::class)->handle($reporter, $second);
+
+    Livewire::test(ListPirepUserComments::class)
+        ->assertCanSeeTableRecords([$first, $second])
+        ->searchTable('Amy')
+        ->assertCanSeeTableRecords([$first])
+        ->assertCanNotSeeTableRecords([$second]);
+});
