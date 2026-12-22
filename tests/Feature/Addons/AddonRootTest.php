@@ -183,6 +183,26 @@ it('install() rejects an addon whose registry_id already has a row', function ()
     expect(File::isDirectory($this->root.'/acme-demo'))->toBeFalse();
 });
 
+// ── Update ──────────────────────────────────────────────────────────────────
+
+it('updates a bundled addon in modules/ through its link', function (): void {
+    $source = placeBundledAddon('Shipped', 'acme/shipped', '1.0.0');
+    app(AddonDiscoveryService::class)->discoverNewAddons();
+
+    app(AddonRegistry::class)->update('Shipped', new ZipSource(addonZip($this->work, 'Shipped', 'acme/shipped', '1.1.0')));
+
+    $addon = Addon::query()->where('registry_id', 'acme/shipped')->first();
+
+    expect(json_decode(File::get($source.'/manifest.json'), true)['version'])->toBe('1.1.0')
+        ->and(File::exists($source.'/resources/views/keep.blade.php'))->toBeFalse()
+        ->and(is_link($this->root.'/shipped'))->toBeTrue()
+        ->and(realpath($this->root.'/shipped'))->toBe(realpath($source))
+        ->and($addon->version)->toBe('1.1.0')
+        ->and($addon->isBundled())->toBeTrue()
+        // No backup left behind next to the bundled copy.
+        ->and(array_values(array_filter(scandir(dirname($source)), fn (string $f): bool => str_starts_with($f, '.shipped'))))->toBe([]);
+});
+
 // ── Delete ──────────────────────────────────────────────────────────────────
 
 it('delete() disables a bundled addon and keeps its row and files', function (): void {

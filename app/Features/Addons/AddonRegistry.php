@@ -544,10 +544,6 @@ class AddonRegistry
             throw new AddonInstallException(sprintf('Addon not installed: %s', $name));
         }
 
-        if ($existing->isBundled()) {
-            throw new AddonInstallException(sprintf('The "%s" addon is bundled with phpVMS and updates only with phpVMS releases.', $name));
-        }
-
         // Snapshot the prior DB state so it can be restored on failure.
         $prior = [
             'version'   => $existing->version,
@@ -581,9 +577,12 @@ class AddonRegistry
             }
 
             $root = AddonRoots::root();
-            // In place: the entry the addon already has in the root (for a
-            // bundled addon, its link), so the root never holds two copies.
-            $dest = AddonRoots::entryFor($existing->getPath()) ?? $root.'/'.$this->safeName($manifest);
+            // In place: the entry the addon already has in the root, so the
+            // root never holds two copies.
+            $entry = AddonRoots::entryFor($existing->getPath()) ?? $root.'/'.$this->safeName($manifest);
+            // A bundled addon's entry links into modules/; the files there are
+            // replaced and the link stays.
+            $dest = $existing->isBundled() ? (realpath($entry) ?: $entry) : $entry;
 
             File::ensureDirectoryExists($root);
 
@@ -592,11 +591,11 @@ class AddonRegistry
             // sitting there.
             $destWasCreated = !file_exists($dest) && !is_link($dest);
 
-            // Move the current version aside instead of deleting it. rename()
-            // moves a bundled link itself, never the files it points at. A dot
-            // name keeps discovery from scanning the backup.
+            // Move the current version aside instead of deleting it, next to
+            // it so rename() stays on one filesystem. A dot name keeps
+            // discovery from scanning the backup.
             if (!$destWasCreated) {
-                $backup = $root.'/.'.basename($dest).'.bak-'.uniqid('', true);
+                $backup = dirname($dest).'/.'.basename($dest).'.bak-'.uniqid('', true);
 
                 if (!rename($dest, $backup)) {
                     throw new AddonInstallException(sprintf('Failed to stage the current version aside: %s', $manifest->name));
@@ -612,7 +611,7 @@ class AddonRegistry
             // version that changes it must change the row too.
             $existing->type = $manifest->type;
             $existing->namespace = $manifest->namespace;
-            $existing->path = $dest;
+            $existing->path = $entry;
             $existing->enabled = $prior['enabled'];
             $existing->save();
 

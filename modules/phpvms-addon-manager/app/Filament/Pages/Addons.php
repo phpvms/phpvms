@@ -427,8 +427,7 @@ class Addons extends Page implements HasTable
     {
         $latest = (string) ($entry['version'] ?? '');
         $installedVersion = $addon?->version;
-        // Bundled add-ons update only with phpVMS releases, so no update is offered.
-        $updateAvailable = $addon instanceof Addon && !$addon->isBundled() && $latest !== '' && app(CompatibilityEvaluator::class)->isNewer($latest, (string) $installedVersion);
+        $updateAvailable = $addon instanceof Addon && $latest !== '' && app(CompatibilityEvaluator::class)->isNewer($latest, (string) $installedVersion);
 
         return [
             'id'          => (string) $entry['registry_id'],

@@ -2,10 +2,8 @@
 
 declare(strict_types=1);
 
-use App\Exceptions\AddonInstallException;
 use App\Features\Addons\AddonRegistry;
 use App\Features\Addons\Services\AddonDiscoveryService;
-use App\Features\Addons\Sources\ZipSource;
 use App\Features\Addons\Support\BundledAddonLinker;
 use App\Models\Addon;
 use Illuminate\Support\Facades\Config;
@@ -78,16 +76,12 @@ it('refuses to disable a bundled addon', function (): void {
     expect(Addon::query()->find($addon->id)->enabled)->toBeTrue();
 });
 
-it('refuses to delete or update a bundled addon', function (): void {
+it('refuses to delete a bundled addon', function (): void {
     $addon = Addon::factory()->create(['name' => 'CoreMod', 'bundled' => true]);
 
     expect(function () use ($addon): void {
         app(AddonRegistry::class)->delete($addon->getName());
     })->toThrow(RuntimeException::class);
-
-    // Bundled addons update only with phpVMS releases.
-    expect(fn (): Addon => app(AddonRegistry::class)->update($addon->getName(), new ZipSource('unused.zip')))
-        ->toThrow(AddonInstallException::class, 'updates only with phpVMS releases');
 
     expect(Addon::query()->find($addon->id))->not->toBeNull();
 });
