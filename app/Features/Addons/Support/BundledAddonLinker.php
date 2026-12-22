@@ -16,9 +16,9 @@ use Symfony\Component\Filesystem\Path;
  * The links are not committed, so they work on Windows. They are made after
  * migrate, by the installer and updater, and on each Docker container start.
  *
- * An entry that is a real directory is left from a registry update made
- * before bundled addons were locked. It is replaced by the link, because
- * bundled addons update only with phpVMS releases.
+ * An entry that is a real directory is left from an older registry update
+ * that replaced the link. It is replaced by the link, because updates now
+ * write into modules/<name> through it.
  *
  * Symlinks are required, as they are for `storage:link`: a failed symlink()
  * throws.
