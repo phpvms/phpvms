@@ -5,6 +5,7 @@ namespace App\Providers\Filament;
 use App\Contracts\Addons\AddonServiceProvider;
 use App\Enums\NavigationGroup as EnumsNavigationGroup;
 use App\Features\Addons\Support\BootCache;
+use App\Features\Comments\Filament\Resources\PirepUserComments\PirepUserCommentResource;
 use App\Filament\Backups\Backups;
 use App\Filament\Pages\Dashboard;
 use App\Filament\Setup\CreateFirstUser;
@@ -53,6 +54,7 @@ class AdminPanelProvider extends BasePanelProvider
                 'primary' => app(Branding::class)->brandPalette(),
             ])
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\\Filament\\Resources')
+            ->resources([PirepUserCommentResource::class])
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\\Filament\\Pages')
             ->discoverClusters(in: app_path('Filament/Clusters'), for: 'App\\Filament\\Clusters')
             ->pages([])
