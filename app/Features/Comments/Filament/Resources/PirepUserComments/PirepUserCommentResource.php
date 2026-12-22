@@ -15,6 +15,7 @@ use Filafly\Icons\Phosphor\Enums\Phosphor;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\RestoreAction;
+use Filament\Facades\Filament;
 use Filament\Resources\Resource;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
@@ -124,7 +125,7 @@ class PirepUserCommentResource extends Resource
 
     private static function staff(): User
     {
-        $user = auth()->user();
+        $user = Filament::auth()->user();
         assert($user instanceof User);
 
         return $user;
