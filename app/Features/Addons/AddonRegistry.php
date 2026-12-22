@@ -868,8 +868,7 @@ class AddonRegistry
      * disk: once the new one is deleted, discovery finds the old one and the
      * addon comes back.
      *
-     * Only a copy inside the addon root is removed. A bundled copy in modules/
-     * is not superseded, it is the version a delete reverts to.
+     * Only a copy inside the addon root is removed, never a bundled copy in modules/.
      *
      * @return bool whether a copy was removed
      */

@@ -16,10 +16,9 @@ use Symfony\Component\Filesystem\Path;
  * The links are not committed, so they work on Windows. They are made after
  * migrate, by the installer and updater, and on each Docker container start.
  *
- * An entry that is a real directory is a registry update of a bundled addon.
- * It stays while it is strictly newer than the bundled copy, and is replaced
- * by the link once a release ships that version or a later one
- * ({@see AddonVersions::installedSupersedesImage()}).
+ * An entry that is a real directory is left from a registry update made
+ * before bundled addons were locked. It is replaced by the link, because
+ * bundled addons update only with phpVMS releases.
  *
  * Symlinks are required, as they are for `storage:link`: a failed symlink()
  * throws.
@@ -32,14 +31,12 @@ final readonly class BundledAddonLinker
 
     public const string RESTORED = 'restored';
 
-    public const string KEPT = 'kept';
-
     public function __construct(private ManifestParser $parser) {}
 
     /**
      * What was done for each bundled addon whose files are present.
      *
-     * @return array<string, self::LINKED|self::PRESENT|self::RESTORED|self::KEPT>
+     * @return array<string, self::LINKED|self::PRESENT|self::RESTORED>
      *
      * @throws RuntimeException when a link cannot be created
      */
@@ -62,7 +59,7 @@ final readonly class BundledAddonLinker
     }
 
     /**
-     * @return self::LINKED|self::PRESENT|self::RESTORED|self::KEPT
+     * @return self::LINKED|self::PRESENT|self::RESTORED
      */
     private function linkOne(string $root, string $name, string $source): string
     {
@@ -75,10 +72,6 @@ final readonly class BundledAddonLinker
         if (is_dir($entry)) {
             $installed = $this->parser->parse($entry)?->version;
             $bundled = $this->parser->parse($source)?->version;
-
-            if (AddonVersions::installedSupersedesImage($installed, $bundled)) {
-                return self::KEPT;
-            }
 
             // Moved aside under a dot name, which discovery skips, so a failed
             // link can be undone and the old copy is never scanned twice.

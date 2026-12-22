@@ -183,32 +183,6 @@ it('install() rejects an addon whose registry_id already has a row', function ()
     expect(File::isDirectory($this->root.'/acme-demo'))->toBeFalse();
 });
 
-// ── Update ──────────────────────────────────────────────────────────────────
-
-it('a failed update of a bundled addon restores the link and leaves its source intact', function (): void {
-    $source = placeBundledAddon('Shipped', 'acme/shipped', '1.0.0');
-    $manifest = File::get($source.'/manifest.json');
-    app(AddonDiscoveryService::class)->discoverNewAddons();
-    $path = Addon::query()->where('registry_id', 'acme/shipped')->value('path');
-
-    expect(fn () => app(AddonRegistry::class)->update(
-        'Shipped',
-        new ZipSource(addonZip($this->work, 'Shipped', 'acme/shipped', '1.1.0')),
-        function (): void {
-            throw new RuntimeException('migration blew up');
-        },
-    ))->toThrow(AddonInstallException::class);
-
-    expect(is_link($this->root.'/shipped'))->toBeTrue()
-        ->and(realpath($this->root.'/shipped'))->toBe(realpath($source))
-        ->and(File::get($source.'/manifest.json'))->toBe($manifest)
-        ->and(File::get($source.'/resources/views/keep.blade.php'))->toBe('keep me')
-        ->and(Addon::query()->where('registry_id', 'acme/shipped')->value('path'))->toBe($path)
-        ->and(Addon::query()->where('registry_id', 'acme/shipped')->value('version'))->toBe('1.0.0')
-        // No backup entry left behind in the root.
-        ->and(array_values(array_diff(scandir($this->root), ['.', '..'])))->toBe(['shipped']);
-});
-
 // ── Delete ──────────────────────────────────────────────────────────────────
 
 it('delete() disables a bundled addon and keeps its row and files', function (): void {
