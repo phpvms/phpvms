@@ -6,6 +6,7 @@ namespace App\Services;
 
 use App\Enums\FareType;
 use App\Enums\FlightType;
+use App\Features\AircraftHolds\Exceptions\AircraftAlreadyHeld;
 use App\Models\Aircraft;
 use App\Models\Fare;
 use App\Models\Flight;
@@ -87,6 +88,9 @@ final readonly class SimBriefPlanningService
             ->firstOrFail();
     }
 
+    /**
+     * @throws AircraftAlreadyHeld when another pilot took the aircraft meanwhile
+     */
     public function download(User $user, SimBriefAttempt $attempt): ?SimBrief
     {
         $simbrief = $this->simBriefService->downloadOfp(
@@ -136,6 +140,9 @@ final readonly class SimBriefPlanningService
         return $briefing;
     }
 
+    /**
+     * @throws AircraftAlreadyHeld when another pilot took the aircraft meanwhile
+     */
     public function syncEdited(User $user, string $id): ?SimBrief
     {
         $briefing = $this->briefingFor($user, $id);

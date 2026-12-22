@@ -11,6 +11,8 @@ use App\Exceptions\BidExistsForFlight;
 use App\Exceptions\UserBidLimit;
 use App\Features\Hooks\Exceptions\DeniedByHook;
 use App\Features\Hooks\Facades\Hooks;
+use App\Features\Tour\Enums\TourStatus;
+use App\Features\Tour\Models\UserTour;
 use App\Features\Tour\TourService;
 use App\Hooks\Gates\GatePlacingBid;
 use App\Models\Aircraft;
@@ -50,10 +52,11 @@ final readonly class PlaceBid
         // The gate guards bid creation only. A repeat for a bid the pilot already
         // holds (e.g. attaching an aircraft from OFP planning) is not a new bid,
         // so an addon rule such as "one bid at a time" must not refuse it.
-        $holdsBid = Bid::query()
+        $heldBid = Bid::query()
             ->where('user_id', $user->id)
             ->where('flight_id', $flight->id)
-            ->exists();
+            ->first();
+        $holdsBid = $heldBid instanceof Bid;
 
         // Outside the row locks below, so addon code never holds them.
         if (!$holdsBid) {
@@ -61,8 +64,9 @@ final readonly class PlaceBid
         }
 
         // A tour is bid as a unit, so the whole chain is created at once and the
-        // bid handed back is still this flight's.
-        if ($startsTour) {
+        // bid handed back is still this flight's. A leg the pilot already holds
+        // as part of a run is a repeat, handled below like any other.
+        if ($startsTour && $heldBid?->user_tour_id === null) {
             $bid = $this->tours->start($flight, $user, $aircraft);
 
             $flight->refresh();
@@ -85,9 +89,7 @@ final readonly class PlaceBid
 
             if ($existing instanceof Bid) {
                 if ($existing->aircraft_id === null && $lockedAircraft instanceof Aircraft) {
-                    $this->bids->assertAircraftMayBeBid($lockedFlight, $lockedUser, $lockedAircraft);
-                    $existing->aircraft()->associate($lockedAircraft);
-                    $existing->save();
+                    $this->fillInAircraft($existing, $lockedFlight, $lockedUser, $lockedAircraft);
                 }
 
                 $this->bids->recomputeFlightBidState($lockedFlight);
@@ -123,6 +125,10 @@ final readonly class PlaceBid
                 'aircraft_id' => $lockedAircraft?->id,
             ]);
 
+            if ($lockedAircraft instanceof Aircraft) {
+                $this->bids->holdAircraftForBid($created, $lockedAircraft);
+            }
+
             $this->bids->recomputeFlightBidState($lockedFlight);
 
             return $created;
@@ -136,5 +142,41 @@ final readonly class PlaceBid
         $flight->refresh();
 
         return $this->bids->getBid($user, $bid->id) ?? $bid;
+    }
+
+    /**
+     * Give a bid that has no aircraft (none chosen yet, or released) the one the
+     * pilot picked. A leg of a run in progress moves the whole run to it.
+     *
+     * @throws BidExistsForAircraft
+     */
+    private function fillInAircraft(Bid $bid, Flight $flight, User $user, Aircraft $aircraft): void
+    {
+        $tour = $bid->user_tour_id === null
+            ? null
+            : UserTour::query()
+                ->whereKey($bid->user_tour_id)
+                ->where('status', TourStatus::InProgress)
+                ->first();
+
+        // A tour bid moves the whole run, so check against the leg it is on.
+        $this->bids->assertAircraftMayBeBid(
+            $tour instanceof UserTour ? Flight::query()->find($tour->flight_id) ?? $flight : $flight,
+            $user,
+            $aircraft,
+        );
+
+        if ($tour instanceof UserTour) {
+            $this->tours->reassignAircraft($tour, $aircraft);
+            $bid->refresh();
+
+            return;
+        }
+
+        $bid->aircraft()->associate($aircraft);
+        $bid->aircraft_released_at = null;
+        $bid->save();
+
+        $this->bids->holdAircraftForBid($bid, $aircraft);
     }
 }

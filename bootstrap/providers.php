@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Features\ActivityFeed\ActivityFeedServiceProvider;
+use App\Features\AircraftHolds\AircraftHoldsServiceProvider;
 use App\Features\Bids\BidsServiceProvider;
 use App\Features\Dashboard\DashboardServiceProvider;
 use App\Features\Flights\FlightsServiceProvider;
@@ -57,6 +58,7 @@ return [
     // Hooks the tour slice to the PIREP lifecycle; event discovery does not
     // reach app/Features, and the deletion hook is a model event.
     TourServiceProvider::class,
+    AircraftHoldsServiceProvider::class,
 
     // Writes the activity feed from events across the app.
     ActivityFeedServiceProvider::class,

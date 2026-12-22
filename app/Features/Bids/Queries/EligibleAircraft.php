@@ -13,8 +13,7 @@ use Illuminate\Database\Eloquent\Builder;
 
 /**
  * Aircraft a pilot may bid with on a flight: parked, active, in a subfleet the
- * pilot may fly on that flight, and (with `simbrief.block_aircraft`) not held
- * by an unused SimBrief OFP.
+ * pilot may fly on that flight, and not held for another pilot.
  */
 final class EligibleAircraft
 {
@@ -30,13 +29,6 @@ final class EligibleAircraft
             ->where('state', AircraftState::PARKED)
             ->where('status', AircraftStatus::ACTIVE)
             ->whereIn('subfleet_id', $subfleetIds)
-            ->when(
-                (bool) setting('operations.block_aircraft', false),
-                fn (Builder $query): Builder => $query->whereDoesntHave(
-                    'simbriefs',
-                    fn (Builder $simbrief): Builder => $simbrief->whereNull('pirep_id'),
-                ),
-            )
             ->when($subfleetId !== null, fn (Builder $query): Builder => $query->where('subfleet_id', $subfleetId))
             ->with(['airport', 'subfleet'])
             ->orderBy('icao')

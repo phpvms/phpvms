@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 require_once __DIR__.'/Support.php';
 
+use App\Features\AircraftHolds\Exceptions\AircraftAlreadyHeld;
 use App\Features\Hooks\Facades\Hooks;
 use App\Features\Hooks\Fill;
 use App\Features\Ofp\Livewire\BriefingActions;
 use App\Hooks\Slots\SlotBriefingActions;
+use App\Models\Aircraft;
 use App\Models\Pirep;
 use App\Models\SimBrief;
 use App\Models\User;
@@ -124,6 +126,31 @@ it('keeps the editor open with a message while SimBrief has not published the ed
         ->assertReturned(false)
         ->assertNoRedirect()
         ->assertSet('failure', 'The updated OFP could not be retrieved yet. Keep editing or try again shortly.');
+});
+
+it('says who holds the aircraft when the edited OFP is refused', function (): void {
+    $aircraft = Aircraft::factory()->create();
+    $this->mock(SimBriefService::class)->shouldReceive('downloadOfp')->once()
+        ->andThrow(new AircraftAlreadyHeld($aircraft, 'This aircraft is held by Trip #12'));
+
+    Livewire::actingAs($this->fixture['user'])
+        ->test(BriefingActions::class, ['briefingId' => (string) $this->briefing->id])
+        ->call('syncEdited')
+        ->assertReturned(false)
+        ->assertNoRedirect()
+        ->assertSet('failure', 'This aircraft is held by Trip #12');
+});
+
+it('answers the edit sync with the holder when the edited OFP is refused', function (): void {
+    $aircraft = Aircraft::factory()->create();
+    $this->mock(SimBriefService::class)->shouldReceive('downloadOfp')->once()
+        ->andThrow(new AircraftAlreadyHeld($aircraft, 'This aircraft is held by Trip #12'));
+
+    $this->actingAs($this->fixture['user'])
+        ->postJson(route('frontend.ofp.briefing.edit-sync', $this->briefing->id))
+        ->assertStatus(409)
+        ->assertJsonPath('type', 'aircraft-held')
+        ->assertJsonPath('message', 'This aircraft is held by Trip #12');
 });
 
 it('reloads the briefing once the edited OFP is ready', function (): void {

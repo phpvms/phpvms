@@ -6,8 +6,10 @@ namespace App\Listeners;
 
 use App\Features\Addons\Support\BootCache;
 use App\Jobs\ChangeJournalCurrencies;
+use App\Jobs\RunAircraftHoldBackfill;
 use App\Settings\BidsSettings;
 use App\Settings\GeneralSettings;
+use App\Settings\OperationsSettings;
 use App\Settings\UnitsSettings;
 use App\Support\Branding;
 use App\Support\Settings\SettingDefinition;
@@ -97,11 +99,14 @@ final class SettingsChangeSubscriber
             $changes,
             static fn (array $change): bool => in_array($change[0]->group.'.'.$change[0]->name, Branding::SETTING_KEYS, true),
         );
+        $blockingTurnedOn = $event->settings instanceof OperationsSettings
+            && isset($changes['block_aircraft'])
+            && $changes['block_aircraft'][2] === true;
         // The activity log's causer: the signed-in user, if any, resolved the
         // way the package resolves it for the entry above.
         $userId = app(CauserResolver::class)->resolve()?->getKey();
 
-        DB::afterCommit(static function () use ($currencyChanged, $brandingChanged, $theme, $userId): void {
+        DB::afterCommit(static function () use ($currencyChanged, $brandingChanged, $theme, $blockingTurnedOn, $userId): void {
             if ($brandingChanged) {
                 Branding::flush();
             }
@@ -112,6 +117,12 @@ final class SettingsChangeSubscriber
 
             if ($currencyChanged) {
                 ChangeJournalCurrencies::dispatch($userId);
+            }
+
+            // On the sync connection: availability reads only the hold columns,
+            // so until the backfill runs, existing bids and flights block nothing.
+            if ($blockingTurnedOn) {
+                RunAircraftHoldBackfill::dispatch()->onConnection('sync');
             }
         });
     }

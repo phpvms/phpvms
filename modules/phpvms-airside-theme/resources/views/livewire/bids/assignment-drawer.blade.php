@@ -59,6 +59,10 @@
                         </div>
                     </dl>
 
+                    @if ($selection->bid->aircraftReleased)
+                        <x-ts-alert color="amber" light shadowless role="status">Your aircraft was released. Pick another before generating a flight plan.</x-ts-alert>
+                    @endif
+
                     <x-vms::bids.aircraft-card label="Aircraft" :aircraft="$selection->aircraft" />
 
                     <div class="flex flex-wrap items-center gap-2">
