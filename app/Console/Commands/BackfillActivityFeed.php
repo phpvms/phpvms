@@ -14,6 +14,7 @@ use App\Features\ActivityFeed\Listeners\TourCompletedListener;
 use App\Features\ActivityFeed\Listeners\TourStartedListener;
 use App\Features\ActivityFeed\Listeners\UserAcceptedListener;
 use App\Features\ActivityFeed\Models\FeedEntry;
+use App\Features\ActivityFeed\Models\FeedListener;
 use App\Features\Tour\Enums\TourStatus;
 use App\Features\Tour\Models\UserTour;
 use App\Models\Pirep;
@@ -83,6 +84,10 @@ class BackfillActivityFeed extends Command
      */
     private function backfill(string $listener, Builder $query, string $at): int
     {
+        if (!FeedListener::isOn($listener)) {
+            return 0;
+        }
+
         $added = 0;
         $isUser = $query->getModel() instanceof User;
         $userColumn = $isUser ? 'id' : 'user_id';
