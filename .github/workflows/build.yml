@@ -304,18 +304,8 @@ jobs:
           # Source of truth from the matrix, independent of the phpunit.xml
           # DB wiring above, so a silent sqlite fallback fails the shard.
           EXPECTED_DB_DRIVER: ${{ matrix.db == 'postgres' && 'pgsql' || matrix.db }}
-        timeout-minutes: 30
         run: |
-          (while sleep 60; do free -m | sed -n 2p; ps -eo rss,etime,args --sort=-rss | head -6 | cut -c1-160; done) &
-          vendor/bin/pest --ci --parallel --bail --log-junit build/junit.xml
-
-      - name: Upload JUnit (temporary)
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: junit-${{ matrix.db }}
-          path: build/junit.xml
-          if-no-files-found: warn
+          vendor/bin/pest --ci --parallel --bail
           #vendor/bin/pest --ci --testsuite=Arch
 
   # ── Release artifacts (only on main/dev) ──────────────────────────────────
