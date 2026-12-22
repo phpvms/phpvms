@@ -4,42 +4,47 @@ declare(strict_types=1);
 
 namespace App\Features\Dashboard\Livewire;
 
-use App\Http\Controllers\Frontend\FeedController;
+use App\Features\ActivityFeed\Queries\Feed;
+use App\Models\User;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Lazy;
 use Livewire\Component;
+use Livewire\WithPagination;
 use Throwable;
 
 /**
- * The VA-wide activity widget: pilots flying now and the latest events.
+ * The VA-wide activity widget on the dashboard: the latest entries, 15 a page.
  *
- * Loaded lazily, so the dashboard does not wait on the feed queries. It reads
- * the same data as `GET /api/activity` (FeedController), once per render.
+ * Loaded lazily, so the dashboard does not wait on the feed query.
  *
  * States: loading, error, empty, loaded.
  */
 #[Lazy]
 class ActivityFeed extends Component
 {
+    use WithPagination;
+
     public function placeholder(): View
     {
-        return view('livewire.dashboard.activity-feed', ['state' => 'loading', 'feed' => null]);
+        return view('livewire.dashboard.activity-feed', ['state' => 'loading', 'events' => null]);
     }
 
-    public function render(): View
+    public function render(Feed $feed): View
     {
         try {
-            $feed = app(FeedController::class)->index();
+            $viewer = Auth::user();
+            $events = $feed->paginate($viewer instanceof User ? $viewer : null);
         } catch (Throwable $throwable) {
             report($throwable);
 
-            return view('livewire.dashboard.activity-feed', ['state' => 'error', 'feed' => null]);
+            return view('livewire.dashboard.activity-feed', ['state' => 'error', 'events' => null]);
         }
 
         return view('livewire.dashboard.activity-feed', [
-            'state' => $feed->events === [] ? 'empty' : 'loaded',
-            'feed'  => $feed,
+            'state'  => $events->isEmpty() ? 'empty' : 'loaded',
+            'events' => $events,
         ]);
     }
 

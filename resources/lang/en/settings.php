@@ -190,6 +190,10 @@ return [
             'label'       => 'Remove cancelled flights from the feed',
             'description' => 'When a PIREP is cancelled, remove all of its entries from the activity feed',
         ],
+        'public_permalinks' => [
+            'label'       => 'Show the activity feed to guests',
+            'description' => 'Guests can see pilot profile activity and open entry links. Bids are never shown to guests',
+        ],
     ],
     'flights' => [
         'default_load_factor' => [

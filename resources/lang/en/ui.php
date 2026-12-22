@@ -45,7 +45,6 @@ return [
 
     // Activity feed widget
     'activity'         => 'Activity',
-    'flying_now'       => '{0}pilots flying now|{1}pilot flying now|[2,*]pilots flying now',
     'loading_activity' => 'Loading activity…',
     'activity_error'   => "Couldn't load the activity feed.",
     'no_activity'      => 'No activity yet',

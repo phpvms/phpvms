@@ -11,18 +11,12 @@
     {{-- Left: the pilot's activity and details. Right: the routes map, awards and tours. --}}
     <div class="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)]">
         <div class="grid min-w-0 gap-4">
-            @php($activity = app(\App\Http\Controllers\Frontend\FeedController::class)->forUser(\App\Models\User::query()->findOrFail($profile->id)))
-            @php($markers = ['pirep' => ['primary', 'phosphor.airplane-tilt.light'], 'pilot_joined' => ['green', 'phosphor.user-plus.light'], 'award' => ['amber', 'phosphor.trophy.light'], 'tour' => ['cyan', 'phosphor.map-trifold.light']])
+            @php($activity = app(\App\Features\ActivityFeed\Queries\Feed::class)->forUser(\App\Models\User::query()->findOrFail($profile->id), auth()->user()))
             <x-ts-card header="Activity" aria-label="Activity">
                 @if ($activity === [])
-                    <p class="m-0 text-[13px] text-dark-500 dark:text-dark-400">No activity yet.</p>
+                    <p class="m-0 text-xs text-dark-500 dark:text-dark-400">No activity yet.</p>
                 @else
-                    <x-ts-timeline compact style="light">
-                        @foreach ($activity as $event)
-                            @php([$color, $icon] = $markers[$event->type] ?? ['gray', 'phosphor.lightning.light'])
-                            <x-ts-timeline.items :title="$event->title" :description="$event->subtitle" :date="\App\Features\Dashboard\Livewire\ActivityFeed::timeAgo($event->timestamp)" :icon="$icon" :color="$color" />
-                        @endforeach
-                    </x-ts-timeline>
+                    <x-vms::feed.timeline :events="$activity" />
                 @endif
             </x-ts-card>
 
