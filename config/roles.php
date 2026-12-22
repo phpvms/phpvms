@@ -52,7 +52,14 @@ return [
             'view:modules' => 'View Addons',
         ],
         // Backup action permissions are contributed by the Backups page so they
-        // appear in the same group as its `view` permission.
+        // appear in the same group as its `view` permission. Managed mode drops
+        // that page, so declare them here to keep existing role grants.
+        ...(config('phpvms.managed') ? ['Backups' => [
+            'view:backups'    => 'View Backups',
+            'create-backup'   => 'Create Backup',
+            'download-backup' => 'Download Backup',
+            'delete-backup'   => 'Delete Backup',
+        ]] : []),
     ],
 
 ];
