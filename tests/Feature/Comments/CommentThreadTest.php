@@ -17,7 +17,7 @@ it('posts and replies on the PIREP page, and shows the throttle message', functi
     $this->actingAs(User::factory()->create());
     $pirep = Pirep::factory()->create();
 
-    $this->get(route('frontend.pireps.show', $pirep->id))->assertSeeLivewire(CommentThread::class);
+    $this->get(route('frontend.pireps.show', $pirep->id))->assertSeeHtml('wire:name="comments::comment-thread"');
 
     $thread = Livewire::test(CommentThread::class, ['pirep' => $pirep])
         ->set('body', 'Nice landing')->call('post')->assertHasNoErrors()->assertSee('Nice landing');
