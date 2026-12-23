@@ -10,7 +10,7 @@
                     </div>
                     <div class="flex shrink-0 items-center gap-2">
                         <x-ts-badge color="slate" light :text="$app->tokenCount.' '.($app->tokenCount === 1 ? 'token' : 'tokens')" />
-                        <x-ts-button sm outline color="red" type="button" data-prompt="{{ 'Revoke access for '.$app->name.'?' }}" data-confirm="Revoke" data-keep="Keep" x-on:click="$tsui.interaction('dialog').wireable($wire.$id).question($escapeHtml($el.dataset.prompt)).confirm($el.dataset.confirm, 'revokeApp', @js((string) $app->clientId)).cancel($el.dataset.keep).send()">Revoke</x-ts-button>
+                        <x-ts-button sm outline color="red" type="button" data-prompt="{{ 'Revoke access for '.$app->name.'?' }}" data-confirm="Revoke" data-keep="Keep" data-id="{{ $app->clientId }}" x-on:click="$tsui.interaction('dialog').wireable($wire.$id).question($escapeHtml($el.dataset.prompt)).confirm($el.dataset.confirm, 'revokeApp', $el.dataset.id).cancel($el.dataset.keep).send()">Revoke</x-ts-button>
                     </div>
                 </div>
             @empty
@@ -29,7 +29,7 @@
                         <span class="text-sm font-medium">{{ $token->name }}</span>
                         <span class="break-words font-mono text-xs text-dark-500 dark:text-dark-400">{{ implode(', ', $token->scopes) ?: 'No scopes' }}</span>
                     </div>
-                    <x-ts-button sm outline color="red" type="button" data-prompt="{{ 'Revoke '.$token->name.'? Anything using it stops working.' }}" data-confirm="Revoke" data-keep="Keep" x-on:click="$tsui.interaction('dialog').wireable($wire.$id).question($escapeHtml($el.dataset.prompt)).confirm($el.dataset.confirm, 'revokeToken', @js((string) $token->id)).cancel($el.dataset.keep).send()">Revoke</x-ts-button>
+                    <x-ts-button sm outline color="red" type="button" data-prompt="{{ 'Revoke '.$token->name.'? Anything using it stops working.' }}" data-confirm="Revoke" data-keep="Keep" data-id="{{ $token->id }}" x-on:click="$tsui.interaction('dialog').wireable($wire.$id).question($escapeHtml($el.dataset.prompt)).confirm($el.dataset.confirm, 'revokeToken', $el.dataset.id).cancel($el.dataset.keep).send()">Revoke</x-ts-button>
                 </div>
             @empty
                 <p class="m-0 px-5 py-4 text-[13px] text-dark-500 dark:text-dark-400">No personal tokens yet.</p>
