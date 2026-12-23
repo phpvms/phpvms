@@ -37,6 +37,8 @@ class ProfileEditForm extends Form
 
     public ?TemporaryUploadedFile $avatar = null;
 
+    public ?string $current_password = null;
+
     public ?string $password = null;
 
     public ?string $password_confirmation = null;
@@ -65,7 +67,7 @@ class ProfileEditForm extends Form
         'airline'      => ['airline_id', 'home_airport_id', 'country', 'timezone'],
         'integrations' => ['simbrief_username', 'opt_in'],
         'fields'       => ['fields'],
-        'password'     => ['password', 'password_confirmation'],
+        'password'     => ['current_password', 'password', 'password_confirmation'],
     ];
 
     /**
@@ -78,7 +80,7 @@ class ProfileEditForm extends Form
         $kept = collect($keep)->mapWithKeys(fn (string $property): array => [$property => $this->{$property}])->all();
 
         $this->fillFrom($stored);
-        $this->reset(array_diff(['avatar', 'password', 'password_confirmation'], $keep));
+        $this->reset(array_diff(['avatar', 'current_password', 'password', 'password_confirmation'], $keep));
 
         foreach ($kept as $property => $value) {
             $this->{$property} = $value;
@@ -132,7 +134,7 @@ class ProfileEditForm extends Form
             );
         }
 
-        $this->reset('password', 'password_confirmation', 'avatar');
+        $this->reset('current_password', 'password', 'password_confirmation', 'avatar');
 
         return $updated;
     }
@@ -145,7 +147,7 @@ class ProfileEditForm extends Form
     {
         $this->email = mb_strtolower(trim($this->email));
 
-        foreach (['home_airport_id', 'country', 'timezone', 'simbrief_username', 'password', 'password_confirmation'] as $property) {
+        foreach (['home_airport_id', 'country', 'timezone', 'simbrief_username', 'current_password', 'password', 'password_confirmation'] as $property) {
             if ($this->{$property} === '') {
                 $this->{$property} = null;
             }

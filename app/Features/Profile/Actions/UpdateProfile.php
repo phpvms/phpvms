@@ -37,6 +37,8 @@ final readonly class UpdateProfile
     public static function rules(User $user): array
     {
         $rules = [
+            // Not asked of a pilot with no password yet (single sign-on only): there is nothing to prove.
+            'current_password'  => filled($user->getAuthPassword()) ? ['nullable', 'required_with:password', 'current_password'] : ['nullable'],
             'name'              => 'required',
             'email'             => 'required|unique:users,email,'.$user->id,
             'airline_id'        => 'required|exists:airlines,id',
@@ -63,7 +65,7 @@ final readonly class UpdateProfile
      */
     public function handle(User $user, array $validated, ?UploadedFile $avatar, array $fieldValues): User
     {
-        unset($validated['avatar']);
+        unset($validated['avatar'], $validated['current_password']);
 
         if (array_key_exists('password', $validated) && $validated['password'] !== null) {
             $validated['password'] = Hash::make($validated['password']);

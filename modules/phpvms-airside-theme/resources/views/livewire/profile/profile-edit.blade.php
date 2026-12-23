@@ -94,7 +94,13 @@
         @endif
 
         @if ($part === 'password')
-        <x-vms::form.section id="settings-password" save="password" title="Change password" description="Leave both fields blank to keep your current password.">
+        <x-vms::form.section id="settings-password" save="password" title="Change password" description="Leave the fields blank to keep your current password.">
+            @if (filled(auth()->user()?->getAuthPassword()))
+                <x-vms::form.field inline class="px-5" label="Current password" for="profile_current_password" error="form.current_password" hint="Needed to set a new password.">
+                    <x-ts-password id="profile_current_password" autocomplete="current-password" wire:model="form.current_password" invalidate />
+                </x-vms::form.field>
+            @endif
+
             <x-vms::form.field inline class="px-5" label="New password" for="profile_password" error="form.password" hint="Leave blank to keep your current password.">
                 <x-ts-password id="profile_password" autocomplete="new-password" wire:model="form.password" invalidate />
             </x-vms::form.field>

@@ -72,6 +72,7 @@ it('keeps the password when the fields are blank and changes it when given', fun
     expect($this->pilot->refresh()->password)->toBe($hash);
 
     Livewire::test(ProfileEdit::class)
+        ->set('form.current_password', 'secret')
         ->set('form.password', 'n3w-Passw0rd!')
         ->set('form.password_confirmation', 'n3w-Passw0rd!')
         ->call('save')
@@ -260,6 +261,7 @@ it('changes the password when a required custom field elsewhere is still empty',
     $hash = $this->pilot->password;
 
     Livewire::test(ProfileEdit::class, ['part' => 'password'])
+        ->set('form.current_password', 'secret')
         ->set('form.password', 'n3w-Passw0rd!')
         ->set('form.password_confirmation', 'n3w-Passw0rd!')
         ->call('save', 'password')
@@ -272,7 +274,7 @@ it('lands back on the tab the section was saved from', function (string $part, s
     $component = Livewire::test(ProfileEdit::class, ['part' => $part]);
 
     if ($section === 'password') {
-        $component->set('form.password', 'n3w-Passw0rd!')->set('form.password_confirmation', 'n3w-Passw0rd!');
+        $component->set('form.current_password', 'secret')->set('form.password', 'n3w-Passw0rd!')->set('form.password_confirmation', 'n3w-Passw0rd!');
     }
 
     $component->call('save', $section)
