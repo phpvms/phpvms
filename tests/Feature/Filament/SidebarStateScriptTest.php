@@ -44,3 +44,23 @@ test('the sidebar state script reads the key the Filament store persists', funct
     expect($html)->toContain("localStorage.getItem('filament:sidebar:desktop_open')")
         ->and($html)->toContain("classList.toggle('fi-sidebar-open'");
 });
+
+test('the theme only reads sidebar width variables the panel layout defines', function (): void {
+    $html = $this->get(Dashboard::getUrl())->assertSuccessful()->getContent();
+
+    // Filament owns these names. When it renames one, var() resolves to nothing:
+    // the rail shrinks to its content and the page slides underneath it.
+    preg_match_all(
+        '/var\((--[\w-]*sidebar[\w-]*width)\)/',
+        file_get_contents(resource_path('css/filament/admin/theme.css')),
+        $matches,
+    );
+
+    $variables = array_unique($matches[1]);
+
+    expect($variables)->not->toBeEmpty();
+
+    foreach ($variables as $variable) {
+        expect($html)->toContain($variable.':');
+    }
+});

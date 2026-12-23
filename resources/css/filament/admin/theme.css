@@ -2517,8 +2517,9 @@
 .fi-sidebar:not(.fi-sidebar-open) .fi-sidebar-nav-groups {
   /* Full rail width so the row hit targets span edge to edge. The vendor
    * pairs a -8px inline margin with the nav padding zeroed above — reset
-   * both or the rows hang 8px off the rail's left edge. */
-  @apply gap-0 w-full mx-0;
+   * both or the rows hang 8px off the rail's left edge. The vendor also caps
+   * the list at 40px, which is too narrow for the labels under the icons. */
+  @apply gap-0 w-full max-w-none mx-0;
 }
 
 .fi-sidebar:not(.fi-sidebar-open) .fi-sidebar-nav {
@@ -3030,7 +3031,7 @@ html[data-density="comfortable"] .fi-sidebar-item-btn {
   /* One width that follows the collapse state, so the offsets below track it
    * without needing to know which state we are in. */
   .fi-body {
-    --rail-w: var(--collapsed-sidebar-width);
+    --rail-w: var(--sidebar-collapsed-width);
   }
 
   .fi-body:has(.fi-sidebar-open) {
@@ -3054,11 +3055,10 @@ html[data-density="comfortable"] .fi-sidebar-item-btn {
     @apply shrink-0;
   }
 
-  /* Collapsed, Filament renders 88px while --collapsed-sidebar-width says
-   * 4.5rem/72px. The offsets below trust the variable, so pin the width to it
-   * and keep the two in agreement. */
+  /* The offsets below trust --sidebar-collapsed-width, so pin the collapsed
+   * width to it and keep the two in agreement. */
   .fi-body:not(:has(.fi-sidebar-open)) .fi-sidebar {
-    width: var(--collapsed-sidebar-width);
+    width: var(--sidebar-collapsed-width);
   }
 
   .fi-topbar-ctn,
