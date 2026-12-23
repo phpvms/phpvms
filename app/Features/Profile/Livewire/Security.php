@@ -8,6 +8,7 @@ use App\Features\Profile\SecuritySection;
 use App\Models\User;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Session;
 use Illuminate\Validation\ValidationException;
 use Laravel\Fortify\Actions\ConfirmTwoFactorAuthentication;
 use Laravel\Fortify\Actions\DisableTwoFactorAuthentication;
@@ -38,7 +39,7 @@ class Security extends Component
         abort_unless($security->twoFactorAvailable, 404);
 
         $enable($this->pilot());
-        session()->forget('two_factor_confirming_at');
+        Session::forget('two_factor_confirming_at');
 
         $this->done(Fortify::TWO_FACTOR_AUTHENTICATION_ENABLED);
     }
@@ -113,7 +114,7 @@ class Security extends Component
      */
     private function confirmed(): ?SecuritySection
     {
-        $security = SecuritySection::for($this->pilot(), session()->driver());
+        $security = SecuritySection::for($this->pilot(), Session::driver());
 
         if (!$security->passwordConfirmed) {
             $this->redirect(route('frontend.profile.security'));

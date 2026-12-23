@@ -11,6 +11,7 @@ use App\Models\OAuthConnection;
 use App\Models\User;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Session;
 use Illuminate\Validation\ValidationException;
 use Livewire\Component;
 use TallStackUi\Traits\Interactions;
@@ -27,7 +28,7 @@ class ConnectedAccounts extends Component
         $connection = $connections->find($connectionId);
         abort_unless($connection instanceof OAuthConnection, 404);
 
-        $session = session()->getId();
+        $session = Session::getId();
 
         try {
             $identities->unlink($this->pilot(), $connection);
@@ -41,7 +42,7 @@ class ConnectedAccounts extends Component
         $toast = $this->toast()->success(__('auth.oauth_unlinked', ['provider' => e($connection->display_name)]));
 
         // Unlinking the provider this session signed in with ends the session
-        if (session()->getId() !== $session) {
+        if (Session::getId() !== $session) {
             $toast->flash()->send();
             $this->redirectRoute('login');
 
