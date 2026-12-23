@@ -38,7 +38,7 @@ class ConnectedAccounts extends Component
         }
 
         $this->pilot()->unsetRelation('identities');
-        $toast = $this->toast()->success(__('auth.oauth_unlinked', ['provider' => $connection->display_name]));
+        $toast = $this->toast()->success(__('auth.oauth_unlinked', ['provider' => e($connection->display_name)]));
 
         // Unlinking the provider this session signed in with ends the session
         if (session()->getId() !== $session) {
