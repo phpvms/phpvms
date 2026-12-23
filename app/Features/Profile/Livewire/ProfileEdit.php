@@ -102,6 +102,8 @@ class ProfileEdit extends Component
         $this->resetValidation();
         unset($this->edit);
 
+        // The page redraws the parts outside this component that show saved values
+        $this->dispatch('profile-saved');
         $this->toast()->success('Profile updated successfully!')->send();
     }
 
