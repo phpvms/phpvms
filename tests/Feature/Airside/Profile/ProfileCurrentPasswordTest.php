@@ -31,6 +31,13 @@ it('changes the password only with the current one', function (): void {
     expect(Hash::check('n3w-Passw0rd!', $this->pilot->refresh()->password))->toBeTrue();
 });
 
+it('ignores a stale current password when no new one is given', function (): void {
+    Livewire::test(ProfileEdit::class)
+        ->set('form.current_password', 'stale-autofill')
+        ->call('save')
+        ->assertHasNoErrors();
+});
+
 it('refuses a wrong current password on PUT profile too', function (): void {
     $hash = $this->pilot->password;
 

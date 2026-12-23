@@ -38,7 +38,8 @@ final readonly class UpdateProfile
     {
         $rules = [
             // Not asked of a pilot with no password yet (single sign-on only): there is nothing to prove.
-            'current_password'  => filled($user->getAuthPassword()) ? ['nullable', 'required_with:password', 'current_password'] : ['nullable'],
+            // Ignored without a new password, so a stale autofill can't block the other fields.
+            'current_password'  => filled($user->getAuthPassword()) ? ['exclude_without:password', 'nullable', 'required_with:password', 'current_password'] : ['nullable'],
             'name'              => 'required',
             'email'             => 'required|unique:users,email,'.$user->id,
             'airline_id'        => 'required|exists:airlines,id',
