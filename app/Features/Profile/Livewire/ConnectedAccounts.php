@@ -27,6 +27,8 @@ class ConnectedAccounts extends Component
         $connection = $connections->find($connectionId);
         abort_unless($connection instanceof OAuthConnection, 404);
 
+        $session = session()->getId();
+
         try {
             $identities->unlink($this->pilot(), $connection);
         } catch (ValidationException $validationException) {
@@ -36,7 +38,17 @@ class ConnectedAccounts extends Component
         }
 
         $this->pilot()->unsetRelation('identities');
-        $this->toast()->success(__('auth.oauth_unlinked', ['provider' => $connection->display_name]))->send();
+        $toast = $this->toast()->success(__('auth.oauth_unlinked', ['provider' => $connection->display_name]));
+
+        // Unlinking the provider this session signed in with ends the session
+        if (session()->getId() !== $session) {
+            $toast->flash()->send();
+            $this->redirectRoute('login');
+
+            return;
+        }
+
+        $toast->send();
     }
 
     public function render(ListConnections $list): View
