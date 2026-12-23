@@ -11,10 +11,10 @@ use App\Models\User;
 use App\Services\UserService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
-use Laracasts\Flash\Flash;
 use Livewire\Attributes\Computed;
 use Livewire\Component;
 use Livewire\WithFileUploads;
+use TallStackUi\Traits\Interactions;
 
 /**
  * The pilot's own "Edit profile" card.
@@ -25,6 +25,7 @@ use Livewire\WithFileUploads;
  */
 class ProfileEdit extends Component
 {
+    use Interactions;
     use WithFileUploads;
 
     public ProfileEditForm $form;
@@ -97,11 +98,11 @@ class ProfileEdit extends Component
 
         $this->form->save($this->pilot(), $section);
 
-        Flash::success('Profile updated successfully!');
+        // The form has already cleared its password fields; the page stays where it is
+        $this->resetValidation();
+        unset($this->edit);
 
-        // A card save lands back on its tab; the page opens it from the fragment.
-        $tab = $section === null ? '' : ($this->part === 'password' ? '#security' : '#settings');
-        $this->redirect(route('frontend.profile.index').$tab, navigate: true);
+        $this->toast()->success('Profile updated successfully!')->send();
     }
 
     public function render(): View

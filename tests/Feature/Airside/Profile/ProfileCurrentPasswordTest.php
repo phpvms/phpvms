@@ -25,6 +25,9 @@ it('changes the password only with the current one', function (): void {
     expect($this->pilot->refresh()->password)->toBe($hash);
 
     $form->set('form.current_password', 'secret')->call('save', 'password')->assertHasNoErrors();
+    // Stays on the page: fields cleared, old errors gone, toast from the component
+    $form->assertNoRedirect()->assertHasNoErrors()->assertDispatched('ts-ui:toast')
+        ->assertSet('form.current_password', null)->assertSet('form.password', null)->assertSet('form.password_confirmation', null);
     expect(Hash::check('n3w-Passw0rd!', $this->pilot->refresh()->password))->toBeTrue();
 });
 

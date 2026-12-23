@@ -65,6 +65,7 @@ class ApiConnections extends Component
 
         $this->reset('name', 'scopes');
         unset($this->connections);
+        $this->dispatch('toast', kind: 'success', text: 'Token created.');
     }
 
     public function revokeToken(string $tokenId): void

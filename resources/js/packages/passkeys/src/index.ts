@@ -129,6 +129,14 @@ function bindRegister(form: HTMLFormElement): void {
         throw error;
       }
 
+      // A page that can redraw itself asks for an event instead of a page load.
+      if (form.dataset.successEvent) {
+        form.reset();
+        form.dispatchEvent(new CustomEvent(form.dataset.successEvent, { bubbles: true }));
+
+        return;
+      }
+
       follow(form.dataset.successUrl);
     });
   });

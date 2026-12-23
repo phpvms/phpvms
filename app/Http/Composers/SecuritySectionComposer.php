@@ -22,7 +22,7 @@ class SecuritySectionComposer extends Composer
         $user = $this->request->user();
 
         if ($user instanceof User) {
-            $view->with('security', SecuritySection::for($user, $this->request->session()));
+            $view->with('security', SecuritySection::for($user, session()->driver()));
         }
     }
 }

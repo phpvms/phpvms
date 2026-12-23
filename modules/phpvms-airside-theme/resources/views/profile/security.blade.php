@@ -1,4 +1,5 @@
 {{-- The profile's Security section (a card of rows): two-factor authentication and passkeys. $security is a App\Features\Profile\SecuritySection (ProfileServiceProvider); the forms post to Fortify. --}}
+<div @class(['hidden' => ! (isset($security) && $security->isVisible())])>
 @if (isset($security) && $security->isVisible())
     <x-vms::form.section id="security" :title="__('security.title')">
         @unless ($security->passwordConfirmed)
@@ -35,13 +36,13 @@
                                     <li>{{ $recoveryCode }}</li>
                                 @endforeach
                             </ul>
-                            <form method="post" action="{{ route('two-factor.regenerate-recovery-codes') }}" class="mt-2">
+                            <form method="post" action="{{ route('two-factor.regenerate-recovery-codes') }}" wire:submit="regenerateRecoveryCodes" class="mt-2">
                                 @csrf
                                 <x-ts-button sm outline submit>{{ __('security.two_factor.regenerate') }}</x-ts-button>
                             </form>
                         </details>
 
-                        <form method="post" action="{{ route('two-factor.disable') }}">
+                        <form method="post" action="{{ route('two-factor.disable') }}" wire:submit="disableTwoFactor">
                             @csrf
                             @method('DELETE')
                             <x-ts-button sm outline color="red" submit>{{ __('security.two_factor.disable') }}</x-ts-button>
@@ -51,10 +52,10 @@
                         <div class="w-fit rounded-md bg-white p-3">{!! $security->qrCodeSvg !!}</div>
                         <p class="text-[13px]">{{ __('security.two_factor.setup_key') }}: <code class="font-mono">{{ $security->setupKey }}</code></p>
 
-                        <form method="post" action="{{ route('two-factor.confirm') }}" class="flex flex-wrap items-end gap-2">
+                        <form method="post" action="{{ route('two-factor.confirm') }}" wire:submit="confirmTwoFactor" class="flex flex-wrap items-end gap-2">
                             @csrf
                             <div class="grid gap-1">
-                                <x-ts-input :label="__('security.two_factor.code')" name="code" id="two-factor-code" type="text" inputmode="numeric" autocomplete="one-time-code" required />
+                                <x-ts-input :label="__('security.two_factor.code')" name="code" wire:model="code" id="two-factor-code" type="text" inputmode="numeric" autocomplete="one-time-code" required />
                             </div>
                             <x-ts-button submit>{{ __('security.two_factor.confirm') }}</x-ts-button>
                         </form>
@@ -62,13 +63,13 @@
                             <p class="text-[13px] text-red-600 dark:text-red-400" role="alert">{{ $errors->confirmTwoFactorAuthentication->first('code') }}</p>
                         @endif
 
-                        <form method="post" action="{{ route('two-factor.disable') }}">
+                        <form method="post" action="{{ route('two-factor.disable') }}" wire:submit="disableTwoFactor">
                             @csrf
                             @method('DELETE')
                             <x-ts-button sm flat submit>{{ __('security.two_factor.cancel') }}</x-ts-button>
                         </form>
                     @elseif ($security->twoFactorAvailable)
-                        <form method="post" action="{{ route('two-factor.enable') }}" class="justify-self-end">
+                        <form method="post" action="{{ route('two-factor.enable') }}" wire:submit="enableTwoFactor" class="justify-self-end">
                             @csrf
                             <x-ts-button sm submit>{{ __('security.two_factor.enable') }}</x-ts-button>
                         </form>
@@ -98,7 +99,7 @@
                             </div>
 
                             @if ($security->passwordConfirmed)
-                                <form method="post" action="{{ route('passkey.destroy', $passkey) }}">
+                                <form method="post" action="{{ route('passkey.destroy', $passkey) }}" wire:submit="removePasskey({{ $passkey->id }})">
                                     @csrf
                                     @method('DELETE')
                                     <x-ts-button sm outline color="red" submit>{{ __('security.passkeys.remove') }}</x-ts-button>
@@ -111,12 +112,14 @@
                 </ul>
 
                 @if ($security->passwordConfirmed && $security->passkeysAvailable)
-                    <div class="grid gap-2" data-passkeys>
+                    {{-- The passkeys script owns this markup: a re-render must not hide the form again --}}
+                    <div class="grid gap-2" data-passkeys wire:ignore x-on:passkey-registered="$wire.passkeyAdded()">
                         <form class="flex flex-wrap items-end gap-2" data-passkey-register data-passkey-supported hidden
                               data-options-url="{{ route('passkey.registration-options') }}"
                               data-submit-url="{{ route('passkey.store') }}"
                               data-confirm-url="{{ route('frontend.profile.security') }}"
                               data-success-url="{{ route('frontend.profile.index') }}#security"
+                              data-success-event="passkey-registered"
                               data-error-message="{{ __('security.passkeys.failed') }}">
                             <div class="grid gap-1">
                                 <x-ts-input :label="__('security.passkeys.name')" name="name" id="passkey-name" type="text" :placeholder="__('security.passkeys.name_placeholder')" maxlength="255" required />
@@ -131,3 +134,4 @@
         @endif
     </x-vms::form.section>
 @endif
+</div>

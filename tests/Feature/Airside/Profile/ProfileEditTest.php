@@ -43,7 +43,8 @@ it('saves the profile with a lower-cased email and the opt-in coerced', function
         ->set('form.fields.field_'.$field->slug, 'B738')
         ->call('save')
         ->assertHasNoErrors()
-        ->assertRedirect(route('frontend.profile.index'));
+        ->assertNoRedirect()
+        ->assertDispatched('ts-ui:toast');
 
     $this->pilot->refresh();
 
@@ -270,7 +271,7 @@ it('changes the password when a required custom field elsewhere is still empty',
     expect($this->pilot->refresh()->password)->not->toBe($hash);
 });
 
-it('lands back on the tab the section was saved from', function (string $part, string $section, string $fragment): void {
+it('lands back on the tab the section was saved from', function (string $part, string $section): void {
     $component = Livewire::test(ProfileEdit::class, ['part' => $part]);
 
     if ($section === 'password') {
@@ -279,8 +280,9 @@ it('lands back on the tab the section was saved from', function (string $part, s
 
     $component->call('save', $section)
         ->assertHasNoErrors()
-        ->assertRedirect(route('frontend.profile.index').$fragment);
+        ->assertNoRedirect()
+        ->assertDispatched('ts-ui:toast');
 })->with([
-    'settings' => ['profile', 'integrations', '#settings'],
-    'security' => ['password', 'password', '#security'],
+    'settings' => ['profile', 'integrations'],
+    'security' => ['password', 'password'],
 ]);
