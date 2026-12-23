@@ -18,6 +18,8 @@ final class ActivityFeedSettings extends Settings
 
     public bool $public_permalinks = false;
 
+    public bool $guests_can_read_comments = false;
+
     #[Override]
     public static function group(): string
     {

@@ -198,6 +198,10 @@ return [
             'label'       => 'Show the activity feed to guests',
             'description' => 'Guests can see pilot profile activity and open entry links. Bids are never shown to guests',
         ],
+        'guests_can_read_comments' => [
+            'label'       => 'Show PIREP comments to guests',
+            'description' => 'Guests can read the comments on a PIREP. Only pilots can post',
+        ],
     ],
     'flights' => [
         'default_load_factor' => [

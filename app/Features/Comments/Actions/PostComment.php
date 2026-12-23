@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Features\Comments\Actions;
 
+use App\Enums\UserState;
 use App\Features\Comments\Models\PirepUserComment;
 use App\Models\Pirep;
 use App\Models\User;
@@ -12,7 +13,7 @@ use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Any pilot can comment on any PIREP, 5 comments a minute at most. A reply to
+ * Any active pilot can comment on any PIREP, 5 comments a minute at most. A reply to
  * a reply joins the top-level thread, GitHub style.
  */
 final class PostComment
@@ -24,6 +25,10 @@ final class PostComment
      */
     public function handle(User $author, Pirep $pirep, string $body, ?PirepUserComment $replyTo = null): PirepUserComment
     {
+        if ($author->state !== UserState::ACTIVE) {
+            throw ValidationException::withMessages(['body' => __('comments.inactive')]);
+        }
+
         $body = trim($body);
 
         Validator::make(['body' => $body], ['body' => ['required', 'string', 'max:'.PirepUserComment::MAX_LENGTH]])->validate();
