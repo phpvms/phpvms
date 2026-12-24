@@ -19,6 +19,10 @@ class UserResource extends Resource
         $this->resource->loadMissing('identities');
         $identityIds = $this->resource->identities->pluck('provider_user_id', 'connection_id');
 
+        // Provider ids are private to the pilot and to user admins.
+        $viewer = $request->user();
+        $seesIds = $viewer !== null && ($viewer->id === $this->id || $viewer->can('view:user'));
+
         $res = [
             'id'                => $this->id,
             'pilot_id'          => $this->pilot_id,
@@ -26,9 +30,9 @@ class UserResource extends Resource
             'name'              => $this->name_private,
             'name_private'      => $this->name_private,
             'avatar'            => $this->resolveAvatarUrl(),
-            'discord_id'        => $identityIds->get('discord'),
-            'vatsim_id'         => $identityIds->get('vatsim'),
-            'ivao_id'           => $identityIds->get('ivao'),
+            'discord_id'        => $seesIds ? $identityIds->get('discord') : null,
+            'vatsim_id'         => $seesIds ? $identityIds->get('vatsim') : null,
+            'ivao_id'           => $seesIds ? $identityIds->get('ivao') : null,
             'simbrief_username' => $this->simbrief_username,
             'rank_id'           => $this->rank_id,
             'home_airport'      => $this->home_airport_id,

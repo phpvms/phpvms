@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Models\Permission;
 use App\Models\User;
 use App\Models\UserIdentity;
 
@@ -74,4 +75,27 @@ test('user resource returns provider subjects from linked identities', function 
         ->assertJsonPath('data.discord_id', 'discord-subject')
         ->assertJsonPath('data.vatsim_id', 'vatsim-subject')
         ->assertJsonPath('data.ivao_id', 'ivao-subject');
+});
+
+test('provider ids are only returned to the pilot and to user admins', function (): void {
+    $pilot = User::factory()->create();
+    foreach (['discord', 'vatsim', 'ivao'] as $connectionId) {
+        UserIdentity::query()->create([
+            'user_id'          => $pilot->id,
+            'connection_id'    => $connectionId,
+            'provider_user_id' => $connectionId.'-subject',
+        ]);
+    }
+
+    $other = User::factory()->create();
+    $this->withHeader('Authorization', $other->api_key)
+        ->get('/api/users/'.$pilot->id)
+        ->assertOk()
+        ->assertJsonStructure(['data' => ['discord_id', 'vatsim_id', 'ivao_id']])
+        ->assertJsonPath('data.discord_id', null)
+        ->assertJsonPath('data.vatsim_id', null)
+        ->assertJsonPath('data.ivao_id', null);
+
+    $other->givePermissionTo(Permission::firstOrCreate(['name' => 'view:user', 'guard_name' => 'web']));
+    $this->get('/api/users/'.$pilot->id)->assertJsonPath('data.vatsim_id', 'vatsim-subject');
 });

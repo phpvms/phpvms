@@ -91,6 +91,11 @@ final class Requirements
             $failures[] = 'PHP cannot create symlinks';
         }
 
+        // PHP removes disabled functions, so this also catches disable_functions.
+        if (!\function_exists('proc_open')) {
+            $failures[] = 'PHP function missing: proc_open (remove it from disable_functions)';
+        }
+
         return $failures;
     }
 }
