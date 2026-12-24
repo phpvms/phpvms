@@ -790,7 +790,7 @@ function renderFinance(el, data) {
 
   g.append("g")
     .attr("transform", `translate(0,${height})`)
-    .call(d3.axisBottom(x).ticks(Math.min(labels.length, 12)).tickSizeOuter(0))
+    .call(d3.axisBottom(x).tickValues(sparseTicks(labels, width)).tickSizeOuter(0))
     .call((a) => a.selectAll("text").call(axisText))
     .call((a) => a.select(".domain").remove())
     .attr("color", "currentColor")
