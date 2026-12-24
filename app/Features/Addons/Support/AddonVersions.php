@@ -26,7 +26,7 @@ final class AddonVersions
      *
      * Fails closed whenever either side is not a clean numeric version — null,
      * empty, "dev-main", "999.invalid". Both have to parse for the comparison
-     * to mean anything, and every caller reads "cannot compare" as "image wins".
+     * to mean anything, and every caller reads "cannot compare" as "not newer".
      */
     public static function isNewer(?string $candidate, ?string $current): bool
     {
@@ -55,7 +55,7 @@ final class AddonVersions
      *
      * Accepts a leading "v", a partial version ("1.2" becomes "1.2.0") and a
      * build/prerelease suffix, which is stripped — so 2.0.0-rc1 and 2.0.0
-     * compare equal and the image wins the tie.
+     * compare equal and neither is newer.
      *
      * Rejects anything whose components are not purely digits, rather than
      * casting them. A naive (int) cast turns "999.invalid" into "999.0.0",

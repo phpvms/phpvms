@@ -86,7 +86,9 @@ class AddonServiceProvider extends ServiceProvider
 
         // The copies are not committed. Made before the loader, so a console run
         // such as `migrate` boots the bundled addons and finds their migrations.
-        if ($this->app->runningInConsole()) {
+        // Not under tests: this runs before they move the addon root, so it would
+        // replace a contributor's dev links with copies.
+        if ($this->app->runningInConsole() && !$this->app->runningUnitTests()) {
             try {
                 $this->app->make(BundledAddonLinker::class)->link();
             } catch (Throwable $throwable) {

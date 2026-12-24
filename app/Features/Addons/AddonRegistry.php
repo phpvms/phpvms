@@ -594,7 +594,7 @@ class AddonRegistry
             // it so rename() stays on one filesystem. A dot name keeps
             // discovery from scanning the backup.
             if (!$destWasCreated) {
-                $backup = dirname($dest).'/.'.basename($dest).'.bak-'.uniqid('', true);
+                $backup = dirname($dest).'/.'.basename($dest).'.bak-'.time().'-'.uniqid();
 
                 if (!rename($dest, $backup)) {
                     throw new AddonInstallException(sprintf('Failed to stage the current version aside: %s', $manifest->name));

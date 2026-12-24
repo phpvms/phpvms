@@ -76,7 +76,9 @@ class BootCache
 
     /**
      * The release copy, or the copy in the root when a registry update made it
-     * newer. A later update writes the cache, which wins, so these are kept for
+     * newer. A tie loads the release copy while the linker keeps the root one, so
+     * a release must bump the version of a bundled addon it changes. A later
+     * update writes the cache, which wins, so these are kept for
      * the life of the instance.
      *
      * @return list<AddonBootCache>

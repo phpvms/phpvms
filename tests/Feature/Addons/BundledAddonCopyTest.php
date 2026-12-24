@@ -148,3 +148,11 @@ it('does not map a bundled addon namespace in the root autoload', function (): v
 
     expect(preg_grep('#^modules/phpvms-#', $mapped))->toBe([]);
 });
+
+it('leaves the entry to a registry update that is in progress', function (): void {
+    putShipped($this->source, '1.0.0');
+    File::ensureDirectoryExists(dirname($this->copy).'/.shipped.bak-'.time().'-running');
+
+    expect(app(BundledAddonLinker::class)->link())->toBe(['shipped' => BundledAddonLinker::KEPT])
+        ->and(file_exists($this->copy))->toBeFalse();
+});

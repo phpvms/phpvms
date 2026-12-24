@@ -87,6 +87,12 @@ final readonly class BundledAddonLinker
      */
     private function keeps(string $entry, string $source, bool $dev): bool
     {
+        // A registry update has moved the old copy aside and may not have placed
+        // the new one yet. An old backup is from a killed update.
+        if (max([0, ...array_values($this->siblings($entry, 'bak'))]) >= time() - 3600) {
+            return true;
+        }
+
         if (is_link($entry)) {
             $target = realpath($entry);
 
@@ -152,15 +158,28 @@ final readonly class BundledAddonLinker
      */
     private function removeStale(string $entry): void
     {
-        foreach (['new', 'old'] as $kind) {
-            $prefix = dirname($entry).'/.'.basename($entry).'.'.$kind.'-';
-
-            foreach (glob($prefix.'*') ?: [] as $path) {
-                if ((int) substr($path, strlen($prefix)) < time() - 3600) {
-                    $this->remove($path);
-                }
+        foreach ([...$this->siblings($entry, 'new'), ...$this->siblings($entry, 'old')] as $path => $made) {
+            if ($made < time() - 3600) {
+                $this->remove($path);
             }
         }
+    }
+
+    /**
+     * The `.<name>.<kind>-<time>-<id>` entries beside $entry.
+     *
+     * @return array<string, int> path => when it was made
+     */
+    private function siblings(string $entry, string $kind): array
+    {
+        $prefix = dirname($entry).'/.'.basename($entry).'.'.$kind.'-';
+        $siblings = [];
+
+        foreach (glob($prefix.'*') ?: [] as $path) {
+            $siblings[$path] = (int) substr($path, strlen($prefix));
+        }
+
+        return $siblings;
     }
 
     private function remove(string $path): void
