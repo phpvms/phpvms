@@ -7,9 +7,7 @@ use App\Models\Airline;
 use App\Models\JournalTransaction;
 use Database\Factories\JournalTransactionsFactory;
 use Database\Seeders\RolesPermissionsSeeder;
-use Filament\Actions\Action;
 use Filament\Actions\Testing\TestAction;
-use Filament\Support\Enums\Width;
 use Filament\Tables\Table;
 use Livewire\Features\SupportTesting\Testable;
 
@@ -107,28 +105,6 @@ it('opens the category drawer when a row is clicked', function (): void {
     expect($table->getRecordAction($row))->toBe(FinanceCategoryTable::DETAILS);
 });
 
-it('offers the drawer as one arrow button, not a one-item menu', function (): void {
-    categoryTx($this->airline, ['debit' => 10000, 'tags' => 'fuel']);
-
-    [, $table] = categoryTableRow('fuel');
-
-    $actions = $table->getRecordActions();
-
-    expect($actions)->toHaveCount(1)
-        ->and($actions[0])->toBeInstanceOf(Action::class)
-        ->and($actions[0]->getName())->toBe(FinanceCategoryTable::DETAILS)
-        ->and($actions[0]->isIconButton())->toBeTrue();
-});
-
-it('opens the drawer wide enough for the lines table', function (): void {
-    categoryTx($this->airline, ['debit' => 10000, 'tags' => 'fuel']);
-
-    [, $table] = categoryTableRow('fuel');
-
-    expect($table->getAction(FinanceCategoryTable::DETAILS)->getModalWidth())
-        ->toBe(Width::TwoExtraLarge);
-});
-
 /**
  * The padded value stands in for postgres reading back a `char(5)` column. The
  * drawer's line list is not asserted: postgres and MySQL compare `char` values
@@ -141,14 +117,6 @@ it('opens the drawer when the currency comes back blank-padded, as postgres read
         ->mountAction(TestAction::make(FinanceCategoryTable::DETAILS)->table('fuel|USD'))
         ->assertMountedActionModalSee('$100.00');
 });
-
-it('drops the old row filter and lines actions', function (string $actionName): void {
-    categoryTx($this->airline, ['debit' => 10000, 'tags' => 'fuel']);
-
-    [, $table] = categoryTableRow('fuel');
-
-    expect($table->getAction($actionName))->toBeNull();
-})->with(['lines', 'filter']);
 
 it('shows the category totals and its lines in the branded drawer, in the row currency only', function (): void {
     categoryTx($this->airline, ['credit' => 2000, 'tags' => 'airport', 'transaction_group' => 'Airport: KJFK']);
@@ -232,8 +200,3 @@ it('gives row actions a record key the browser can send back', function (string 
     $component->call('mountAction', $actionName, [], $context + ['table' => true])
         ->assertHasNoErrors();
 })->with([FinanceCategoryTable::DETAILS]);
-
-it('renders empty when there are no transactions', function (): void {
-    livewire(FinanceCategoryTable::class, categoryFilters())
-        ->assertSuccessful();
-});

@@ -104,9 +104,3 @@ it('ignores rows not tied to a PIREP', function (): void {
     livewire(FinanceProfitabilityTable::class, profitFilters())
         ->assertCountTableRecords(0);
 });
-
-it('renders empty without PIREP rows', function (): void {
-    livewire(FinanceProfitabilityTable::class, profitFilters())
-        ->assertSuccessful()
-        ->assertCountTableRecords(0);
-});

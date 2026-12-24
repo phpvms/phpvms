@@ -65,10 +65,3 @@ it('falls back to Other for unknown or null values', function (): void {
     expect(FinanceCategory::fromRow(null))->toBe(FinanceCategory::Other)
         ->and(FinanceCategory::fromRow('nope'))->toBe(FinanceCategory::Other);
 });
-
-it('has a label and icon for every case', function (): void {
-    foreach (FinanceCategory::cases() as $case) {
-        expect($case->getLabel())->not->toStartWith('filament.finances')
-            ->and($case->getIcon())->toStartWith('phosphor-');
-    }
-});

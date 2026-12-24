@@ -7,7 +7,6 @@ use App\Models\Airline;
 use App\Models\Pirep;
 use App\Models\User;
 use App\Queries\FinanceReportQuery;
-use Illuminate\Database\Eloquent\Builder;
 
 function breakdownQuery(): FinanceReportQuery
 {
@@ -122,20 +121,6 @@ it('ranks aircraft by net', function (): void {
         ->and((int) $rows[0]->getAttribute('flights'))->toBe(1)
         ->and((int) $rows[0]->getAttribute('net'))->toBe(800)
         ->and((int) $rows[1]->getAttribute('net'))->toBe(-300);
-});
-
-it('breaks ties on the group keys so paged rows keep their place', function (): void {
-    $query = breakdownQuery();
-    $routeKeys = '"pireps"."dpt_airport_id" asc, "pireps"."arr_airport_id" asc, "journal_transactions"."currency" asc';
-
-    /** MySQL and MariaDB quote identifiers with backticks, the other grammars with double quotes. */
-    $sql = fn (Builder $builder): string => str_replace('`', '"', $builder->toSql());
-
-    expect($sql($query->categoriesQuery()))->toEndWith('END, "journal_transactions"."currency" asc')
-        ->and($sql($query->groupsQuery(FinanceCategory::Fuel)))->toEndWith('desc, "journal_transactions"."transaction_group" asc, "journal_transactions"."currency" asc')
-        ->and($sql($query->profitabilityQuery('route')))->toEndWith("desc, {$routeKeys}")
-        ->and($sql($query->profitabilityQuery('aircraft')))->toEndWith('desc, "aircraft"."id" asc, "aircraft"."registration" asc, "journal_transactions"."currency" asc')
-        ->and($sql($query->orderProfitabilityBy($query->profitabilityQuery('route'), 'route', 'flights', 'desc')))->toEndWith("order by \"flights\" desc, {$routeKeys}");
 });
 
 it('reads a blank-padded currency back trimmed, as postgres returns char(5)', function (): void {

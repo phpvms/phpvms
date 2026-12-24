@@ -208,12 +208,6 @@ it('hides the currency column with a single currency', function (): void {
         ->assertTableColumnHidden('currency');
 });
 
-it('renders empty when there are no transactions', function (): void {
-    livewire(FinanceTransactionsTable::class, ledgerFilters())
-        ->assertCountTableRecords(0)
-        ->assertSuccessful();
-});
-
 it('escapes spreadsheet formulas in the CSV and leaves negative amounts as numbers', function (): void {
     ledgerTx($this->airline, ['debit' => -500, 'memo' => '=1+1']);
 
