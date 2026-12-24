@@ -10,6 +10,9 @@ on:
       - "hotfix/**"
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 env:
   REGISTRY: ghcr.io
   IMAGE_NAME: ${{ github.repository }}
@@ -30,7 +33,7 @@ jobs:
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
         with:
-          php-version: "8.4"
+          php-version: "8.5"
           extensions: intl, mbstring
           coverage: none
 
@@ -311,11 +314,6 @@ jobs:
   # ── Release artifacts (only on main/dev) ──────────────────────────────────
   artifacts:
     name: "Create release package"
-    permissions:
-      contents: write
-      packages: write
-      attestations: write
-      id-token: write
     needs: [test]
     runs-on: ubuntu-latest
     if: github.repository == 'phpvms/phpvms' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev')
@@ -366,30 +364,11 @@ jobs:
       - name: Run Composer post-autoload scripts
         run: composer dump-autoload
 
-      - id: version
-        name: Get version
+      - name: Get version
         run: .github/scripts/version.sh
 
       - name: Build Distro
         run: .github/scripts/build.sh
-
-      - name: Upload to Bunny storage
-        env:
-          AWS_ACCESS_KEY_ID: phpvms
-          AWS_SECRET_ACCESS_KEY: ${{ secrets.BUNNY_SECRET_ACCESS_KEY }}
-          AWS_DEFAULT_REGION: us-east-1
-          # AWS CLI v2.23+ sends checksum headers many S3-compatible stores reject
-          AWS_REQUEST_CHECKSUM_CALCULATION: when_required
-        run: |
-          aws s3 cp dist/ s3://phpvms/ --recursive \
-            --endpoint-url https://ny-s3.storage.bunnycdn.com
-
-      - name: Discord notification
-        uses: Ilshidur/action-discord@0.4.0
-        env:
-          DISCORD_WEBHOOK: ${{ secrets.V8_DISCORD_WEBHOOK }}
-        with:
-          args: ${{ steps.version.outputs.discord_msg }}
 
       - name: Upload artifact for deployment job
         uses: actions/upload-artifact@v4

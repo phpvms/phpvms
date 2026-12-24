@@ -19,11 +19,12 @@ LABEL org.opencontainers.image.description="The official phpvms image"
 
 USER root
 
-# Node + pnpm (via corepack) for the asset build step below.
-RUN curl -fsSL https://deb.nodesource.com/setup_22.x | bash - \
+# Node + pnpm (via corepack, which takes the pnpm version from package.json) for
+# the asset build step below. Node 25+ no longer bundles corepack.
+RUN curl -fsSL https://deb.nodesource.com/setup_26.x | bash - \
     && apt-get install -y nodejs \
-    && corepack enable \
-    && corepack prepare pnpm@11.9.0 --activate
+    && npm install -g corepack \
+    && corepack enable
 
 RUN install-php-extensions intl bcmath
 
