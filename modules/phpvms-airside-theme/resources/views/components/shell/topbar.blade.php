@@ -10,6 +10,7 @@
     $rows = \Modules\PhpvmsAirsideTheme\Support\NavigationRows::build($shell->navigation(), request());
     $activeKeys = collect($rows)->filter(fn (array $row): bool => $row['active'])->pluck('key')->all();
     $menu = array_values($shell->navigation());
+    $dashboard = \Modules\PhpvmsAirsideTheme\Support\NavigationRows::dashboardIndex($menu, request()->getSchemeAndHttpHost());
 @endphp
 
 <header class="vms-shell-topbar grid grid-cols-[1fr_auto] items-center gap-4 px-(--vms-gutter) py-5 md:grid-cols-[1fr_auto_1fr] md:px-7">
@@ -20,8 +21,14 @@
 
     <nav class="vms-shell-links hidden md:block" aria-label="Main">
         <ul class="flex items-center gap-0.5">
+            @if ($dashboard === null && auth()->check())
+                <x-vms::shell.inbox />
+            @endif
             @foreach ($menu as $index => $item)
                 <x-vms::shell.topbar-item :item="$item" :key="(string) $index" :active-keys="$activeKeys" />
+                @if ($index === $dashboard && auth()->check())
+                    <x-vms::shell.inbox />
+                @endif
             @endforeach
             <x-render-hook :hook="new \App\Hooks\Slots\SlotMenuItems(\App\Hooks\Slots\SlotMenuItems::TOPBAR, auth()->user())" />
         </ul>
@@ -43,8 +50,14 @@
 <x-ts-slide id="vms-topbar-menu" left size="sm" :title="$shell->appName()">
     <nav aria-label="Main">
         <ul class="grid gap-0.5">
+            @if ($dashboard === null && auth()->check())
+                <x-vms::shell.inbox />
+            @endif
             @foreach ($menu as $index => $item)
                 <x-vms::shell.topbar-item :item="$item" :key="(string) $index" :active-keys="$activeKeys" mobile />
+                @if ($index === $dashboard && auth()->check())
+                    <x-vms::shell.inbox />
+                @endif
             @endforeach
             <x-render-hook :hook="new \App\Hooks\Slots\SlotMenuItems(\App\Hooks\Slots\SlotMenuItems::TOPBAR_MOBILE, auth()->user())" />
         </ul>

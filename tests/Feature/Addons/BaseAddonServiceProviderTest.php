@@ -9,6 +9,7 @@ use App\Models\User;
 use Composer\Autoload\ClassLoader;
 use Filament\Notifications\DatabaseNotification;
 use Illuminate\Contracts\Console\Kernel as ConsoleKernel;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Log;
@@ -145,12 +146,15 @@ it('auto-discovers AcmeListener for AcmeFixtureEvent and the listener runs on di
 });
 
 it('registers a gate hook listener with the dispatcher, with its priority and addon', function (): void {
-    expect(Hooks::listenersFor(AcmeGate::class))->toBe([[
-        'listener' => AcmeGateListener::class,
-        'addon'    => 'acme',
-        'priority' => 40,
-        'sequence' => 0,
-    ]])
+    $listeners = Hooks::listenersFor(AcmeGate::class);
+
+    // The sequence number counts every earlier registration, so it is not this test's business
+    expect($listeners)->toHaveCount(1)
+        ->and(Arr::except($listeners[0], 'sequence'))->toBe([
+            'listener' => AcmeGateListener::class,
+            'addon'    => 'acme',
+            'priority' => 40,
+        ])
         ->and(Event::getListeners(AcmeGate::class))->toBe([]);
 
     expect(Hooks::gate(new AcmeGate())->message())->toBe('Acme says no');

@@ -9,6 +9,7 @@ use App\Events\CronMonthly;
 use App\Events\CronNightly;
 use App\Events\CronThirtyMinute;
 use App\Events\CronWeekly;
+use App\Features\Inbox\Actions\PruneInbox;
 use App\Features\Setup\Actions\DetectPendingWork;
 use App\Features\Setup\Actions\RunSetup;
 use App\Features\Setup\Support\PauseScheduleDuringSetup;
@@ -99,6 +100,11 @@ Schedule::call(static function (): void {
     ->when($panelNotBlocked)
     ->monthly()
     ->withoutOverlapping(120);
+
+Schedule::call(static fn () => app(PruneInbox::class)->handle())
+    ->name('inbox-prune')
+    ->when($panelNotBlocked)
+    ->daily();
 
 if (config('backup.backup.enabled', false) && !config('phpvms.managed')) {
     Schedule::command('backup:run')->dailyAt('01:15');

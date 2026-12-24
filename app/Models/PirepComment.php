@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Contracts\Model;
+use App\Events\PirepCommentCreated;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
@@ -37,6 +38,10 @@ class PirepComment extends Model
         'pirep_id',
         'user_id',
         'comment',
+    ];
+
+    protected $dispatchesEvents = [
+        'created' => PirepCommentCreated::class,
     ];
 
     public static array $rules = [

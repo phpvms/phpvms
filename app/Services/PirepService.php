@@ -669,9 +669,9 @@ class PirepService extends Service
 
         // only update the pilot last state if they are accepted
         if ($default_state === PirepState::ACCEPTED) {
-            $pirep = $this->accept($pirep);
+            $pirep = $this->accept($pirep, automatic: true);
         } elseif ($default_state === PirepState::REJECTED) {
-            $pirep = $this->reject($pirep);
+            $pirep = $this->reject($pirep, automatic: true);
         } else {
             $pirep->state = $default_state;
         }
@@ -874,7 +874,7 @@ class PirepService extends Service
     /**
      * @throws Exception
      */
-    public function accept(Pirep $pirep): Pirep
+    public function accept(Pirep $pirep, bool $automatic = false): Pirep
     {
         // moving from a REJECTED state to ACCEPTED, reconcile statuses
         if ($pirep->state === PirepState::ACCEPTED) {
@@ -910,13 +910,13 @@ class PirepService extends Service
         $pirep->refresh();
 
         $this->setPilotState($pilot, $pirep);
-        event(new PirepAccepted($pirep));
+        event(new PirepAccepted($pirep, $automatic));
         event(new ProcessAward($pirep->user));
 
         return $pirep;
     }
 
-    public function reject(Pirep $pirep): Pirep
+    public function reject(Pirep $pirep, bool $automatic = false): Pirep
     {
         // If this was previously ACCEPTED, then reconcile the flight hours
         // that have already been counted, etc
@@ -940,7 +940,7 @@ class PirepService extends Service
 
         Log::info('PIREP '.$pirep->id.' state change to REJECTED');
 
-        event(new PirepRejected($pirep));
+        event(new PirepRejected($pirep, $automatic));
 
         return $pirep;
     }

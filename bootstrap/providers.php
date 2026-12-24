@@ -9,6 +9,7 @@ use App\Features\Comments\CommentsServiceProvider;
 use App\Features\Dashboard\DashboardServiceProvider;
 use App\Features\Flights\FlightsServiceProvider;
 use App\Features\Hooks\HooksServiceProvider;
+use App\Features\Inbox\InboxServiceProvider;
 use App\Features\Ofp\OfpServiceProvider;
 use App\Features\Pireps\PirepsServiceProvider;
 use App\Features\Profile\ProfileServiceProvider;
@@ -73,6 +74,7 @@ return [
     OfpServiceProvider::class,
     ShellServiceProvider::class,
     CommentsServiceProvider::class,
+    InboxServiceProvider::class,
     ThemeFieldsServiceProvider::class,
 
     AdminPanelProvider::class,

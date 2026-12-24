@@ -6,6 +6,7 @@ namespace App\Features\Comments\Livewire;
 
 use App\Enums\Ability;
 use App\Features\Comments\Actions\DeleteComment;
+use App\Features\Comments\Actions\EditComment;
 use App\Features\Comments\Actions\HideComment;
 use App\Features\Comments\Actions\PostComment;
 use App\Features\Comments\Actions\ReportComment;
@@ -22,8 +23,8 @@ use Livewire\Component;
 use TallStackUi\Traits\Interactions;
 
 /**
- * The comment thread on a PIREP: pilots post, reply and report; authors and
- * staff delete; staff hide. Guests read only, and only while the setting is on.
+ * The comment thread on a PIREP: pilots post, reply, edit and report; authors
+ * and staff delete; staff hide. Guests read only, and only while the setting is on.
  */
 class CommentThread extends Component
 {
@@ -32,9 +33,21 @@ class CommentThread extends Component
     #[Locked]
     public string $pirepId;
 
+    /** Who flew the PIREP, for the "Author" badge. */
+    #[Locked]
+    public int $pilotId;
+
     public string $body = '';
 
     public string $reply = '';
+
+    public string $editBody = '';
+
+    /** @var array<int, string> Unsent replies, by the comment they answer */
+    public array $drafts = [];
+
+    #[Locked]
+    public ?int $editingId = null;
 
     #[Locked]
     public ?int $replyingTo = null;
@@ -42,10 +55,13 @@ class CommentThread extends Component
     public function mount(Pirep $pirep): void
     {
         $this->pirepId = $pirep->id;
+        $this->pilotId = (int) $pirep->user_id;
     }
 
     public function post(PostComment $post): void
     {
+        $this->resetValidation();
+
         $post->handle($this->pilot(), Pirep::query()->findOrFail($this->pirepId), $this->body);
 
         $this->reset('body');
@@ -53,19 +69,57 @@ class CommentThread extends Component
 
     public function replyTo(int $id): void
     {
+        $this->keepDraft();
         $this->replyingTo = $id;
-        $this->reset('reply');
+        $this->reply = $this->drafts[$id] ?? '';
         $this->resetValidation();
     }
 
     public function cancelReply(): void
     {
+        $this->keepDraft();
         $this->reset('reply', 'replyingTo');
         $this->resetValidation();
     }
 
+    public function edit(int $id): void
+    {
+        $comment = $this->find($id);
+        abort_unless(EditComment::editable($this->pilot(), $comment), 403);
+
+        $this->editingId = $id;
+        $this->editBody = $comment->body;
+        $this->resetValidation();
+    }
+
+    public function cancelEdit(): void
+    {
+        $this->reset('editBody', 'editingId');
+        $this->resetValidation();
+    }
+
+    public function saveEdit(EditComment $edit): void
+    {
+        $this->resetValidation();
+
+        try {
+            $edit->handle($this->pilot(), $this->find((int) $this->editingId), $this->editBody);
+        } catch (ValidationException $validationException) {
+            throw ValidationException::withMessages(['editBody' => $validationException->errors()['body']]);
+        }
+
+        $this->reset('editBody', 'editingId');
+    }
+
+    public function linkCopied(): void
+    {
+        $this->toast()->success(__('comments.link_copied'))->send();
+    }
+
     public function postReply(PostComment $post): void
     {
+        $this->resetValidation();
+
         $pilot = $this->pilot();
         // A thread outlives its top comment, so a deleted or hidden one still takes replies
         $thread = $this->threadHeads($this->comments()->withTrashed())->findOrFail((int) $this->replyingTo);
@@ -77,6 +131,7 @@ class CommentThread extends Component
             throw ValidationException::withMessages(['reply' => $validationException->errors()['body']]);
         }
 
+        unset($this->drafts[$thread->id]);
         $this->reset('reply', 'replyingTo');
     }
 
@@ -138,6 +193,13 @@ class CommentThread extends Component
             'canModerate' => (bool) $user?->can(Ability::Edit->permission(PirepUserComment::SUBJECT)),
             'canDelete'   => (bool) $user?->can(Ability::Delete->permission(PirepUserComment::SUBJECT)),
         ]);
+    }
+
+    private function keepDraft(): void
+    {
+        if ($this->replyingTo !== null) {
+            $this->drafts[$this->replyingTo] = $this->reply;
+        }
     }
 
     private function pilot(): User

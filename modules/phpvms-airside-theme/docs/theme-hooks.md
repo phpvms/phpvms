@@ -1984,7 +1984,7 @@ The route map island without its header and readout (the flight briefing, `overl
 
 ### `vms-comments`
 
-The PIREP comment thread.
+The PIREP comment thread. It polls every 30 seconds while visible.
 
 - **View:** `resources/views/livewire/comments/comment-thread.blade.php`
 - **Element:** the root `<div>`.
@@ -1995,10 +1995,10 @@ The PIREP comment thread.
 
 ### `vms-comment-composer`
 
-The main and the inline reply composer.
+The main, inline reply and edit boxes.
 
-- **View:** `resources/views/livewire/comments/comment-thread.blade.php`
-- **Element:** each composer `<form>`; a closed reply field has no hook.
+- **View:** `resources/views/components/comments/editor.blade.php`
+- **Element:** each box's `<form>`; a closed reply field has no hook. The main box sits in an `x-ts-card`.
 - **Parts:** none.
 - **State:** none.
 - **Variables:** none.
@@ -2009,7 +2009,7 @@ The main and the inline reply composer.
 One top-level comment with its replies.
 
 - **View:** `resources/views/livewire/comments/comment-thread.blade.php`
-- **Element:** the row holding the avatar and the comment box.
+- **Element:** the wrapper around its `x-ts-card`; it carries the `comment-{id}` anchor.
 - **Parts:** `vms-comment-author`, `vms-comment-body`, `vms-comment-placeholder`, `vms-comment-meta`, `vms-comment-reply`.
 - **State:** none.
 - **Variables:** none.
@@ -2019,7 +2019,7 @@ One top-level comment with its replies.
 
 The author's name and ident on a comment or reply.
 
-- **View:** `resources/views/livewire/comments/comment-byline.blade.php`
+- **View:** `resources/views/components/comments/byline.blade.php`
 - **Element:** the `<span>` around them.
 - **Parts:** none.
 - **State:** none.
@@ -2030,8 +2030,19 @@ The author's name and ident on a comment or reply.
 
 The text of a comment or reply.
 
-- **View:** `resources/views/livewire/comments/comment-thread.blade.php`
-- **Element:** the text `<div>`.
+- **View:** `resources/views/components/comments/text.blade.php`
+- **Element:** the text `<div>`; the edit box replaces it.
+- **Parts:** none.
+- **State:** none.
+- **Variables:** none.
+- **Stability:** draft.
+
+### `vms-comment-edited`
+
+The "edited" mark beside the time.
+
+- **View:** `resources/views/components/comments/byline.blade.php`
+- **Element:** the `<span>`.
 - **Parts:** none.
 - **State:** none.
 - **Variables:** none.
@@ -2039,11 +2050,11 @@ The text of a comment or reply.
 
 ### `vms-comment-meta`
 
-The byline of a comment or reply: author, time and hidden badge.
+The byline of a comment or reply: avatar, author, time, "edited", "Author" and hidden badges.
 
-- **View:** `resources/views/livewire/comments/comment-byline.blade.php`
+- **View:** `resources/views/components/comments/byline.blade.php`
 - **Element:** the root `<div>`.
-- **Parts:** none.
+- **Parts:** `vms-comment-author`, `vms-comment-edited`.
 - **State:** none.
 - **Variables:** none.
 - **Stability:** draft.
@@ -2053,7 +2064,7 @@ The byline of a comment or reply: author, time and hidden badge.
 One reply.
 
 - **View:** `resources/views/livewire/comments/comment-thread.blade.php`
-- **Element:** the reply block inside the comment box.
+- **Element:** the reply block in its comment card's footer; it carries the `comment-{id}` anchor.
 - **Parts:** `vms-comment-body`, `vms-comment-meta`.
 - **State:** none.
 - **Variables:** none.
@@ -2064,9 +2075,31 @@ One reply.
 The text that stands in for a deleted or hidden top-level comment.
 
 - **View:** `resources/views/livewire/comments/comment-thread.blade.php`
-- **Element:** the `<p>` in the comment box.
+- **Element:** the `<p>` in the comment card's body.
 - **Parts:** none.
 - **State:** none.
+- **Variables:** none.
+- **Stability:** draft.
+
+### `vms-inbox`
+
+The pilot's inbox at `/inbox`.
+
+- **View:** `resources/views/livewire/inbox/inbox-page.blade.php`
+- **Element:** the root `<div>`.
+- **Parts:** `vms-inbox-actions`, `vms-inbox-item`, `vms-inbox-card`, `vms-inbox-media`, `vms-inbox-title`, `vms-inbox-excerpt`, `vms-inbox-reason`, `vms-inbox-pages`.
+- **State:** `vms-inbox-item[data-unread]`.
+- **Variables:** none.
+- **Stability:** draft.
+
+### `vms-inbox-nav`
+
+The menu's Inbox entry, with its unread badge.
+
+- **View:** `resources/views/components/shell/inbox.blade.php`
+- **Element:** the sidebar item's `<a>` (one with the badge and one without; only one shows), or the top bar `<a>`.
+- **Parts:** none.
+- **State:** `[aria-current="page"]`.
 - **Variables:** none.
 - **Stability:** draft.
 

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 return [
     'comment'         => 'Comment',
-    'comments'        => 'Pilot Comments',
+    'comments'        => 'Comments',
     'reports'         => 'Reports',
     'posted'          => 'Posted',
     'hide'            => 'Hide',
@@ -28,6 +28,12 @@ return [
     'commented'       => 'commented',
     'write_reply'     => 'Write a reply',
     'cancel'          => 'Cancel',
+    'edit'            => 'Edit',
+    'save'            => 'Save',
+    'edited'          => 'edited',
+    'author'          => 'Author',
+    'copy_link'       => 'Copy link',
+    'link_copied'     => 'Link copied',
     'confirm'         => [
         'report' => 'Report this comment?',
         'delete' => 'Delete this comment?',

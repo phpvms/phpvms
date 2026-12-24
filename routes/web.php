@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Features\Inbox\Http\InboxController;
 use App\Http\Controllers\AddonIconController;
 use App\Http\Controllers\Admin\RouteForgeController;
 use App\Http\Controllers\Auth\AdminLoginController;
@@ -69,6 +70,9 @@ Route::group([
     Route::get('api/weather/{icao}', [WeatherController::class, 'show'])
         ->name('weather.show')
         ->middleware('throttle:30,1');
+
+    Route::get('inbox', [InboxController::class, 'index'])->name('inbox.index');
+    Route::get('inbox/{id}', [InboxController::class, 'open'])->name('inbox.open');
 
     // VA-wide activity feed JSON endpoint.
     Route::get('api/activity', [FeedController::class, 'index'])->name('activity');

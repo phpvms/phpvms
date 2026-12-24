@@ -39,7 +39,8 @@ class PirepCommentImporter extends BaseImporter
 
             $w = ['id' => $pirep_id];
 
-            $pirepcomment = PirepComment::updateOrCreate($w, $attrs);
+            // Imported history is not news to the pilot
+            $pirepcomment = PirepComment::withoutEvents(fn () => PirepComment::updateOrCreate($w, $attrs));
 
             if ($pirepcomment->wasRecentlyCreated) {
                 $count++;

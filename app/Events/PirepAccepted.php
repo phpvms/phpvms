@@ -9,5 +9,6 @@ use App\Models\Pirep;
 
 class PirepAccepted extends Event
 {
-    public function __construct(public Pirep $pirep) {}
+    /** @param bool $automatic decided by the filing rules, not by a person */
+    public function __construct(public Pirep $pirep, public bool $automatic = false) {}
 }

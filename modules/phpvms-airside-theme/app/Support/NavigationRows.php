@@ -85,6 +85,19 @@ final class NavigationRows
     }
 
     /**
+     * Index of the top-level Dashboard entry, which Inbox follows; null when an
+     * admin removed it, and Inbox then leads the menu.
+     *
+     * @param list<array<string, mixed>> $menu
+     */
+    public static function dashboardIndex(array $menu, string $origin): ?int
+    {
+        $dashboard = self::menuPath(route('frontend.dashboard.index'), $origin);
+
+        return array_find_key($menu, fn (array $item): bool => self::menuPath((string) ($item['url'] ?? ''), $origin) === $dashboard);
+    }
+
+    /**
      * The path part of a menu URL when it points at this site, else null.
      */
     public static function menuPath(string $url, string $origin): ?string

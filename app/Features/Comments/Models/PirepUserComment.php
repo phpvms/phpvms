@@ -22,6 +22,7 @@ use Illuminate\Support\Carbon;
  * @property int         $user_id
  * @property int|null    $parent_id
  * @property string      $body
+ * @property Carbon|null $edited_at
  * @property Carbon|null $hidden_at
  * @property int|null    $hidden_by
  * @property Carbon|null $created_at
@@ -62,7 +63,7 @@ class PirepUserComment extends Model
     /** @return BelongsTo<self, $this> */
     public function parent(): BelongsTo
     {
-        return $this->belongsTo(self::class, 'parent_id');
+        return $this->belongsTo(self::class, 'parent_id')->withTrashed();
     }
 
     /** @return HasMany<self, $this> */
@@ -79,6 +80,6 @@ class PirepUserComment extends Model
 
     protected function casts(): array
     {
-        return ['hidden_at' => 'datetime'];
+        return ['edited_at' => 'datetime', 'hidden_at' => 'datetime'];
     }
 }
