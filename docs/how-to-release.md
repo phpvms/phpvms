@@ -3,11 +3,19 @@
 A release is a published GitHub release. Publishing one triggers
 `.github/workflows/release.yml`, which builds the package at the release's
 target commit, stamps the tag into the shipped `composer.json`, attaches the
-zip and tarball to the release, uploads them to bunny storage
-(`https://downloads.phpvms.net/<file>`), and posts to Discord. A second job
-builds `Dockerfile.prod` and pushes `ghcr.io/phpvms/phpvms:<tag>`.
+zip and tarball to the release, and uploads them to bunny storage
+(`https://downloads.phpvms.net/<file>`). A second job builds `Dockerfile.prod`
+and pushes `ghcr.io/phpvms/phpvms:<tag>` and `phpvms/phpvms:<tag>` (Docker
+Hub).
 `:<major>.<minor>` and `:latest` move only when the release is not marked as a
 prerelease; a prerelease gets only `:<tag>`.
+
+The workflow refuses to publish unless the Build workflow succeeded for the
+target commit. If Build is still running, wait for it, then re-run the failed
+release job.
+
+The archives are the committed tree, minus the `export-ignore` paths in
+`.gitattributes`, plus the build outputs. Add new development-only files there.
 
 There is no release tooling beyond `gh` and that workflow. Nothing is committed
 back to the repo by a release.
@@ -63,10 +71,12 @@ gh release create 8.0.1 --target releases/8.0 --generate-notes
 - The GitHub release should have four assets: `phpvms-<tag>.zip`,
   `phpvms-<tag>.tar.gz`, and a `.sha256` for each.
 - The same files should be reachable at `https://downloads.phpvms.net/<file>`.
-- `ghcr.io/phpvms/phpvms:<tag>` should exist under the repo's packages.
+- `ghcr.io/phpvms/phpvms:<tag>` should exist under the repo's packages, and
+  `phpvms/phpvms:<tag>` on Docker Hub.
 
 ## Secrets the workflow needs
 
 - `BUNNY_SECRET_ACCESS_KEY` — bunny storage zone password.
-- `V8_DISCORD_WEBHOOK` — Discord webhook for release announcements.
+- `INFISICAL_DOCKER_USER` and `INFISICAL_DOCKER_TOKEN` — Docker Hub login, in
+  the `prod` environment.
 - `GITHUB_TOKEN` is provided automatically and is enough to attach assets.

@@ -1,0 +1,21 @@
+# Left out of the release archives, which .github/scripts/build.sh makes with `git archive`
+/.dockerignore      export-ignore
+/.editorconfig      export-ignore
+/.gitattributes     export-ignore
+/.github            export-ignore
+/.hooks             export-ignore
+/Dockerfile.prod    export-ignore
+/bin                export-ignore
+/bun.lock           export-ignore
+/compose.*.yml      export-ignore
+/docs               export-ignore
+/mago.toml          export-ignore
+/phpstan.neon       export-ignore
+/phpunit*.xml       export-ignore
+/pint.json          export-ignore
+/pnpm-lock.yaml     export-ignore
+/rector.php         export-ignore
+/renovate.json      export-ignore
+/stubs              export-ignore
+/tests              export-ignore
+/tsconfig.json      export-ignore
