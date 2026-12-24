@@ -1,5 +1,5 @@
 {{--
-  Summary tab, main column: the flown route on the map, the event timeline, and the ACARS log when there is one.
+  Summary tab, main column: the flown route on the map, the event timeline, the ACARS log when there is one, and pilot comments.
   Variables: $pirep (PirepData), $record (the Pirep model, airports loaded).
 --}}
 @inject('shell', 'App\Features\Shell\ShellData')
@@ -91,4 +91,6 @@
             </ul>
         </x-ts-card>
     @endif
+
+    <livewire:comments::comment-thread :pirep="$record" />
 </div>

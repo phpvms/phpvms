@@ -1,7 +1,7 @@
 {{-- The public pilot profile: stats, the routes map, ratings, awards, tours, details, addon cards. Anyone sees this; index.blade.php puts it in the owner's Profile tab. Variable: $profile (ProfileData). --}}
 @inject('shell', 'App\Features\Shell\ShellData')
 <div class="grid gap-4">
-    <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+    <div class="grid grid-cols-2 gap-3 lg:grid-cols-4" data-profile-live="stats">
         <x-ts-stats title="Total Hours"><span class="font-semibold tabular-nums text-cyan-600 dark:text-cyan-400 font-mono text-2xl">{{ $profile->flightTimeMinutes ?? '—' }}</span></x-ts-stats>
         <x-ts-stats title="Flights"><span class="font-semibold tabular-nums text-green-600 dark:text-green-400 text-2xl">{{ $profile->flights ?? '—' }}</span></x-ts-stats>
         <x-ts-stats title="Home"><span class="font-semibold tabular-nums text-primary-600 dark:text-primary-400 font-mono text-xl">{{ $profile->homeAirport?->icao ?? '—' }}</span></x-ts-stats>
@@ -33,6 +33,7 @@
                 </x-ts-card>
             @endif
 
+            <div class="contents" data-profile-live="details">
             @if (count($profile->fields))
                 <x-ts-card header="Details" aria-label="Fields">
                     <dl class="grid gap-3 sm:grid-cols-2">
@@ -45,6 +46,7 @@
                     </dl>
                 </x-ts-card>
             @endif
+            </div>
 
             {{-- Addon extension point: cards for the profile body. The context carries the profile (with isOwnProfile). --}}
             <x-render-hook :hook="new \App\Hooks\Slots\SlotProfileCards($profile)" />

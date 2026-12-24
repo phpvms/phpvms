@@ -13,6 +13,7 @@ return [
     'apikey-show'             => 'Show key',
     'dontshare'               => "don't share this!",
     'changepassword'          => 'Change Password',
+    'currentpassword'         => 'Current password',
     'newpassword'             => 'New Password',
     'avatar'                  => 'Avatar',
     'updateprofile'           => 'Update Profile',

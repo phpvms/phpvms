@@ -1982,6 +1982,94 @@ The route map island without its header and readout (the flight briefing, `overl
 - **Variables:** none.
 - **Stability:** draft.
 
+### `vms-comments`
+
+The PIREP comment thread.
+
+- **View:** `resources/views/livewire/comments/comment-thread.blade.php`
+- **Element:** the root `<div>`.
+- **Parts:** `vms-comment`, `vms-comment-composer`.
+- **State:** none.
+- **Variables:** none.
+- **Stability:** draft.
+
+### `vms-comment-composer`
+
+The main and the inline reply composer.
+
+- **View:** `resources/views/livewire/comments/comment-thread.blade.php`
+- **Element:** each composer `<form>`; a closed reply field has no hook.
+- **Parts:** none.
+- **State:** none.
+- **Variables:** none.
+- **Stability:** draft.
+
+### `vms-comment`
+
+One top-level comment with its replies.
+
+- **View:** `resources/views/livewire/comments/comment-thread.blade.php`
+- **Element:** the row holding the avatar and the comment box.
+- **Parts:** `vms-comment-author`, `vms-comment-body`, `vms-comment-placeholder`, `vms-comment-meta`, `vms-comment-reply`.
+- **State:** none.
+- **Variables:** none.
+- **Stability:** draft.
+
+### `vms-comment-author`
+
+The author's name and ident on a comment or reply.
+
+- **View:** `resources/views/livewire/comments/comment-byline.blade.php`
+- **Element:** the `<span>` around them.
+- **Parts:** none.
+- **State:** none.
+- **Variables:** none.
+- **Stability:** draft.
+
+### `vms-comment-body`
+
+The text of a comment or reply.
+
+- **View:** `resources/views/livewire/comments/comment-thread.blade.php`
+- **Element:** the text `<div>`.
+- **Parts:** none.
+- **State:** none.
+- **Variables:** none.
+- **Stability:** draft.
+
+### `vms-comment-meta`
+
+The byline of a comment or reply: author, time and hidden badge.
+
+- **View:** `resources/views/livewire/comments/comment-byline.blade.php`
+- **Element:** the root `<div>`.
+- **Parts:** none.
+- **State:** none.
+- **Variables:** none.
+- **Stability:** draft.
+
+### `vms-comment-reply`
+
+One reply.
+
+- **View:** `resources/views/livewire/comments/comment-thread.blade.php`
+- **Element:** the reply block inside the comment box.
+- **Parts:** `vms-comment-body`, `vms-comment-meta`.
+- **State:** none.
+- **Variables:** none.
+- **Stability:** draft.
+
+### `vms-comment-placeholder`
+
+The text that stands in for a deleted or hidden top-level comment.
+
+- **View:** `resources/views/livewire/comments/comment-thread.blade.php`
+- **Element:** the `<p>` in the comment box.
+- **Parts:** none.
+- **State:** none.
+- **Variables:** none.
+- **Stability:** draft.
+
 ## Variables
 
 The tokens are declared in `@layer base` in `resources/css/airside.css`

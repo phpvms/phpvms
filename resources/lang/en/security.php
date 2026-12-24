@@ -67,6 +67,7 @@ return [
         'two-factor-authentication-confirmed' => 'Two-factor authentication is on. Save your recovery codes.',
         'two-factor-authentication-disabled'  => 'Two-factor authentication is off.',
         'recovery-codes-generated'            => 'New recovery codes created. The old ones no longer work.',
+        'passkey-added'                       => 'Passkey added.',
         'passkey-deleted'                     => 'Passkey removed.',
     ],
 ];

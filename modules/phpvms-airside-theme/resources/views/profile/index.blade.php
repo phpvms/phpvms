@@ -8,6 +8,7 @@
     @endphp
 
     <x-vms::page name="profile" :label="$profile->name.', pilot profile'">
+        <div class="contents" data-profile-live="header">
         <x-vms::page.header :title="$profile->name">
             <div class="flex flex-wrap items-center gap-2">
                 <span x-data="{ failed: false }" class="grid size-12 shrink-0 place-items-center overflow-hidden rounded-full text-sm font-semibold">
@@ -34,10 +35,11 @@
                 </x-slot:links>
             @endif
         </x-vms::page.header>
+        </div>
 
         @if ($profile->isOwnProfile && ($profileEdit ?? null))
             {{-- The owner gets tabs; #settings opens Settings, #security (the security redirect) opens Security. --}}
-            <div x-data x-init="const tab = { '#settings': 'settings', '#security': 'security' }[location.hash]; if (tab) $nextTick(() => { Alpine.$data($el.firstElementChild).selected = tab; setTimeout(() => document.querySelector(location.hash)?.scrollIntoView(), 50) })">
+            <div x-data x-on:profile-saved.window="fetch(location.pathname).then(r => r.text()).then(html => { const next = new DOMParser().parseFromString(html, 'text/html'); document.querySelectorAll('[data-profile-live]').forEach(el => el.replaceWith(next.querySelector(`[data-profile-live='${el.dataset.profileLive}']`) ?? el)) })" x-init="const tab = { '#settings': 'settings', '#security': 'security' }[location.hash]; if (tab) $nextTick(() => { Alpine.$data($el.firstElementChild).selected = tab; setTimeout(() => document.querySelector(location.hash)?.scrollIntoView(), 50) })">
                 <x-ts-tab selected="profile" scroll-on-mobile shadowless paddingless>
                     <x-ts-tab.items tab="profile" title="Profile">
                         <div class="pt-4">@include('profile.public')</div>

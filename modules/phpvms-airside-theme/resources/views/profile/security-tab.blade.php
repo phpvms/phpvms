@@ -2,7 +2,7 @@
 <div class="grid gap-10">
     <livewire:profile::profile-edit part="password" />
 
-    @include('profile.security')
+    <livewire:profile::security />
 
     <livewire:profile::api-connections />
     <livewire:profile::api-access />

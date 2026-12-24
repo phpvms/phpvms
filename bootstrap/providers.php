@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Features\ActivityFeed\ActivityFeedServiceProvider;
 use App\Features\AircraftHolds\AircraftHoldsServiceProvider;
 use App\Features\Bids\BidsServiceProvider;
+use App\Features\Comments\CommentsServiceProvider;
 use App\Features\Dashboard\DashboardServiceProvider;
 use App\Features\Flights\FlightsServiceProvider;
 use App\Features\Hooks\HooksServiceProvider;
@@ -71,6 +72,7 @@ return [
     PirepsServiceProvider::class,
     OfpServiceProvider::class,
     ShellServiceProvider::class,
+    CommentsServiceProvider::class,
     ThemeFieldsServiceProvider::class,
 
     AdminPanelProvider::class,

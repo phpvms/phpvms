@@ -7,6 +7,7 @@ use App\Features\Addons\AddonRegistry;
 use App\Features\OAuth\Helpers\OAuthConnectionService;
 use App\Features\OAuth\Helpers\SocialiteProviderRegistry;
 use App\Features\Profile\Actions\CreatePersonalToken;
+use App\Features\Profile\Actions\ListConnections;
 use App\Features\Profile\Actions\RegenerateApiKey;
 use App\Features\Profile\Actions\RevokeAuthorizedApp;
 use App\Features\Profile\Actions\RevokeToken;
@@ -14,7 +15,6 @@ use App\Features\Profile\Actions\UpdateProfile;
 use App\Features\Tour\Enums\TourStatus;
 use App\Hooks\Slots\SlotProfileCards;
 use App\Http\Data\ApiConnectionsData;
-use App\Http\Data\ProfileConnectionData;
 use App\Http\Data\ProfileData;
 use App\Http\Data\ProfileEditData;
 use App\Models\Airline;
@@ -157,7 +157,7 @@ class ProfileController extends Controller
                     ? ProfileEditData::fromModel(
                         $user,
                         $this->userSvc->getUserFields($user),
-                        $this->profileConnections($user),
+                        app(ListConnections::class)->handle($user),
                     )
                     : null,
 
@@ -173,39 +173,6 @@ class ProfileController extends Controller
             ],
             renderHooks: fn (): array => [new SlotProfileCards($profile())],
         );
-    }
-
-    /**
-     * The social login providers the profile's "Connected accounts" card lists:
-     * every provider the pilot has already linked, plus every one that is
-     * enabled for linking and whose Socialite package is installed. Same filter
-     * the Blade edit page applies to $oauthConnections.
-     *
-     * @return list<ProfileConnectionData>
-     */
-    private function profileConnections(User $user): array
-    {
-        $identities = $user->identities->keyBy('connection_id');
-        $connections = $this->oauthConnections->all();
-
-        $connectableIds = $connections
-            ->filter(fn ($connection): bool => $connection->enabled
-                && $connection->linking_enabled
-                && $this->socialiteProviders->isInstalled($connection->provider))
-            ->pluck('connection_id');
-
-        return $connections
-            ->filter(fn ($connection): bool => $identities->has($connection->connection_id)
-                || $connectableIds->contains($connection->connection_id))
-            ->map(fn ($connection): ProfileConnectionData => new ProfileConnectionData(
-                connectionId: $connection->connection_id,
-                displayName: $connection->display_name,
-                linked: $identities->has($connection->connection_id),
-                linkable: $connectableIds->contains($connection->connection_id),
-                providerUserId: $identities->get($connection->connection_id)?->provider_user_id,
-            ))
-            ->values()
-            ->all();
     }
 
     /**

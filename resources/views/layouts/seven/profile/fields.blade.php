@@ -158,6 +158,16 @@
         </div>
         <div class="row mb-3">
             <h5>{{ __('profile.changepassword') }}</h5>
+            @if (filled($user->getAuthPassword()))
+                <div class="col-12 mb-3">
+                    <label for="current_password" class="form-label">{{ __('profile.currentpassword') }}</label>
+                    <input type="password" name="current_password" id="current_password" autocomplete="current-password"
+                        class="form-control {{ $errors->has('current_password') ? ' is-invalid' : ' ' }}" />
+                    @if ($errors->has('current_password'))
+                        <div class="invalid-feedback">{{ $errors->first('current_password') }}</div>
+                    @endif
+                </div>
+            @endif
             <div class="col-md-6">
                 <label for="password" class="form-label">{{ __('profile.newpassword') }}</label>
                 <input type="password" name="password" id="password"
