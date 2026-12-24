@@ -261,9 +261,10 @@
  * wrapper narrower than the cell leaves the cell's own px-2.5 as a dead strip
  * either side of the link. Pull the wrapper out over that padding and put the
  * same amount back inside, so the text lands where it did but the whole cell
- * is clickable. */
+ * is clickable. The width is explicit because a <button> wrapper (a column
+ * with an action) shrinks to its content at `auto`. */
 .fi-ta-cell .fi-ta-col {
-  @apply -mx-2.5 px-2.5 w-auto;
+  @apply -mx-2.5 px-2.5 w-[calc(100%+--spacing(5))];
 }
 
 /* Icon columns render at IconSize::Large (24px), which alone makes the row
