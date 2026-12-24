@@ -182,11 +182,14 @@ final readonly class FinanceReportQuery
         $bucket = $this->bucket();
 
         $trend = function () use ($currency, $bucket): Trend {
+            $start = CarbonImmutable::instance($this->start)->startOfDay();
+
             $trend = Trend::query(
                 $this->baseQuery()->select([])->where('journal_transactions.currency', $currency)
             )
                 ->dateColumn('post_date')
-                ->between(CarbonImmutable::instance($this->start)->startOfDay(), CarbonImmutable::instance($this->end)->endOfDay());
+                // Stepping a month from day 29 to 31 overflows past a short month.
+                ->between($bucket === 'month' ? $start->startOfMonth() : $start, CarbonImmutable::instance($this->end)->endOfDay());
 
             return $bucket === 'month' ? $trend->perMonth() : $trend->perDay();
         };

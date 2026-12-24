@@ -212,3 +212,14 @@ it('buckets on an unqualified post_date so the Postgres to_char() identifier res
     expect($trendSql)->toBeString()
         ->and(new PgsqlAdapter()->format('post_date', 'day'))->toBe("to_char(\"post_date\", 'YYYY-MM-DD')");
 });
+
+it('keeps an empty short month when the range starts late in a month', function (): void {
+    $airline = Airline::factory()->create();
+    financeTx($airline->journal, ['credit' => 999, 'post_date' => '2026-01-30']); // before the range
+    financeTx($airline->journal, ['credit' => 100, 'post_date' => '2026-03-10']);
+
+    $months = new FinanceReportQuery(Carbon::parse('2026-01-31'), Carbon::parse('2026-05-31'))->series('USD');
+
+    expect($months['labels'])->toBe(['Jan 2026', 'Feb 2026', 'Mar 2026', 'Apr 2026', 'May 2026'])
+        ->and($months['credits'])->toBe([0, 0, 100, 0, 0]);
+});
