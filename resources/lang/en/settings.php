@@ -202,6 +202,10 @@ return [
             'label'       => 'Show PIREP comments to guests',
             'description' => 'Guests can read the comments on a PIREP. Only pilots can post',
         ],
+        'inbox_prune_days' => [
+            'label'       => 'Keep read notifications (days)',
+            'description' => 'Notifications a pilot has read are deleted from their inbox after this many days. Unread ones are kept',
+        ],
     ],
     'flights' => [
         'default_load_factor' => [

@@ -11,6 +11,8 @@
     $branding = app(\App\Support\Branding::class);
     $rows = \Modules\PhpvmsAirsideTheme\Support\NavigationRows::build($shell->navigation(), request());
     $activeKeys = collect($rows)->filter(fn (array $row): bool => $row['active'])->pluck('key')->all();
+    $menu = array_values($shell->navigation());
+    $dashboard = \Modules\PhpvmsAirsideTheme\Support\NavigationRows::dashboardIndex($menu, request()->getSchemeAndHttpHost());
 @endphp
 
 <x-ts-side-bar navigate-hover collapsible>
@@ -24,8 +26,14 @@
         </a>
     </x-slot:brand-collapsed>
 
-    @foreach (array_values($shell->navigation()) as $index => $item)
+    @if ($dashboard === null && auth()->check())
+        <x-vms::shell.inbox placement="sidebar" />
+    @endif
+    @foreach ($menu as $index => $item)
         <x-vms::shell.sidebar-item :item="$item" :key="(string) $index" :active-keys="$activeKeys" />
+        @if ($index === $dashboard && auth()->check())
+            <x-vms::shell.inbox placement="sidebar" />
+        @endif
     @endforeach
 
     <x-render-hook :hook="new \App\Hooks\Slots\SlotMenuItems(\App\Hooks\Slots\SlotMenuItems::SIDEBAR, auth()->user())" />

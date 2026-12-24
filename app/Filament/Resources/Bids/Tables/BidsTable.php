@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\Bids\Tables;
 
+use App\Events\BidRemovedByAdmin;
 use App\Features\AircraftHolds\Exceptions\AircraftAlreadyHeld;
 use App\Features\Bids\Actions\ReassignBidAircraft;
 use App\Features\Bids\Queries\EligibleAircraft;
@@ -164,6 +165,10 @@ class BidsTable
         if ($tour instanceof UserTour && $tour->status === TourStatus::InProgress) {
             app(TourService::class)->cancel($tour);
 
+            if ($bid->user instanceof User) {
+                event(new BidRemovedByAdmin($bid->user, tour: $tour->name));
+            }
+
             return;
         }
 
@@ -172,14 +177,21 @@ class BidsTable
 
         if ($flight instanceof Flight && !$flight->trashed() && $bid->user instanceof User) {
             $bids->removeBid($flight, $bid->user);
+        } else {
+            $bids->forgetBids(new EloquentCollection([$bid]));
 
-            return;
+            if ($flight instanceof Flight) {
+                $bids->recomputeFlightBidState($flight);
+            }
         }
 
-        $bids->forgetBids(new EloquentCollection([$bid]));
-
-        if ($flight instanceof Flight) {
-            $bids->recomputeFlightBidState($flight);
+        if ($bid->user instanceof User) {
+            event(new BidRemovedByAdmin(
+                $bid->user,
+                flightId: $flight?->id,
+                ident: $flight?->ident,
+                route: $flight instanceof Flight ? $flight->dpt_airport_id.' - '.$flight->arr_airport_id : null,
+            ));
         }
     }
 

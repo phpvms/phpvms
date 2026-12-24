@@ -47,6 +47,10 @@
 
     <x-vms::shell.toasts :shell="$shell" />
 
+    @auth
+        <livewire:inbox::inbox-badge />
+    @endauth
+
     @livewireScripts
 
     {{ $scripts ?? '' }}

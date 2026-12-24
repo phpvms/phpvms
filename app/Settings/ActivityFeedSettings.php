@@ -20,6 +20,8 @@ final class ActivityFeedSettings extends Settings
 
     public bool $guests_can_read_comments = false;
 
+    public int $inbox_prune_days = 30;
+
     #[Override]
     public static function group(): string
     {

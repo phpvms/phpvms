@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Features\Comments\Actions;
 
 use App\Enums\UserState;
+use App\Features\Comments\Events\CommentPosted;
 use App\Features\Comments\Models\PirepUserComment;
 use App\Models\Pirep;
 use App\Models\User;
@@ -45,11 +46,15 @@ final class PostComment
 
         RateLimiter::hit($key);
 
-        return PirepUserComment::query()->create([
+        $comment = PirepUserComment::query()->create([
             'pirep_id'  => $pirep->id,
             'user_id'   => $author->id,
             'parent_id' => $replyTo instanceof PirepUserComment ? ($replyTo->parent_id ?? $replyTo->id) : null,
             'body'      => $body,
         ]);
+
+        event(new CommentPosted($comment));
+
+        return $comment;
     }
 }
