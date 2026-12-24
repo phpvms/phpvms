@@ -232,3 +232,24 @@ it('lists the pilot journal currencies, the VA currency first', function (): voi
 
     expect(new PilotFinanceQuery(Carbon::parse('2026-03-01'), Carbon::parse('2026-03-31'))->currencies())->toBe(['USD', 'EUR', 'GBP']);
 });
+
+it('keeps the pay of a deleted PIREP under an airline filter', function (): void {
+    $pirep = Pirep::factory()->create();
+    $pilot = $pirep->user;
+    pilotTx($pilot, 40000, 0, pirep: $pirep);
+    $pirep->delete();
+
+    $record = pilotRecord(livewire(PilotBooksTable::class, pilotFilters([$pirep->airline_id])), $pilot->id);
+
+    expect((int) $record->getAttribute('period_credits'))->toBe(40000);
+});
+
+it('does not add a row in another currency to the pilot total', function (): void {
+    $pilot = User::factory()->create();
+    pilotTx($pilot, 40000, 0);
+    financeTx($pilot->journal, ['credit' => 100, 'currency' => 'EUR', 'post_date' => '2026-03-10']);
+
+    $record = pilotRecord(livewire(PilotBooksTable::class, pilotFilters()), $pilot->id);
+
+    expect((int) $record->getAttribute('period_credits'))->toBe(40000);
+});

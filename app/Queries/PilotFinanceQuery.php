@@ -105,10 +105,11 @@ final readonly class PilotFinanceQuery
         return JournalTransaction::query()
             ->selectRaw($expression)
             ->whereColumn('journal_transactions.journal_id', 'journals.id')
+            ->whereColumn('journal_transactions.currency', 'journals.currency')
             ->where('journal_transactions.post_date', '>=', $this->start->toDateString())
             ->where('journal_transactions.post_date', '<', CarbonImmutable::instance($this->end)->addDay()->toDateString())
             ->when($this->airlineIds !== [], fn (Builder $query) => $query
                 ->where('journal_transactions.ref_model_type', Pirep::class)
-                ->whereIn('journal_transactions.ref_model_id', Pirep::query()->select('id')->whereIn('airline_id', $this->airlineIds)));
+                ->whereIn('journal_transactions.ref_model_id', Pirep::withTrashed()->select('id')->whereIn('airline_id', $this->airlineIds)));
     }
 }
