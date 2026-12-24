@@ -26,6 +26,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use League\Csv\CannotInsertRecord;
+use League\Csv\EscapeFormula;
 use Livewire\Attributes\On;
 use Override;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
@@ -282,14 +283,19 @@ class FinanceTransactionsTable extends TableWidget
             __('filament.finances.currency'),
         ]);
 
-        foreach ($this->getFilteredTableQuery()->lazy(500) as $transaction) {
+        $escape = new EscapeFormula();
+
+        foreach ($this->getFilteredTableQuery()->lazy(5000) as $transaction) {
             /** @var JournalTransaction $transaction */
             $writer->insertOne([
                 $transaction->post_date->toDateString(),
-                $transaction->journal?->morphed?->name,
-                FinanceCategory::fromRow((string) $transaction->getAttribute('category'))->getLabel(),
-                $transaction->transaction_group,
-                $transaction->memo,
+                // Text cells only: escaping the amounts would break negative numbers.
+                ...$escape->escapeRecord([
+                    $transaction->journal?->morphed?->name,
+                    FinanceCategory::fromRow((string) $transaction->getAttribute('category'))->getLabel(),
+                    $transaction->transaction_group,
+                    $transaction->memo,
+                ]),
                 $this->majorUnits($transaction->credit, $transaction->currency),
                 $this->majorUnits($transaction->debit, $transaction->currency),
                 // A `char(5)` column, which postgres reads back blank-padded.

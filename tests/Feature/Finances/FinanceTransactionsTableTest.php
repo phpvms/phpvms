@@ -213,3 +213,12 @@ it('renders empty when there are no transactions', function (): void {
         ->assertCountTableRecords(0)
         ->assertSuccessful();
 });
+
+it('escapes spreadsheet formulas in the CSV and leaves negative amounts as numbers', function (): void {
+    ledgerTx($this->airline, ['debit' => -500, 'memo' => '=1+1']);
+
+    $rows = exportedCsvRows(livewire(FinanceTransactionsTable::class, ledgerFilters()));
+
+    expect($rows[1][4])->toBe("'=1+1")
+        ->and($rows[1][6])->toBe('-5.00');
+});
