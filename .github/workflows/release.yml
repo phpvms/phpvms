@@ -19,12 +19,14 @@ jobs:
       actions: read
       contents: write
     steps:
-      # Fails closed: if Build is still running, re-run this job once it passes
+      # Fails closed: if Build is still running, re-run this job once it passes.
+      # PR runs don't count because they test the merge commit, not this one.
       - name: Require a successful Build of this commit
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          passed="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/build.yml/runs?head_sha=$GITHUB_SHA&status=success" --jq .total_count)"
+          passed="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/build.yml/runs?head_sha=$GITHUB_SHA&status=success" \
+            --jq '[.workflow_runs[] | select(.event != "pull_request")] | length')"
           if [ "$passed" = "0" ]; then
             echo "::error::No successful Build run for $GITHUB_SHA"
             exit 1
