@@ -117,3 +117,34 @@ it('links to modules/ in a local environment, and keeps a newer copy', function 
         ->and(is_link($this->copy))->toBeFalse()
         ->and(shippedVersion($this->source))->toBe('1.0.0');
 });
+
+it('keeps a registry update that lands while the release copy is staged', function (): void {
+    putShipped($this->source, '1.1.0');
+    putShipped($this->copy, '1.0.0');
+    // Runs just before staging, after the first version check.
+    File::partialMock()->shouldReceive('ensureDirectoryExists')->andReturnUsing(function (): void {
+        file_put_contents($this->copy.'/manifest.json', shippedFiles('1.2.0')['manifest.json']);
+    });
+
+    expect(app(BundledAddonLinker::class)->link())->toBe(['shipped' => BundledAddonLinker::KEPT])
+        ->and(json_decode(file_get_contents($this->copy.'/manifest.json'), true)['version'])->toBe('1.2.0');
+});
+
+it('removes what a killed run left, but not a running one', function (): void {
+    putShipped($this->source, '1.0.0');
+    $root = dirname($this->copy);
+    File::ensureDirectoryExists($root.'/.shipped.new-1-dead');
+    File::ensureDirectoryExists($root.'/.shipped.old-'.time().'-live');
+
+    app(BundledAddonLinker::class)->link();
+
+    expect(is_dir($root.'/.shipped.new-1-dead'))->toBeFalse()
+        ->and(glob($root.'/.shipped.old-*'))->toHaveCount(1);
+});
+
+// A root autoload entry beats the copy's, so an update would not load.
+it('does not map a bundled addon namespace in the root autoload', function (): void {
+    $mapped = json_decode(File::get(base_path('composer.json')), true)['autoload']['psr-4'];
+
+    expect(preg_grep('#^modules/phpvms-#', $mapped))->toBe([]);
+});

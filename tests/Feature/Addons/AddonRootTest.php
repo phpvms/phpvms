@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\Log;
 
 /**
  * The addon root: `addons.paths.root` is where the addon manager installs.
- * Bundled addons live in `addons.paths.bundled` and are symlinked into the
+ * Bundled addons live in `addons.paths.bundled` and are copied into the
  * root. Discovery scans both, skipping the bundled names in the bundled source.
  *
  * Both are pointed at temp directories here. tests/Pest.php already redirects

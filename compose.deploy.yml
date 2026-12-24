@@ -120,7 +120,8 @@ services:
     # one here freezes the bundled modules at that moment and no later image
     # ever updates them. Addons are found in storage/app/addons
     # (config/addons.php), which the storage volume below already persists;
-    # the bundled ones are symlinks into modules/, so they follow the image.
+    # the bundled ones are copies of modules/<name>, replaced when a later image
+    # ships a newer manifest version (phpvms:addons-link-bundled).
     volumes:
       - phpvms_uploads:/var/www/html/public/uploads:rw
       - phpvms_storage:/var/www/html/storage:rw

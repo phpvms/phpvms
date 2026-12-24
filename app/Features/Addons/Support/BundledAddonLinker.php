@@ -67,38 +67,53 @@ final readonly class BundledAddonLinker
     {
         $entry = $root.'/'.$name;
         $dev = is_local_env();
+        $this->removeStale($entry);
 
-        if (is_link($entry)) {
-            $target = realpath($entry);
+        if ($this->keeps($entry, $source, $dev)) {
+            return self::KEPT;
+        }
 
-            if ($target !== false && ($dev || $target !== realpath($source))) {
-                return self::KEPT;
-            }
-        } elseif (is_dir($entry)) {
-            $installed = $this->parser->parse($entry)?->version;
-            $bundled = $this->parser->parse($source)?->version;
-
-            if (AddonVersions::isNewer($installed, $bundled) || (!$dev && $installed !== null && $installed === $bundled)) {
-                return self::KEPT;
-            }
-        } elseif (file_exists($entry)) {
+        if (file_exists($entry) && !is_dir($entry)) {
             throw new RuntimeException(sprintf('%s is in the way of the bundled "%s" addon.', $entry, $name));
         }
 
         $result = is_link($entry) || is_dir($entry) ? self::REPLACED : ($dev ? self::LINKED : self::COPIED);
-        $this->place($source, $entry, $dev);
 
-        return $result;
+        return $this->place($source, $entry, $dev) ? $result : self::KEPT;
+    }
+
+    /**
+     * Whether what is at $entry stays.
+     */
+    private function keeps(string $entry, string $source, bool $dev): bool
+    {
+        if (is_link($entry)) {
+            $target = realpath($entry);
+
+            return $target !== false && ($dev || $target !== realpath($source));
+        }
+
+        if (!is_dir($entry)) {
+            return false;
+        }
+
+        $installed = $this->parser->parse($entry)?->version;
+        $bundled = $this->parser->parse($source)?->version;
+
+        return AddonVersions::isNewer($installed, $bundled) || (!$dev && $installed !== null && $installed === $bundled);
     }
 
     /**
      * Stage the copy or link beside the entry, then swap, so a failure never
      * leaves a partial addon. Dot names are skipped by discovery.
+     *
+     * @return bool false when a registry update landed while staging, and stays
      */
-    private function place(string $source, string $entry, bool $link): void
+    private function place(string $source, string $entry, bool $link): bool
     {
         File::ensureDirectoryExists(dirname($entry));
-        $suffix = uniqid('', true);
+        // The time lets removeStale() leave a running process's entries alone.
+        $suffix = time().'-'.uniqid();
         $staged = dirname($entry).'/.'.basename($entry).'.new-'.$suffix;
         $aside = dirname($entry).'/.'.basename($entry).'.old-'.$suffix;
 
@@ -108,6 +123,10 @@ final readonly class BundledAddonLinker
                 new Filesystem()->mirror($source, $staged, Finder::create()->in($source)->exclude('node_modules')->ignoreDotFiles(false)->ignoreVCS(false));
             } elseif (!@symlink(AddonAssetLinker::relativePath(dirname($staged), $source), $staged)) {
                 throw new RuntimeException(sprintf('Could not create the symlink %s. phpvms requires symlink support.', $entry));
+            }
+
+            if ($this->keeps($entry, $source, $link)) {
+                return false;
             }
 
             $movedAside = (is_link($entry) || is_dir($entry)) && rename($entry, $aside);
@@ -124,6 +143,24 @@ final readonly class BundledAddonLinker
         }
 
         $this->remove($aside);
+
+        return true;
+    }
+
+    /**
+     * Delete what a killed run left beside $entry.
+     */
+    private function removeStale(string $entry): void
+    {
+        foreach (['new', 'old'] as $kind) {
+            $prefix = dirname($entry).'/.'.basename($entry).'.'.$kind.'-';
+
+            foreach (glob($prefix.'*') ?: [] as $path) {
+                if ((int) substr($path, strlen($prefix)) < time() - 3600) {
+                    $this->remove($path);
+                }
+            }
+        }
     }
 
     private function remove(string $path): void
