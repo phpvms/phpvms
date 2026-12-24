@@ -156,6 +156,8 @@ Larastan/Rector/Pint static stack, `composer test` full check suite.
 
 - **PHP >= 8.4.1** required (was >= 8.1). Extensions unchanged (json,
   mbstring, simplexml, bcmath, pdo, intl, zip).
+- **`proc_open` must be enabled** (new). Setup and updates stop without it; remove it
+  from `disable_functions` in `php.ini`.
 - **Laravel 10 → 13** (v13.15.0 in the lockfile): any package or custom code
   pinned to Laravel 10 APIs must be re-verified (framework majors 11/12/13 in
   between). App bootstrap moved to `bootstrap/app.php` — there is no
@@ -174,8 +176,9 @@ Larastan/Rector/Pint static stack, `composer test` full check suite.
   across under the new names.
 - **New env vars**: `APP_LOCALE`, `TRUSTED_PROXIES` (default `*`),
   `PASSPORT_PRIVATE_KEY` / `PASSPORT_PUBLIC_KEY` (required on multi-node /
-  Octane), `OCTANE_HTTPS`, `VITE_APP_NAME`, `MAIL_SCHEME`,
-  `RUN_QUEUED_JOBS_IN_CRON` (moved from `QUEUE_WORKER`).
+  Octane), `OCTANE_HTTPS`, `VITE_APP_NAME`, `MAIL_SCHEME` (`smtp`, `smtps` or
+  `null`; don't copy a 7.x `MAIL_ENCRYPTION` value such as `tls` or `ssl` into
+  it), `RUN_QUEUED_JOBS_IN_CRON` (moved from `QUEUE_WORKER`).
 
 ### 3.2 Admin panel
 
