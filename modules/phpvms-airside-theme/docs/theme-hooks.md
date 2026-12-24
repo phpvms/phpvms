@@ -2102,3 +2102,31 @@ The menu's Inbox entry, with its unread badge.
 - **State:** `[aria-current="page"]`.
 - **Variables:** none.
 - **Stability:** draft.
+
+## Variables
+
+The tokens are declared in `@layer base` in `resources/css/airside.css`
+(`:root` for light, `.dark` for dark). Colours are not tokens: parts set them
+with `vms-*` hook classes (`@apply` in `@layer components`), the home hero
+(`vms-landing-*`) reads its own `--vms-hero-*` colours, and the text on the sky
+uses literal colours in its own rules (`vms-pilot-*`, `vms-rank`). Custom CSS overrides the tokens and the hooks.
+
+Brand and neutral colours come from the saved colour scheme (the Colour scheme
+select on the Theme page, saved as `color_scheme`), which sets `--color-primary-*`,
+`--color-secondary-*` and `--color-dark-*` at runtime. The `@theme` block in
+`airside.css` is the build-time fallback (the phpvms scheme).
+
+| Variable | Unit | Light default |
+| --- | --- | --- |
+| `--vms-brand` | colour | `--color-primary-600` (dark: `--color-primary-400`) |
+| `--vms-brand-soft` | colour | `--color-primary-600` at 12% over white (dark: `--color-primary-950`) |
+| `--vms-radius-xl` | length | `28px` |
+| `--vms-radius-lg` | length | `22px` |
+| `--vms-radius-md` | length | `12px` |
+| `--vms-gutter` | length | `20px` |
+| `--vms-hero-from` | colour | `#0a8bd3` (home hero field, start) |
+| `--vms-hero-to` | colour | `#056aa3` (home hero field, end) |
+| `--vms-hero-ink` | colour | `#ffffff` (hero title, button background, outlined button text) |
+| `--vms-hero-ink-soft` | colour | `#e6f4fb` (hero eyebrow, lead, button hover) |
+| `--vms-hero-accent` | colour | `#c0e1f3` (hero title `<span>`, arc) |
+| `--vms-hero-button-ink` | colour | `#0d0f2b` (hero button text) |

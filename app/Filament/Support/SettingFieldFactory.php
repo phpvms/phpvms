@@ -33,7 +33,7 @@ final class SettingFieldFactory
             default => self::forType($definition),
         };
 
-        if ($definition->key === 'bids.expire_time' && $field instanceof TextInput) {
+        if (in_array($definition->key, ['bids.expire_time', 'activity_feed.inbox_prune_days'], true) && $field instanceof TextInput) {
             $field->minValue(0);
         }
 

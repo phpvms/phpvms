@@ -14,8 +14,15 @@ final class PruneInbox
 {
     public function handle(): void
     {
+        $days = app(ActivityFeedSettings::class)->inbox_prune_days;
+
+        // A negative value would put the cutoff in the future and delete every read item
+        if ($days < 1) {
+            return;
+        }
+
         Inbox::query()
-            ->where('read_at', '<', now()->subDays(app(ActivityFeedSettings::class)->inbox_prune_days))
+            ->where('read_at', '<', now()->subDays($days))
             ->delete();
     }
 }

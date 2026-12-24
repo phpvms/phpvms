@@ -204,7 +204,7 @@ return [
         ],
         'inbox_prune_days' => [
             'label'       => 'Keep read notifications (days)',
-            'description' => 'Notifications a pilot has read are deleted from their inbox after this many days. Unread ones are kept',
+            'description' => 'Notifications a pilot has read are deleted from their inbox after this many days. Unread ones are kept. 0 keeps read notifications forever',
         ],
     ],
     'flights' => [

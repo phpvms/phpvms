@@ -159,3 +159,14 @@ it('puts Inbox after Dashboard in the menu, or first without one', function (): 
     app()->forgetScopedInstances();
     $this->get(route('frontend.inbox.index'))->assertSeeInOrder([$inbox, $flights], false);
 });
+
+it('keeps read notifications when the prune setting is below 1', function (int $days): void {
+    [$owner, $other, $pirep] = inboxFlight();
+    app(PostComment::class)->handle($other, $pirep, 'Nice');
+    $owner->notifications()->update(['read_at' => now()->subYear()]);
+    updateSetting('activity_feed.inbox_prune_days', $days);
+
+    app(PruneInbox::class)->handle();
+
+    expect(Inbox::query($owner)->count())->toBe(1);
+})->with([0, -30]);
