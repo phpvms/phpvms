@@ -156,6 +156,8 @@ Larastan/Rector/Pint static stack, `composer test` full check suite.
 
 - **PHP >= 8.4.1** required (was >= 8.1). Extensions unchanged (json,
   mbstring, simplexml, bcmath, pdo, intl, zip).
+- **`proc_open` must be enabled** (new). Setup and updates stop without it; remove it
+  from `disable_functions` in `php.ini`.
 - **Laravel 10 → 13** (v13.15.0 in the lockfile): any package or custom code
   pinned to Laravel 10 APIs must be re-verified (framework majors 11/12/13 in
   between). App bootstrap moved to `bootstrap/app.php` — there is no
