@@ -156,3 +156,18 @@ it('leaves the entry to a registry update that is in progress', function (): voi
     expect(app(BundledAddonLinker::class)->link())->toBe(['shipped' => BundledAddonLinker::KEPT])
         ->and(file_exists($this->copy))->toBeFalse();
 });
+
+it('restores the backup a killed update left, then sweeps what is stale', function (): void {
+    putShipped($this->source, '1.0.0');
+    $root = dirname($this->copy);
+    putShipped($root.'/.shipped.bak-1-killed', '1.2.0');
+    $linker = app(BundledAddonLinker::class);
+
+    expect($linker->link())->toBe(['shipped' => BundledAddonLinker::KEPT])
+        ->and(shippedVersion($this->copy))->toBe('1.2.0');
+
+    putShipped($root.'/.shipped.bak-2-older', '1.1.0');
+    $linker->link();
+
+    expect(array_values(array_diff(scandir($root), ['.', '..'])))->toBe(['shipped']);
+});

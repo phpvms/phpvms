@@ -67,6 +67,7 @@ final readonly class BundledAddonLinker
     {
         $entry = $root.'/'.$name;
         $dev = is_local_env();
+        $this->restoreBackup($entry);
         $this->removeStale($entry);
 
         if ($this->keeps($entry, $source, $dev)) {
@@ -154,11 +155,37 @@ final readonly class BundledAddonLinker
     }
 
     /**
-     * Delete what a killed run left beside $entry.
+     * A registry update killed before it placed the new version leaves the old
+     * one only in its backup. Put the newest back.
+     */
+    private function restoreBackup(string $entry): void
+    {
+        if (file_exists($entry) || is_link($entry)) {
+            return;
+        }
+
+        $backups = array_filter($this->siblings($entry, 'bak'), fn (int $made): bool => $made < time() - 3600);
+        arsort($backups);
+
+        // @: another container may restore it first.
+        if ($backups !== []) {
+            @rename(array_key_first($backups), $entry);
+        }
+    }
+
+    /**
+     * Delete what a killed run left beside $entry. A backup goes only once the
+     * entry is there, so the only copy is never removed.
      */
     private function removeStale(string $entry): void
     {
-        foreach ([...$this->siblings($entry, 'new'), ...$this->siblings($entry, 'old')] as $path => $made) {
+        $stale = [...$this->siblings($entry, 'new'), ...$this->siblings($entry, 'old')];
+
+        if (file_exists($entry)) {
+            $stale += $this->siblings($entry, 'bak');
+        }
+
+        foreach ($stale as $path => $made) {
             if ($made < time() - 3600) {
                 $this->remove($path);
             }

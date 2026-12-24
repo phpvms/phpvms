@@ -169,20 +169,20 @@ class AddonRegistry
             return AddonDeleteOutcome::NotFound;
         }
 
-        if ($addon->isBundled()) {
+        // The path too, so a row that lost its flag is still refused.
+        if ($addon->isBundled() || AddonRoots::isBundledPath($addon->getPath())) {
             throw new RuntimeException(sprintf('The "%s" addon is bundled with phpVMS and cannot be deleted.', $name));
         }
 
         $this->assertNotActiveTheme($addon, 'deleted');
 
         // A linked addon (a dev checkout linked in by hand) cannot be removed
-        // from disk here: its files are not in the addon root. A bundled copy
-        // must not be, whatever its row says. Deleting
+        // from disk here: its files are not in the addon root. Deleting
         // the row alone would be worse than useless — discoverNewAddons()
         // re-adds any manifest without one, so the addon would silently come
         // back. Disable it instead and keep the row, so it stays listed and
         // stays switchable.
-        if (AddonRoots::isLinked($addon->getPath()) || AddonRoots::isBundledPath($addon->getPath())) {
+        if (AddonRoots::isLinked($addon->getPath())) {
             // $removeTables is deliberately ignored here. The files stay, so the
             // addon can be re-enabled at any time; dropping its tables would
             // leave it re-enableable with no schema. The false return is how the
@@ -844,7 +844,7 @@ class AddonRegistry
             return;
         }
 
-        if (!$enabled && $addon->isBundled()) {
+        if (!$enabled && ($addon->isBundled() || AddonRoots::isBundledPath($addon->getPath()))) {
             throw new RuntimeException(sprintf('The "%s" addon is bundled with phpVMS and cannot be disabled.', $name));
         }
 

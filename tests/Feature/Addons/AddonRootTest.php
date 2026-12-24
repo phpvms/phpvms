@@ -206,17 +206,18 @@ it('updates the root copy of a bundled addon and leaves modules/ alone', functio
 
 // ── Delete ──────────────────────────────────────────────────────────────────
 
-it('delete() disables a bundled addon and keeps its row and files', function (): void {
+it('delete() and disable() refuse a bundled addon whose row lost its flag', function (): void {
     $source = placeBundledAddon('Shipped', 'acme/shipped', '1.0.0');
     app(AddonDiscoveryService::class)->discoverNewAddons();
     Addon::query()->where('registry_id', 'acme/shipped')->update(['enabled' => true, 'bundled' => false]);
 
-    expect(app(AddonRegistry::class)->delete('Shipped'))->toBe(AddonDeleteOutcome::Disabled);
+    expect(fn () => app(AddonRegistry::class)->delete('Shipped'))->toThrow(RuntimeException::class, 'cannot be deleted')
+        ->and(fn () => app(AddonRegistry::class)->disable('Shipped'))->toThrow(RuntimeException::class, 'cannot be disabled');
 
     $addon = Addon::query()->where('registry_id', 'acme/shipped')->first();
 
     expect($addon)->not->toBeNull()
-        ->and($addon->enabled)->toBeFalse()
+        ->and($addon->enabled)->toBeTrue()
         ->and(File::isDirectory($this->root.'/shipped'))->toBeTrue()
         ->and(File::exists($source.'/manifest.json'))->toBeTrue();
 });
