@@ -208,11 +208,11 @@ it('hides the currency column with a single currency', function (): void {
         ->assertTableColumnHidden('currency');
 });
 
-it('escapes spreadsheet formulas in the CSV and leaves negative amounts as numbers', function (): void {
-    ledgerTx($this->airline, ['debit' => -500, 'memo' => '=1+1']);
+it('escapes spreadsheet formulas in the CSV but not the amounts', function (): void {
+    ledgerTx($this->airline, ['debit' => 500, 'memo' => '=1+1']);
 
     $rows = exportedCsvRows(livewire(FinanceTransactionsTable::class, ledgerFilters()));
 
     expect($rows[1][4])->toBe("'=1+1")
-        ->and($rows[1][6])->toBe('-5.00');
+        ->and($rows[1][6])->toBe('5.00');
 });

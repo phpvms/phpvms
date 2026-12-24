@@ -289,7 +289,7 @@ class FinanceTransactionsTable extends TableWidget
             /** @var JournalTransaction $transaction */
             $writer->insertOne([
                 $transaction->post_date->toDateString(),
-                // Text cells only: escaping the amounts would break negative numbers.
+                // Text cells only: it also quotes a leading "-", and Postgres and SQLite allow negative amounts.
                 ...$escape->escapeRecord([
                     $transaction->journal?->morphed?->name,
                     FinanceCategory::fromRow((string) $transaction->getAttribute('category'))->getLabel(),
