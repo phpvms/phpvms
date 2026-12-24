@@ -11,7 +11,7 @@ use Illuminate\Console\Command;
 use RuntimeException;
 
 #[Signature('phpvms:addons-link-bundled')]
-#[Description('Link each bundled addon (modules/<name>) into the addon root, storage/app/addons')]
+#[Description('Copy each bundled addon (modules/<name>) into the addon root, storage/app/addons')]
 class AddonsLinkBundled extends Command
 {
     public function handle(BundledAddonLinker $linker): int

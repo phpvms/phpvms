@@ -46,7 +46,7 @@ final class Requirements
     }
 
     /**
-     * The addon root links bundled addons and `storage:link` serves the public
+     * `storage:link` and the addon asset links serve the public
      * disk, so phpvms cannot run without symlinks.
      *
      * @return array{passed: bool}

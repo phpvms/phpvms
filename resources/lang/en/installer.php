@@ -14,7 +14,7 @@ return [
     'finish'                 => 'Install',
     'already_installed'      => 'phpvms is already installed',
     'update_in_progress'     => 'Another install or update is already running. Wait for it to finish, then try again.',
-    'bundled_link_failed'    => 'WARNING: Could not link the bundled addons into storage/app/addons. Run "php artisan phpvms:addons-link-bundled" afterwards, or the addon manager and the airside theme will not load.',
+    'bundled_link_failed'    => 'WARNING: Could not copy the bundled addons into storage/app/addons. Run "php artisan phpvms:addons-link-bundled" afterwards, or the addon manager and the airside theme will not load.',
     'update_step_failed'     => 'WARNING: A seeding or key-generation step failed. The update will continue; check the logs for details.',
     'generating_app_key'     => 'Generating new application key...',
     'app_key_warning'        => 'WARNING: You are still using the default application key. This is not recommended. Please generate a new key by running:',

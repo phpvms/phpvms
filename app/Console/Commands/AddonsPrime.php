@@ -19,7 +19,7 @@ class AddonsPrime extends Command
 {
     /**
      * Prime (or re-prime) the addon registry and write the enabled-only boot cache.
-     * Links the bundled addons into the addon root first, so a release that
+     * Copies the bundled addons into the addon root first, so a release that
      * bundles a new addon is found by the scan.
      *
      * Without --force: calls primeIfNeeded() — no-ops when the boot cache already exists.

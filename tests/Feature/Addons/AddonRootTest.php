@@ -130,7 +130,7 @@ it('invalidates the boot cache when an addon appears in the root', function (): 
     expect($service->primeIfNeeded())->toBeTrue();
 });
 
-it('discovers an addon in modules/, and a bundled one only through its link', function (): void {
+it('discovers an addon in modules/, and a bundled one only from its copy in the root', function (): void {
     $handPlaced = placeAddonInRoot($this->bundled, 'HandPlaced');
     placeBundledAddon('Shipped', 'acme/shipped', '1.0.0');
     Log::spy();
@@ -140,7 +140,8 @@ it('discovers an addon in modules/, and a bundled one only through its link', fu
     Log::shouldNotHaveReceived('warning', [Mockery::on(fn (string $message): bool => str_contains($message, 'twice'))]);
     expect(Addon::query()->where('registry_id', 'acme/handplaced')->value('path'))->toBe(realpath($handPlaced))
         ->and(Addon::query()->where('registry_id', 'acme/shipped')->count())->toBe(1)
-        ->and(AddonRoots::isLinked((string) Addon::query()->where('registry_id', 'acme/shipped')->value('path')))->toBeTrue();
+        ->and(Addon::query()->where('registry_id', 'acme/shipped')->value('path'))->toBe($this->rootReal.'/shipped')
+        ->and(is_link($this->root.'/shipped'))->toBeFalse();
 });
 
 it('loads the copy in the root when modules/ has the same addon', function (): void {
@@ -185,7 +186,7 @@ it('install() rejects an addon whose registry_id already has a row', function ()
 
 // ── Update ──────────────────────────────────────────────────────────────────
 
-it('updates a bundled addon in modules/ through its link', function (): void {
+it('updates the root copy of a bundled addon and leaves modules/ alone', function (): void {
     $source = placeBundledAddon('Shipped', 'acme/shipped', '1.0.0');
     app(AddonDiscoveryService::class)->discoverNewAddons();
 
@@ -193,14 +194,14 @@ it('updates a bundled addon in modules/ through its link', function (): void {
 
     $addon = Addon::query()->where('registry_id', 'acme/shipped')->first();
 
-    expect(json_decode(File::get($source.'/manifest.json'), true)['version'])->toBe('1.1.0')
-        ->and(File::exists($source.'/resources/views/keep.blade.php'))->toBeFalse()
-        ->and(is_link($this->root.'/shipped'))->toBeTrue()
-        ->and(realpath($this->root.'/shipped'))->toBe(realpath($source))
+    expect(json_decode(File::get($this->root.'/shipped/manifest.json'), true)['version'])->toBe('1.1.0')
+        ->and(File::exists($this->root.'/shipped/resources/views/keep.blade.php'))->toBeFalse()
+        ->and(json_decode(File::get($source.'/manifest.json'), true)['version'])->toBe('1.0.0')
+        ->and(File::exists($source.'/resources/views/keep.blade.php'))->toBeTrue()
         ->and($addon->version)->toBe('1.1.0')
         ->and($addon->isBundled())->toBeTrue()
-        // No backup left behind next to the bundled copy.
-        ->and(array_values(array_filter(scandir(dirname($source)), fn (string $f): bool => str_starts_with($f, '.shipped'))))->toBe([]);
+        // No backup left behind next to the root copy.
+        ->and(array_values(array_filter(scandir($this->root), fn (string $f): bool => str_starts_with($f, '.shipped'))))->toBe([]);
 });
 
 // ── Delete ──────────────────────────────────────────────────────────────────
@@ -216,7 +217,7 @@ it('delete() disables a bundled addon and keeps its row and files', function ():
 
     expect($addon)->not->toBeNull()
         ->and($addon->enabled)->toBeFalse()
-        ->and(is_link($this->root.'/shipped'))->toBeTrue()
+        ->and(File::isDirectory($this->root.'/shipped'))->toBeTrue()
         ->and(File::exists($source.'/manifest.json'))->toBeTrue();
 });
 

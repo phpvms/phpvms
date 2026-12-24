@@ -5,40 +5,42 @@ declare(strict_types=1);
 namespace App\Features\Addons\Support;
 
 use Illuminate\Support\Facades\File;
-use Illuminate\Support\Facades\Log;
 use RuntimeException;
-use Symfony\Component\Filesystem\Path;
+use Symfony\Component\Filesystem\Filesystem;
+use Symfony\Component\Finder\Finder;
 
 /**
- * Links each bundled addon into the addon root, as a relative symlink
- * `<root>/<name> -> ../../../modules/<name>`.
+ * Copies each bundled addon from modules/<name> into the addon root, so a
+ * registry update of one lands on the persistent storage volume.
  *
- * The links are not committed, so they work on Windows. They are made after
- * migrate, by the installer and updater, and on each Docker container start.
+ * It runs after migrate, by the installer and updater, and on each Docker
+ * container start. A copy that is the same version as the release, or newer,
+ * is kept. An older or unversioned one is replaced.
  *
- * An entry that is a real directory is left from an older registry update
- * that replaced the link. It is replaced by the link, because updates now
- * write into modules/<name> through it.
+ * In local and demo the entry is a link to modules/<name> instead, so edits
+ * there show at once; only a newer copy is kept.
  *
- * Symlinks are required, as they are for `storage:link`: a failed symlink()
- * throws.
+ * A link to somewhere other than modules/<name> is a dev checkout and is left
+ * alone.
  */
 final readonly class BundledAddonLinker
 {
+    public const string COPIED = 'copied';
+
+    public const string REPLACED = 'replaced';
+
+    public const string KEPT = 'kept';
+
     public const string LINKED = 'linked';
-
-    public const string PRESENT = 'present';
-
-    public const string RESTORED = 'restored';
 
     public function __construct(private ManifestParser $parser) {}
 
     /**
      * What was done for each bundled addon whose files are present.
      *
-     * @return array<string, self::LINKED|self::PRESENT|self::RESTORED>
+     * @return array<string, self::COPIED|self::LINKED|self::REPLACED|self::KEPT>
      *
-     * @throws RuntimeException when a link cannot be created
+     * @throws RuntimeException when a copy cannot be made
      */
     public function link(): array
     {
@@ -59,66 +61,78 @@ final readonly class BundledAddonLinker
     }
 
     /**
-     * @return self::LINKED|self::PRESENT|self::RESTORED
+     * @return self::COPIED|self::LINKED|self::REPLACED|self::KEPT
      */
     private function linkOne(string $root, string $name, string $source): string
     {
         $entry = $root.'/'.$name;
+        $dev = is_local_env();
 
         if (is_link($entry)) {
-            return self::PRESENT;
-        }
+            $target = realpath($entry);
 
-        if (is_dir($entry)) {
+            if ($target !== false && ($dev || $target !== realpath($source))) {
+                return self::KEPT;
+            }
+        } elseif (is_dir($entry)) {
             $installed = $this->parser->parse($entry)?->version;
             $bundled = $this->parser->parse($source)?->version;
 
-            // Moved aside under a dot name, which discovery skips, so a failed
-            // link can be undone and the old copy is never scanned twice.
-            $aside = $root.'/.'.$name.'.superseded-'.uniqid('', true);
-
-            if (!rename($entry, $aside)) {
-                throw new RuntimeException(sprintf('Could not move %s aside to link the bundled version.', $entry));
+            if (AddonVersions::isNewer($installed, $bundled) || (!$dev && $installed !== null && $installed === $bundled)) {
+                return self::KEPT;
             }
-
-            try {
-                $this->symlink($source, $entry);
-            } catch (RuntimeException $runtimeException) {
-                rename($aside, $entry);
-
-                throw $runtimeException;
-            }
-
-            File::deleteDirectory($aside);
-            Log::info(sprintf('BundledAddonLinker: "%s" %s replaced by the bundled %s', $name, $installed ?? 'unversioned', $bundled ?? 'unversioned'));
-
-            return self::RESTORED;
-        }
-
-        if (file_exists($entry)) {
+        } elseif (file_exists($entry)) {
             throw new RuntimeException(sprintf('%s is in the way of the bundled "%s" addon.', $entry, $name));
         }
 
-        File::ensureDirectoryExists($root);
-        $this->symlink($source, $entry);
+        $result = is_link($entry) || is_dir($entry) ? self::REPLACED : ($dev ? self::LINKED : self::COPIED);
+        $this->place($source, $entry, $dev);
 
-        return self::LINKED;
-    }
-
-    private function symlink(string $source, string $entry): void
-    {
-        $target = self::relativePath(dirname($entry), $source);
-
-        if (!@symlink($target, $entry)) {
-            throw new RuntimeException(sprintf('Could not create the symlink %s -> %s. phpvms requires symlink support.', $entry, $target));
-        }
+        return $result;
     }
 
     /**
-     * $to relative to the directory $from, so the link survives the install being moved.
+     * Stage the copy or link beside the entry, then swap, so a failure never
+     * leaves a partial addon. Dot names are skipped by discovery.
      */
-    public static function relativePath(string $from, string $to): string
+    private function place(string $source, string $entry, bool $link): void
     {
-        return Path::makeRelative(realpath($to) ?: $to, realpath($from) ?: $from);
+        File::ensureDirectoryExists(dirname($entry));
+        $suffix = uniqid('', true);
+        $staged = dirname($entry).'/.'.basename($entry).'.new-'.$suffix;
+        $aside = dirname($entry).'/.'.basename($entry).'.old-'.$suffix;
+
+        try {
+            if (!$link) {
+                // node_modules is a dev build dependency, and large.
+                new Filesystem()->mirror($source, $staged, Finder::create()->in($source)->exclude('node_modules')->ignoreDotFiles(false)->ignoreVCS(false));
+            } elseif (!@symlink(AddonAssetLinker::relativePath(dirname($staged), $source), $staged)) {
+                throw new RuntimeException(sprintf('Could not create the symlink %s. phpvms requires symlink support.', $entry));
+            }
+
+            $movedAside = (is_link($entry) || is_dir($entry)) && rename($entry, $aside);
+
+            if (!rename($staged, $entry)) {
+                if ($movedAside) {
+                    rename($aside, $entry);
+                }
+
+                throw new RuntimeException(sprintf('Could not place the bundled addon at %s.', $entry));
+            }
+        } finally {
+            $this->remove($staged);
+        }
+
+        $this->remove($aside);
+    }
+
+    private function remove(string $path): void
+    {
+        // Never deleteDirectory() a link: it empties modules/<name>.
+        if (is_link($path)) {
+            unlink($path);
+        } else {
+            File::deleteDirectory($path);
+        }
     }
 }

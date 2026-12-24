@@ -84,13 +84,13 @@ class AddonServiceProvider extends ServiceProvider
             $this->app->make(AutoloadGuard::class)->assertRuntimeAutoloadSupported();
         }
 
-        // The links are not committed. Made before the loader, so a console run
+        // The copies are not committed. Made before the loader, so a console run
         // such as `migrate` boots the bundled addons and finds their migrations.
         if ($this->app->runningInConsole()) {
             try {
                 $this->app->make(BundledAddonLinker::class)->link();
             } catch (Throwable $throwable) {
-                Log::error('Linking the bundled addons failed: '.$throwable->getMessage());
+                Log::error('Copying the bundled addons failed: '.$throwable->getMessage());
             }
         }
 
