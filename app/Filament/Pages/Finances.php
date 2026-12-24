@@ -1,32 +1,52 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Filament\Pages;
 
 use App\Enums\NavigationGroup;
 use App\Filament\Concerns\AuthorizesAccess;
-use App\Filament\Widgets\AirlineFinanceChart;
-use App\Filament\Widgets\AirlineFinanceTable;
-use App\Models\Airline;
+use App\Filament\Pages\Reports\BaseReportPage;
+use App\Filament\Widgets\Finances\BalanceStatWidget;
+use App\Filament\Widgets\Finances\CostsStatWidget;
+use App\Filament\Widgets\Finances\FinanceCategoryTable;
+use App\Filament\Widgets\Finances\FinanceProfitabilityTable;
+use App\Filament\Widgets\Finances\FinanceTransactionsTable;
+use App\Filament\Widgets\Finances\FinanceTrendChart;
+use App\Filament\Widgets\Finances\MarginStatWidget;
+use App\Filament\Widgets\Finances\NetStatWidget;
+use App\Filament\Widgets\Finances\PilotBooksTable;
+use App\Filament\Widgets\Finances\RevenueStatWidget;
+use App\Queries\FinanceReportQuery;
+use App\Queries\PilotFinanceQuery;
 use BackedEnum;
-use Carbon\CarbonInterface;
 use Filafly\Icons\Phosphor\Enums\Phosphor;
-use Filament\Forms\Components\DatePicker;
-use Filament\Forms\Components\Select;
-use Filament\Pages\Dashboard\Concerns\HasFiltersForm;
-use Filament\Pages\Page;
 use Filament\Schemas\Components\Component;
-use Filament\Schemas\Components\EmbeddedSchema;
 use Filament\Schemas\Components\Grid;
-use Filament\Schemas\Components\Section;
-use Filament\Schemas\Components\Utilities\Get;
-use Filament\Schemas\Schema;
+use Filament\Widgets\Widget;
+use Livewire\Attributes\Url;
 use Override;
 use UnitEnum;
 
-class Finances extends Page
+/**
+ * Finances on the Reports layout: the shared period + airline filters in the
+ * header, a book switcher (airline books / pilots' books) under it, and the
+ * widgets of the active book below.
+ *
+ * Every widget shows one currency, handed over as `currency` in the filter
+ * set. Money is never converted: when the books hold several currencies the
+ * header offers a currency picker, which starts on the VA currency.
+ *
+ * It keeps its own session key and defaults to year to date, so browsing the
+ * reports does not change what the books show.
+ */
+class Finances extends BaseReportPage
 {
     use AuthorizesAccess;
-    use HasFiltersForm;
+
+    public const string BOOK_AIRLINE = 'airline';
+
+    public const string BOOK_PILOTS = 'pilots';
 
     protected static string|UnitEnum|null $navigationGroup = NavigationGroup::Finance;
 
@@ -34,73 +54,191 @@ class Finances extends Page
 
     protected static string|BackedEnum|null $navigationIcon = Phosphor::ChartBarLight;
 
+    #[Url]
+    public string $period = 'ytd';
+
+    /**
+     * Which book is open: `airline` or `pilots`. Anything else is the airline book.
+     */
+    #[Url]
+    public string $book = self::BOOK_AIRLINE;
+
+    /**
+     * The picked currency. Null, or one the books do not hold, falls back as
+     * {@see resolveCurrency()} describes.
+     */
+    #[Url]
+    public ?string $currency = null;
+
+    /**
+     * The currencies on offer, keyed by the scope they were listed for. Private,
+     * so Livewire never persists it: it lives for one request (no static or
+     * container state under Octane).
+     *
+     * @var array{scope: string, currencies: list<string>}|null
+     */
+    private ?array $currencyOptions = null;
+
     #[Override]
     public static function getNavigationLabel(): string
     {
         return __('common.finances');
     }
 
-    public function filtersForm(Schema $schema): Schema
+    #[Override]
+    public function getTitle(): string
     {
-        $startDate = setting('general.start_date');
-        $startDate = $startDate instanceof CarbonInterface ? $startDate : now();
-
-        $minDate = $startDate->diffInSeconds() > 2 ? $startDate : now()->subYear();
-
-        return $schema->components([
-            Section::make()->schema([
-                DatePicker::make('start_date')
-                    ->label(__('common.start_date'))
-                    ->native(false)
-                    // Some magic cause if no start_date is set, now is returned
-                    ->minDate($minDate)
-                    ->maxDate(fn (Get $get): mixed => $get('end_date') ?: now()),
-
-                DatePicker::make('end_date')
-                    ->label(__('common.end_date'))
-                    ->native(false)
-                    ->minDate(fn (Get $get): mixed => $get('start_date'))
-                    ->maxDate(now()),
-
-                Select::make('airline_id')
-                    ->native(false)
-                    ->label(__('common.airline'))
-                    ->searchable()
-                    ->options(Airline::selectList(orderBy: 'name')),
-            ])
-                ->columnSpanFull()
-                ->columns(3),
-        ]);
+        return __('common.finances');
     }
 
+    /**
+     * Hooks the header's reserved strip for the banner book tabs in theme.css.
+     *
+     * @return array<string>
+     */
+    #[Override]
+    public function getPageClasses(): array
+    {
+        return [...parent::getPageClasses(), 'fi-finances-page'];
+    }
+
+    public function setBook(string $book): void
+    {
+        $this->book = $book;
+
+        $this->refreshFilters();
+    }
+
+    public function setCurrency(string $code): void
+    {
+        $this->currency = $code;
+
+        $this->refreshFilters();
+    }
+
+    /**
+     * The currencies the open book holds, the VA currency first and the rest
+     * alphabetically: the airline book's rows in the period and airlines, or
+     * the currencies of the pilots' journals.
+     *
+     * @return list<string>
+     */
+    public function getCurrencyOptions(): array
+    {
+        [$start, $end] = $this->resolveRange();
+        $scope = serialize([$this->book, $start->toDateString(), $end->toDateString(), $this->airlines]);
+
+        if ($this->currencyOptions === null || $this->currencyOptions['scope'] !== $scope) {
+            $currencies = $this->book === self::BOOK_PILOTS
+                ? new PilotFinanceQuery($start, $end, $this->airlines)->currencies()
+                : new FinanceReportQuery($start, $end, $this->airlines)->currencies();
+
+            $this->currencyOptions = ['scope' => $scope, 'currencies' => $currencies];
+        }
+
+        return $this->currencyOptions['currencies'];
+    }
+
+    /**
+     * The currency the widgets show: the picked one if the books hold it, else
+     * the VA currency if they do, else the first they hold. With no money at
+     * all, the VA currency.
+     */
+    public function resolveCurrency(): string
+    {
+        $options = $this->getCurrencyOptions();
+        $vaCurrency = (string) setting('units.currency');
+
+        return match (true) {
+            $this->currency !== null && in_array($this->currency, $options, true) => $this->currency,
+            $options === [] || in_array($vaCurrency, $options, true)              => $vaCurrency,
+            default                                                               => $options[0],
+        };
+    }
+
+    /**
+     * Only worth a picker when there is a choice to make.
+     */
+    public function hasCurrencyPicker(): bool
+    {
+        return count($this->getCurrencyOptions()) > 1;
+    }
+
+    /**
+     * The widgets under the stat strip for the open book.
+     *
+     * @return array<int, class-string<Widget>>
+     */
     public function getWidgets(): array
     {
+        if ($this->book !== self::BOOK_AIRLINE) {
+            return [PilotBooksTable::class];
+        }
+
         return [
-            AirlineFinanceChart::class,
-            AirlineFinanceTable::class,
+            FinanceTrendChart::class,
+            FinanceCategoryTable::class,
+            FinanceTransactionsTable::class,
+            FinanceProfitabilityTable::class,
         ];
     }
 
-    public function getFiltersFormContentComponent(): Component
+    /**
+     * The headline cards, shown on the airline book only.
+     *
+     * @return array<int, class-string<Widget>>
+     */
+    public function getStatWidgets(): array
     {
-        return EmbeddedSchema::make('filtersForm');
-    }
+        if ($this->book !== self::BOOK_AIRLINE) {
+            return [];
+        }
 
-    public function getWidgetsContentComponent(): Component
-    {
-        return Grid::make()
-            ->columns(1)
-            ->columnSpanFull()
-            ->schema($this->getWidgetsSchemaComponents($this->getWidgets()));
+        return [
+            RevenueStatWidget::class,
+            CostsStatWidget::class,
+            NetStatWidget::class,
+            MarginStatWidget::class,
+            BalanceStatWidget::class,
+        ];
     }
 
     #[Override]
-    public function content(Schema $schema): Schema
+    public function getWidgetsContentComponent(): Component
     {
-        return $schema
-            ->components([
-                $this->getFiltersFormContentComponent(),
-                $this->getWidgetsContentComponent(),
+        return Grid::make(1)
+            ->columnSpanFull()
+            ->schema([
+                Grid::make(5)
+                    ->columnSpanFull()
+                    ->schema($this->getWidgetsSchemaComponents($this->getStatWidgets())),
+                Grid::make(2)
+                    ->columnSpanFull()
+                    ->schema($this->getWidgetsSchemaComponents($this->getWidgets())),
             ]);
+    }
+
+    #[Override]
+    protected function filterSessionKey(): string
+    {
+        return 'finances_filters';
+    }
+
+    #[Override]
+    protected function headerView(): string
+    {
+        return 'filament.finances.partials.header';
+    }
+
+    #[Override]
+    protected function refreshFilters(): void
+    {
+        if (!in_array($this->book, [self::BOOK_AIRLINE, self::BOOK_PILOTS], true)) {
+            $this->book = self::BOOK_AIRLINE;
+        }
+
+        parent::refreshFilters();
+
+        $this->filters['currency'] = $this->resolveCurrency();
     }
 }
