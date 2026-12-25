@@ -1,15 +1,23 @@
 {{--
   Ejected from TallStackUI's reaction component. Changes, all only when a `popup` attribute is passed: that HTML replaces the stock
-  icon popup, the `class` attribute replaces the stock button classes, and the slot is the button's content. The popup is innerHTML,
-  so whoever builds it escapes it. Compare with the vendor view after a TallStackUI upgrade.
+  icon popup (`popup` is the id of the element that holds it), the `class` attribute replaces the stock button classes, and the
+  slot is the button's content. The popup is read as innerHTML, so whoever builds it escapes it. Compare with the vendor view after a TallStackUI upgrade.
 --}}
 @php
     $customization = $classes();
     $popup = $attributes->get('popup');
+    $html = \Illuminate\Support\Js::from($popup ?? $content($id));
+
+    if ($popup !== null) {
+        $html = 'document.getElementById('.$html.')?.innerHTML';
+    }
 @endphp
 
 <div wire:ignore
-     x-data="tallstackui_reaction({!! $entangle !!}, @js($popup === null ? $content($id) : (string) $popup), @js($position), @js($configurations['delay']), @js($configurations['balloon']), @js($configurations['hover']))"
+     @if ($popup !== null)
+         x-on:keydown.escape="$refs.button.focus()"
+     @endif
+     x-data="tallstackui_reaction({!! $entangle !!}, {!! $html !!}, @js($position), @js($configurations['delay']), @js($configurations['balloon']), @js($configurations['hover']))"
      @if ($configurations['hover'])
          x-on:pointerenter="enter($event)"
          x-on:pointerleave="leave($event)"
@@ -17,7 +25,6 @@
     <button type="button"
             x-on:click="toggle($event)"
             @if ($popup !== null)
-                x-on:keydown.escape="$el.focus()"
                 x-bind:aria-expanded="show"
                 aria-haspopup="true"
                 aria-label="{{ $attributes->get('aria-label') }}"

@@ -10,6 +10,7 @@ use App\Features\Reactions\Events\ReactionAdded;
 use App\Features\Reactions\Reactables;
 use App\Models\User;
 use Illuminate\Notifications\DatabaseNotification;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 
 /**
@@ -31,31 +32,37 @@ final class ReactionAddedListener
                 return;
             }
 
-            $messages = Inbox::query($owner)
-                ->where('type', ReactionAddedNotification::class)
-                ->where('data->reactable_type', $reaction->reactable_type)
-                ->where('data->reactable_id', $reaction->reactable_id)
-                ->get();
+            DB::transaction(function () use ($reaction, $subject, $owner): void {
+                // One writer per owner, message or not. A write, because SQLite ignores lockForUpdate
+                DB::table('users')->where('id', $owner->id)->update(['id' => $owner->id]);
 
-            $seen = $reaction->user_id.':'.$reaction->reaction;
+                $messages = Inbox::query($owner)
+                    ->where('type', ReactionAddedNotification::class)
+                    ->where('data->reactable_type', $reaction->reactable_type)
+                    ->where('data->reactable_id', $reaction->reactable_id)
+                    ->get();
 
-            if ($messages->contains(fn (DatabaseNotification $message): bool => in_array($seen, $message->data['seen'], true))) {
-                return;
-            }
+                // A removed reaction stays in `seen`, so toggling never sends again
+                $seen = $reaction->user_id.':'.$reaction->reaction;
 
-            $unread = $messages->first(fn (DatabaseNotification $message): bool => $message->unread());
+                if ($messages->contains(fn (DatabaseNotification $message): bool => in_array($seen, $message->data['seen'], true))) {
+                    return;
+                }
 
-            if ($unread === null) {
-                Notification::send($owner, new ReactionAddedNotification($reaction, $subject));
+                $unread = $messages->first(fn (DatabaseNotification $message): bool => $message->unread());
 
-                return;
-            }
+                if ($unread === null) {
+                    Notification::send($owner, new ReactionAddedNotification($reaction, $subject));
 
-            $data = $unread->data;
-            $data['seen'][] = $seen;
-            $data['actor_id'] = $reaction->user_id;
+                    return;
+                }
 
-            $unread->forceFill(['data' => $data, 'created_at' => now()])->save();
+                $data = $unread->data;
+                $data['seen'][] = $seen;
+                $data['actor_id'] = $reaction->user_id;
+
+                $unread->forceFill(['data' => $data, 'created_at' => now()])->save();
+            });
         });
     }
 }

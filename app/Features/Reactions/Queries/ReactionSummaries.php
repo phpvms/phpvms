@@ -22,9 +22,6 @@ final class ReactionSummaries
     /** @var array<int, Airline|null> */
     private array $airlines = [];
 
-    /** @var array<int, string> */
-    private array $pickers = [];
-
     /**
      * @param array<int|string> $ids
      */
@@ -86,7 +83,7 @@ final class ReactionSummaries
     }
 
     /**
-     * How one key looks. Null for an airline that no longer exists.
+     * How one key looks. Null for an airline that no longer exists or has no logo.
      *
      * @return array{label: string, alt: string, image: ?string}|null
      */
@@ -101,13 +98,13 @@ final class ReactionSummaries
         $this->loadAirlines([$key]);
         $airline = $this->airlines[(int) substr($key, strlen(Reaction::AIRLINE_PREFIX))] ?? null;
 
-        return $airline === null ? null : ['label' => $airline->name, 'alt' => $airline->icao, 'image' => $airline->logo_url];
+        return blank($airline?->logo_url) ? null : ['label' => $airline->name, 'alt' => $airline->icao, 'image' => $airline->logo_url];
     }
 
-    /** The picker popup's HTML, the same for every bar on a page. */
+    /** The picker popup's HTML. */
     public function picker(User $viewer): string
     {
-        return $this->pickers[$viewer->id] ??= view('livewire.reactions.picker', [
+        return view('livewire.reactions.picker', [
             'options' => collect(Reaction::keysFor($viewer))
                 ->mapWithKeys(fn (string $key): array => [$key => $this->face($key)])
                 ->all(),

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Features\Inbox\Notifications;
 
-use App\Features\ActivityFeed\Models\FeedEntry;
 use App\Features\Comments\Models\PirepUserComment;
 use App\Features\Reactions\Models\UserReaction;
 use App\Models\Pirep;
@@ -50,8 +49,7 @@ class ReactionAdded extends Notification
             'ident' => match (true) {
                 $subject instanceof Pirep            => $subject->ident,
                 $subject instanceof PirepUserComment => $subject->pirep?->ident,
-                $subject instanceof UserAward        => $subject->award?->name,
-                $subject instanceof FeedEntry        => null,
+                $subject instanceof UserAward        => $subject->award()->withTrashed()->first()?->name,
                 default                              => null,
             },
         ];

@@ -11,6 +11,8 @@ use App\Features\Reactions\Reactables;
 use App\Features\Reactions\Reaction;
 use App\Models\User;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Adds a pilot's reaction, or removes it when it is already there. Active
@@ -37,7 +39,13 @@ final class ToggleReaction
 
         throw_unless(in_array($key, Reaction::keysFor($user), true), AuthorizationException::class);
 
-        $reaction = UserReaction::query()->createOrFirst($mine);
+        try {
+            // Retried: MySQL and MariaDB can deadlock an insert against the delete of the same row
+            $reaction = DB::transaction(fn (): UserReaction => UserReaction::query()->createOrFirst($mine), 5);
+        } catch (UniqueConstraintViolationException) {
+            // Simultaneous clicks: another request added it, then removed it, before we could read it
+            return;
+        }
 
         if ($reaction->wasRecentlyCreated) {
             event(new ReactionAdded($reaction));

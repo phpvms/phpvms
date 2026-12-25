@@ -7,6 +7,7 @@ namespace App\Features\Reactions\Livewire;
 use App\Enums\UserState;
 use App\Features\Reactions\Actions\ToggleReaction;
 use App\Features\Reactions\Queries\ReactionSummaries;
+use App\Features\Reactions\Reaction;
 use App\Models\User;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
@@ -48,15 +49,15 @@ class ReactionBar extends Component
      * One event for every bar on the page, so they share one request. The first
      * bar to get it loads the counts for all of them.
      *
-     * @param list<string> $keys "type:id" of each bar
+     * @param array<mixed> $keys "type:id" of each bar
      */
     #[On('reactions-poll')]
     public function poll(array $keys, ReactionSummaries $summaries): void
     {
         $byType = [];
 
-        foreach (array_slice($keys, 0, self::MAX_POLLED) as $key) {
-            [$type, $id] = explode(':', (string) $key, 2) + [1 => ''];
+        foreach (array_slice(array_filter($keys, is_string(...)), 0, self::MAX_POLLED) as $key) {
+            [$type, $id] = explode(':', $key, 2) + [1 => ''];
             $byType[$type][] = $id;
         }
 
@@ -72,17 +73,18 @@ class ReactionBar extends Component
         $canReact = $summary !== null && $user?->state === UserState::ACTIVE;
 
         $chips = [];
+        // Another airline's logo is read-only, unless the pilot already used it
+        $addable = $canReact ? Reaction::keysFor($user) : [];
 
         foreach ($summary ?? [] as $chip) {
             if ($face = $summaries->face($chip['key'])) {
-                $chips[] = $chip + $face;
+                $chips[] = $chip + $face + ['open' => $canReact && ($chip['mine'] || in_array($chip['key'], $addable, true))];
             }
         }
 
         return view('livewire.reactions.reaction-bar', [
             'chips'    => $chips,
             'canReact' => $canReact,
-            'picker'   => $canReact ? $summaries->picker($user) : null,
         ]);
     }
 

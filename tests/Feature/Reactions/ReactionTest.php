@@ -14,13 +14,16 @@ use App\Features\Reactions\Actions\ToggleReaction;
 use App\Features\Reactions\Livewire\ReactionBar;
 use App\Features\Reactions\Models\UserReaction;
 use App\Features\Reactions\Queries\ReactionSummaries;
+use App\Features\Reactions\Reactables;
 use App\Models\Airline;
 use App\Models\Award;
 use App\Models\Pirep;
 use App\Models\User;
 use App\Models\UserAward;
 use App\Services\PirepService;
+use App\Settings\ActivityFeedSettings;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
@@ -52,10 +55,19 @@ it('toggles, keeping one row per pilot and emoji and several emoji per thing', f
     Livewire::test(ReactionBar::class, ['type' => 'pirep', 'target' => $pirep->id])
         ->assertSeeHtml('aria-label="Rocket: 1"')
         ->assertSeeHtml('aria-pressed="true"')
-        // The ejected picker: our set, not TallStackUI's icons
-        ->assertSee('data-reaction', false)->assertSee('confused')->assertDontSee('1f92f')
+        ->assertSee("getElementById('vms-reaction-picker')", false)
         ->call('toggle', 'rocket')
         ->assertDontSeeHtml('aria-label="Rocket: 1"');
+
+    // The picker, once per page: our set, not TallStackUI's icons
+    expect(Blade::render("@include('livewire.reactions.poller')"))
+        ->toContain('id="vms-reaction-picker"', 'data-reaction="confused"')->not->toContain('1f92f');
+
+    // The unique index, which createOrFirst rests on
+    $row = ['user_id' => $other->id, 'reactable_type' => 'pirep', 'reactable_id' => $pirep->id, 'reaction' => 'eyes'];
+    UserReaction::query()->create($row);
+    expect(fn () => UserReaction::query()->create($row))
+        ->toThrow(UniqueConstraintViolationException::class);
 });
 
 it('lets only an active pilot react, with a listed key, on a thing they may see', function (): void {
@@ -63,6 +75,11 @@ it('lets only an active pilot react, with a listed key, on a thing they may see'
     $comment = app(PostComment::class)->handle($owner, $pirep, 'Nice');
     $comment->forceFill(['hidden_at' => now()])->save();
     $inactive = User::factory()->create(['state' => UserState::ON_LEAVE]);
+    $gone = Pirep::factory()->create(['user_id' => $owner->id]);
+    $orphan = app(PostComment::class)->handle($owner, $gone, 'Gone');
+    $gone->delete();
+    $suspended = User::factory()->create(['state' => UserState::SUSPENDED]);
+    $unseen = FeedEntry::factory()->create(['user_id' => $suspended->id]);
 
     $mine = Airline::factory()->create(['logo' => 'https://example.com/a.png']);
     $theirs = Airline::factory()->create(['logo' => 'https://example.com/b.png']);
@@ -75,6 +92,9 @@ it('lets only an active pilot react, with a listed key, on a thing they may see'
         [$other, 'pirep', $pirep->id, 'airline:'.$theirs->id],
         [$other, 'comment', $comment->id, 'heart'],
         [$other, 'news', '1', 'heart'],
+        [$other, 'pirep', $gone->id, 'heart'],
+        [$other, 'comment', $orphan->id, 'heart'],
+        [$other, 'feed_entry', $unseen->id, 'heart'],
     ] as [$user, $type, $id, $key]) {
         expect(fn () => react($user, $type, $id, $key))->toThrow(AuthorizationException::class);
     }
@@ -82,11 +102,51 @@ it('lets only an active pilot react, with a listed key, on a thing they may see'
     react($other, 'pirep', $pirep->id, 'airline:'.$mine->id);
     expect(UserReaction::query()->count())->toBe(1);
 
+    // A poll passes over junk and loads nothing the pilot may not see
+    $this->actingAs($other);
+    Livewire::test(ReactionBar::class, ['type' => 'pirep', 'target' => $pirep->id])
+        ->dispatch('reactions-poll', keys: [['junk'], 'comment:'.$comment->id])
+        ->assertOk();
+    expect(app(ReactionSummaries::class)->get('comment', (string) $comment->id, $other))->toBeNull();
+
+    // Another airline's logo is read-only, and an inactive pilot gets no buttons
+    react($owner->fill(['airline_id' => $theirs->id]), 'pirep', $pirep->id, 'airline:'.$theirs->id);
+    app()->forgetInstance(ReactionSummaries::class);
+    Livewire::test(ReactionBar::class, ['type' => 'pirep', 'target' => $pirep->id])
+        ->assertSeeHtml('role="img" aria-label="'.e($theirs->name).': 1"')
+        ->assertDontSeeHtml('role="img" aria-label="'.e($mine->name).': 1"');
+    $this->actingAs($inactive);
+    Livewire::test(ReactionBar::class, ['type' => 'pirep', 'target' => $pirep->id])->assertDontSeeHtml('<button');
+    UserReaction::query()->where('user_id', $owner->id)->delete();
+    app()->forgetInstance(ReactionSummaries::class);
+    auth()->logout();
+
+    // Guests read comments only while the setting is on
+    $shown = app(PostComment::class)->handle($owner, $pirep, 'Hi');
+    app(ActivityFeedSettings::class)->fill(['guests_can_read_comments' => true])->save();
+    expect(Reactables::visibleIds('comment', [$shown->id], null))->toBe([(string) $shown->id]);
+    app(ActivityFeedSettings::class)->fill(['guests_can_read_comments' => false])->save();
+    expect(Reactables::visibleIds('comment', [$shown->id], null))->toBe([]);
+
     // Guests see the count and get no buttons
     Livewire::test(ReactionBar::class, ['type' => 'pirep', 'target' => $pirep->id])
         ->assertSeeHtml('aria-label="'.e($mine->name).': 1"')
         ->assertDontSeeHtml('<button')
         ->call('toggle', 'heart')->assertForbidden();
+});
+
+it('loads the counts of every bar a poll names', function (): void {
+    [$owner, $other, $pirep] = reactionFlight();
+    $second = Pirep::factory()->create(['user_id' => $owner->id]);
+    $this->actingAs($other);
+    $bar = Livewire::test(ReactionBar::class, ['type' => 'pirep', 'target' => $pirep->id]);
+
+    app()->forgetInstance(ReactionSummaries::class);
+    $bar->dispatch('reactions-poll', keys: ['pirep:'.$second->id]);
+    react($owner, 'pirep', $second->id);
+
+    // Cached by the poll, so the later reaction is not in it
+    expect(app(ReactionSummaries::class)->get('pirep', (string) $second->id, $other))->toBe([]);
 });
 
 it('sends one inbox message per thing while unread, and none for a repeat or its own', function (): void {
@@ -111,6 +171,10 @@ it('sends one inbox message per thing while unread, and none for a repeat or its
 
     react($other, 'pirep', $pirep->id, 'eyes');
     expect(Inbox::query($owner)->count())->toBe(2);
+
+    // Gone from the owner's sight: the message leads nowhere
+    $pirep->delete();
+    $this->get(route('frontend.inbox.open', Inbox::query($owner)->firstOrFail()->id))->assertRedirect(route('frontend.inbox.index'));
 });
 
 it('deletes reactions with the thing, and keeps them on a soft delete', function (): void {
@@ -137,6 +201,15 @@ it('deletes reactions with the thing, and keeps them on a soft delete', function
     expect($count())->toBe(['comment', 'pirep']);
 
     app(PirepService::class)->delete($pirep);
+    expect($count())->toBe([]);
+
+    // A hard-deleted pilot takes the reactions on their comments and feed entries
+    $leaver = User::factory()->create();
+    $said = app(PostComment::class)->handle($leaver, Pirep::factory()->create(['user_id' => $other->id]), 'Bye');
+    $news = FeedEntry::factory()->create(['user_id' => $leaver->id]);
+    react($other, 'comment', $said->id);
+    react($other, 'feed_entry', $news->id);
+    $leaver->forceDelete();
     expect($count())->toBe([]);
 });
 
