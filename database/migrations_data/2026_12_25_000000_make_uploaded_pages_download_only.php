@@ -10,7 +10,8 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 
 /**
- * Data migration: HTML, SVG and XML files from the "Files" tab are served as downloads.
+ * Data migration: files from the "Files" tab that a browser or web server may run
+ * (pages and server scripts) are served as downloads.
  * Move those on a local public disk to the private disk, behind the download route.
  * S3/R2 files and external URLs stay.
  *
@@ -18,7 +19,9 @@ use Illuminate\Support\Facades\Storage;
  */
 return new class() extends Migration
 {
-    private const array RUNNABLE = ['html', 'htm', 'xhtml', 'xht', 'shtml', 'mht', 'mhtml', 'svg', 'svgz', 'xml', 'xsl', 'xslt'];
+    private const array RUNNABLE = ['html', 'htm', 'xhtml', 'xht', 'shtml', 'mht', 'mhtml', 'svg', 'svgz', 'xml', 'xsl', 'xslt',
+        'php', 'php3', 'php4', 'php5', 'php7', 'phtml', 'pht', 'phps', 'phar', 'cgi', 'pl',
+        'asp', 'aspx', 'asa', 'ashx', 'asmx', 'jsp', 'jspx'];
 
     public function up(): void
     {

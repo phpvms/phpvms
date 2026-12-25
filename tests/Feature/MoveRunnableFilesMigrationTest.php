@@ -28,6 +28,7 @@ it('makes old pages in the Files tab download only', function (): void {
     $missing = $row('files/gone.html', stored: false);
     $html = $row('files/page.HTML');
     $svg = $row('files/pic.svg', disk: null);
+    $php = $row('files/tool.php');
     $pdf = $row('files/manual.pdf');
 
     // Another file already holds this path on the private disk.
@@ -38,7 +39,7 @@ it('makes old pages in the Files tab download only', function (): void {
     $migration->up();
     $migration->up();
 
-    foreach ([$html, $svg] as $file) {
+    foreach ([$html, $svg, $php] as $file) {
         expect($file->refresh()->disk)->toBe('local')
             ->and($private->get($file->path))->toBe('body of '.$file->path)
             ->and($public->exists($file->path))->toBeFalse();
