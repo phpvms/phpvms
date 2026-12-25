@@ -63,6 +63,12 @@ test('a 7.x @ability check uses the 8.x permissions, not the role, when the perm
     expect(trim(Blade::render("@ability('admin', 'users') yes @else no @endability")))->toBe('yes');
 });
 
+test('the 7.x fleet and logs permissions map to their imported abilities', function (string $old, string $new): void {
+    actingAs(User::factory()->create()->givePermissionTo(Permission::firstOrCreate(['name' => $new, 'guard_name' => 'web'])));
+
+    expect(trim(Blade::render("@ability('admin', '{$old}') yes @else no @endability")))->toBe('yes');
+})->with([['fleet', 'view:subfleet'], ['logs', 'view-logs']]);
+
 test('the theme page warns when the selected theme still uses 7.x shims', function (): void {
     Filament::setCurrentPanel('admin');
     new ThemeDefinition('legacy-7x', null, '/tests/fixtures/themes/legacy-7x');
