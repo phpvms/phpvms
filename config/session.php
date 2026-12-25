@@ -105,6 +105,10 @@ return [
 
     'store' => env('SESSION_STORE'),
 
+    // Redis only. It must not follow CACHE_PREFIX, which can differ per phpvms
+    // version; APP_KEY keeps two sites on one Redis apart.
+    'prefix' => 'session-'.substr(hash('sha256', (string) env('APP_KEY')), 0, 16).'-',
+
     /*
     |--------------------------------------------------------------------------
     | Session Sweeping Lottery
