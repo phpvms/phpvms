@@ -121,6 +121,38 @@ class ViewPirep extends ViewRecord
     #[Override]
     protected function getViewData(): array
     {
+        // Here, not in mount(): later requests skip mount(), and a service's
+        // refresh() reloads relations one level deep only.
+        //
+        // Eager-load everything the detail blade and embedded relation managers
+        // read. Lazy loading is disabled in non-production environments
+        // (Model::preventLazyLoading in AppServiceProvider), so any nested
+        // relation access from a blade column or RM closure must be preloaded
+        // here or the request hard-fails.
+        //
+        // - 'user.rank' covers sidebar's $pilot->rank->name access.
+        // - 'comments.user' covers CommentsRelationManager's user.name column.
+        // - 'fares.fare' covers FaresRelationManager's fare column (PirepFare->fare).
+        // - 'fares.pirep' + 'field_values.pirep' cover the `$record->pirep->read_only`
+        //   guard inside the FaresRelationManager and FieldValuesRelationManager
+        //   column `disabled` closures (fires when a user attempts to edit a row).
+        // - 'transactions' covers TransactionsRelationManager listing.
+        // - 'field_values' feeds the `fields` Attribute accessor used by the sidebar.
+        // - 'fields' itself is an Attribute, not a relation — don't load it.
+        $this->record->loadMissing([
+            'user.rank',
+            'aircraft',
+            'dpt_airport',
+            'arr_airport',
+            'comments.user',
+            'transactions.journal',
+            'fares.fare',
+            'fares.pirep',
+            'field_values.pirep',
+            'field_values',
+            'metadata',
+        ]);
+
         return [
             ...parent::getViewData(),
             'extensionTabs' => $this->extensionTabs(),
@@ -289,35 +321,6 @@ class ViewPirep extends ViewRecord
     public function mount(int|string $record): void
     {
         parent::mount($record);
-
-        // Eager-load everything the detail blade and embedded relation managers
-        // read. Lazy loading is disabled in non-production environments
-        // (Model::preventLazyLoading in AppServiceProvider), so any nested
-        // relation access from a blade column or RM closure must be preloaded
-        // here or the request hard-fails.
-        //
-        // - 'user.rank' covers sidebar's $pilot->rank->name access.
-        // - 'comments.user' covers CommentsRelationManager's user.name column.
-        // - 'fares.fare' covers FaresRelationManager's fare column (PirepFare->fare).
-        // - 'fares.pirep' + 'field_values.pirep' cover the `$record->pirep->read_only`
-        //   guard inside the FaresRelationManager and FieldValuesRelationManager
-        //   column `disabled` closures (fires when a user attempts to edit a row).
-        // - 'transactions' covers TransactionsRelationManager listing.
-        // - 'field_values' feeds the `fields` Attribute accessor used by the sidebar.
-        // - 'fields' itself is an Attribute, not a relation — don't load it.
-        $this->record->loadMissing([
-            'user.rank',
-            'aircraft',
-            'dpt_airport',
-            'arr_airport',
-            'comments.user',
-            'transactions.journal',
-            'fares.fare',
-            'fares.pirep',
-            'field_values.pirep',
-            'field_values',
-            'metadata',
-        ]);
 
         // Build chart payload (null when no ACARS data). Fail-soft: bad
         // samples should not break the page, just hide the chart. The route
