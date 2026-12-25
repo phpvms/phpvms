@@ -19,12 +19,18 @@ class TimeLimit
     {
         $limit = (int) ini_get('max_execution_time');
 
-        if ($limit > 0 && function_exists('set_time_limit') && @set_time_limit(0)) {
-            app()->terminating(static fn (): bool => @set_time_limit($limit));
-
-            return 0;
+        if ($limit === 0 || !function_exists('set_time_limit')) {
+            return $limit;
         }
 
-        return $limit;
+        // Read the limit back: Xdebug's coverage mode changes it but returns false.
+        @set_time_limit(0);
+        if ((int) ini_get('max_execution_time') !== 0) {
+            return $limit;
+        }
+
+        app()->terminating(static fn (): bool => @set_time_limit($limit));
+
+        return 0;
     }
 }
