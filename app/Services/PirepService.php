@@ -436,24 +436,26 @@ class PirepService extends Service
             $fields = [];
         }
 
-        // Check if the PIREP has already been submitted
-        $is_already_submitted = in_array($pirep->state, [
-            PirepState::PENDING,
-            PirepState::ACCEPTED,
-            PirepState::CANCELLED,
-            PirepState::REJECTED,
-        ], true);
-
-        if ($is_already_submitted) {
-            throw new PirepError($pirep, 'PIREP has already been submitted');
-        }
-
         $attrs['state'] = PirepState::PENDING;
         $attrs['status'] = PirepPhase::ARRIVED;
         $attrs['submitted_at'] = Carbon::now('UTC');
 
-        $this->writeWithAircraftChange($pirep, $attrs, function () use ($pirep, $attrs): void {
-            $pirep->update(PirepLevelNormalizer::normalize($attrs));
+        DB::transaction(function () use ($pirep, $attrs): void {
+            // Check again under the lock: another request may have filed it meanwhile
+            $is_already_submitted = in_array($this->lockState($pirep), [
+                PirepState::PENDING,
+                PirepState::ACCEPTED,
+                PirepState::CANCELLED,
+                PirepState::REJECTED,
+            ], true);
+
+            if ($is_already_submitted) {
+                throw new PirepError($pirep, 'PIREP has already been submitted');
+            }
+
+            $this->writeWithAircraftChange($pirep, $attrs, function () use ($pirep, $attrs): void {
+                $pirep->update(PirepLevelNormalizer::normalize($attrs));
+            });
         });
         $pirep->refresh();
 
@@ -769,6 +771,16 @@ class PirepService extends Service
         $user_id = $pirep->user_id;
 
         DB::transaction(function () use ($pirep): void {
+            $current = $this->lockState($pirep);
+            if (!$current instanceof PirepState) {
+                return;
+            }
+
+            // The nightly recount only sees what is left, so take the hours off now
+            if ($current === PirepState::ACCEPTED) {
+                $this->uncountAccepted($pirep);
+            }
+
             // Drop journal entries first so they don't dangle. ref_model_id
             // is polymorphic (no FK), so a cascading database delete won't
             // catch them; without this the nightly recalc would still see
@@ -876,9 +888,29 @@ class PirepService extends Service
      */
     public function accept(Pirep $pirep, bool $automatic = false): Pirep
     {
-        // moving from a REJECTED state to ACCEPTED, reconcile statuses
-        if ($pirep->state === PirepState::ACCEPTED) {
+        $counted = DB::transaction(fn (): bool => $this->countAccepted($pirep));
+        if (!$counted) {
             return $pirep;
+        }
+
+        // After the commit: the listeners post the pay and send mail
+        event(new PirepAccepted($pirep, $automatic));
+        event(new ProcessAward($pirep->user));
+
+        return $pirep;
+    }
+
+    /**
+     * Move a PIREP to ACCEPTED and add it to the pilot and aircraft totals.
+     * False when it already was accepted.
+     */
+    private function countAccepted(Pirep $pirep): bool
+    {
+        // moving from a REJECTED state to ACCEPTED, reconcile statuses
+        if ($pirep->state === PirepState::ACCEPTED || $this->lockState($pirep) === PirepState::ACCEPTED) {
+            $pirep->refresh();
+
+            return false;
         }
 
         $ft = $pirep->flight_time;
@@ -898,10 +930,11 @@ class PirepService extends Service
         Log::info('PIREP '.$pirep->id.' state change to ACCEPTED');
 
         $fuel_remain = $pirep->block_fuel->internal() - $pirep->fuel_used->internal();
-        $fuel_on_board = Fuel::make($fuel_remain, config('phpvms.internal_units.fuel'));
+        // A negative fuel_used can push the sum past what the column holds
+        $fuel_on_board = Fuel::make(min($fuel_remain, 999_999), config('phpvms.internal_units.fuel'));
 
         // Update the aircraft
-        $pirep->aircraft->flight_time += $pirep->flight_time;
+        $pirep->aircraft->increment('flight_time', (int) $pirep->flight_time);
         $pirep->aircraft->airport_id = $pirep->arr_airport_id;
         $pirep->aircraft->landing_time = $pirep->updated_at;
         $pirep->aircraft->fuel_onboard = $fuel_on_board;
@@ -910,39 +943,68 @@ class PirepService extends Service
         $pirep->refresh();
 
         $this->setPilotState($pilot, $pirep);
-        event(new PirepAccepted($pirep, $automatic));
-        event(new ProcessAward($pirep->user));
 
-        return $pirep;
+        return true;
     }
 
     public function reject(Pirep $pirep, bool $automatic = false): Pirep
     {
-        // If this was previously ACCEPTED, then reconcile the flight hours
-        // that have already been counted, etc
-        if ($pirep->state === PirepState::ACCEPTED) {
-            $user = $pirep->user;
-            $ft = $pirep->flight_time * -1;
+        $rejected = DB::transaction(function () use ($pirep): bool {
+            $current = $this->lockState($pirep);
+            // Another request got here first. A caller that already set REJECTED still
+            // needs the event, which is how an automatic rejection reaches the pilot
+            if ($current === PirepState::REJECTED && $pirep->state !== PirepState::REJECTED) {
+                $pirep->refresh();
 
-            $this->userSvc->adjustFlightTime($user, $ft);
-            $this->userSvc->adjustFlightCount($user, -1);
-            $this->userSvc->calculatePilotRank($user);
-            $pirep->user->refresh();
+                return false;
+            }
 
-            $pirep->aircraft->flight_time -= $pirep->flight_time;
-            $pirep->aircraft->save();
+            // If this was previously ACCEPTED, then reconcile the flight hours
+            // that have already been counted, etc
+            if ($current === PirepState::ACCEPTED) {
+                $this->uncountAccepted($pirep);
+            }
+
+            // Change the status
+            $pirep->state = PirepState::REJECTED;
+            $pirep->save();
+            $pirep->refresh();
+
+            return true;
+        });
+
+        if (!$rejected) {
+            return $pirep;
         }
-
-        // Change the status
-        $pirep->state = PirepState::REJECTED;
-        $pirep->save();
-        $pirep->refresh();
 
         Log::info('PIREP '.$pirep->id.' state change to REJECTED');
 
         event(new PirepRejected($pirep, $automatic));
 
         return $pirep;
+    }
+
+    /** Take an accepted PIREP back out of the pilot and aircraft totals */
+    private function uncountAccepted(Pirep $pirep): void
+    {
+        // The caller's copy can be older than the stored row, which holds what was counted
+        $stored = Pirep::withTrashed()->lockForUpdate()->findOrFail($pirep->getKey());
+
+        $user = $stored->user;
+        if ($user instanceof User) {
+            $this->userSvc->adjustFlightTime($user, $stored->flight_time * -1);
+            $this->userSvc->adjustFlightCount($user, -1);
+            $this->userSvc->calculatePilotRank($user);
+            $user->refresh();
+        }
+
+        $stored->aircraft?->decrement('flight_time', (int) $stored->flight_time);
+    }
+
+    /** The stored state, with the row locked until the transaction ends */
+    private function lockState(Pirep $pirep): ?PirepState
+    {
+        return Pirep::withTrashed()->whereKey($pirep->getKey())->lockForUpdate()->value('state');
     }
 
     public function setPilotState(User $pilot, Pirep $pirep): void

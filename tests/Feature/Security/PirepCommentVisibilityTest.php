@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Enums\PirepState;
 use App\Models\Pirep;
 use App\Models\PirepComment;
 use App\Models\User;
@@ -46,6 +47,7 @@ it('keeps them from other pilots and from staff who may only look', function (st
 })->with(['another pilot', 'viewer']);
 
 it('shows a guest the PIREP without its comments', function (): void {
+    $this->pirep->update(['state' => PirepState::ACCEPTED]);
     $this->get($this->show)->assertOk()->assertJsonPath('data.id', $this->pirep->id)->assertJsonPath('data.comments', [])
         ->assertDontSee('ACARS note')->assertDontSee('Staff remark');
     $this->get($this->list)->assertUnauthorized();

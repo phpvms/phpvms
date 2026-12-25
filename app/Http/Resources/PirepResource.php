@@ -90,7 +90,10 @@ class PirepResource extends Resource
         $res['flight'] = FlightResource::make($this->whenLoaded('flight'));
 
         // format to kvp
-        $res['fields'] = new PirepFieldCollectionResource($this->fields);
+        $res['fields'] = new PirepFieldCollectionResource(
+            $request->user()?->tokenCan(ApiScope::PirepsRead->value)
+                && $this->resource->readableBy($request->user()) ? $this->fields : collect(),
+        );
 
         // Simbrief info
         $res['simbrief'] = new SimbriefResource($this->whenLoaded('simbrief'));

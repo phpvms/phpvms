@@ -7,6 +7,7 @@ require_once __DIR__.'/Support.php';
 use App\Enums\PirepState;
 use App\Features\Pireps\Livewire\PirepForm;
 use App\Models\Airport;
+use App\Models\Fare;
 use App\Models\Flight;
 use App\Models\Pirep;
 use App\Models\PirepFare;
@@ -114,6 +115,8 @@ it('saves a draft with only the four required fields', function (): void {
 
 it('submits a PIREP with its fares and custom fields', function (): void {
     $fares = $this->fx['fares'];
+    // All fares at once: Postgres returns a rewritten row last, which would reorder them
+    Fare::query()->update(['capacity' => 200]);
     PirepField::query()->create(['name' => 'Landing Notes', 'slug' => 'landing-notes', 'required' => false, 'pirep_source' => 0]);
 
     Livewire::test(PirepForm::class)

@@ -162,7 +162,7 @@ final readonly class SaveManualPirep
     /**
      * @throws PirepFilingDenied
      */
-    private function assertMayFile(User $user, Pirep $pirep): void
+    public function assertMayFile(User $user, Pirep $pirep): void
     {
         // Are they allowed at this airport?
         if (setting('operations.only_flights_from_current')

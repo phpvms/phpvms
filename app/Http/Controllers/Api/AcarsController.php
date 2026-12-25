@@ -11,6 +11,7 @@ use App\Exceptions\PirepNotFound;
 use App\Http\Requests\Acars\EventRequest;
 use App\Http\Requests\Acars\LogRequest;
 use App\Http\Requests\Acars\PositionRequest;
+use App\Http\Requests\Acars\ReadPirepRequest;
 use App\Http\Resources\AcarsRouteResource;
 use App\Http\Resources\PirepResource;
 use App\Models\Acars;
@@ -21,6 +22,7 @@ use App\Services\GeoService;
 use App\Services\Pirep\EventClassifier;
 use Carbon\Carbon;
 use DateTime;
+use Illuminate\Auth\AuthenticationException;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -93,6 +95,9 @@ class AcarsController extends Controller
     public function acars_geojson(string $pirep_id, Request $request): JsonResponse
     {
         $pirep = $this->findPirepOrFail($pirep_id);
+        if (!$pirep->visibleTo($request->user())) {
+            throw new AuthenticationException();
+        }
 
         $geodata = $this->geoSvc->getFeatureFromAcars($pirep);
 
@@ -104,10 +109,8 @@ class AcarsController extends Controller
     /**
      * Return the routes for the ACARS line
      */
-    public function acars_get(string $id, Request $request): AcarsRouteResource
+    public function acars_get(string $id, ReadPirepRequest $request): AcarsRouteResource
     {
-        $this->findPirepOrFail($id);
-
         $acars = Acars::query()
             ->with('pirep')
             ->forPirep($id)
@@ -141,89 +144,95 @@ class AcarsController extends Controller
         $latest = null;
         $latestAt = null;
         $positions = $request->post('positions');
-        foreach ($positions as $position) {
-            $position['pirep_id'] = $id;
-            $position['type'] = AcarsType::FLIGHT_PATH;
+        // One commit per block, as one per row is too slow for a long backlog. The
+        // transaction around each row stays, as a savepoint: a bad row costs only itself.
+        foreach (array_chunk($positions, 500) as $block) {
+            DB::transaction(function () use ($block, $id, &$count, &$latest, &$latestAt): void {
+                foreach ($block as $position) {
+                    $position['pirep_id'] = $id;
+                    $position['type'] = AcarsType::FLIGHT_PATH;
 
-            if (isset($position['altitude'])) {
-                $position['altitude_agl'] ??= $position['altitude'];
+                    if (isset($position['altitude'])) {
+                        $position['altitude_agl'] ??= $position['altitude'];
 
-                $position['altitude_msl'] ??= $position['altitude'];
+                        $position['altitude_msl'] ??= $position['altitude'];
 
-                unset($position['altitude']);
-            }
-
-            if (!$this->isPossiblePosition($position)) {
-                Log::warning('Dropped an ACARS position no aircraft can be at', [
-                    'pirep_id'     => $id,
-                    'lat'          => $position['lat'] ?? null,
-                    'lon'          => $position['lon'] ?? null,
-                    'altitude_agl' => $position['altitude_agl'] ?? null,
-                    'altitude_msl' => $position['altitude_msl'] ?? null,
-                ]);
-
-                continue;
-            }
-
-            // Integer columns; Postgres rejects a decimal (22P02) and the row is lost.
-            foreach (['gs', 'ias'] as $speed) {
-                if (isset($position[$speed]) && is_numeric($position[$speed])) {
-                    $position[$speed] = (int) round((float) $position[$speed]);
-                }
-            }
-
-            if (isset($position['sim_time'])) {
-                if ($position['sim_time'] instanceof DateTime) {
-                    $position['sim_time'] = Carbon::instance($position['sim_time']);
-                } else {
-                    $position['sim_time'] = Carbon::createFromTimeString($position['sim_time']);
-                }
-            }
-
-            if (isset($position['created_at'])) {
-                if ($position['created_at'] instanceof DateTime) {
-                    $position['created_at'] = Carbon::instance($position['created_at']);
-                } else {
-                    $position['created_at'] = Carbon::createFromTimeString($position['created_at']);
-                }
-            }
-
-            try {
-                $written = null;
-
-                // A client id that belongs to another PIREP's row becomes a new row
-                if (!empty($position['id']) && Acars::whereKey($position['id'])->where('pirep_id', '!=', $id)->exists()) {
-                    unset($position['id']);
-                }
-
-                DB::transaction(function () use ($position, &$written): void {
-                    if (!empty($position['id'])) {
-                        // Keyed on the PIREP too, so a racing write can never
-                        // update another PIREP's row; it hits the primary key.
-                        Acars::updateOrInsert(
-                            ['id' => $position['id'], 'pirep_id' => $position['pirep_id']],
-                            $position
-                        );
-
-                        $written = new Acars($position);
-                    } else {
-                        $written = Acars::create($position);
+                        unset($position['altitude']);
                     }
-                });
 
-                // Newest by collection time, not by position in the array: a
-                // batch can carry its points in any order.
-                $collectedAt = $position['created_at'] ?? Carbon::now('UTC');
+                    if (!$this->isPossiblePosition($position)) {
+                        Log::warning('Dropped an ACARS position no aircraft can be at', [
+                            'pirep_id'     => $id,
+                            'lat'          => $position['lat'] ?? null,
+                            'lon'          => $position['lon'] ?? null,
+                            'altitude_agl' => $position['altitude_agl'] ?? null,
+                            'altitude_msl' => $position['altitude_msl'] ?? null,
+                        ]);
 
-                if ($latestAt === null || $collectedAt->greaterThanOrEqualTo($latestAt)) {
-                    $latest = $written;
-                    $latestAt = $collectedAt;
+                        continue;
+                    }
+
+                    // Integer columns; Postgres rejects a decimal (22P02) and the row is lost.
+                    foreach (['gs', 'ias'] as $speed) {
+                        if (isset($position[$speed]) && is_numeric($position[$speed])) {
+                            $position[$speed] = (int) round((float) $position[$speed]);
+                        }
+                    }
+
+                    if (isset($position['sim_time'])) {
+                        if ($position['sim_time'] instanceof DateTime) {
+                            $position['sim_time'] = Carbon::instance($position['sim_time']);
+                        } else {
+                            $position['sim_time'] = Carbon::createFromTimeString($position['sim_time']);
+                        }
+                    }
+
+                    if (isset($position['created_at'])) {
+                        if ($position['created_at'] instanceof DateTime) {
+                            $position['created_at'] = Carbon::instance($position['created_at']);
+                        } else {
+                            $position['created_at'] = Carbon::createFromTimeString($position['created_at']);
+                        }
+                    }
+
+                    try {
+                        $written = null;
+
+                        // A client id that belongs to another PIREP's row becomes a new row
+                        if (!empty($position['id']) && Acars::whereKey($position['id'])->where('pirep_id', '!=', $id)->exists()) {
+                            unset($position['id']);
+                        }
+
+                        DB::transaction(function () use ($position, &$written): void {
+                            if (!empty($position['id'])) {
+                                // Keyed on the PIREP too, so a racing write can never
+                                // update another PIREP's row; it hits the primary key.
+                                Acars::updateOrInsert(
+                                    ['id' => $position['id'], 'pirep_id' => $position['pirep_id']],
+                                    $position
+                                );
+
+                                $written = new Acars($position);
+                            } else {
+                                $written = Acars::create($position);
+                            }
+                        });
+
+                        // Newest by collection time, not by position in the array: a
+                        // batch can carry its points in any order.
+                        $collectedAt = $position['created_at'] ?? Carbon::now('UTC');
+
+                        if ($latestAt === null || $collectedAt->greaterThanOrEqualTo($latestAt)) {
+                            $latest = $written;
+                            $latestAt = $collectedAt;
+                        }
+
+                        $count++;
+                    } catch (QueryException $ex) {
+                        Log::error('Error on adding ACARS position: '.$ex->getMessage());
+                    }
                 }
-
-                $count++;
-            } catch (QueryException $ex) {
-                Log::error('Error on adding ACARS position: '.$ex->getMessage());
-            }
+            });
         }
 
         // Change the PIREP status if it's as SCHEDULED before
@@ -330,43 +339,47 @@ class AcarsController extends Controller
 
         $count = 0;
         $logs = $request->post('logs');
-        foreach ($logs as $log) {
-            $log['pirep_id'] = $id;
+        foreach (array_chunk($logs, 500) as $block) {
+            DB::transaction(function () use ($block, $id, &$count): void {
+                foreach ($block as $log) {
+                    $log['pirep_id'] = $id;
 
-            if (isset($log['sim_time'])) {
-                $log['sim_time'] = Carbon::createFromTimeString($log['sim_time']);
-            }
-
-            if (isset($log['created_at'])) {
-                $log['created_at'] = Carbon::createFromTimeString($log['created_at']);
-            }
-
-            // A client-supplied id is the per-pirep upsert key, not the row's
-            // primary key — leaving it in would set the PK and turn a repost
-            // into a duplicate-key error instead of an update.
-            $log['client_event_id'] = $log['id'] ?? null;
-            unset($log['id']);
-
-            $log = array_merge($log, EventClassifier::classify($log['log']));
-
-            try {
-                DB::transaction(function () use ($log): void {
-                    if ($log['client_event_id'] === null) {
-                        PirepEvent::create($log);
-
-                        return;
+                    if (isset($log['sim_time'])) {
+                        $log['sim_time'] = Carbon::createFromTimeString($log['sim_time']);
                     }
 
-                    PirepEvent::updateOrCreate([
-                        'pirep_id'        => $log['pirep_id'],
-                        'client_event_id' => $log['client_event_id'],
-                    ], $log);
-                });
+                    if (isset($log['created_at'])) {
+                        $log['created_at'] = Carbon::createFromTimeString($log['created_at']);
+                    }
 
-                $count++;
-            } catch (QueryException $ex) {
-                Log::info('Error on adding ACARS log: '.$ex->getMessage());
-            }
+                    // A client-supplied id is the per-pirep upsert key, not the row's
+                    // primary key — leaving it in would set the PK and turn a repost
+                    // into a duplicate-key error instead of an update.
+                    $log['client_event_id'] = $log['id'] ?? null;
+                    unset($log['id']);
+
+                    $log = array_merge($log, EventClassifier::classify($log['log']));
+
+                    try {
+                        DB::transaction(function () use ($log): void {
+                            if ($log['client_event_id'] === null) {
+                                PirepEvent::create($log);
+
+                                return;
+                            }
+
+                            PirepEvent::updateOrCreate([
+                                'pirep_id'        => $log['pirep_id'],
+                                'client_event_id' => $log['client_event_id'],
+                            ], $log);
+                        });
+
+                        $count++;
+                    } catch (QueryException $ex) {
+                        Log::info('Error on adding ACARS log: '.$ex->getMessage());
+                    }
+                }
+            });
         }
 
         return $this->message($count.' logs added', $count);

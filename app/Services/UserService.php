@@ -479,10 +479,11 @@ class UserService extends Service
      */
     public function adjustFlightCount(User $user, int $count): User
     {
+        // Atomic, two PIREPs of one pilot can be accepted at once
+        $user->increment('flights', $count);
         $user->refresh();
-        $old_value = $user->flights;
-        $user->flights += $count;
-        $user->save();
+
+        $old_value = $user->flights - $count;
 
         event(new UserStatsChanged($user, 'flights', $old_value));
 
@@ -494,9 +495,8 @@ class UserService extends Service
      */
     public function adjustFlightTime(User $user, int $minutes): User
     {
+        $user->increment('flight_time', $minutes);
         $user->refresh();
-        $user->flight_time += $minutes;
-        $user->save();
 
         return $user;
     }

@@ -37,7 +37,7 @@ class PirepCommentResource extends Resource
                 'id'       => $user->id,
                 'pilot_id' => $user->pilot_id,
                 'ident'    => $user->ident,
-                'name'     => $user->name,
+                'name'     => $user->name_private,
             ],
         ];
     }

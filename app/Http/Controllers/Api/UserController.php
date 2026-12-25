@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Contracts\Controller;
+use App\Enums\Ability;
 use App\Enums\PirepState;
 use App\Exceptions\BidExistsForFlight;
 use App\Exceptions\BidNotFound;
@@ -39,12 +40,17 @@ class UserController extends Controller
 
     protected function getUserId(Request $request): mixed
     {
-        $id = $request->input('id');
-        if ($id === null || $id === 'me') {
-            return Auth::user()->id;
+        // users/{id}/... carries the id in the route, user/... in the query
+        $id = $request->route('id') ?? $request->input('id');
+        if ($id === null || $id === 'me' || (int) $id === Auth::id()) {
+            return Auth::id();
         }
 
-        return $request->input('id');
+        if (!Auth::user()->can(Ability::View->permission('user'))) {
+            throw new Unauthorized(new Exception("Only staff can read another user's data"));
+        }
+
+        return (int) $id;
     }
 
     /**
@@ -62,9 +68,16 @@ class UserController extends Controller
      */
     public function get(int $id, bool $with_subfleets = true): UserResource
     {
-        $user = $this->userSvc->getUser($id, $with_subfleets);
+        // Bids and the rank's fleet are only for the user and staff
+        $private = $id === Auth::id() || Auth::user()->can(Ability::View->permission('user'));
+
+        $user = $this->userSvc->getUser($id, $with_subfleets && $private);
         if (!$user instanceof User) {
             throw new UserNotFound();
+        }
+
+        if (!$private) {
+            $user->unsetRelation('bids');
         }
 
         return new UserResource($user);

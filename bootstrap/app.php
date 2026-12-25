@@ -78,6 +78,9 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->prependToGroup('web', RespectAlternateVerbs::class);
         $middleware->prependToGroup('api', RespectAlternateVerbs::class);
 
+        // Limiter `api`, see AppServiceProvider
+        $middleware->throttleApi();
+
         // Before any StartSession, panel or web group (Livewire updates): file sessions while the database is fresh, admin routing by site state.
         // TrustProxies first, so its redirects keep the proxy's https scheme and host.
         // ResponseHeaders sits outside SetupGate so its early answers get the headers too.

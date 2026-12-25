@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 require_once __DIR__.'/../Support.php';
 
+use App\Enums\PirepState;
 use App\Features\Hooks\Facades\Hooks;
 use App\Features\Hooks\Fill;
 use App\Features\Pireps\PirepDetailTab;
@@ -29,7 +30,7 @@ beforeEach(function (): void {
 });
 
 it('is public', function (): void {
-    $pirep = Pirep::factory()->create();
+    $pirep = Pirep::factory()->create(['state' => PirepState::ACCEPTED]);
 
     $this->get(route('frontend.pireps.show', ['id' => $pirep->id]))->assertOk();
 });

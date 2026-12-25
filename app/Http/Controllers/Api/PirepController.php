@@ -6,6 +6,7 @@ use App\Contracts\Controller;
 use App\Enums\AcarsType;
 use App\Enums\PirepFieldSource;
 use App\Enums\PirepSource;
+use App\Enums\PirepState;
 use App\Events\PirepUpdated;
 use App\Exceptions\AircraftNotAtAirport;
 use App\Exceptions\AircraftPermissionDenied;
@@ -16,8 +17,10 @@ use App\Http\Requests\Acars\CommentRequest;
 use App\Http\Requests\Acars\FieldsRequest;
 use App\Http\Requests\Acars\FileRequest;
 use App\Http\Requests\Acars\OwnPirepRequest;
+use App\Http\Requests\Acars\PirepFinancesRequest;
 use App\Http\Requests\Acars\PrefileRequest;
 use App\Http\Requests\Acars\ReadCommentsRequest;
+use App\Http\Requests\Acars\ReadPirepRequest;
 use App\Http\Requests\Acars\RouteRequest;
 use App\Http\Requests\Acars\UpdateRequest;
 use App\Http\Resources\AcarsRouteResource;
@@ -26,6 +29,7 @@ use App\Http\Resources\PirepCommentResource;
 use App\Http\Resources\PirepFieldCollectionResource;
 use App\Http\Resources\PirepResource;
 use App\Models\Acars;
+use App\Models\Aircraft;
 use App\Models\Pirep;
 use App\Models\PirepComment;
 use App\Models\PirepFare;
@@ -37,6 +41,7 @@ use App\Services\Finance\PirepFinanceService;
 use App\Services\PirepService;
 use Carbon\Carbon;
 use Exception;
+use Illuminate\Auth\AuthenticationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -59,12 +64,16 @@ class PirepController extends Controller
 
     /**
      * Parse any PIREP added in
+     *
+     * @param list<string> $except more columns the caller may not set on this call
      */
-    protected function parsePirep(Request $request): ?array
+    protected function parsePirep(Request $request, array $except = []): ?array
     {
-        // The state moves only through the service (prefile, file, accept,
-        // reject); the key and the owner are never client-supplied.
-        $attrs = Arr::except($request->input(), ['id', 'state', 'user_id']);
+        // Set by the server. The state moves only through the service; the source and
+        // timestamps decide auto approval, duplicates and the posting date of the pay.
+        $attrs = Arr::except($request->input(), [
+            'id', 'state', 'user_id', 'source', 'submitted_at', 'updated_at', ...$except,
+        ]);
 
         // The API hands out airport ICAOs and clients post them back; store the id.
         foreach (['dpt_airport_id', 'arr_airport_id', 'alt_airport_id'] as $key) {
@@ -73,16 +82,9 @@ class PirepController extends Controller
             }
         }
 
+        // Only prefile takes it: a client dates the flight with it
         if (array_key_exists('created_at', $attrs)) {
             $attrs['created_at'] = Carbon::createFromTimeString($attrs['created_at']);
-        }
-
-        if (array_key_exists('submitted_at', $attrs)) {
-            $attrs['submitted_at'] = Carbon::createFromTimeString($attrs['submitted_at']);
-        }
-
-        if (array_key_exists('updated_at', $attrs)) {
-            $attrs['updated_at'] = Carbon::createFromTimeString($attrs['updated_at']);
         }
 
         return $attrs;
@@ -111,6 +113,24 @@ class PirepController extends Controller
     {
         if ($pirep->read_only) {
             throw new PirepError($pirep, 'PIREP is read-only');
+        }
+    }
+
+    /**
+     * The rank check must run on the aircraft being asked for, not the one on the PIREP
+     *
+     * @param array<string, mixed> $attrs
+     *
+     * @throws AircraftPermissionDenied
+     */
+    protected function checkAircraftChange(User $user, array $attrs): void
+    {
+        if (empty($attrs['aircraft_id']) || !setting('operations.restrict_aircraft_to_rank', false)) {
+            return;
+        }
+
+        if (!$user->allowedAircraft()->whereKey($attrs['aircraft_id'])->exists()) {
+            throw new AircraftPermissionDenied($user, Aircraft::findOrFail($attrs['aircraft_id']));
         }
     }
 
@@ -181,6 +201,9 @@ class PirepController extends Controller
         ];
 
         $pirep = Pirep::with($with)->findOrFail($id);
+        if (!$pirep->visibleTo(request()->user())) {
+            throw new AuthenticationException();
+        }
 
         return new PirepResource($pirep);
     }
@@ -236,18 +259,10 @@ class PirepController extends Controller
         $this->checkCancelled($pirep);
         $this->checkReadOnly($pirep);
 
-        $attrs = $this->parsePirep($request);
+        $attrs = $this->parsePirep($request, ['created_at']);
         $attrs['user_id'] = Auth::id();
 
-        // If aircraft is being changed, see if this user is allowed to fly this aircraft
-        if (array_key_exists('aircraft_id', $attrs)
-            && setting('operations.restrict_aircraft_to_rank', false)
-        ) {
-            $can_use_ac = $user->allowedAircraft()->whereKey($pirep->aircraft_id)->exists();
-            if (!$can_use_ac) {
-                throw new AircraftPermissionDenied($user, $pirep->aircraft);
-            }
-        }
+        $this->checkAircraftChange($user, $attrs);
 
         $fields = $this->getFields($request);
         $fares = $this->getFares($request);
@@ -279,17 +294,9 @@ class PirepController extends Controller
         $this->checkCancelled($pirep);
         $this->checkReadOnly($pirep);
 
-        $attrs = $this->parsePirep($request);
+        $attrs = $this->parsePirep($request, ['created_at']);
 
-        // If aircraft is being changed, see if this user is allowed to fly this aircraft
-        if (array_key_exists('aircraft_id', $attrs)
-            && setting('operations.restrict_aircraft_to_rank', false)
-        ) {
-            $can_use_ac = $user->allowedAircraft()->whereKey($pirep->aircraft_id)->exists();
-            if (!$can_use_ac) {
-                throw new AircraftPermissionDenied($user, $pirep->aircraft);
-            }
-        }
+        $this->checkAircraftChange($user, $attrs);
 
         try {
             $fields = $this->getFields($request);
@@ -368,7 +375,7 @@ class PirepController extends Controller
     /**
      * Get all of the fields for a PIREP
      */
-    public function fields_get(string $pirep_id): PirepFieldCollectionResource
+    public function fields_get(string $pirep_id, ReadPirepRequest $request): PirepFieldCollectionResource
     {
         $pirep = Pirep::findOrFail($pirep_id);
 
@@ -393,7 +400,7 @@ class PirepController extends Controller
      * @throws UnexpectedValueException
      * @throws InvalidArgumentException
      */
-    public function finances_get(string $id): AnonymousResourceCollection
+    public function finances_get(string $id, ReadPirepRequest $request): AnonymousResourceCollection
     {
         $pirep = Pirep::findOrFail($id);
         $transactions = $this->journalTransactions->build($pirep);
@@ -406,9 +413,13 @@ class PirepController extends Controller
      * @throws InvalidArgumentException
      * @throws Exception
      */
-    public function finances_recalculate(string $id, OwnPirepRequest $request): AnonymousResourceCollection
+    public function finances_recalculate(string $id, PirepFinancesRequest $request): AnonymousResourceCollection
     {
         $pirep = Pirep::findOrFail($id);
+        if ($pirep->state !== PirepState::ACCEPTED) {
+            throw new PirepError($pirep, 'Finances can only be recalculated for an accepted PIREP');
+        }
+
         $this->financeSvc->processFinancesForPirep($pirep);
 
         $pirep->refresh();
@@ -418,10 +429,8 @@ class PirepController extends Controller
         return JournalTransactionResource::collection($transactions['transactions']);
     }
 
-    public function route_get(string $id, Request $request): AnonymousResourceCollection
+    public function route_get(string $id, ReadPirepRequest $request): AnonymousResourceCollection
     {
-        Pirep::find($id);
-
         return AcarsRouteResource::collection(Acars::with('pirep')->where([
             'pirep_id' => $id,
             'type'     => AcarsType::ROUTE,
@@ -468,7 +477,8 @@ class PirepController extends Controller
             if (isset($position['id'])) {
                 // Keyed on the PIREP too, so a racing write can never update
                 // another PIREP's row; it hits the primary key.
-                Acars::updateOrInsert(['id' => $position['id'], 'pirep_id' => $id], $position);
+                // Through the model, which drops unknown keys and maps `altitude`
+                Acars::updateOrCreate(['id' => $position['id'], 'pirep_id' => $id], $position);
             } else {
                 $acars = Acars::create($position);
                 $acars->save();

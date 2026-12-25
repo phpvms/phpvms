@@ -11,12 +11,20 @@ use Override;
 
 class LogRequest extends FormRequest
 {
+    protected ?string $rowKey = 'logs';
+
     #[Override]
     public function authorize(): bool
     {
         $pirep = Pirep::findOrFail($this->route('pirep_id'), ['user_id']);
 
         return $pirep->user_id === Auth::id();
+    }
+
+    #[Override]
+    protected function prepareForValidation(): void
+    {
+        $this->limitBatch('logs', 20000);
     }
 
     #[Override]

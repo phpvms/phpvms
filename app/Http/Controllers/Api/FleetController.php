@@ -36,16 +36,18 @@ class FleetController extends Controller
      */
     public function get_aircraft(string $id, Request $request): AircraftResource
     {
-        $where = [];
-        if ($request->filled('type')) {
-            $where[$request->input('type')] = $id;
-        } else {
-            $where['id'] = $id;
+        // `type` picks the lookup column, these are the supported ones
+        $type = $request->input('type');
+        if (!in_array($type, ['id', 'registration', 'icao', 'iata', 'fin', 'hex_code'], true)) {
+            $type = 'id';
         }
 
+        // Postgres fails on a text value for the integer key
+        abort_if($type === 'id' && !ctype_digit($id), 404);
+
         $aircraft = Aircraft::with('subfleet.fares')
-            ->where($where)
-            ->first();
+            ->where($type, $id)
+            ->firstOrFail();
 
         return new AircraftResource($aircraft);
     }
