@@ -19,6 +19,7 @@ use App\Support\HttpClient;
 use App\Support\Timezonelist;
 use Exception;
 use Illuminate\Contracts\Validation\Validator;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Foundation\Auth\RegistersUsers;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -88,7 +89,7 @@ class RegisterController extends Controller
             }
 
             $invite = Invite::find($request->input('invite'));
-            if (!$invite || $invite->token !== $request->input('token')) {
+            if (!$invite || !hash_equals($invite->token, (string) $request->input('token'))) {
                 abort(403, 'Invalid invite');
             }
 
@@ -200,7 +201,7 @@ class RegisterController extends Controller
             }
 
             $invite = Invite::find($request->input('invite'));
-            if (!$invite || $invite->token !== base64_decode((string) $request->input('invite_token'))) {
+            if (!$invite || !hash_equals($invite->token, base64_decode((string) $request->input('invite_token')))) {
                 abort(403, 'Invalid invite');
             }
 
@@ -216,9 +217,15 @@ class RegisterController extends Controller
                 abort(403, 'Invite is for a different email address');
             }
 
-            $invite->update([
-                'usage_count' => $invite->usage_count + 1,
-            ]);
+            // Count the use in one statement, so the limit holds.
+            $claimed = Invite::query()
+                ->whereKey($invite->id)
+                ->where(fn (Builder $q) => $q->whereNull('usage_limit')
+                    ->orWhere('usage_limit', 0)
+                    ->orWhereColumn('usage_count', '<', 'usage_limit'))
+                ->increment('usage_count');
+
+            abort_if($claimed === 0, 403, 'Invite has been used too many times');
         }
 
         // Take the form's fields only; the model's other columns are set by phpvms and by staff.

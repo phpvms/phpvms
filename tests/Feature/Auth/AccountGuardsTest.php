@@ -3,10 +3,12 @@
 declare(strict_types=1);
 use App\Models\Airline;
 use App\Models\Airport;
+use App\Models\Invite;
 use App\Models\User;
 use App\Models\UserField;
 use App\Models\UserFieldValue;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 
@@ -77,4 +79,25 @@ test('a sign-up password needs eight characters', function (): void {
         ->assertSessionHasErrors('password');
     $this->post('/register', signUp(['password' => 'eight888', 'password_confirmation' => 'eight888']))
         ->assertSessionHasNoErrors()->assertRedirect('/dashboard');
+});
+
+test('an invite counts its last use once', function (): void {
+    Notification::fake();
+    User::factory()->create();
+    updateSetting('general.invite_only_registrations', true);
+    $invite = Invite::create(['token' => 'secret-token', 'usage_limit' => 1, 'usage_count' => 0]);
+    $data = signUp(['invite' => $invite->id, 'invite_token' => base64_encode('secret-token')]);
+
+    // The count changes after this request has read the invite.
+    $raced = false;
+    DB::listen(function ($query) use (&$raced, $invite): void {
+        if (!$raced && str_starts_with($query->sql, 'select') && str_contains($query->sql, '"invites"')) {
+            $raced = true;
+            Invite::whereKey($invite->id)->update(['usage_count' => 1]);
+        }
+    });
+
+    $this->post('/register', $data)->assertForbidden();
+
+    expect(User::where('email', 'new@example.test')->exists())->toBeFalse();
 });
