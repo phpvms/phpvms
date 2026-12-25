@@ -59,6 +59,7 @@ use App\Http\Middleware\InstalledCheck;
 use App\Http\Middleware\SetupGate;
 use App\Models\Role;
 use App\Models\User;
+use App\Notifications\SiteUrlChannelManager;
 use App\Policies\Filament\ActivityPolicy;
 use App\Services\AddonSettingService;
 use App\Services\ImageUploadService;
@@ -108,6 +109,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Events\MigrationsEnded;
 use Illuminate\Foundation\AliasLoader;
 use Illuminate\Foundation\Application;
+use Illuminate\Notifications\ChannelManager;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\App;
@@ -444,6 +446,9 @@ class AppServiceProvider extends ServiceProvider
     #[Override]
     public function register(): void
     {
+        // Notification links use APP_URL.
+        $this->app->extend(ChannelManager::class, static fn ($manager, $app): SiteUrlChannelManager => new SiteUrlChannelManager($app));
+
         LegacyEnumAliases::register();
         $this->app->singleton(LegacyModuleLinks::class);
 

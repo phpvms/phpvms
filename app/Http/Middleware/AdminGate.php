@@ -12,7 +12,9 @@ use App\Filament\Pages\Dashboard;
 use App\Filament\Pages\SystemUpdates;
 use App\Filament\Setup\CreateFirstUser;
 use App\Filament\Setup\WebInstaller;
+use App\Models\Role;
 use App\Models\User;
+use App\Notifications\SiteUrlChannelManager;
 use Closure;
 use Filament\Facades\Filament;
 use Filament\Livewire\DatabaseNotifications;
@@ -48,13 +50,17 @@ class AdminGate implements Middleware
 
     public function handle(Request $request, Closure $next)
     {
+        $user = Filament::auth()->user();
+
+        if ($user instanceof User && $user->hasRole(Role::superAdminName().'|admin')) {
+            SiteUrlChannelManager::remember($request);
+        }
+
         $updatePending = $this->state->of($request) === SiteState::UpdatePending;
 
         if (!$updatePending && setting('general.setup_completed', true)) {
             return $next($request);
         }
-
-        $user = Filament::auth()->user();
 
         if (!$user instanceof User || !$user->hasAdminAccess()) {
             return $next($request);

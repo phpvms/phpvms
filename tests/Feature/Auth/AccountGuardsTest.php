@@ -3,16 +3,22 @@
 declare(strict_types=1);
 
 use App\Enums\UserState;
+use App\Http\Middleware\AdminGate;
 use App\Models\Airline;
 use App\Models\Airport;
 use App\Models\Invite;
 use App\Models\User;
 use App\Models\UserField;
 use App\Models\UserFieldValue;
+use Database\Seeders\RolesPermissionsSeeder;
+use Illuminate\Mail\Events\MessageSent;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
+
+use function Pest\Laravel\seed;
 
 function signUp(array $extra = []): array
 {
@@ -165,4 +171,43 @@ test('the login limit holds per account when the client address changes', functi
     }
 
     $response->assertTooManyRequests();
+});
+
+test('mail links use APP_URL', function (): void {
+    $user = pilotWithPassword();
+    config(['app.url' => 'https://va.example.test']);
+    $mail = '';
+    Event::listen(function (MessageSent $event) use (&$mail): void {
+        $mail .= $event->sent->getOriginalMessage()->toString();
+    });
+
+    $this->post('/password/email', ['email' => $user->email], ['X-Forwarded-Host' => 'other.example']);
+
+    // Undo the quoted-printable line wrapping.
+    expect(quoted_printable_decode($mail))->toContain('https://va.example.test/password/reset/')->not->toContain('other.example')
+        // Only while sending: the rest of the request is unchanged.
+        ->and(url('/x'))->not->toStartWith('https://va.example.test');
+});
+
+test('with a blank APP_URL, mail links use the address an admin signed in on', function (): void {
+    seed(RolesPermissionsSeeder::class);
+    $this->withMiddleware(AdminGate::class);
+    $pilot = pilotWithPassword();
+    config(['app.url' => '']);
+    $mail = '';
+    Event::listen(function (MessageSent $event) use (&$mail): void {
+        $mail .= $event->sent->getOriginalMessage()->toString();
+    });
+
+    // Only an admin visit records the address.
+    $this->get('https://other.example/admin');
+    $this->actingAs($pilot)->get('https://other.example/admin')->assertForbidden();
+    reloadGuard();
+    $this->actingAs(createAdminUser())->get('https://va.example.test/admin')->assertOk();
+
+    $this->flushSession();
+    reloadGuard();
+    $this->post('/password/email', ['email' => $pilot->email], ['X-Forwarded-Host' => 'other.example']);
+
+    expect(quoted_printable_decode($mail))->toContain('https://va.example.test/password/reset/')->not->toContain('other.example');
 });
