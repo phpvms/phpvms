@@ -172,7 +172,7 @@ it('moves impossible numbers to the nearest limit and lets signed ones be', func
         ->and($filed->flight_time)->toBe(10080)
         ->and($filed->fuel_used->internal())->toEqual(-500)
         ->and($filed->landing_rate)->toEqual(-300)
-        ->and($filed->aircraft->fuel_onboard->internal())->toEqual(999_999 + 500)
+        ->and($filed->aircraft->fuel_onboard->internal())->toEqual(999_999)
         ->and($filed->transactions()->where('memo', 'like', 'Fuel Cost%')->sum('debit'))->toEqual(0);
 });
 

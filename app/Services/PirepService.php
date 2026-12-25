@@ -930,7 +930,8 @@ class PirepService extends Service
         Log::info('PIREP '.$pirep->id.' state change to ACCEPTED');
 
         $fuel_remain = $pirep->block_fuel->internal() - $pirep->fuel_used->internal();
-        $fuel_on_board = Fuel::make($fuel_remain, config('phpvms.internal_units.fuel'));
+        // A negative fuel_used can push the sum past what the column holds
+        $fuel_on_board = Fuel::make(min($fuel_remain, 999_999), config('phpvms.internal_units.fuel'));
 
         // Update the aircraft
         $pirep->aircraft->increment('flight_time', (int) $pirep->flight_time);
