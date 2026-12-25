@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Auth;
 
+use App\Models\User;
 use Illuminate\Auth\EloquentUserProvider;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Model;
@@ -35,7 +36,7 @@ class InstallSafeUserProvider extends EloquentUserProvider
     #[Override]
     public function retrieveById($identifier): ?Authenticatable
     {
-        return $this->tolerateMissingTable(fn () => parent::retrieveById($identifier));
+        return $this->onlyAllowed($this->tolerateMissingTable(fn () => parent::retrieveById($identifier)));
     }
 
     /**
@@ -44,7 +45,19 @@ class InstallSafeUserProvider extends EloquentUserProvider
     #[Override]
     public function retrieveByToken($identifier, #[SensitiveParameter] $token): ?Authenticatable
     {
-        return $this->tolerateMissingTable(fn () => parent::retrieveByToken($identifier, $token));
+        return $this->onlyAllowed($this->tolerateMissingTable(fn () => parent::retrieveByToken($identifier, $token)));
+    }
+
+    /**
+     * A session, remember cookie or token stops working when the account may no longer sign in.
+     * Credential lookups are left alone so login can show the reason.
+     *
+     * @param  (Authenticatable&Model)|null $user
+     * @return (Authenticatable&Model)|null
+     */
+    private function onlyAllowed(?Authenticatable $user): ?Authenticatable
+    {
+        return $user instanceof User && !BlockedUserResponse::canSignIn($user) ? null : $user;
     }
 
     /**

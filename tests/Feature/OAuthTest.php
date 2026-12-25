@@ -166,8 +166,8 @@ function oauthRegistrationPayload(string $email, ?string $attempt = 'registratio
     ];
 
     if ($attempt === null) {
-        $payload['password'] = 'secret';
-        $payload['password_confirmation'] = 'secret';
+        $payload['password'] = 'secret-password';
+        $payload['password_confirmation'] = 'secret-password';
     }
 
     return $payload;

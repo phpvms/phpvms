@@ -58,8 +58,8 @@ function getUserData(): array
         'email'                 => 'test@phpvms.net',
         'airline_id'            => $airline->id,
         'home_airport_id'       => $home->id,
-        'password'              => 'secret',
-        'password_confirmation' => 'secret',
+        'password'              => 'secret-password',
+        'password_confirmation' => 'secret-password',
         'toc_accepted'          => true,
     ];
 }

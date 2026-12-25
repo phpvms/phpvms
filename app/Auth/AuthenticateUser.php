@@ -40,7 +40,7 @@ final readonly class AuthenticateUser
         return $user;
     }
 
-    private function findUser(string $login): ?User
+    public function findUser(string $login): ?User
     {
         $login = trim($login);
 

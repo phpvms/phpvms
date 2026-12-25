@@ -15,6 +15,7 @@ use App\Http\Middleware\DisableActivityLoggingByDefault;
 use App\Http\Middleware\InstalledCheck;
 use App\Http\Middleware\PreventRequestsDuringSetup;
 use App\Http\Middleware\RespectAlternateVerbs;
+use App\Http\Middleware\ResponseHeaders;
 use App\Http\Middleware\SetActiveLanguage;
 use App\Http\Middleware\SetActiveTheme;
 use App\Http\Middleware\SetupGate;
@@ -79,7 +80,11 @@ return Application::configure(basePath: dirname(__DIR__))
 
         // Before any StartSession, panel or web group (Livewire updates): file sessions while the database is fresh, admin routing by site state.
         // TrustProxies first, so its redirects keep the proxy's https scheme and host.
-        $middleware->prepend([TrustProxies::class, SetupGate::class]);
+        // ResponseHeaders sits outside SetupGate so its early answers get the headers too.
+        $middleware->prepend([TrustProxies::class, ResponseHeaders::class, SetupGate::class]);
+
+        // A password change or reset ends the account's other sessions.
+        $middleware->authenticateSessions();
 
         // Public API routes answer "not installed" before setup too.
         $middleware->appendToGroup('api', InstalledCheck::class);
