@@ -50,23 +50,33 @@ final class AddonVersions
     }
 
     /**
-     * True when $candidate comes before $current, pre-releases included: 2.0.0-rc1
-     * is older than 2.0.0. False when either side is not a version.
+     * True when $candidate comes before $current. A pre-release comes before its
+     * release, and two pre-releases sort by name and number. False when either
+     * side is not a version.
      */
     public static function isOlder(?string $candidate, ?string $current): bool
     {
-        $candidate = self::withPreRelease($candidate ?? '');
-        $current = self::withPreRelease($current ?? '');
+        $candidateCore = self::normalise($candidate ?? '');
+        $currentCore = self::normalise($current ?? '');
 
-        return $candidate !== null && $current !== null && version_compare($candidate, $current, '<');
+        if ($candidateCore === null || $currentCore === null) {
+            return false;
+        }
+
+        if ($candidateCore !== $currentCore) {
+            return version_compare($candidateCore, $currentCore, '<');
+        }
+
+        // Not version_compare(): it ranks "preview" above the release.
+        $candidatePre = self::preRelease((string) $candidate);
+        $currentPre = self::preRelease((string) $current);
+
+        return $candidatePre !== '' && ($currentPre === '' || strnatcasecmp($candidatePre, $currentPre) < 0);
     }
 
-    private static function withPreRelease(string $version): ?string
+    private static function preRelease(string $version): string
     {
-        $core = self::normalise($version);
-        $preRelease = explode('-', explode('+', trim($version))[0], 2)[1] ?? '';
-
-        return $core === null || $preRelease === '' ? $core : $core.'-'.$preRelease;
+        return explode('-', explode('+', trim($version))[0], 2)[1] ?? '';
     }
 
     /**

@@ -55,6 +55,7 @@ it('refuses an update that is another addon or an older version', function (stri
     'another addon'                => ['acme/other', '3.0.0'],
     'older version'                => ['acme/guarded', '1.9.0'],
     'pre-release of the installed' => ['acme/guarded', '2.0.0-rc1'],
+    'preview of the installed'     => ['acme/guarded', '2.0.0-preview1'],
     'earlier pre-release'          => ['acme/guarded', '2.0.0-rc1', '2.0.0-rc2'],
 ]);
 
