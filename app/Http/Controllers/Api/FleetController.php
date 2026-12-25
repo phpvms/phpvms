@@ -42,6 +42,9 @@ class FleetController extends Controller
             $type = 'id';
         }
 
+        // Postgres fails on a text value for the integer key
+        abort_if($type === 'id' && !ctype_digit($id), 404);
+
         $aircraft = Aircraft::with('subfleet.fares')
             ->where($type, $id)
             ->firstOrFail();
