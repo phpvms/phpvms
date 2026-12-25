@@ -23,6 +23,7 @@ class UpdateRequest extends FormRequest
     protected function prepareForValidation(): void
     {
         $this->limitBatch('fares', 100);
+        $this->limitBatch('fields', 200);
         $this->clampNumbers();
     }
 

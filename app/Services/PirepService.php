@@ -951,7 +951,7 @@ class PirepService extends Service
     {
         $rejected = DB::transaction(function () use ($pirep): bool {
             $current = $this->lockState($pirep);
-            if ($current === PirepState::REJECTED && $pirep->state !== PirepState::REJECTED) {
+            if ($current === PirepState::REJECTED) {
                 $pirep->refresh();
 
                 return false;
@@ -985,21 +985,24 @@ class PirepService extends Service
     /** Take an accepted PIREP back out of the pilot and aircraft totals */
     private function uncountAccepted(Pirep $pirep): void
     {
-        $user = $pirep->user;
+        // The caller's copy can be older than the stored row, which holds what was counted
+        $stored = Pirep::withTrashed()->lockForUpdate()->findOrFail($pirep->getKey());
+
+        $user = $stored->user;
         if ($user instanceof User) {
-            $this->userSvc->adjustFlightTime($user, $pirep->flight_time * -1);
+            $this->userSvc->adjustFlightTime($user, $stored->flight_time * -1);
             $this->userSvc->adjustFlightCount($user, -1);
             $this->userSvc->calculatePilotRank($user);
             $user->refresh();
         }
 
-        $pirep->aircraft?->decrement('flight_time', (int) $pirep->flight_time);
+        $stored->aircraft?->decrement('flight_time', (int) $stored->flight_time);
     }
 
     /** The stored state, with the row locked until the transaction ends */
     private function lockState(Pirep $pirep): ?PirepState
     {
-        return Pirep::whereKey($pirep->getKey())->lockForUpdate()->value('state');
+        return Pirep::withTrashed()->whereKey($pirep->getKey())->lockForUpdate()->value('state');
     }
 
     public function setPilotState(User $pilot, Pirep $pirep): void

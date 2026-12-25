@@ -12,6 +12,7 @@ use App\Models\Fare;
 use App\Models\Pirep;
 use App\Models\PirepComment;
 use App\Models\PirepFare;
+use App\Models\PirepFieldValue;
 use App\Models\Subfleet;
 use App\Models\User;
 use App\Services\FareService;
@@ -251,6 +252,15 @@ it('counts a PIREP once however often it is accepted, rejected or filed', functi
     expect($pilot->fresh()->flights)->toBe(0)
         ->and($pilot->fresh()->flight_time)->toBe(0);
 
+    // A copy loaded before the flight time was stored still takes off what was counted
+    $late = pirepIn(PirepState::PENDING);
+    $stale = Pirep::find($late->id);
+    $late->update(['flight_time' => 120]);
+    $svc->accept($late);
+    $svc->delete($stale);
+
+    expect($late->user->fresh()->flight_time)->toBe(0);
+
     $filing = pirepIn(PirepState::IN_PROGRESS);
     $stale = Pirep::find($filing->id);
     $svc->file($filing);
@@ -276,3 +286,22 @@ it('hides the text of an unexpected error unless debug is on', function (bool $d
 
     expect($message)->toBe($debug ? 'SQLSTATE detail' : 'Internal server error');
 })->with([true, false]);
+
+it('returns custom fields to the pilot and PIREP staff only', function (): void {
+    $pirep = pirepIn(PirepState::ACCEPTED);
+    PirepFieldValue::create(['pirep_id' => $pirep->id, 'name' => 'Gate', 'slug' => 'gate', 'value' => 'C41', 'source' => 0]);
+    $uri = '/api/pireps/'.$pirep->id;
+
+    $this->getJson($uri)->assertOk()->assertDontSee('C41');
+    apiAs($pirep->user);
+    $this->getJson($uri)->assertJsonPath('data.fields.Gate', 'C41');
+    $this->postJson($uri.'/update', ['fields' => array_fill(0, 201, 'x')])->assertStatus(400);
+});
+
+it('counts requests against every credential sent', function (): void {
+    $user = User::factory()->create();
+    $call = fn (string $bearer) => $this->getJson('/api/user', ['x-api-key' => $user->api_key, 'Authorization' => 'Bearer '.$bearer]);
+
+    $first = (int) $call('one')->headers->get('X-RateLimit-Remaining');
+    expect((int) $call('two')->headers->get('X-RateLimit-Remaining'))->toBeLessThan($first);
+});

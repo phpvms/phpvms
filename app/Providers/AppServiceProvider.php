@@ -159,12 +159,13 @@ class AppServiceProvider extends ServiceProvider
         // Far above what an ACARS client sends, also when it replays a backlog. The IP
         // limit is high because every user can share one address behind a proxy.
         RateLimiter::for('api', function (Request $request): array {
-            $key = $request->bearerToken() ?? $request->header('x-api-key') ?? $request->header('Authorization');
+            // Each credential sent has its own count, whichever of them signs the request in
+            $keys = array_unique(array_filter([$request->bearerToken(), $request->header('x-api-key'), $request->header('Authorization')]));
 
-            return array_filter([
-                $key === null ? null : Limit::perMinute(1200)->by('key:'.hash('xxh128', $key)),
+            return [
+                ...array_map(fn (string $key): Limit => Limit::perMinute(1200)->by('key:'.hash('xxh128', $key)), array_values($keys)),
                 Limit::perMinute(6000)->by('ip:'.$request->ip()),
-            ]);
+            ];
         });
 
         // Gates must also hold for Livewire updates from a page opened before setup was reset.
