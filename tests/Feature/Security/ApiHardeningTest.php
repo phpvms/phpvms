@@ -19,6 +19,7 @@ use App\Services\FareService;
 use App\Services\GeoService;
 use App\Services\PirepService;
 use App\Support\Money;
+use Laravel\Passport\Passport;
 use Spatie\Permission\Models\Permission;
 
 function pirepIn(PirepState $state, array $attrs = []): Pirep
@@ -293,6 +294,10 @@ it('returns custom fields to the pilot and PIREP staff only', function (): void 
     $uri = '/api/pireps/'.$pirep->id;
 
     $this->getJson($uri)->assertOk()->assertDontSee('C41');
+
+    // A token without pireps:read gets none, even the pilot's own
+    Passport::actingAs($pirep->user, ['user:read']);
+    $this->withHeader('Authorization', 'Bearer x')->getJson('/api/user/pireps')->assertOk()->assertDontSee('C41');
     apiAs($pirep->user);
     $this->getJson($uri)->assertJsonPath('data.fields.Gate', 'C41');
     $this->postJson($uri.'/update', ['fields' => array_fill(0, 201, 'x')])->assertStatus(400);

@@ -951,7 +951,9 @@ class PirepService extends Service
     {
         $rejected = DB::transaction(function () use ($pirep): bool {
             $current = $this->lockState($pirep);
-            if ($current === PirepState::REJECTED) {
+            // Another request got here first. A caller that already set REJECTED still
+            // needs the event, which is how an automatic rejection reaches the pilot
+            if ($current === PirepState::REJECTED && $pirep->state !== PirepState::REJECTED) {
                 $pirep->refresh();
 
                 return false;

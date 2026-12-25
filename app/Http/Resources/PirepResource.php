@@ -91,7 +91,8 @@ class PirepResource extends Resource
 
         // format to kvp
         $res['fields'] = new PirepFieldCollectionResource(
-            $this->resource->readableBy($request->user()) ? $this->fields : collect(),
+            $request->user()?->tokenCan(ApiScope::PirepsRead->value)
+                && $this->resource->readableBy($request->user()) ? $this->fields : collect(),
         );
 
         // Simbrief info
