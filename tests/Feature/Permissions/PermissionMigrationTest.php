@@ -63,6 +63,21 @@ it('collapses a v7 permission group to three abilities', function (): void {
     expect(Permission::where('name', 'force-delete:aircraft')->exists())->toBeFalse();
 });
 
+it('maps v7 permission names that differ and leaves unmatched ones out', function (string $old, array $expected): void {
+    seedV7ExportTables();
+
+    DB::table('v7_exported_roles')->insert(['name' => 'Staff', 'disable_activity_checks' => false]);
+    DB::table('v7_exported_permission_role')->insert(['role_name' => 'Staff', 'permission_name' => $old]);
+
+    runImportMigration();
+
+    expect(Role::where('name', 'Staff')->first()->permissions->pluck('name')->sort()->values()->all())->toBe($expected);
+})->with([
+    'fleet' => ['fleet', ['delete:subfleet', 'edit:subfleet', 'view:subfleet']],
+    'logs'  => ['logs', ['view-logs']],
+    'files' => ['files', []],
+]);
+
 it('renames the admin role and preserves assignments and the activity flag', function (): void {
     seedV7ExportTables();
 
