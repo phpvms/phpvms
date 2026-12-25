@@ -154,3 +154,15 @@ test('changing your own password keeps you signed in', function (): void {
     $this->get('/api/activity')->assertOk();
     expect(Hash::check('another-password', $user->fresh()->password))->toBeTrue();
 });
+
+test('the login limit holds per account when the client address changes', function (): void {
+    $user = pilotWithPassword(['pilot_id' => 7]);
+    // The same pilot, typed as email and as two pilot IDs.
+    $logins = [$user->email, $user->ident, $user->airline->icao.'007'];
+
+    foreach (range(1, 11) as $attempt) {
+        $response = $this->post('/login', ['email' => $logins[$attempt % 3], 'password' => 'wrong'], ['X-Forwarded-For' => '10.0.0.'.$attempt]);
+    }
+
+    $response->assertTooManyRequests();
+});

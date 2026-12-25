@@ -71,10 +71,17 @@ class FortifyServiceProvider extends ServiceProvider
 
     private function configureRateLimiting(): void
     {
-        RateLimiter::for('login', function (Request $request): Limit {
-            $throttleKey = Str::transliterate(Str::lower((string) $request->input(Fortify::username())).'|'.$request->ip());
+        RateLimiter::for('login', function (Request $request): array {
+            $input = (string) $request->input(Fortify::username());
+            $login = Str::transliterate(Str::lower($input));
 
-            return Limit::perMinute(5)->by($throttleKey);
+            // The second limit counts per user, since one pilot ID can be typed many ways.
+            $account = app(AuthenticateUser::class)->findUser($input)->id ?? $login;
+
+            return [
+                Limit::perMinute(5)->by($login.'|'.$request->ip()),
+                Limit::perMinute(10)->by('account|'.$account),
+            ];
         });
 
         RateLimiter::for('two-factor', fn (Request $request): Limit => Limit::perMinute(5)->by((string) $request->session()->get('login.id')));
