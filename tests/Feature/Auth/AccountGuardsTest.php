@@ -219,3 +219,13 @@ test('signed-in and sign-in pages refuse to be framed, public pages stay embedda
     $this->get('/live')->assertHeaderMissing('X-Frame-Options');
     $this->actingAs($user)->get('/live')->assertHeader('X-Frame-Options', 'SAMEORIGIN');
 });
+
+test('the logout link works from the same site only', function (): void {
+    $user = pilotWithPassword();
+
+    $this->actingAs($user)->get('/logout', ['Sec-Fetch-Site' => 'cross-site'])->assertRedirect('/');
+    $this->assertAuthenticated();
+
+    $this->get('/logout', ['Sec-Fetch-Site' => 'same-origin']);
+    $this->assertGuest();
+});

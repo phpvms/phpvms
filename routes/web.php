@@ -28,6 +28,7 @@ use App\Http\Controllers\Frontend\UserController;
 use App\Http\Controllers\Frontend\WeatherController;
 use App\Http\Controllers\ThemeAssetController;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\RefuseCrossSite;
 use Illuminate\Auth\Events\Logout;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Http\RedirectResponse;
@@ -187,7 +188,9 @@ Route::post('/oauth/{provider}/backchannel-logout', OidcBackChannelLogoutControl
 
 // Sign-in, sign-out and password confirmation come from Fortify (config/fortify.php);
 // the links in the themes still sign out with a GET.
-Route::get('/logout', [AuthenticatedSessionController::class, 'destroy'])->name(Logout::class);
+Route::get('/logout', [AuthenticatedSessionController::class, 'destroy'])
+    ->middleware(RefuseCrossSite::class)
+    ->name(Logout::class);
 Route::get('/admin/login', AdminLoginController::class)->name('admin.login');
 Auth::routes(['verify' => true, 'login' => false, 'logout' => false, 'confirm' => false]);
 
