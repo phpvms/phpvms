@@ -23,7 +23,6 @@ class FlightService extends Service
 {
     public function __construct(
         private readonly AirportService $airportSvc,
-        private readonly BidService $bidSvc,
     ) {}
 
     /**
@@ -263,7 +262,7 @@ class FlightService extends Service
      */
     public function deleteFlight(Flight $flight): void
     {
-        $this->bidSvc->removeBidsForFlight($flight);
+        // FlightObserver removes the bids, however a flight is deleted
         $flight->delete();
     }
 

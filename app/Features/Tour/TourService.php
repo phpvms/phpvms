@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Features\Tour;
 
 use App\Contracts\Service;
+use App\Enums\PirepState;
+use App\Events\ProcessAward;
 use App\Exceptions\BidExistsForAircraft;
 use App\Exceptions\BidExistsForFlight;
 use App\Exceptions\UserBidLimit;
@@ -263,18 +265,10 @@ class TourService extends Service
         $tour->pirep_id = $pirep->id;
 
         if ($everyLegFiled) {
-            $tour->status = TourStatus::Completed;
-            $tour->completed_at = Carbon::now('UTC');
-            $tour->flight_id = null;
+            $this->complete($tour);
         } else {
             $tour->flight_id = $legs[$completed]['flight_id'] ?? null;
-        }
-
-        $tour->save();
-
-        if ($everyLegFiled) {
-            $this->releaseRunAircraft($tour);
-        } else {
+            $tour->save();
             $this->renewAircraftHold($tour);
         }
 
@@ -376,6 +370,67 @@ class TourService extends Service
     }
 
     /**
+     * These flights are being deleted. An unflown leg among them leaves the run,
+     * so the run can still finish. With nothing left to fly it is completed, or
+     * cancelled when the pilot flew no leg at all.
+     *
+     * @param list<string> $flightIds
+     */
+    public function dropLegs(UserTour $tour, array $flightIds): void
+    {
+        DB::transaction(function () use ($tour, $flightIds): void {
+            // Same lock order as finish()
+            User::query()->whereKey($tour->user_id)->lockForUpdate()->first();
+            $run = UserTour::query()->whereKey($tour->id)->lockForUpdate()->first();
+
+            if ($run?->status !== TourStatus::InProgress) {
+                return;
+            }
+
+            // A leg being flown right now stays, and counts when it is filed
+            $flying = Pirep::query()
+                ->where('user_id', $run->user_id)
+                ->where('state', PirepState::IN_PROGRESS)
+                ->whereIn('flight_id', $flightIds)
+                ->pluck('flight_id')
+                ->all();
+            $gone = array_diff($flightIds, $flying);
+
+            $unflown = fn (array $leg): bool => ($leg['pirep_id'] ?? null) === null;
+            $legs = collect($run->legs)
+                ->reject(fn (array $leg): bool => $unflown($leg) && in_array($leg['flight_id'], $gone, true))
+                ->values();
+            $next = $legs->first($unflown);
+
+            if ($legs->isEmpty()) {
+                $this->cancel($run);
+
+                return;
+            }
+
+            $run->fill([
+                'legs'           => $legs->all(),
+                'legs_total'     => $legs->count(),
+                'legs_completed' => $legs->takeUntil($unflown)->count(),
+                'flight_id'      => $next['flight_id'] ?? null,
+            ]);
+
+            if ($next !== null) {
+                $run->save();
+
+                return;
+            }
+
+            $this->complete($run);
+            TourCompleted::dispatch($run);
+
+            // No PIREP follows to trigger the awards that count completed tours
+            $pilot = $run->user;
+            DB::afterCommit(fn () => rescue(fn () => event(new ProcessAward($pilot))));
+        });
+    }
+
+    /**
      * Cancel the run this PIREP's leg belongs to. A terminal tour is left alone:
      * rejecting a PIREP from a tour that already completed changes nothing.
      */
@@ -425,6 +480,17 @@ class TourService extends Service
             ->get()
             ->first(fn (UserTour $tour): bool => collect($tour->legs ?? [])
                 ->contains(fn (array $leg): bool => ($leg['flight_id'] ?? null) === $flightId));
+    }
+
+    /** Every leg left in the run is filed. */
+    private function complete(UserTour $tour): void
+    {
+        $tour->status = TourStatus::Completed;
+        $tour->completed_at = Carbon::now('UTC');
+        $tour->flight_id = null;
+        $tour->save();
+
+        $this->releaseRunAircraft($tour);
     }
 
     /**

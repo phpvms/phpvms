@@ -470,6 +470,13 @@ return [
             'disabled'              => 'Disabled',
             'disabled_by_bundle'    => 'Disabled by Bundle',
         ],
+        'delete_warning' => [
+            'pilots'  => '{1} 1 pilot has a bid.|[2,*] :count pilots have a bid.',
+            'tours'   => '{1} 1 tour in progress includes a flight being deleted.|[2,*] :count tours in progress include a flight being deleted.',
+            'bids'    => 'The bids will be removed and the pilots will be told.',
+            'legs'    => 'The flight will leave those tours.',
+            'restore' => 'Restoring a flight does not bring its bids back.',
+        ],
         'bulk_actions' => [
             'move_to_bundle'   => 'Move to Bundle',
             'attach_subfleets' => 'Attach Subfleets',
