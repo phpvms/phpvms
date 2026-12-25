@@ -5,7 +5,10 @@
 /.github            export-ignore
 /.hooks             export-ignore
 /Dockerfile.prod    export-ignore
-/bin                export-ignore
+/bin/*.test.mjs     export-ignore
+/bin/maps           export-ignore
+/bin/measure-tailwind-safelist.mjs export-ignore
+/bin/test-db.sh     export-ignore
 /bun.lock           export-ignore
 /compose.*.yml      export-ignore
 /docs               export-ignore
@@ -13,7 +16,6 @@
 /phpstan.neon       export-ignore
 /phpunit*.xml       export-ignore
 /pint.json          export-ignore
-/pnpm-lock.yaml     export-ignore
 /rector.php         export-ignore
 /renovate.json      export-ignore
 /stubs              export-ignore
@@ -25,12 +27,9 @@
 /.prettierignore    export-ignore
 /DESIGN.md          export-ignore
 /PRODUCT.md         export-ignore
-/pnpm-workspace.yaml export-ignore
 /railpack.json      export-ignore
-/vite.config.js     export-ignore
 /vitest.config.ts   export-ignore
 /modules/phpvms-airside-theme/docs           export-ignore
 /modules/phpvms-airside-theme/tsconfig.json  export-ignore
-/modules/phpvms-airside-theme/vite.config.js export-ignore
 *.test.js           export-ignore
 *.test.ts           export-ignore
