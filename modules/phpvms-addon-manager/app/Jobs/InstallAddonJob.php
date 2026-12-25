@@ -12,6 +12,7 @@ use App\Features\Addons\AddonRegistry;
 use App\Features\Addons\Sources\UrlSource;
 use App\Features\Addons\Support\ManifestParser;
 use App\Features\Addons\Support\RegistrySignatureVerifier;
+use App\Features\Addons\Support\TimeLimit;
 use App\Models\Addon;
 use App\Models\User;
 use App\Services\CronService;
@@ -67,20 +68,21 @@ class InstallAddonJob implements ShouldQueue
     }
 
     /**
-     * Dispatch the install, falling back to synchronous execution when no queue
-     * worker or queue-cron will process it — otherwise a stock install would sit
-     * "queued" forever. Returns true when it ran synchronously (the caller warns
-     * the admin).
+     * Run the install in this request when nothing will stop it. Queue it only
+     * when PHP keeps a short time limit and a live queue-cron can take the job:
+     * without one it would sit "queued" forever. Returns true when it ran
+     * synchronously (the caller warns the admin).
      */
     public static function dispatchFor(string $registryId, string $version, bool $runMigrations, int $userId): bool
     {
         $job = new self($registryId, $version, $runMigrations, $userId);
 
-        // Async only when something will actually drain the queue: not the `sync`
-        // driver, cron-draining enabled, AND the cron is actually alive (a
-        // configured-but-dead cron would leave the job queued forever, which is
-        // exactly what this fallback exists to prevent).
-        $willBeProcessed = config('queue.default') !== 'sync'
+        // 0 when there is no limit or PHP lets us lift it. "Short" is less than
+        // the time the job itself is allowed.
+        $limit = app(TimeLimit::class)->lift();
+
+        $willBeProcessed = $limit > 0 && $limit < $job->timeout
+            && config('queue.default') !== 'sync'
             && (bool) config('phpvms.run_queued_jobs_in_cron', false)
             && !app(CronService::class)->cronProblemExists();
 

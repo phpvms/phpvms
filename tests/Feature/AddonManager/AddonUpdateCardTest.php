@@ -3,9 +3,13 @@
 declare(strict_types=1);
 
 use App\Features\Addons\AddonAutoLoader;
+use App\Features\Addons\AddonRegistry;
+use App\Features\Addons\Sources\AddonSource;
 use App\Features\Addons\Support\BootCache;
+use App\Features\Addons\Support\TimeLimit;
 use App\Models\Addon;
 use App\Models\User;
+use App\Services\CronService;
 use Database\Seeders\RolesPermissionsSeeder;
 use Filament\Actions\Testing\TestAction;
 use Illuminate\Support\Facades\Bus;
@@ -101,3 +105,43 @@ it('is not blocked for good by the lock of a killed install', function (): void 
 
     expect(InstallProgress::get('acme/acars'))->not->toBeNull();
 });
+
+it('lifts the time limit while an addon is fetched, and puts it back afterwards', function (): void {
+    $source = new class() implements AddonSource
+    {
+        public ?string $limit = null;
+
+        public function fetch(string $stagingDir): string
+        {
+            $this->limit = ini_get('max_execution_time');
+
+            throw new RuntimeException('stop here');
+        }
+    };
+    set_time_limit(60);
+
+    try {
+        expect(fn () => app(AddonRegistry::class)->install($source))->toThrow(RuntimeException::class, 'stop here')
+            ->and($source->limit)->toBe('0');
+
+        app()->terminate();
+
+        expect(ini_get('max_execution_time'))->toBe('60');
+    } finally {
+        set_time_limit(0);
+    }
+});
+
+it('runs an install directly unless a short time limit stays and the cron can take it', function (int $limit, bool $cronAlive, bool $direct): void {
+    Bus::fake();
+    config(['queue.default' => 'database', 'phpvms.run_queued_jobs_in_cron' => true]);
+    $this->mock(TimeLimit::class, fn ($mock) => $mock->shouldReceive('lift')->andReturn($limit));
+    $this->mock(CronService::class, fn ($mock) => $mock->shouldReceive('cronProblemExists')->andReturn(!$cronAlive));
+
+    expect(InstallAddonJob::dispatchFor('acme/acars', '0.9.12', false, 1))->toBe($direct);
+})->with([
+    'no limit, or lifted'      => [0, true, true],
+    'short limit, live cron'   => [30, true, false],
+    'short limit, no cron'     => [30, false, true],
+    'limit as long as the job' => [600, true, true],
+]);

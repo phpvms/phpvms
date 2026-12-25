@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Features\Addons\AddonAutoLoader;
 use App\Features\Addons\Support\BootCache;
+use App\Features\Addons\Support\TimeLimit;
 use App\Models\Addon;
 use App\Services\CronService;
 use Database\Seeders\RolesPermissionsSeeder;
@@ -246,6 +247,7 @@ it('dispatches the install job when a queue worker will process it', function ()
     $this->mock(CronService::class, function ($mock): void {
         $mock->shouldReceive('cronProblemExists')->andReturnFalse();
     });
+    $this->mock(TimeLimit::class, fn ($mock) => $mock->shouldReceive('lift')->andReturn(30));
     Bus::fake();
 
     Livewire::test(AddonsPage::class)
