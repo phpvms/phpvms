@@ -58,7 +58,7 @@ Route::get('airports/search', [AirportController::class, 'search']);
 
 // Public, but the comments are for the pilot and staff, so a key or token still has to identify them
 Route::get('pireps/{pirep_id}', [PirepController::class, 'get'])->middleware('api.auth.optional');
-Route::get('pireps/{pirep_id}/acars/geojson', [AcarsController::class, 'acars_geojson']);
+Route::get('pireps/{pirep_id}/acars/geojson', [AcarsController::class, 'acars_geojson'])->middleware('api.auth.optional');
 
 // Public, like the pilot profile that draws it.
 Route::get('pilots/{id}/routes', PilotRoutesController::class)->whereNumber('id')->name('api.pilots.routes');

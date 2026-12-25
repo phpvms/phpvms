@@ -20,6 +20,12 @@ class RouteRequest extends FormRequest
     }
 
     #[Override]
+    protected function prepareForValidation(): void
+    {
+        $this->limitBatch('route', 5000);
+    }
+
+    #[Override]
     public function rules(): array
     {
         return [

@@ -20,6 +20,12 @@ class EventRequest extends FormRequest
     }
 
     #[Override]
+    protected function prepareForValidation(): void
+    {
+        $this->limitBatch('events', 5000);
+    }
+
+    #[Override]
     public function rules(): array
     {
         return [

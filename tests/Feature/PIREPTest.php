@@ -147,7 +147,7 @@ test('add pirep', function (): void {
 });
 
 test('unit fields', function (): void {
-    $pirep = createPirep();
+    $pirep = createPirep([], ['state' => PirepState::ACCEPTED]);
     $pirep->save();
 
     $uri = '/api/pireps/'.$pirep->id;

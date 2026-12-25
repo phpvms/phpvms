@@ -82,8 +82,8 @@ class FareService extends Service
                 $pirep_fare->capacity = $fare->capacity;
             }
 
-            if (empty($pirep_fare->count)) {
-                // If the count is greater than capacity, set it to the smaller amount
+            // Never more than there are seats
+            if (!empty($pirep_fare->capacity)) {
                 $pirep_fare->count = min($pirep_fare->count, $pirep_fare->capacity);
             }
 
@@ -122,7 +122,7 @@ class FareService extends Service
         /**
          * Make sure we've got something in terms of fares on the subfleet or the flight
          */
-        if ((!$subfleet_fares || $subfleet_fares->isEmpty()) && (!$flight_fares || $flight_fares->isEmpty())) {
+        if ((!$subfleet_fares instanceof Collection || $subfleet_fares->isEmpty()) && (!$flight_fares instanceof Collection || $flight_fares->isEmpty())) {
             return collect();
         }
 

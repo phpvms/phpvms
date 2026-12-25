@@ -587,6 +587,20 @@ class Pirep extends Model implements HoldsAircraft
             && ($user->id === (int) $this->user_id || $user->can(Ability::Edit->permission('pirep')));
     }
 
+    /** Without a login only accepted flights and flights in the air are public */
+    public function visibleTo(?User $user): bool
+    {
+        return $user instanceof User
+            || in_array($this->state, [PirepState::ACCEPTED, PirepState::IN_PROGRESS, PirepState::PAUSED], true);
+    }
+
+    /** The data only the pilot and staff may read */
+    public function readableBy(?User $user): bool
+    {
+        return $user instanceof User
+            && ($user->id === (int) $this->user_id || $user->can(Ability::View->permission('pirep')));
+    }
+
     public function fares(): HasMany
     {
         return $this->hasMany(PirepFare::class, 'pirep_id');

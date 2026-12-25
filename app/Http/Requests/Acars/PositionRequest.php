@@ -13,6 +13,8 @@ use Override;
 
 class PositionRequest extends FormRequest
 {
+    protected ?string $rowKey = 'positions';
+
     /**
      * Is the user allowed to do this?
      */
@@ -22,6 +24,12 @@ class PositionRequest extends FormRequest
         $pirep = Pirep::findOrFail($this->route('pirep_id'), ['user_id']);
 
         return $pirep->user_id === Auth::id();
+    }
+
+    #[Override]
+    protected function prepareForValidation(): void
+    {
+        $this->limitBatch('positions', 20000);
     }
 
     #[Override]

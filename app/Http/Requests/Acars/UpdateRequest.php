@@ -20,6 +20,13 @@ class UpdateRequest extends FormRequest
     }
 
     #[Override]
+    protected function prepareForValidation(): void
+    {
+        $this->limitBatch('fares', 100);
+        $this->clampNumbers();
+    }
+
+    #[Override]
     public function rules(): array
     {
         return [
@@ -54,7 +61,7 @@ class UpdateRequest extends FormRequest
             // See if the fare objects are included and formatted properly
             'fares'         => 'nullable|array',
             'fares.*.id'    => 'required',
-            'fares.*.count' => 'required|numeric',
+            'fares.*.count' => 'required|numeric|min:0|max:1000000',
         ];
     }
 }

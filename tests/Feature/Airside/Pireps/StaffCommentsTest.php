@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 require_once __DIR__.'/../Support.php';
 
+use App\Enums\PirepState;
 use App\Features\Comments\Livewire\StaffThread;
 use App\Features\Inbox\Inbox;
 use App\Features\Inbox\Livewire\InboxPage;
@@ -128,6 +129,7 @@ it('gives the pilot and staff both tabs, even with nothing in them', function (s
 })->with(['pilot', 'staff']);
 
 it('shows anyone else the public thread alone', function (bool $guest): void {
+    $this->pirep->update(['state' => PirepState::ACCEPTED]);
     PirepComment::create(['pirep_id' => $this->pirep->id, 'user_id' => $this->staff->id, 'comment' => 'Private remark']);
     updateSetting('activity_feed.guests_can_read_comments', true);
 

@@ -32,6 +32,7 @@ use App\Services\PirepService;
 use App\Support\Units\Time;
 use Closure;
 use Exception;
+use Illuminate\Auth\AuthenticationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -175,6 +176,10 @@ class PirepController extends Controller
             Flash::error('Pirep not found');
 
             return redirect(route('frontend.pireps.index'));
+        }
+
+        if (!$pirep->visibleTo(Auth::user())) {
+            throw new AuthenticationException();
         }
 
         return response()->themed(
@@ -429,6 +434,21 @@ class PirepController extends Controller
             Flash::error("Cannot edit someone else's PIREP!");
 
             return redirect(PirepResource::getUrl());
+        }
+
+        // The same rules as the form
+        if ($pirep->read_only) {
+            Flash::error('This PIREP has already been finalized and cannot be submitted again!');
+
+            return redirect(route('frontend.pireps.show', [$pirep->id]));
+        }
+
+        try {
+            $this->saveManualPirep->assertMayFile($pirep->user, $pirep);
+        } catch (PirepFilingDenied $pirepFilingDenied) {
+            Flash::error($pirepFilingDenied->getMessage());
+
+            return redirect(route('frontend.pireps.show', [$pirep->id]));
         }
 
         $this->pirepSvc->submit($pirep);

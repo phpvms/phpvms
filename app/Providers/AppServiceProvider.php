@@ -103,6 +103,7 @@ use Filament\Forms\Components\DateTimePicker;
 use Hidehalo\Nanoid\Client as NanoidClient;
 use Igaster\LaravelTheme\Facades\Theme;
 use Illuminate\Auth\Access\Response;
+use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Console\Events\CommandFinished;
 use Illuminate\Console\Events\CommandStarting;
 use Illuminate\Contracts\Events\Dispatcher;
@@ -111,6 +112,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Events\MigrationsEnded;
 use Illuminate\Foundation\AliasLoader;
 use Illuminate\Foundation\Application;
+use Illuminate\Http\Request;
 use Illuminate\Notifications\ChannelManager;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Carbon;
@@ -123,6 +125,7 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Response as ResponseFacade;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\View;
@@ -152,6 +155,17 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Schema::defaultStringLength(191);
+
+        // Far above what an ACARS client sends, also when it replays a backlog. The IP
+        // limit is high because every user can share one address behind a proxy.
+        RateLimiter::for('api', function (Request $request): array {
+            $key = $request->bearerToken() ?? $request->header('x-api-key') ?? $request->header('Authorization');
+
+            return array_filter([
+                $key === null ? null : Limit::perMinute(1200)->by('key:'.hash('xxh128', $key)),
+                Limit::perMinute(6000)->by('ip:'.$request->ip()),
+            ]);
+        });
 
         // Gates must also hold for Livewire updates from a page opened before setup was reset.
         Livewire::addPersistentMiddleware([SetupGate::class, AdminGate::class, InstalledCheck::class]);

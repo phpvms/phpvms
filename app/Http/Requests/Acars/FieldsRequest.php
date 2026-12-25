@@ -23,7 +23,7 @@ class FieldsRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'fields' => 'required|array',
+            'fields' => 'required|array|max:200',
         ];
     }
 }
