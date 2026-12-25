@@ -53,6 +53,15 @@
     <x-admin.banner-tabs model="activeTab" aria-label="Report sections" :tabs="$bannerTabs" />
 
     <div class="rec-sheet">
+        {{-- First in the DOM so phones reach the decision before the content;
+             theme.css puts it at the top of the rail column on desktop. --}}
+        @if ($this->acceptAction->isVisible() || $this->rejectAction->isVisible())
+            <div class="rec-acts">
+                {{ $this->acceptAction }}
+                {{ $this->rejectAction }}
+            </div>
+        @endif
+
         <div class="rec-main">
             {{-- Flight tab: figures strip + route + map + vertical profile + touchdown + notes --}}
             <div id="tab-flight" role="tabpanel" aria-labelledby="t-flight" x-show="activeTab === 'flight'" x-cloak>

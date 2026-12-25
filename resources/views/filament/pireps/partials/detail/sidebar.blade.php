@@ -26,13 +26,6 @@
 @endphp
 
 <aside class="rec-rail" aria-label="Report properties">
-    @if ($this->acceptAction->isVisible() || $this->rejectAction->isVisible())
-        <div class="rec-acts">
-            {{ $this->acceptAction }}
-            {{ $this->rejectAction }}
-        </div>
-    @endif
-
     <section class="rec-rail__sec">
         <h3 class="rec-rail__head">Properties</h3>
         <dl class="rec-props">

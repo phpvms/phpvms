@@ -1323,6 +1323,8 @@
 .rec-sheet {
   @apply grid flex-1 bg-(--surface);
   grid-template-columns: minmax(0, 1fr) 320px;
+  /* The second row takes the slack, so the action row keeps its own height. */
+  grid-template-rows: auto 1fr;
 }
 
 @media (max-width: 1100px) {
@@ -1333,6 +1335,7 @@
 
 .rec-main {
   @apply min-w-0;
+  grid-area: 1 / 1 / 3;
 }
 
 /* The figures strip is a ruled row, not a bordered card. */
@@ -1359,10 +1362,45 @@
 
 .rec-rail {
   @apply min-w-0 border-l border-l-(--line) bg-(--surface);
+  grid-area: 2 / 2;
+}
+
+/* Beside the rail the content column is too narrow to read: one column, rail
+ * below. The panel scrolls so a wide addon table cannot spill off the page. */
+@media (max-width: 1080px) {
+  .rec-sheet {
+    @apply content-start;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+  }
+
+  .rec-sheet > .rec-acts,
+  .rec-main,
+  .rec-rail {
+    grid-area: auto;
+  }
+
+  .rec-sheet > .rec-acts {
+    @apply border-l-0;
+  }
+
+  .rec-main > [role="tabpanel"] {
+    @apply overflow-x-auto;
+  }
+
+  .rec-main .panel__head {
+    @apply flex-wrap;
+  }
+
+  .rec-rail {
+    @apply border-l-0 border-t;
+    border-top-color: var(--line);
+  }
 }
 
 .rec-acts {
-  @apply flex gap-2 border-b border-b-(--line);
+  @apply flex gap-2 border-b border-l border-b-(--line) border-l-(--line);
+  grid-area: 1 / 2;
   padding: 14px 16px;
 }
 
