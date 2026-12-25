@@ -74,6 +74,29 @@ export function newTabUrl(event) {
   return row?.querySelector("a[href]")?.href ?? null;
 }
 
+/**
+ * On a phone the slide-over is too narrow to read, so whatever would open it
+ * (row cell, row menu, Enter on either) follows the row's own link instead.
+ */
+function openAsPage(event) {
+  // Modified clicks belong to openInNewTab.
+  if (event.ctrlKey || event.metaKey || !window.matchMedia("(max-width: 720px)").matches) {
+    return;
+  }
+
+  const trigger = event.target.closest?.("[data-pirep-table] button, [data-pirep-table] a");
+  const opensPanel = [...(trigger?.attributes ?? [])].some(
+    ({ name, value }) => name.startsWith("wire:click") && value.startsWith("mountAction('peek'"),
+  );
+  const link = opensPanel && trigger.closest(".fi-ta-row, .fi-ta-record")?.querySelector("a[href]");
+
+  if (link) {
+    event.preventDefault();
+    event.stopPropagation();
+    link.click();
+  }
+}
+
 function openInNewTab(event) {
   const url = newTabUrl(event);
 
@@ -89,5 +112,6 @@ function openInNewTab(event) {
 if (typeof document !== "undefined") {
   document.addEventListener("keydown", (event) => handlePanelKey(event));
   document.addEventListener("click", openInNewTab, true);
+  document.addEventListener("click", openAsPage, true);
   document.addEventListener("auxclick", openInNewTab, true);
 }
