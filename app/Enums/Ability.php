@@ -10,8 +10,8 @@ use Illuminate\Support\Str;
 /**
  * The three abilities phpVMS exposes for every subject (resource model or page).
  *
- * `edit` covers create/update/duplicate; `delete` covers restore/force-delete;
- * `view` covers list/reorder. Permission names are `{ability}:{subject}`.
+ * `edit` covers create/update/duplicate/reorder; `delete` covers restore/force-delete;
+ * `view` covers list. Permission names are `{ability}:{subject}`.
  */
 enum Ability: string implements HasLabel
 {
@@ -34,7 +34,7 @@ enum Ability: string implements HasLabel
         return [
             'viewAny'        => self::View,
             'view'           => self::View,
-            'reorder'        => self::View,
+            'reorder'        => self::Edit,
             'create'         => self::Edit,
             'update'         => self::Edit,
             'replicate'      => self::Edit,
