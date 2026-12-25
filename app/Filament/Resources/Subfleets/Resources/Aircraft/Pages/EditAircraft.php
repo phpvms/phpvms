@@ -270,11 +270,7 @@ class EditAircraft extends EditRecord
     {
         $data['fuel_onboard'] = $data['fuel_onboard']->toUnit(setting('units.fuel'));
 
-        $data['dow'] = round($data['dow']->toUnit(setting('units.weight')));
-        $data['zfw'] = round($data['zfw']->toUnit(setting('units.weight')));
-        $data['mtow'] = round($data['mtow']->toUnit(setting('units.weight')));
-        $data['mlw'] = round($data['mlw']->toUnit(setting('units.weight')));
-
-        return $data;
+        // The weight fields read the stored value themselves; a Mass object breaks them.
+        return Arr::except($data, ['dow', 'zfw', 'mtow', 'mlw']);
     }
 }

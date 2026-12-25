@@ -93,7 +93,7 @@ class PirepConstraints
             'alt_airport_id' => SchemaConstraints::airport('alt_airport_id', 'Alternate Airport')
                 ->nullable(),
             'level' => NumberConstraint::make('level')
-                ->label('Flight Level')
+                ->label('Flight Level ('.config('phpvms.internal_units.altitude').')')
                 ->integer()
                 ->nullable(),
             'flight_time' => NumberConstraint::make('flight_time')
@@ -105,7 +105,7 @@ class PirepConstraints
                 ->integer()
                 ->nullable(),
             'zfw' => NumberConstraint::make('zfw')
-                ->label('Zero Fuel Weight')
+                ->label('Zero Fuel Weight ('.config('phpvms.internal_units.mass').')')
                 ->nullable(),
             'landing_rate' => NumberConstraint::make('landing_rate')
                 ->label('Landing Rate (fpm)')
