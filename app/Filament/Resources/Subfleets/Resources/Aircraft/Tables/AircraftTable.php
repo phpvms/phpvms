@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Subfleets\Resources\Aircraft\Tables;
 
+use App\Enums\AircraftStatus;
 use App\Models\Aircraft;
 use App\Models\Airport;
 use App\Models\File;
@@ -19,6 +20,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 
 class AircraftTable
@@ -26,6 +28,7 @@ class AircraftTable
     public static function configure(Table $table): Table
     {
         return $table
+            ->defaultSort(fn (Builder $query): Builder => $query->orderByRaw('case when status = ? then 0 else 1 end', [AircraftStatus::ACTIVE->value]))
             ->columns([
                 TextColumn::make('registration')
                     ->label(__('aircraft.registration'))

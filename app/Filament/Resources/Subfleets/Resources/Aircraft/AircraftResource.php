@@ -70,6 +70,13 @@ class AircraftResource extends Resource
             ]);
     }
 
+    /** Filament scopes through Subfleet::aircraft(), which would 404 an inactive aircraft. */
+    #[Override]
+    public static function scopeEloquentQueryToParent(Builder $query, Model $parentRecord): Builder
+    {
+        return $query->whereBelongsTo($parentRecord, 'subfleet');
+    }
+
     #[Override]
     public static function getGloballySearchableAttributes(): array
     {

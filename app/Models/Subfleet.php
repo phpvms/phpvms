@@ -167,6 +167,12 @@ class Subfleet extends Model
         );
     }
 
+    /** Every status, for the admin. Pilots only get aircraft(). */
+    public function allAircraft(): HasMany
+    {
+        return $this->hasMany(Aircraft::class, 'subfleet_id');
+    }
+
     public function airline(): BelongsTo
     {
         return $this->belongsTo(Airline::class, 'airline_id');
