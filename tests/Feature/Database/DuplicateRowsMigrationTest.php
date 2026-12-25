@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
@@ -20,7 +19,7 @@ test('double awards are cleaned up before they become unique', function (): void
         $awards->up();
 
         expect(DB::table('user_awards')->where($pair)->pluck('id')->all())->toBe([$first])
-            ->and(fn () => DB::transaction(fn () => DB::table('user_awards')->insert($pair)))->toThrow(UniqueConstraintViolationException::class)
+            ->and(Schema::hasIndex('user_awards', ['user_id', 'award_id'], 'unique'))->toBeTrue()
             ->and(Schema::hasIndex('pireps', ['state']))->toBeTrue()
             ->and(Schema::hasIndex('pireps', ['submitted_at']))->toBeTrue()
             ->and(Schema::hasIndex('acars', ['type']))->toBeTrue();
