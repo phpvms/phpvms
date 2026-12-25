@@ -32,6 +32,8 @@ final class OperationsSettings extends Settings
 
     public bool $only_show_flights_from_current = false;
 
+    public bool $hide_flights_outside_days = true;
+
     #[Override]
     public static function group(): string
     {

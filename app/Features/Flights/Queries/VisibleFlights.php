@@ -19,7 +19,7 @@ final class VisibleFlights
      */
     public function for(User $user): Builder
     {
-        $query = Flight::query()->visible()->whereHas('airline', fn (Builder $airline): Builder => $airline->where('active', true));
+        $query = Flight::query()->visibleTo($user)->whereHas('airline', fn (Builder $airline): Builder => $airline->where('active', true));
 
         if ((bool) setting('pilots.restrict_to_company', false)) {
             $query->where('airline_id', $user->airline_id);

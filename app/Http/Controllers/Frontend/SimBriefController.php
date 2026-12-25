@@ -716,7 +716,7 @@ class SimBriefController
     private function planningFlight(User $user, string $id): Flight
     {
         return Flight::query()
-            ->visible()
+            ->visibleTo($user)
             ->whereHas('airline', fn ($query) => $query->where('active', true))
             ->when(
                 (bool) setting('pilots.restrict_to_company', false),

@@ -61,8 +61,11 @@ class FlightSearchQuery
         $query = Flight::query();
 
         if ($onlyActive) {
-            $query->visible();
+            $query->where('visible', true);
         }
+
+        // A pilot can always look up a flight they hold a bid on.
+        $query->scheduledToday($request->filled('flight_id') ? $request->user() : null);
 
         $this->applySearch($query, $request);
         $this->applyExactFilters($query, $request);

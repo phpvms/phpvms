@@ -7,6 +7,7 @@ namespace App\Services;
 use App\Enums\FareType;
 use App\Enums\FlightType;
 use App\Features\AircraftHolds\Exceptions\AircraftAlreadyHeld;
+use App\Features\Flights\Queries\VisibleFlights;
 use App\Models\Aircraft;
 use App\Models\Fare;
 use App\Models\Flight;
@@ -133,6 +134,11 @@ final readonly class SimBriefPlanningService
         $briefing = $this->briefingFor($user, $id);
         if ($briefing->pirep_id !== null) {
             throw ValidationException::withMessages(['briefing' => 'A briefing attached to a PIREP cannot be regenerated.']);
+        }
+
+        // Planning 404s on such a flight, so deleting first would lose the plan.
+        if (!app(VisibleFlights::class)->for($user)->whereKey($briefing->flight_id)->exists()) {
+            throw ValidationException::withMessages(['briefing' => 'This flight cannot be planned right now.']);
         }
 
         $briefing->delete();
