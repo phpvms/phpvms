@@ -45,6 +45,11 @@
         </div>
     @endif
 
+    {{-- Above the facts line: the card's action button sits over that line. --}}
+    @if (($card['progress']['status'] ?? null) === 'error')
+        <p class="addon-card__error" role="alert">{{ $card['progress']['message'] }}</p>
+    @endif
+
     <div class="addon-card__facts">
         <span class="addon-card__version">
             @if ($row['update_available'])
@@ -59,7 +64,7 @@
         @endif
     </div>
 
-    @if ($card['progress'])
+    @if ($card['progress'] && $card['progress']['status'] !== 'error')
         <div class="addon-card__progress" wire:poll.3s>
             <span class="dist__track">
                 <span class="dist__fill" style="width: {{ $card['progress']['pct'] }}%"></span>

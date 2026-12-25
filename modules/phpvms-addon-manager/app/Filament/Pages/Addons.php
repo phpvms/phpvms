@@ -658,10 +658,13 @@ class Addons extends Page implements HasTable
      */
     private function cardData(array $row): array
     {
+        // A failed job keeps its message here, or the card looks as if nothing ran.
+        $progress = InstallProgress::get($row['id']);
+
         return [
             'badges'   => $this->badgeData($row),
             'installs' => $row['installs'] > 0 ? Number::abbreviate($row['installs']) : null,
-            'progress' => InstallProgress::isActive($row['id']) ? InstallProgress::get($row['id']) : null,
+            'progress' => ($progress['status'] ?? 'done') !== 'done' ? $progress : null,
         ];
     }
 
@@ -873,20 +876,16 @@ class Addons extends Page implements HasTable
                     (int) Auth::id(),
                 );
 
-                // Sync path: the job has already run to completion and sent its own
-                // success/failure bell notification — don't add a contradictory
-                // "installing now" on top of a failure. Re-fetch the page as a
-                // controlled SPA navigation so a newly-installed module's Filament
-                // pages/nav register and the list updates — WITHOUT the browser's
-                // native "unsaved changes" prompt that an uncontrolled reload (from
-                // the changed panel component registration) would raise.
+                // Sync path: the job has already run and sent its own bell. Load the
+                // page again so new Filament pages and nav entries register. Not
+                // `navigate: true`: that can reuse the copy the sidebar link
+                // prefetched on hover, from before the install. Filament skips its
+                // "unsaved changes" prompt on a redirect.
                 if ($ranSync) {
-                    $this->redirect(static::getUrl(), navigate: true);
+                    $this->redirect(static::getUrl());
 
                     return;
                 }
-
-                InstallProgress::set($record['id'], 'queued', 5, __('addon-manager::addons.queued'));
 
                 Notification::make()
                     ->title(__('addon-manager::addons.install_queued'))

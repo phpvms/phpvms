@@ -41,6 +41,15 @@ class InstallAddonJob implements ShouldQueue
 {
     use Queueable;
 
+    /** The worker default of 60 s kills a long install halfway. Matches the lock. */
+    public int $timeout = 600;
+
+    /**
+     * After retry_after (90 s) a second worker gets this job while it still runs.
+     * With 2 tries the lock drops that delivery; with 1 the worker fails the job.
+     */
+    public int $tries = 2;
+
     /**
      * One key per logical install/update, sent with the download mint. It is
      * serialized with the job, so a queued retry reuses it and the registry
@@ -76,6 +85,8 @@ class InstallAddonJob implements ShouldQueue
             && !app(CronService::class)->cronProblemExists();
 
         if ($willBeProcessed) {
+            // Before dispatch: a fast worker's result must not be overwritten.
+            InstallProgress::set($registryId, 'queued', 5, __('addon-manager::addons.queued'));
             Bus::dispatch($job);
 
             return false;
@@ -91,7 +102,8 @@ class InstallAddonJob implements ShouldQueue
      */
     public function middleware(): array
     {
-        return [new WithoutOverlapping($this->registryId)->dontRelease()];
+        // Expires: a PHP fatal or worker timeout never releases the lock.
+        return [new WithoutOverlapping($this->registryId)->dontRelease()->expireAfter(600)];
     }
 
     public function handle(RegistryClient $client, RegistrySignatureVerifier $verifier, AddonRegistry $registry): void

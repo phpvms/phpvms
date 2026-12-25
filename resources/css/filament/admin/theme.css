@@ -5070,6 +5070,7 @@ html[data-density="comfortable"] .tbl tbody td {
 
 .addon-card__badges + .addon-card__facts,
 .addon-card__desc + .addon-card__facts,
+.addon-card__error + .addon-card__facts,
 .addon-card__head + .addon-card__facts {
   @apply mt-auto;
 }
@@ -5085,6 +5086,10 @@ html[data-density="comfortable"] .tbl tbody td {
 
 .addon-card__progress {
   @apply flex flex-col gap-1 text-[12px] text-(--ink-2);
+}
+
+.addon-card__error {
+  @apply text-[12px] break-words text-(--bad);
 }
 
 /* Monogram plate: solid gradient, white letters (C1 .ao-mono--lg + .ao-t-*).
