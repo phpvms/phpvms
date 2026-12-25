@@ -109,6 +109,11 @@ class Branding extends Page
         return ['logo', 'logo_dark', 'favicon', 'banner'];
     }
 
+    protected function canAutosave(): bool
+    {
+        return static::canEdit();
+    }
+
     protected function persistAutosavedField(string $key, mixed $value): void
     {
         // Keyed on autosaveKeys(); an unlisted key means the two have drifted,
@@ -434,6 +439,7 @@ class Branding extends Page
         return FileUpload::make($key)
             ->label('')
             ->image()
+            ->disabled(fn (): bool => !static::canEdit())
             ->when($isSquare, fn (FileUpload $upload): FileUpload => $upload
                 // An SVG has no pixel size to hold to the ratio.
                 ->imageAspectRatio(fn (FileUpload $component): ?string => collect(Arr::wrap($component->getRawState()))
