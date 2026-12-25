@@ -3,6 +3,8 @@
 namespace App\Filament\Actions;
 
 use App\Enums\ImportExportType;
+use App\Filament\Resources\FlightBundles\Resources\Flight\Schemas\FlightForm;
+use App\Models\Flight;
 use App\Services\ImportService;
 use Filafly\Icons\Phosphor\Enums\Phosphor;
 use Filament\Actions\Action;
@@ -44,7 +46,13 @@ class ImportAction extends Action
                     'none' => 'None',
                     'all'  => 'All',
                     'core' => 'Core',
-                ]);
+                ])
+                    ->live()
+                    ->helperText(fn (?string $state): ?string => in_array($state, ['all', 'core'], true)
+                        ? FlightForm::deleteWarning(Flight::query()
+                            ->when($state === 'core', fn ($query) => $query->whereNull('owner_type'))
+                            ->select('id'))
+                        : null);
             } else {
                 $schema[] = Toggle::make('deletePrevious')->label('Delete Existing Data')->default(false);
             }

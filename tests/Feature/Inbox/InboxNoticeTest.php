@@ -2,10 +2,8 @@
 
 declare(strict_types=1);
 
-use App\Cron\Hourly\RemoveExpiredBids;
 use App\Enums\PirepSource;
 use App\Enums\PirepState;
-use App\Events\CronHourly;
 use App\Events\PirepFiled;
 use App\Features\Bids\Actions\PlaceBid;
 use App\Features\Bids\Actions\RemoveBid;
@@ -147,7 +145,7 @@ it('tells the pilot when an admin removes their bid, and links only to what they
     $admin = createAdminUser();
     [$pilot, $flight, $bid] = plainBid();
     [$gonePilot, $goneFlight, $goneBid] = plainBid();
-    $goneFlight->delete();
+    $goneFlight->deleteQuietly();
     [, , $adminBid] = plainBid($admin);
     ['user' => $tourPilot, 'flights' => $legs, 'aircraft' => $aircraft] = makeTour(3);
     app(PlaceBid::class)->handle($legs[0], $tourPilot, $aircraft);
@@ -178,11 +176,6 @@ it('says nothing when a bid goes any other way', function (): void {
 
     [$filer, $filed] = plainBid();
     app(BidService::class)->removeBidForPirep(Pirep::factory()->create(['user_id' => $filer->id, 'flight_id' => $filed->id]));
-
-    [$late] = plainBid();
-    updateSetting('bids.expire_time', 1);
-    $this->travel(2)->hours();
-    app(RemoveExpiredBids::class)->handle(new CronHourly());
 
     expect(Bid::query()->count())->toBe(0)
         ->and(Inbox::query()->count())->toBe(0);

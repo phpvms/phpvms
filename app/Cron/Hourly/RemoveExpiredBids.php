@@ -3,6 +3,7 @@
 namespace App\Cron\Hourly;
 
 use App\Contracts\Listener;
+use App\Events\BidExpired;
 use App\Events\CronHourly;
 use App\Features\Tour\Models\UserTour;
 use App\Features\Tour\TourService;
@@ -50,8 +51,20 @@ class RemoveExpiredBids extends Listener
                 }
             });
 
-        $expired->whereNull('user_tour_id')
-            ->pluck('id')
-            ->each(fn (int $bidId) => $this->bidSvc->removeBidById($bidId));
+        // Loaded once for the lot, so each pilot costs only the removal and the notice
+        Bid::query()
+            ->with(['user', 'flight.airline'])
+            ->whereKey($expired->whereNull('user_tour_id')->modelKeys())
+            ->get()
+            ->each(function (Bid $bid): void {
+                if ($bid->flight && $bid->user && $this->bidSvc->removeBid($bid->flight, $bid->user)) {
+                    event(new BidExpired(
+                        $bid->user,
+                        $bid->flight->id,
+                        $bid->flight->ident,
+                        $bid->flight->dpt_airport_id.' - '.$bid->flight->arr_airport_id,
+                    ));
+                }
+            });
     }
 }

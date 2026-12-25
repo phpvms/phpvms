@@ -304,14 +304,16 @@ class EditFlight extends EditRecord
 
     protected function saveBarDeleteAction(): ?Action
     {
-        return DeleteAction::make()->icon(Phosphor::TrashLight);
+        return DeleteAction::make()->icon(Phosphor::TrashLight)
+            ->modalDescription(fn (Flight $record): ?string => FlightForm::deleteWarning([$record->id]));
     }
 
     #[Override]
     protected function getHeaderActions(): array
     {
         return [
-            ForceDeleteAction::make()->icon(Phosphor::TrashSimpleLight),
+            ForceDeleteAction::make()->icon(Phosphor::TrashSimpleLight)
+                ->modalDescription(fn (Flight $record): ?string => FlightForm::deleteWarning([$record->id])),
             RestoreAction::make()->icon(Phosphor::ArrowUUpLeftLight),
         ];
     }

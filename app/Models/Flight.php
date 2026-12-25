@@ -5,11 +5,13 @@ namespace App\Models;
 use App\Casts\DistanceCast;
 use App\Contracts\Model;
 use App\Enums\FlightType;
+use App\Observers\FlightObserver;
 use App\Support\Days;
 use App\Traits\HasNanoIds;
 use BackedEnum;
 use Closure;
 use Database\Factories\FlightFactory;
+use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Attributes\WithoutIncrementing;
 use Illuminate\Database\Eloquent\Builder;
@@ -151,6 +153,7 @@ use UnitEnum;
  *
  * @mixin \Eloquent
  */
+#[ObservedBy(FlightObserver::class)]
 #[WithoutIncrementing]
 class Flight extends Model
 {

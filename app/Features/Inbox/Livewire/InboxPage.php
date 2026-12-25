@@ -11,11 +11,17 @@ use App\Features\Inbox\Actions\ClearInbox;
 use App\Features\Inbox\Actions\MarkAllRead;
 use App\Features\Inbox\Actions\MarkRead;
 use App\Features\Inbox\Inbox;
+use App\Features\Inbox\Notifications\AwardEarned;
+use App\Features\Inbox\Notifications\BidExpired;
+use App\Features\Inbox\Notifications\BidFlightDeleted;
 use App\Features\Inbox\Notifications\BidRemoved;
 use App\Features\Inbox\Notifications\PirepAccepted;
 use App\Features\Inbox\Notifications\PirepCommented;
 use App\Features\Inbox\Notifications\PirepRejected;
+use App\Features\Inbox\Notifications\RankChanged;
 use App\Features\Inbox\Notifications\ReactionAdded;
+use App\Features\Inbox\Notifications\TourCompleted;
+use App\Features\Inbox\Notifications\TourExpired;
 use App\Models\PirepComment;
 use App\Models\User;
 use Illuminate\Contracts\View\View;
@@ -125,13 +131,19 @@ class InboxPage extends Component
         $line = [
             'actor' => null,
             'type'  => match ($item->type) {
-                CommentReported::class => 'report',
-                PirepCommented::class  => 'pirep_comment',
-                PirepAccepted::class   => 'pirep_accepted',
-                PirepRejected::class   => 'pirep_rejected',
-                BidRemoved::class      => 'bid_removed',
-                ReactionAdded::class   => 'reaction',
-                default                => ($data['is_reply'] ?? false) ? 'reply' : 'comment',
+                CommentReported::class  => 'report',
+                PirepCommented::class   => 'pirep_comment',
+                PirepAccepted::class    => 'pirep_accepted',
+                PirepRejected::class    => 'pirep_rejected',
+                BidRemoved::class       => 'bid_removed',
+                AwardEarned::class      => 'award',
+                RankChanged::class      => 'rank',
+                TourCompleted::class    => 'tour_completed',
+                TourExpired::class      => 'tour_expired',
+                BidExpired::class       => 'bid_expired',
+                BidFlightDeleted::class => 'bid_flight_deleted',
+                ReactionAdded::class    => 'reaction',
+                default                 => ($data['is_reply'] ?? false) ? 'reply' : 'comment',
             },
             'ident'  => $data['ident'] ?? null,
             'title'  => __('inbox.comment_gone'),
@@ -168,6 +180,24 @@ class InboxPage extends Component
                 return ['title' => $data['tour'] !== null
                     ? __('inbox.tour_bid_removed', ['tour' => $data['tour']])
                     : __('inbox.bid_removed', ['ident' => $data['ident'], 'route' => $data['route']])] + $line;
+
+            case AwardEarned::class:
+                return ['title' => __('inbox.award_earned', ['award' => $data['award']])] + $line;
+
+            case RankChanged::class:
+                return ['title' => __('inbox.rank_changed', ['old' => $data['old'], 'new' => $data['new']])] + $line;
+
+            case TourCompleted::class:
+                return ['title' => __('inbox.tour_completed', ['tour' => $data['tour']])] + $line;
+
+            case TourExpired::class:
+                return ['title' => __('inbox.tour_expired', ['tour' => $data['tour']])] + $line;
+
+            case BidExpired::class:
+                return ['title' => __('inbox.bid_expired', ['ident' => $data['ident'], 'route' => $data['route']])] + $line;
+
+            case BidFlightDeleted::class:
+                return ['title' => __('inbox.bid_flight_deleted', ['ident' => $data['ident'], 'route' => $data['route']])] + $line;
 
             case PirepCommented::class:
                 $comment = $pirepComments->get($data['pirep_comment_id']);

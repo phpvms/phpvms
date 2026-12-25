@@ -252,7 +252,7 @@ it('removes a bid whose flight is soft deleted and still lists its flight', func
     $this->actingAs(createAdminUser());
     ['bid' => $bid, 'aircraft' => $aircraft] = pilotWithBid();
     $ident = $bid->flight->ident;
-    $bid->flight->delete();
+    $bid->flight->deleteQuietly();
 
     livewire(ListBids::class)
         ->assertSee($ident)
@@ -268,7 +268,7 @@ it('hides the reassign action when the flight of the bid is soft deleted or gone
     ['bid' => $bid] = pilotWithBid();
     $forceDelete
         ? DB::table('flights')->where('id', $bid->flight_id)->delete()
-        : $bid->flight->delete();
+        : $bid->flight->deleteQuietly();
 
     livewire(ListBids::class)
         ->assertActionHidden(TestAction::make('reassignAircraft')->table($bid))
