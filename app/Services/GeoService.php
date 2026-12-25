@@ -300,7 +300,7 @@ class GeoService extends Service
         // # Departure Airport
         $route->addPoint(optional($flight->dpt_airport)->lat, optional($flight->dpt_airport)->lon, [
             'name'  => $flight->dpt_airport_id,
-            'popup' => optional($flight->dpt_airport)->full_name ?? $flight->dpt_airport_id,
+            'popup' => e(optional($flight->dpt_airport)->full_name ?? $flight->dpt_airport_id),
             'icon'  => 'airport',
         ]);
 
@@ -316,7 +316,7 @@ class GeoService extends Service
             foreach ($all_route_points as $point) {
                 $route->addPoint($point->lat, $point->lon, [
                     'name'  => $point->name,
-                    'popup' => $point->name.' ('.$point->lat.', '.$point->lon.')',
+                    'popup' => e($point->name).' ('.$point->lat.', '.$point->lon.')',
                     'icon'  => '',
                 ]);
             }
@@ -324,7 +324,7 @@ class GeoService extends Service
 
         $route->addPoint(optional($flight->arr_airport)->lat, optional($flight->arr_airport)->lon, [
             'name'  => $flight->arr_airport_id,
-            'popup' => optional($flight->arr_airport)->full_name ?? $flight->arr_airport_id,
+            'popup' => e(optional($flight->arr_airport)->full_name ?? $flight->arr_airport_id),
             'icon'  => 'airport',
         ]);
 
@@ -347,7 +347,7 @@ class GeoService extends Service
          */
         $planned->addPoint(optional($pirep->dpt_airport)->lat, optional($pirep->dpt_airport)->lon, [
             'name'  => $pirep->dpt_airport_id,
-            'popup' => optional($pirep->dpt_airport)->full_name ?? $pirep->dpt_airport_id,
+            'popup' => e(optional($pirep->dpt_airport)->full_name ?? $pirep->dpt_airport_id),
         ]);
 
         $planned_route = Acars::query()
@@ -357,13 +357,13 @@ class GeoService extends Service
         foreach ($planned_route as $point) {
             $planned->addPoint($point->lat, $point->lon, [
                 'name'  => $point->name,
-                'popup' => $point->name.' ('.$point->lat.', '.$point->lon.')',
+                'popup' => e($point->name).' ('.$point->lat.', '.$point->lon.')',
             ]);
         }
 
         $planned->addPoint(optional($pirep->arr_airport)->lat, optional($pirep->arr_airport)->lon, [
             'name'  => $pirep->arr_airport_id,
-            'popup' => optional($pirep->arr_airport)->full_name ?? $pirep->arr_airport_id,
+            'popup' => e(optional($pirep->arr_airport)->full_name ?? $pirep->arr_airport_id),
             'icon'  => 'airport',
         ]);
 
