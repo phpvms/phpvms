@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Cron\Hourly\RemoveExpiredBids;
 use App\Enums\AwardTrigger;
+use App\Enums\BundleType;
 use App\Enums\PirepPhase;
 use App\Enums\PirepState;
 use App\Events\CronHourly;
@@ -31,6 +32,7 @@ use App\Models\Subfleet;
 use App\Models\User;
 use App\Models\UserAward;
 use App\Services\Awards\Constraints\Operators\TourOperator;
+use App\Services\BidService;
 use App\Services\FlightService;
 use App\Services\ImportService;
 use App\Services\LegacyImporter\FinalizeImporter;
@@ -38,6 +40,7 @@ use App\Services\PirepService;
 use App\Services\UserService;
 use Database\Seeders\RolesPermissionsSeeder;
 use Filament\Facades\Filament;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Livewire\Livewire;
@@ -163,7 +166,9 @@ it('gives one item for an expired tour and one for each expired bid', function (
     Livewire::test(InboxPage::class)->assertSee($flight->ident)->assertSee('expired');
     expect(openItem($pilot))->toBe(route('frontend.flights.show', $flight->id));
 
-    // A tour that is gone has no page to open
+    // A bundle that is no longer a tour, or gone, has no page to open
+    $bundle->update(['type' => BundleType::Flights]);
+    expect(openItem($tourPilot))->toBe(route('frontend.inbox.index'));
     $bundle->delete();
     expect(openItem($tourPilot))->toBe(route('frontend.inbox.index'));
 });
@@ -194,6 +199,28 @@ it('removes the bids of a deleted flight and tells every bidding pilot once', fu
     $this->actingAs($holder);
     Livewire::test(InboxPage::class)->assertSee($flight->ident)->assertSee('because the flight was removed');
     expect(openItem($holder))->toBe(route('frontend.inbox.index'));
+});
+
+it('frees the aircraft when both bids holding it go in one batch', function (): void {
+    updateSetting('bids.allow_multiple_bids', true);
+    updateSetting('operations.block_aircraft', true);
+    $pilot = User::factory()->create();
+    $subfleet = Subfleet::factory()->create(['airline_id' => $pilot->airline_id]);
+    $aircraft = Aircraft::factory()->create(['subfleet_id' => $subfleet->id]);
+    $bidAll = fn (int $count) => Flight::factory()->count($count)->create(['airline_id' => $pilot->airline_id])
+        ->each(function (Flight $flight) use ($subfleet, $pilot, $aircraft): void {
+            $flight->subfleets()->attach($subfleet);
+            app(PlaceBid::class)->handle($flight, $pilot, $aircraft);
+        });
+
+    app(BidService::class)->removeBidsForFlights($bidAll(2));
+    expect($aircraft->refresh()->isHeld())->toBeFalse();
+
+    // With a third bid that stays, the hold passes to it
+    [$first, $second, $third] = $bidAll(3)->all();
+    app(BidService::class)->removeBidsForFlights(new EloquentCollection([$first, $second]));
+
+    expect($aircraft->refresh()->held_by_id)->toBe((string) Bid::query()->where('flight_id', $third->id)->value('id'));
 });
 
 it('does not run more queries per pilot than the notice itself', function (): void {

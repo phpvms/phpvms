@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Features\Inbox\Actions;
 
+use App\Enums\BundleType;
 use App\Features\Flights\Queries\VisibleFlights;
 use App\Features\Inbox\Inbox;
 use App\Features\Inbox\Notifications\AwardEarned;
@@ -53,7 +54,7 @@ final readonly class OpenNotification
         }
 
         if (in_array($notification->type, [TourCompleted::class, TourExpired::class], true)) {
-            return FlightBundle::query()->whereKey($data['bundle_id'] ?? null)->exists()
+            return FlightBundle::query()->where('type', BundleType::Tour)->whereKey($data['bundle_id'] ?? null)->exists()
                 ? route('frontend.tours.show', $data['bundle_id'], false)
                 : $inbox;
         }

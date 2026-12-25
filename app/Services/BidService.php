@@ -265,7 +265,7 @@ class BidService extends Service
     }
 
     /**
-     * Release the aircraft hold of each bid, then delete the bids.
+     * Delete the bids and release the aircraft hold of each.
      *
      * @param EloquentCollection<int, Bid> $bids
      */
@@ -282,13 +282,16 @@ class BidService extends Service
                 ->whereIn('held_by_id', array_map(strval(...), $bids->modelKeys()))
                 ->exists();
 
+            // Deleted first, so a hold never passes to another bid of this batch
+            $deleted = Bid::query()->whereKey($bids->modelKeys())->delete();
+
             if ($anyHeld) {
                 foreach ($bids as $bid) {
                     app(ReleaseAircraft::class)->handleAllHeldBy($bid);
                 }
             }
 
-            return Bid::query()->whereKey($bids->modelKeys())->delete();
+            return $deleted;
         });
     }
 
