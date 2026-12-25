@@ -1,6 +1,8 @@
 <?php
 
 declare(strict_types=1);
+
+use App\Enums\UserState;
 use App\Models\Airline;
 use App\Models\Airport;
 use App\Models\Invite;
@@ -101,3 +103,22 @@ test('an invite counts its last use once', function (): void {
 
     expect(User::where('email', 'new@example.test')->exists())->toBeFalse();
 });
+
+test('an account that may no longer sign in loses its session and remember cookie', function (UserState $state): void {
+    $user = pilotWithPassword();
+    $login = $this->post('/login', ['email' => $user->email, 'password' => 'correct-horse', 'remember' => 'on']);
+    $recaller = Auth::guard('web')->getRecallerName();
+    $cookie = $login->getCookie($recaller)->getValue();
+
+    reloadGuard();
+    $this->get('/api/activity')->assertOk();
+
+    $user->forceFill(['state' => $state])->save();
+
+    reloadGuard();
+    $this->get('/api/activity')->assertUnauthorized();
+
+    $this->flushSession();
+    reloadGuard();
+    $this->withCookie($recaller, $cookie)->get('/api/activity')->assertUnauthorized();
+})->with([UserState::PENDING, UserState::REJECTED, UserState::SUSPENDED, UserState::DELETED]);

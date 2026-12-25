@@ -6,8 +6,8 @@
 
 namespace App\Http\Middleware;
 
+use App\Auth\BlockedUserResponse;
 use App\Contracts\Middleware;
-use App\Enums\UserState;
 use App\Models\User;
 use Closure;
 use Illuminate\Contracts\Routing\ResponseFactory;
@@ -84,7 +84,7 @@ class ApiAuth implements Middleware
      */
     private function authenticate(Request $request, Closure $next, User $user)
     {
-        if ($user->state !== UserState::ACTIVE && $user->state !== UserState::ON_LEAVE) {
+        if (!BlockedUserResponse::canSignIn($user)) {
             return $this->unauthorized('User is not ACTIVE, please contact an administrator');
         }
 

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Features\OAuth\Helpers;
 
-use App\Enums\UserState;
+use App\Auth\BlockedUserResponse;
 use App\Models\OAuthConnection;
 use App\Models\User;
 use App\Models\UserIdentity;
@@ -163,7 +163,7 @@ final readonly class OAuthIdentityService
 
     public function syncDiscordPrivateChannel(User $user, string $connectionId): void
     {
-        if ($user->state !== UserState::ACTIVE && $user->state !== UserState::ON_LEAVE) {
+        if (!BlockedUserResponse::canSignIn($user)) {
             return;
         }
 

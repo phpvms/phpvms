@@ -6,8 +6,8 @@
 
 namespace App\Http\Middleware;
 
+use App\Auth\BlockedUserResponse;
 use App\Contracts\Middleware;
-use App\Enums\UserState;
 use App\Models\User;
 use Closure;
 use Illuminate\Http\Request;
@@ -86,6 +86,6 @@ class ApiAuthOptional implements Middleware
 
     private function allowsAccess(User $user): bool
     {
-        return $user->state === UserState::ACTIVE || $user->state === UserState::ON_LEAVE;
+        return BlockedUserResponse::canSignIn($user);
     }
 }
