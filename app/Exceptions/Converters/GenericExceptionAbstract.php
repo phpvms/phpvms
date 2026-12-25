@@ -13,7 +13,8 @@ class GenericExceptionAbstract extends AbstractHttpException
     {
         parent::__construct(
             503,
-            $this->exception->getMessage()
+            // Unexpected errors show their own text only with debug on
+            config('app.debug') ? $this->exception->getMessage() : 'Internal server error'
         );
     }
 
