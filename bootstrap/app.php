@@ -7,6 +7,7 @@ use App\Exceptions\Converters\SymfonyException;
 use App\Exceptions\Converters\ValidationException;
 use App\Exceptions\SiteUnavailable;
 use App\Exceptions\Unauthenticated;
+use App\Features\Setup\Support\LegacyFiles;
 use App\Http\Middleware\ApiAuth;
 use App\Http\Middleware\ApiAuthOptional;
 use App\Http\Middleware\CheckApiScope;
@@ -35,6 +36,23 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 // Keep argument values out of exception traces, so request data and tokens never reach a log.
 ini_set('zend.exception_ignore_args', '1');
+
+// Before anything discovers commands or listeners.
+if (($blocked = LegacyFiles::clean(dirname(__DIR__))) !== []) {
+    $message = "phpvms cannot start. These files are from phpvms 7 and were changed on this site, or cannot be deleted.\n"
+        ."Move them out of the application folder (keep a copy of your changes), then try again:\n\n"
+        .implode("\n", $blocked)."\n";
+
+    if (PHP_SAPI === 'cli') {
+        fwrite(STDERR, $message);
+    } else {
+        http_response_code(503);
+        header('Content-Type: text/plain; charset=utf-8');
+        echo $message;
+    }
+
+    exit(1);
+}
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(

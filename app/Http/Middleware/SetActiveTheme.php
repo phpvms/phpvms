@@ -30,8 +30,6 @@ class SetActiveTheme implements Middleware
         'admin/*',
         'api',
         'api/*',
-        'importer',
-        'importer/*',
         'install',
         'install/*',
         'update',
@@ -83,7 +81,7 @@ class SetActiveTheme implements Middleware
         if ($request->is(self::$skip)) {
             // Skipped paths don't pick a per-request theme but still need a
             // deterministic baseline under Octane (see method PHPDoc).
-            // SPA theming is never applied to admin/api/importer/install/update.
+            // SPA theming is never applied to admin/api/install/update.
             Theme::set($this->registeredTheme(config('themes.default')));
 
             return;

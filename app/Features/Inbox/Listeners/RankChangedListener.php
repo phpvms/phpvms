@@ -7,7 +7,6 @@ namespace App\Features\Inbox\Listeners;
 use App\Events\UserStatsChanged;
 use App\Features\Inbox\Notifications\RankChanged;
 use App\Models\Rank;
-use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Facades\DB;
 
 final class RankChangedListener
@@ -16,9 +15,8 @@ final class RankChangedListener
     {
         $pilot = $event->user;
 
-        // Silent for a new pilot's first rank and for the legacy import
-        if ($event->stat_name !== 'rank' || $event->old_value === null
-            || $pilot->wasRecentlyCreated || Context::hasHidden('phpvms.importing')) {
+        // Silent for a new pilot's first rank
+        if ($event->stat_name !== 'rank' || $event->old_value === null || $pilot->wasRecentlyCreated) {
             return;
         }
 

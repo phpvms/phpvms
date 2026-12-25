@@ -68,7 +68,7 @@ class RecentActionWidget extends TableWidget implements DynamicWidget
                     ->label(__('common.updated'))
                     ->alignEnd(),
             ])
-            ->recordUrl(fn (array $record): string => $record['url'])
+            ->recordUrl(fn (array $record): ?string => $record['url'])
             ->paginated(false)
             ->emptyStateHeading(__('filament.dashboard.nothing_needs_attention'))
             ->emptyStateIcon(Phosphor::CheckCircleLight);
@@ -82,14 +82,16 @@ class RecentActionWidget extends TableWidget implements DynamicWidget
      *     sub: ?string,
      *     when: string,
      *     sortKey: ?Carbon,
-     *     url: string
+     *     url: ?string
      * }>
      */
     private function records(): array
     {
         $records = [];
+        $viewer = auth()->user();
 
-        foreach (Pirep::query()->where('state', PirepState::PENDING)->with(['user:id,name', 'airline:id,icao,iata', 'dpt_airport:id,icao', 'arr_airport:id,icao'])->oldest('submitted_at')->limit(self::LIMIT)->get() as $pirep) {
+        // The dashboard permission alone does not open any of these records.
+        foreach (!$viewer?->can('view:pirep') ? [] : Pirep::query()->where('state', PirepState::PENDING)->with(['user:id,name', 'airline:id,icao,iata', 'dpt_airport:id,icao', 'arr_airport:id,icao'])->oldest('submitted_at')->limit(self::LIMIT)->get() as $pirep) {
             $records["pirep-{$pirep->id}"] = [
                 'color'   => 'warning',
                 'icon'    => Phosphor::ClockLight,
@@ -101,7 +103,7 @@ class RecentActionWidget extends TableWidget implements DynamicWidget
             ];
         }
 
-        foreach (User::pending()->oldest('created_at')->limit(self::LIMIT)->get() as $user) {
+        foreach (!$viewer?->can('view:user') ? [] : User::pending()->oldest('created_at')->limit(self::LIMIT)->get() as $user) {
             $records["user-{$user->id}"] = [
                 'color'   => 'info',
                 'icon'    => Phosphor::UserPlusLight,
@@ -109,11 +111,11 @@ class RecentActionWidget extends TableWidget implements DynamicWidget
                 'sub'     => $user->email,
                 'when'    => $this->age($user->created_at),
                 'sortKey' => $user->created_at,
-                'url'     => UserResource::getUrl('edit', ['record' => $user]),
+                'url'     => $viewer->can('edit:user') ? UserResource::getUrl('edit', ['record' => $user]) : null,
             ];
         }
 
-        foreach (Aircraft::query()->where('status', AircraftStatus::MAINTENANCE)->with('subfleet:id,name')->limit(self::LIMIT)->get() as $aircraft) {
+        foreach (!$viewer?->can('view:aircraft') ? [] : Aircraft::query()->where('status', AircraftStatus::MAINTENANCE)->with('subfleet:id,name')->limit(self::LIMIT)->get() as $aircraft) {
             $records["aircraft-{$aircraft->id}"] = [
                 'color'   => 'warning',
                 'icon'    => Phosphor::WrenchLight,
@@ -121,7 +123,10 @@ class RecentActionWidget extends TableWidget implements DynamicWidget
                 'sub'     => $aircraft->subfleet?->name,
                 'when'    => '—',
                 'sortKey' => $aircraft->updated_at,
-                'url'     => AircraftResource::getUrl('edit', ['subfleet' => $aircraft->subfleet_id, 'record' => $aircraft]),
+                // The nested page also needs its parent subfleet to be visible.
+                'url' => $viewer->can('view:subfleet') && $viewer->can('edit:aircraft')
+                    ? AircraftResource::getUrl('edit', ['subfleet' => $aircraft->subfleet_id, 'record' => $aircraft])
+                    : null,
             ];
         }
 

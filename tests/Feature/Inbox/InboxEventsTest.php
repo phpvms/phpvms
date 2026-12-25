@@ -35,7 +35,6 @@ use App\Services\Awards\Constraints\Operators\TourOperator;
 use App\Services\BidService;
 use App\Services\FlightService;
 use App\Services\ImportService;
-use App\Services\LegacyImporter\FinalizeImporter;
 use App\Services\PirepService;
 use App\Services\UserService;
 use Database\Seeders\RolesPermissionsSeeder;
@@ -119,20 +118,6 @@ it('tells the pilot of a rank change once, and only when the rank really changes
 
     $form->fillForm(['rank_id' => $cadet->id])->call('save')->assertHasNoFormErrors();
     expect(Inbox::query($pilot)->sole()->data)->toEqual(['old' => 'Captain', 'new' => 'Cadet']);
-});
-
-it('says nothing about ranks the legacy import works out', function (): void {
-    $cadet = Rank::factory()->create(['hours' => 0, 'auto_promote' => true]);
-    Rank::factory()->create(['hours' => 1, 'auto_promote' => true]);
-    $pilot = User::factory()->create(['rank_id' => $cadet->id]);
-    // One pilot only: recalculating several trips the lazy-loading guard in UserService
-    Pirep::factory()->create(['user_id' => $pilot->id, 'flight_time' => 600, 'state' => PirepState::ACCEPTED]);
-    $pilot = $pilot->fresh();
-
-    new ReflectionMethod(FinalizeImporter::class, 'recalculateUserStats')
-        ->invoke(new ReflectionClass(FinalizeImporter::class)->newInstanceWithoutConstructor());
-
-    expect($pilot->refresh()->rank_id)->not->toBe($cadet->id)->and(itemsFor($pilot))->toBe([]);
 });
 
 it('tells the pilot a tour was completed', function (): void {

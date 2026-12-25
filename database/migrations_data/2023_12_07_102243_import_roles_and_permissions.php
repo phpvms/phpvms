@@ -108,6 +108,9 @@ return new class() extends Migration
                 'edit:flight',
                 'delete:flight',
             ],
+            'logs' => [
+                'view-logs',
+            ],
             'maintenance' => [
                 'view:maintenance',
             ],
@@ -137,7 +140,8 @@ return new class() extends Migration
                 'view:settings',
                 'edit:settings',
             ],
-            'subfleets' => [
+            // v7 called this `fleet`; the match below is a substring, so `subfleets` matches too.
+            'fleet' => [
                 'view:subfleet',
                 'edit:subfleet',
                 'delete:subfleet',
