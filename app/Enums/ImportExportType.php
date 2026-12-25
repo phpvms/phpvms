@@ -5,7 +5,15 @@ declare(strict_types=1);
 namespace App\Enums;
 
 use App\Enums\Concerns\HasSelect;
+use App\Models\Aircraft;
+use App\Models\Airline;
+use App\Models\Airport;
+use App\Models\Expense;
+use App\Models\Fare;
+use App\Models\Flight;
+use App\Models\Subfleet;
 use Filament\Support\Contracts\HasLabel;
+use Illuminate\Database\Eloquent\Model;
 
 enum ImportExportType: int implements HasLabel
 {
@@ -18,6 +26,22 @@ enum ImportExportType: int implements HasLabel
     case FARES = 5;
     case FLIGHTS = 6;
     case SUBFLEETS = 7;
+
+    /**
+     * @return class-string<Model>
+     */
+    public function model(): string
+    {
+        return match ($this) {
+            self::AIRLINE   => Airline::class,
+            self::AIRCRAFT  => Aircraft::class,
+            self::AIRPORT   => Airport::class,
+            self::EXPENSES  => Expense::class,
+            self::FARES     => Fare::class,
+            self::FLIGHTS   => Flight::class,
+            self::SUBFLEETS => Subfleet::class,
+        };
+    }
 
     public function getLabel(): string
     {
