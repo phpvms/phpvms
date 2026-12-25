@@ -10,11 +10,15 @@ use App\Filament\Resources\Subfleets\Pages\EditSubfleet;
 use App\Filament\Resources\Subfleets\Resources\Aircraft\AircraftResource;
 use App\Filament\Resources\Subfleets\Resources\Aircraft\Schemas\AircraftForm;
 use App\Filament\Resources\Subfleets\SubfleetResource;
+use App\Livewire\AircraftAddonTab;
 use App\Models\Aircraft;
 use App\Models\File;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\FileService;
+use App\Support\AircraftView\AircraftViewTabRegistry;
+use BackedEnum;
+use Closure;
 use Filafly\Icons\Phosphor\Enums\Phosphor;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
@@ -23,12 +27,18 @@ use Filament\Actions\RestoreAction;
 use Filament\Forms\Components\Field;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
+use Filament\Schemas\Components\Livewire;
+use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
+use Filament\Support\Components\Attributes\Unexposed;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\Arr;
 use Illuminate\Support\HtmlString;
 use Override;
+use Throwable;
+
+use function Filament\Support\generate_icon_html;
 
 /**
  * Same identity → workspace split as the flight edit page: name, registration,
@@ -38,9 +48,103 @@ use Override;
 class EditAircraft extends EditRecord
 {
     use HasRelationManagerTabs;
-    use HasSaveBar;
+    use HasSaveBar {
+        isRelationManagerTabActive as isManagerTabActive;
+    }
 
     protected static string $resource = AircraftResource::class;
+
+    /** @var array<string, array{label: string, badge: string|null, icon: string|BackedEnum}>|null */
+    private ?array $addonTabs = null;
+
+    /** Addon tabs (AircraftViewTabRegistry) go after the relation managers. */
+    #[Override]
+    #[Unexposed]
+    public function getTabComponents(): array
+    {
+        $tabs = parent::getTabComponents();
+
+        foreach ($this->addonTabs() as $id => $tab) {
+            // `+=` so an addon id can never replace a built-in tab.
+            $tabs += [$id => Tab::make($tab['label'])
+                ->icon($tab['icon'])
+                ->badge($tab['badge'])
+                ->schema([
+                    Livewire::make(AircraftAddonTab::class, ['aircraft' => $this->getAircraftRecord(), 'tab' => $id])
+                        ->key(AircraftAddonTab::class.'-'.$id),
+                ])];
+        }
+
+        return $tabs;
+    }
+
+    /** An unknown or hidden `?relation=` falls back to Details. */
+    #[Override]
+    protected function getViewData(): array
+    {
+        $this->addonTabs = null;
+
+        $active = (string) $this->activeRelationManager;
+
+        if (!isset($this->getCachedRelationManagers()[$active]) && !isset($this->addonTabs()[$active])) {
+            $this->activeRelationManager = null;
+        }
+
+        return parent::getViewData();
+    }
+
+    private function isRelationManagerTabActive(): bool
+    {
+        return $this->isManagerTabActive() || isset($this->addonTabs()[(string) $this->activeRelationManager]);
+    }
+
+    /**
+     * The visible addon tabs, keyed by id. A `visible`, `label` or `badge` that
+     * throws drops its tab; a bad icon only loses the icon.
+     *
+     * @return array<string, array{label: string, badge: string|null, icon: string|BackedEnum}>
+     */
+    private function addonTabs(): array
+    {
+        if ($this->addonTabs !== null) {
+            return $this->addonTabs;
+        }
+
+        $record = $this->getAircraftRecord();
+        $resolve = static fn (mixed $value): mixed => $value instanceof Closure ? $value($record) : $value;
+
+        $this->addonTabs = [];
+
+        foreach (app(AircraftViewTabRegistry::class)->ordered() as $tab) {
+            try {
+                if (!$resolve($tab['visible'] ?? true)) {
+                    continue;
+                }
+
+                $label = (string) $resolve($tab['label']);
+                $badge = $resolve($tab['badge'] ?? null);
+                $badge = $badge === null ? null : (string) $badge;
+            } catch (Throwable $throwable) {
+                report($throwable);
+
+                continue;
+            }
+
+            $icon = $tab['icon'] ?? Phosphor::ListBulletsLight;
+
+            try {
+                // An unknown icon name only throws once the tab bar draws it.
+                generate_icon_html($icon);
+            } catch (Throwable $throwable) {
+                report($throwable);
+                $icon = Phosphor::ListBulletsLight;
+            }
+
+            $this->addonTabs[$tab['id']] = ['label' => $label, 'badge' => $badge, 'icon' => $icon];
+        }
+
+        return $this->addonTabs;
+    }
 
     #[Override]
     public function getHeading(): string|Htmlable

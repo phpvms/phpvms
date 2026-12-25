@@ -81,6 +81,7 @@ use App\Services\RouteForge\Rules\L9BatchOver50;
 use App\Services\SettingService;
 use App\Services\Theme\ActiveThemeService;
 use App\Services\VersionService;
+use App\Support\AircraftView\AircraftViewTabRegistry;
 use App\Support\Branding;
 use App\Support\Extensions\Facades\Extensions;
 use App\Support\InstallMarker;
@@ -561,6 +562,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->scoped(ActiveThemeService::class);
 
         $this->app->singleton(PirepViewTabRegistry::class);
+        $this->app->singleton(AircraftViewTabRegistry::class);
 
         // Page section catalog: core types plus whatever enabled addons and the
         // effective theme declare. One instance per process, so the editor and
