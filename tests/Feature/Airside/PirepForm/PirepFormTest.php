@@ -114,6 +114,7 @@ it('saves a draft with only the four required fields', function (): void {
 
 it('submits a PIREP with its fares and custom fields', function (): void {
     $fares = $this->fx['fares'];
+    $fares[1]->update(['capacity' => 200]);
     PirepField::query()->create(['name' => 'Landing Notes', 'slug' => 'landing-notes', 'required' => false, 'pirep_source' => 0]);
 
     Livewire::test(PirepForm::class)
