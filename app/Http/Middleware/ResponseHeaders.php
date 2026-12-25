@@ -19,7 +19,7 @@ class ResponseHeaders implements Middleware
 
         // Guests' public pages (live map and so on) stay embeddable on an airline's own website.
         $framable = !Auth::guard('web')->hasUser() && !$request->is(
-            'admin', 'admin/*', 'system/*', 'login', 'register', 'password/*', 'oauth/*', 'two-factor-challenge', 'user/*',
+            'admin', 'admin/*', 'system', 'system/*', 'login', 'register', 'password/*', 'oauth/*', 'two-factor-challenge', 'user/*',
         );
 
         if (!$framable && !$response->headers->has('X-Frame-Options')) {

@@ -76,11 +76,12 @@ class FortifyServiceProvider extends ServiceProvider
             $login = Str::transliterate(Str::lower($input));
 
             // The second limit counts per user, since one pilot ID can be typed many ways.
-            $account = app(AuthenticateUser::class)->findUser($input)->id ?? $login;
+            $user = app(AuthenticateUser::class)->findUser($input);
+            $account = $user ? 'account|'.$user->id : 'unknown|'.$login;
 
             return [
                 Limit::perMinute(5)->by($login.'|'.$request->ip()),
-                Limit::perMinute(10)->by('account|'.$account),
+                Limit::perMinute(10)->by($account),
             ];
         });
 

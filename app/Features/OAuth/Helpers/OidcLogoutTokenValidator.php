@@ -12,7 +12,7 @@ use Illuminate\Http\Client\Factory as HttpFactory;
 use stdClass;
 use Throwable;
 
-final readonly class OidcLogoutTokenValidator
+final class OidcLogoutTokenValidator
 {
     private const string BACKCHANNEL_LOGOUT_EVENT = 'http://schemas.openid.net/event/backchannel-logout';
 
@@ -22,9 +22,11 @@ final readonly class OidcLogoutTokenValidator
 
     private const int JWKS_CACHE_SECONDS = 900;
 
+    private ?string $usedKey = null;
+
     public function __construct(
-        private HttpFactory $http,
-        private CacheRepository $cache,
+        private readonly HttpFactory $http,
+        private readonly CacheRepository $cache,
     ) {}
 
     /** @return array{subject: null|string, sid: null|string} */
@@ -154,6 +156,16 @@ final readonly class OidcLogoutTokenValidator
 
         if (!$this->cache->add($key, true, max(1, (int) $claims->exp - time() + JWT::$leeway))) {
             throw new InvalidOidcLogoutToken('The logout token was already used.');
+        }
+
+        $this->usedKey = $key;
+    }
+
+    /** For a logout that failed part way, so the provider can send the same token again. */
+    public function release(): void
+    {
+        if ($this->usedKey !== null) {
+            $this->cache->forget($this->usedKey);
         }
     }
 

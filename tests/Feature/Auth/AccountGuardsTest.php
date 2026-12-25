@@ -11,16 +11,21 @@ use App\Features\Setup\Support\CachedPendingWork;
 use App\Features\Setup\Support\SetupRunState;
 use App\Features\Setup\Support\UpgradeCompleted;
 use App\Http\Middleware\AdminGate;
+use App\Http\Middleware\ResponseHeaders;
+use App\Http\Middleware\SetupGate;
 use App\Models\Airline;
 use App\Models\Airport;
 use App\Models\Invite;
 use App\Models\OAuthConnection;
+use App\Models\Pirep;
 use App\Models\User;
 use App\Models\UserField;
 use App\Models\UserFieldValue;
 use App\Support\InstallMarker;
 use Database\Seeders\RolesPermissionsSeeder;
 use Firebase\JWT\JWT;
+use Illuminate\Contracts\Http\Kernel;
+use Illuminate\Http\Request;
 use Illuminate\Mail\Events\MessageSent;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -28,6 +33,7 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\RateLimiter;
 
 use function Pest\Laravel\seed;
 
@@ -241,6 +247,38 @@ test('the logout link works from the same site only', function (): void {
     $this->assertGuest();
 });
 
+test('without Sec-Fetch-Site the logout link checks the referring host', function (): void {
+    $user = pilotWithPassword();
+
+    $this->actingAs($user)->get('/logout', ['Referer' => 'https://other.example/page'])->assertRedirect('/');
+    $this->assertAuthenticated();
+
+    $this->get('/logout', ['Referer' => url('/dashboard')]);
+    $this->assertGuest();
+});
+
+test('a password change also ends the session on the map flight details', function (): void {
+    $user = pilotWithPassword();
+    $url = '/api/map/pirep/'.Pirep::factory()->create(['user_id' => $user->id])->id;
+
+    $this->actingAs($user)->getJson($url)->assertOk();
+    $user->forceFill(['password' => Hash::make('another-password')])->save();
+
+    $this->getJson($url)->assertUnauthorized();
+});
+
+test('a login that matches nobody has its own limit, apart from the account with that id', function (): void {
+    $limits = RateLimiter::limiter('login')(Request::create('/login', 'POST', ['email' => '999999']));
+
+    expect($limits[1]->key)->toBe('unknown|999999');
+});
+
+test('responses sent early by the setup check carry the headers too', function (): void {
+    $global = app(Kernel::class)->getGlobalMiddleware();
+
+    expect(array_search(ResponseHeaders::class, $global, true))->toBeLessThan(array_search(SetupGate::class, $global, true));
+});
+
 test('a logout token from the identity provider works once', function (): void {
     $key = openssl_pkey_new(['private_key_bits' => 2048, 'private_key_type' => OPENSSL_KEYTYPE_RSA]);
     openssl_pkey_export($key, $private);
@@ -265,6 +303,10 @@ test('a logout token from the identity provider works once', function (): void {
 
     expect($validator->validate($connection, $token)['subject'])->toBe('pilot')
         ->and(fn () => $validator->validate($connection, $token))->toThrow(InvalidOidcLogoutToken::class, 'already used');
+
+    $validator->release();
+
+    expect($validator->validate($connection, $token)['subject'])->toBe('pilot');
 });
 
 test('a lost install marker does not open the installer while the database is down', function (): void {

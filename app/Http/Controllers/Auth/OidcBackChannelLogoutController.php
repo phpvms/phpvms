@@ -11,6 +11,7 @@ use App\Features\OAuth\Helpers\OidcLogoutTokenValidator;
 use App\Models\OAuthConnection;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Throwable;
 
 final class OidcBackChannelLogoutController extends Controller
 {
@@ -35,7 +36,13 @@ final class OidcBackChannelLogoutController extends Controller
             return response('', Response::HTTP_BAD_REQUEST);
         }
 
-        $sessions->revoke($oauthConnection, $identifiers['sid'], $identifiers['subject']);
+        try {
+            $sessions->revoke($oauthConnection, $identifiers['sid'], $identifiers['subject']);
+        } catch (Throwable $throwable) {
+            $validator->release();
+
+            throw $throwable;
+        }
 
         return response('', Response::HTTP_NO_CONTENT);
     }
