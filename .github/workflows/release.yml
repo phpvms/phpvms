@@ -19,6 +19,17 @@ jobs:
       actions: read
       contents: write
     steps:
+      # The version stamp rejects these too, but only halfway through the job
+      - name: Check the tag is a Composer version
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          echo '{}' > "$RUNNER_TEMP/composer.json"
+          if ! composer config --working-dir="$RUNNER_TEMP" version "$RELEASE_TAG"; then
+            echo "::error::Tag '$RELEASE_TAG' is not a Composer version. Use e.g. 8.0.0, 8.0.0-alpha.1, 8.0.0-beta.2, 8.0.0-RC1 or 8.0.0-dev"
+            exit 1
+          fi
+
       # Fails closed: if Build is still running, re-run this job once it passes.
       # PR runs don't count because they test the merge commit, not this one.
       - name: Require a successful Build of this commit
