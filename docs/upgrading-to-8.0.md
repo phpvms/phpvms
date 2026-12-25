@@ -178,7 +178,11 @@ Larastan/Rector/Pint static stack, `composer test` full check suite.
   `PASSPORT_PRIVATE_KEY` / `PASSPORT_PUBLIC_KEY` (required on multi-node /
   Octane), `OCTANE_HTTPS`, `VITE_APP_NAME`, `MAIL_SCHEME` (`smtp`, `smtps` or
   `null`; don't copy a 7.x `MAIL_ENCRYPTION` value such as `tls` or `ssl` into
-  it), `RUN_QUEUED_JOBS_IN_CRON` (moved from `QUEUE_WORKER`).
+  it), `RUN_QUEUED_JOBS_IN_CRON` (replaces `QUEUE_WORKER`, with the opposite
+  meaning).
+- **Queued mail keeps working**: as in 7.x, cron sends it unless
+  `QUEUE_WORKER=true`. If both names are set, `RUN_QUEUED_JOBS_IN_CRON` wins. Set
+  it to `false` when a queue worker (`queue:work`) runs.
 
 ### 3.2 Admin panel
 
