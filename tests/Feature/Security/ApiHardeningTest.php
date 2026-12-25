@@ -30,7 +30,7 @@ function pirepIn(PirepState $state, array $attrs = []): Pirep
     return $pirep;
 }
 
-function staffWith(string ...$permissions): User
+function apiStaffWith(string ...$permissions): User
 {
     $user = User::factory()->create();
     foreach ($permissions as $permission) {
@@ -52,7 +52,7 @@ it('recalculates finances only for an accepted PIREP', function (): void {
     $pirep->update(['state' => PirepState::ACCEPTED]);
     $this->post($uri)->assertOk();
 
-    apiAs(staffWith('edit:pirep'));
+    apiAs(apiStaffWith('edit:pirep'));
     $this->post($uri)->assertOk();
 
     apiAs(User::factory()->create());
@@ -69,7 +69,7 @@ it("shows a PIREP's private data to its pilot and staff only", function (string 
     apiAs($pirep->user);
     $this->get($uri)->assertOk();
 
-    apiAs(staffWith('view:pirep'));
+    apiAs(apiStaffWith('view:pirep'));
     $this->get($uri)->assertOk();
 })->with(['/fields', '/finances', '/route', '/acars/position']);
 
@@ -84,7 +84,7 @@ it("keeps another pilot's lists and bids to the pilot and staff", function (): v
     $this->get('/api/user/fleet?id='.$owner)->assertForbidden();
     $this->get('/api/users/'.$owner)->assertOk()->assertJsonMissingPath('data.bids');
 
-    apiAs(staffWith('view:user'));
+    apiAs(apiStaffWith('view:user'));
     $this->get('/api/users/'.$owner.'/pireps')->assertOk()->assertJsonPath('data.0.id', $pirep->id);
 });
 
