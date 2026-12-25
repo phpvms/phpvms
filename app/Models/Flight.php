@@ -718,11 +718,14 @@ class Flight extends Model
     /**
      * Backwards-compatible alias for the renamed scope. Equivalent to
      * `Flight::visible()`. Kept indefinitely for module compatibility.
+     *
+     * @param  Builder<Flight> $query
+     * @return Builder<Flight>
      */
     #[Scope]
     protected function active(Builder $query): Builder
     {
-        return $query->where('visible', true);
+        return $query->visible();
     }
 
     /**
@@ -731,12 +734,56 @@ class Flight extends Model
      * `RecomputeBundleVisibility` job dispatched by `BundleObserver` on bundle
      * save/restore) as `flight.enabled AND bundle.enabled AND
      * in_effective_window`. Admin code SHALL NOT write to `flights.visible` directly;
-     * toggle `flights.enabled` instead.
+     * toggle `flights.enabled` instead. The `days` mask is applied on read.
+     *
+     * @param  Builder<Flight> $query
+     * @return Builder<Flight>
      */
     #[Scope]
     protected function visible(Builder $query): Builder
     {
-        return $query->where('visible', true);
+        return $query->where('visible', true)->scheduledToday();
+    }
+
+    /**
+     * `visible()` for acting on a flight: a pilot's own bid keeps it reachable
+     * outside its days, so it can still be briefed, flown or removed.
+     *
+     * @param  Builder<Flight> $query
+     * @return Builder<Flight>
+     */
+    #[Scope]
+    protected function visibleTo(Builder $query, User $user): Builder
+    {
+        return $query->where('visible', true)
+            ->where(fn (Builder $q) => $q->scheduledToday()
+                ->when(
+                    setting('operations.hide_flights_outside_days'),
+                    fn (Builder $q) => $q->orWhereIn('id', Bid::query()->where('user_id', $user->id)->select('flight_id')),
+                ));
+    }
+
+    /**
+     * Flights whose `days` mask includes today (UTC). No mask means every day.
+     * Addon-owned flights are never filtered, as in 7.x.
+     *
+     * @param  Builder<Flight> $query
+     * @return Builder<Flight>
+     */
+    #[Scope]
+    protected function scheduledToday(Builder $query): Builder
+    {
+        if (!setting('operations.hide_flights_outside_days')) {
+            return $query;
+        }
+
+        $today = Days::$isoDayMap[Carbon::now('UTC')->dayOfWeekIso];
+
+        return $query->where(fn (Builder $q) => $q
+            ->whereNull('days')
+            ->orWhere('days', 0)
+            ->orWhereRaw('(days & ?) > 0', [$today])
+            ->orWhereNotNull('owner_type'));
     }
 
     #[Scope]

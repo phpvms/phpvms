@@ -195,7 +195,7 @@ The combined state is recomputed:
 
 Replaced by `App\Cron\Nightly\SetVisibleFlights`. The new cron has two passes: bundles first (computes `flight_bundles.visible`), then flights (computes `flights.visible` using effective window — bundle window takes precedence when set, else flight window, else always-visible).
 
-**Note**: The legacy `SetActiveFlights` also filtered by `flights.days` (day-of-week bitmask). `SetVisibleFlights` does NOT honor `days`. If your virtual airline relied on day-of-week scheduling to hide flights, those flights will now be visible on every day of the week. Audit `flights.days` usage post-upgrade.
+**Note**: phpvms applies the `flights.days` day-of-week mask when flights are read, not in this cron. Days are in UTC, and a flight with no days runs every day. The `operations.hide_flights_outside_days` setting controls this and is on by default.
 
 #### `FlightResource` API: `active` retained as deprecated alias
 

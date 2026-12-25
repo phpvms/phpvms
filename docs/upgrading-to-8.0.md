@@ -333,12 +333,10 @@ The seven layout is essentially identical but now loads assets via
   flights linger per configured times; admin edits no longer keep dead flights
   on the map.
 - ACARS log entries capped at 1000 chars (incoming log/event strings).
-- `flights.days` day-of-week bitmask is **no longer honored by
-  `SetVisibleFlights`** — the field itself is not deprecated (still in the
-  form, CSV import/export, and `Flight::on_day()`), but in 7.x
-  `SetActiveFlights` hid flights on non-scheduled days, and nothing does that
-  anymore: day-scheduled flights are now visible every day unless a bundle
-  window says otherwise. Audit `flights.days` usage post-upgrade.
+- The `flights.days` day-of-week mask is applied when flights are read, not by
+  `SetVisibleFlights`. Days are in UTC, and a flight with no days runs every
+  day. The `operations.hide_flights_outside_days` setting controls this and is
+  on by default.
 - PIREP custom fields are typed — ACARS writes declaring
   `type` (NUMBER/TEXT/TIMESTAMP/BOOLEAN) get `typed_value` casts; rows without
   a type keep plain-string behavior.

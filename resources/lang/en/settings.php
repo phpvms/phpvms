@@ -266,6 +266,10 @@ return [
             'label'       => 'Only show flights from Current',
             'description' => 'Only show flights from their current location',
         ],
+        'hide_flights_outside_days' => [
+            'label'       => 'Hide flights outside their days',
+            'description' => 'Hide and block bids on flights that do not operate today (UTC)',
+        ],
     ],
     'simbrief' => [
         'api_key' => [

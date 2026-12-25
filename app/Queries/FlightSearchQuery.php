@@ -62,6 +62,8 @@ class FlightSearchQuery
 
         if ($onlyActive) {
             $query->visible();
+        } else {
+            $query->scheduledToday();
         }
 
         $this->applySearch($query, $request);

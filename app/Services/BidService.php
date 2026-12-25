@@ -346,6 +346,11 @@ class BidService extends Service
             ]);
         }
 
+        if (Flight::query()->whereKey($flight->id)->scheduledToday()->doesntExist()) {
+            throw ValidationException::withMessages([
+                'flightId' => 'This flight is not scheduled to operate today.',
+            ]);
+        }
     }
 
     /**
