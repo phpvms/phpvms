@@ -159,6 +159,11 @@ abstract class BasePanelProvider extends FilamentPanelProvider
             ->unsavedChangesAlerts()
             ->spa(hasPrefetching: config('phpvms.use_prefetching_in_admin', false))
             ->errorNotifications()
+            ->registerErrorNotification(
+                title: fn (): string => __('common.server_error_title'),
+                body: fn (): string => __('common.server_error_body'),
+                statusCode: 500,
+            )
             ->databaseNotifications()
             ->lazyLoadedDatabaseNotifications(false)
             ->viteTheme('resources/css/filament/admin/theme.css');

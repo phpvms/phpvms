@@ -167,4 +167,6 @@ return [
     'cancel'                => 'Cancel',
     'back'                  => 'Back',
     'taken_by_deleted'      => 'Already used by the deleted record ":name". To restore or permanently delete it, set the "Deleted records" filter on the list.',
+    'server_error_title'    => 'Something went wrong',
+    'server_error_body'     => 'Your last action did not finish. Check whether your change was saved. Details are in the log viewer.',
 ];
