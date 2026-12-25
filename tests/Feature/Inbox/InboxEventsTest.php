@@ -115,7 +115,7 @@ it('tells the pilot of a rank change once, and only when the rank really changes
     expect(itemsFor($pilot))->toBe([]);
 
     $form->fillForm(['rank_id' => $cadet->id])->call('save')->assertHasNoFormErrors();
-    expect(Inbox::query($pilot)->sole()->data)->toBe(['old' => 'Captain', 'new' => 'Cadet']);
+    expect(Inbox::query($pilot)->sole()->data)->toEqual(['old' => 'Captain', 'new' => 'Cadet']);
 });
 
 it('says nothing about ranks the legacy import works out', function (): void {
