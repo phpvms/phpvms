@@ -66,6 +66,15 @@ class PirepFinanceService extends Service
         // posted on top. recalculateBalance still runs after the rollback
         // boundary so the cached balance reflects the final committed set.
         DB::transaction(function () use ($pirep): void {
+            // The lock keeps a reject or delete from running while the money is
+            // posted, and stops the pay landing on a PIREP that is already gone
+            $state = Pirep::whereKey($pirep->id)->lockForUpdate()->value('state');
+            if (in_array($state, [null, PirepState::REJECTED, PirepState::CANCELLED], true)) {
+                Log::info('Finance: PIREP '.$pirep->id.' is rejected, cancelled or gone, nothing posted');
+
+                return;
+            }
+
             // Clean out the expenses first
             $this->deleteFinancesForPirep($pirep);
 
@@ -221,7 +230,7 @@ class PirepFinanceService extends Service
             if ($prev_flight) {
                 // If there is a pirep use its values to calculate the remaining fuel
                 // and calculate the uplifted fuel amount for this pirep
-                $fuel_amount = $pirep->block_fuel->internal() - ($prev_flight->block_fuel->internal() - $prev_flight->fuel_used->internal());
+                $fuel_amount = $pirep->block_fuel->internal() - ($prev_flight->block_fuel->internal() - max(0, $prev_flight->fuel_used->internal()));
                 // Aircraft has more than enough fuel in its tanks, no uplift necessary
                 if ($fuel_amount < 0) {
                     $fuel_amount = 0;
@@ -232,7 +241,8 @@ class PirepFinanceService extends Service
             }
         } else {
             // Setting is false, switch back to basic calculation
-            $fuel_amount = $pirep->fuel_used->internal();
+            // Negative is fuel taken on after blocks off: it counts as none used here
+            $fuel_amount = max(0, $pirep->fuel_used->internal());
         }
 
         $debit = Money::createFromAmount($fuel_amount * $fuel_cost);
