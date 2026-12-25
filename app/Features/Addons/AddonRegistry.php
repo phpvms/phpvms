@@ -24,6 +24,7 @@ use App\Features\Addons\Support\CoreTables;
 use App\Features\Addons\Support\ManifestParser;
 use App\Features\Addons\Support\OctaneReloader;
 use App\Features\Addons\Support\ThemeAddonRegistrar;
+use App\Features\Addons\Support\TimeLimit;
 use App\Models\Addon;
 use App\Services\AddonSettingService;
 use Closure;
@@ -774,6 +775,10 @@ class AddonRegistry
      */
     private function fetchIntoStaging(AddonSource $source, string $staging): string
     {
+        // Every install and update passes here, and the download and migrations can
+        // outlast a web request's time limit.
+        app(TimeLimit::class)->lift();
+
         File::ensureDirectoryExists($staging);
 
         try {

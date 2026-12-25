@@ -8,6 +8,7 @@ use App\Features\Addons\AddonAutoLoader;
 use App\Features\Addons\AddonRegistry;
 use App\Features\Addons\Support\BootCache;
 use App\Features\Addons\Support\RegistrySignatureVerifier;
+use App\Features\Addons\Support\TimeLimit;
 use App\Models\Addon;
 use App\Models\User;
 use App\Services\CronService;
@@ -268,6 +269,7 @@ it('applies WithoutOverlapping per registry id', function (): void {
 
 it('dispatches to the queue only when a live cron will drain it', function (): void {
     Bus::fake();
+    $this->mock(TimeLimit::class, fn ($m) => $m->shouldReceive('lift')->andReturn(30));
     $this->mock(CronService::class, fn ($m) => $m->shouldReceive('cronProblemExists')->andReturnFalse());
 
     // sync driver → always inline.

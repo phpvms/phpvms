@@ -12,6 +12,7 @@ use App\Features\Addons\AddonRegistry;
 use App\Features\Addons\Sources\UrlSource;
 use App\Features\Addons\Support\ManifestParser;
 use App\Features\Addons\Support\RegistrySignatureVerifier;
+use App\Features\Addons\Support\TimeLimit;
 use App\Models\Addon;
 use App\Models\User;
 use App\Services\CronService;
@@ -41,6 +42,15 @@ class InstallAddonJob implements ShouldQueue
 {
     use Queueable;
 
+    /** The worker default of 60 s kills a long install halfway. Matches the lock. */
+    public int $timeout = 600;
+
+    /**
+     * After retry_after (90 s) a second worker gets this job while it still runs.
+     * With 2 tries the lock drops that delivery; with 1 the worker fails the job.
+     */
+    public int $tries = 2;
+
     /**
      * One key per logical install/update, sent with the download mint. It is
      * serialized with the job, so a queued retry reuses it and the registry
@@ -58,24 +68,27 @@ class InstallAddonJob implements ShouldQueue
     }
 
     /**
-     * Dispatch the install, falling back to synchronous execution when no queue
-     * worker or queue-cron will process it — otherwise a stock install would sit
-     * "queued" forever. Returns true when it ran synchronously (the caller warns
-     * the admin).
+     * Run the install in this request when nothing will stop it. Queue it only
+     * when PHP keeps a short time limit and a live queue-cron can take the job:
+     * without one it would sit "queued" forever. Returns true when it ran
+     * synchronously (the caller warns the admin).
      */
     public static function dispatchFor(string $registryId, string $version, bool $runMigrations, int $userId): bool
     {
         $job = new self($registryId, $version, $runMigrations, $userId);
 
-        // Async only when something will actually drain the queue: not the `sync`
-        // driver, cron-draining enabled, AND the cron is actually alive (a
-        // configured-but-dead cron would leave the job queued forever, which is
-        // exactly what this fallback exists to prevent).
-        $willBeProcessed = config('queue.default') !== 'sync'
+        // 0 when there is no limit or PHP lets us lift it. "Short" is less than
+        // the time the job itself is allowed.
+        $limit = app(TimeLimit::class)->lift();
+
+        $willBeProcessed = $limit > 0 && $limit < $job->timeout
+            && config('queue.default') !== 'sync'
             && (bool) config('phpvms.run_queued_jobs_in_cron', false)
             && !app(CronService::class)->cronProblemExists();
 
         if ($willBeProcessed) {
+            // Before dispatch: a fast worker's result must not be overwritten.
+            InstallProgress::set($registryId, 'queued', 5, __('addon-manager::addons.queued'));
             Bus::dispatch($job);
 
             return false;
@@ -91,7 +104,8 @@ class InstallAddonJob implements ShouldQueue
      */
     public function middleware(): array
     {
-        return [new WithoutOverlapping($this->registryId)->dontRelease()];
+        // Expires: a PHP fatal or worker timeout never releases the lock.
+        return [new WithoutOverlapping($this->registryId)->dontRelease()->expireAfter(600)];
     }
 
     public function handle(RegistryClient $client, RegistrySignatureVerifier $verifier, AddonRegistry $registry): void

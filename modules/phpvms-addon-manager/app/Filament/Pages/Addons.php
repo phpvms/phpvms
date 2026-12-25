@@ -42,10 +42,12 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Number;
 use Illuminate\Support\Str;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Url;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Modules\AddonManager\Jobs\InstallAddonJob;
@@ -104,6 +106,14 @@ class Addons extends Page implements HasTable
 
     #[Url(as: 'version')]
     public mixed $installLinkVersion = null;
+
+    /**
+     * Installs started from this page whose end it has not shown yet.
+     *
+     * @var array<int, string>
+     */
+    #[Locked]
+    public array $startedInstalls = [];
 
     /**
      * Per-request memo for the assembled listing — allEntries() runs a catalog
@@ -658,10 +668,13 @@ class Addons extends Page implements HasTable
      */
     private function cardData(array $row): array
     {
+        // A failed job keeps its message here, or the card looks as if nothing ran.
+        $progress = InstallProgress::get($row['id']);
+
         return [
             'badges'   => $this->badgeData($row),
             'installs' => $row['installs'] > 0 ? Number::abbreviate($row['installs']) : null,
-            'progress' => InstallProgress::isActive($row['id']) ? InstallProgress::get($row['id']) : null,
+            'progress' => ($progress['status'] ?? 'done') !== 'done' ? $progress : null,
         ];
     }
 
@@ -873,20 +886,14 @@ class Addons extends Page implements HasTable
                     (int) Auth::id(),
                 );
 
-                // Sync path: the job has already run to completion and sent its own
-                // success/failure bell notification — don't add a contradictory
-                // "installing now" on top of a failure. Re-fetch the page as a
-                // controlled SPA navigation so a newly-installed module's Filament
-                // pages/nav register and the list updates — WITHOUT the browser's
-                // native "unsaved changes" prompt that an uncontrolled reload (from
-                // the changed panel component registration) would raise.
+                // Sync path: the job has already run and sent its own bell.
                 if ($ranSync) {
-                    $this->redirect(static::getUrl(), navigate: true);
+                    $this->finishInstall($record['id']);
 
                     return;
                 }
 
-                InstallProgress::set($record['id'], 'queued', 5, __('addon-manager::addons.queued'));
+                $this->startedInstalls[] = $record['id'];
 
                 Notification::make()
                     ->title(__('addon-manager::addons.install_queued'))
@@ -896,6 +903,55 @@ class Addons extends Page implements HasTable
 
                 $this->refreshEntries();
             });
+    }
+
+    /**
+     * Load the page again so new Filament pages and nav entries register. Not
+     * `navigate: true`: that can reuse the copy the sidebar link prefetched on
+     * hover, from before the install.
+     */
+    private function finishInstall(string $id): void
+    {
+        // A failed fresh install has no card on the default tab, so stay here.
+        $failed = (InstallProgress::get($id)['status'] ?? null) === 'error';
+
+        $this->redirect(static::getUrl($failed ? ['tab' => $this->activeTab] : []));
+    }
+
+    /**
+     * Every poll renders, so look here for the end of the installs started on
+     * this page. A reload would close an open dialog, so it waits for that.
+     */
+    public function rendering(): void
+    {
+        // One reload forgets them all, so wait for the last one.
+        if ($this->startedInstalls === [] || $this->mountedActions !== []
+            || array_any($this->startedInstalls, InstallProgress::isActive(...))) {
+            return;
+        }
+
+        $ended = collect($this->startedInstalls)->filter(fn (string $id): bool => InstallProgress::get($id) !== null);
+        $this->startedInstalls = [];
+
+        if ($ended->isNotEmpty()) {
+            $this->finishInstall($ended->first(fn (string $id): bool => InstallProgress::get($id)['status'] === 'error') ?? $ended->first());
+        }
+    }
+
+    /**
+     * The response of an action was lost, often a proxy giving up on a long
+     * install that PHP carries on with. Remember that install and close the dead
+     * modal.
+     */
+    public function recoverLostAction(): void
+    {
+        $action = Arr::last($this->mountedActions ?? []);
+
+        if (($action['name'] ?? null) === 'install' && isset($action['context']['recordKey'])) {
+            $this->startedInstalls[] = (string) $action['context']['recordKey'];
+        }
+
+        $this->unmountAction();
     }
 
     /**
@@ -1025,7 +1081,7 @@ class Addons extends Page implements HasTable
                     'releases' => is_array($releases) ? $releases : [],
                     'buttons'  => $this->peekButtons($row),
                     'badges'   => $this->badgeData($row),
-                    'progress' => InstallProgress::isActive($row['id']) ? InstallProgress::get($row['id']) : null,
+                    'progress' => $this->cardData($row)['progress'],
                     'host'     => parse_url((string) config('addon-manager.registry_url'), PHP_URL_HOST) ?: 'the registry',
                 ]);
             });
