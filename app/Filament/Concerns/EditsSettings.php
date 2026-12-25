@@ -27,7 +27,6 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Js;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
-use Spatie\LaravelSettings\Settings;
 
 /**
  * The settings-page form shared by the core and addon settings pages: a
@@ -115,9 +114,7 @@ trait EditsSettings
 
     private function isSecret(SettingDefinition $definition): bool
     {
-        $class = $definition->class;
-
-        return (is_subclass_of($class, Settings::class) && in_array($definition->name, $class::encrypted(), true))
+        return $definition->encrypted
             // Not every secret setting is marked encrypted, so match names too.
             || preg_match('/api_key|secret|token|password|webhook|_route$/', $definition->name) === 1;
     }
