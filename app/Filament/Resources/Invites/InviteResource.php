@@ -44,7 +44,7 @@ class InviteResource extends Resource
     #[Override]
     public static function canAccess(): bool
     {
-        return setting('general.invite_only_registrations', false);
+        return parent::canAccess() && setting('general.invite_only_registrations', false);
     }
 
     #[Override]

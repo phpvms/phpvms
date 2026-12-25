@@ -70,7 +70,12 @@ class Maintenance extends Page
     {
         $this->cron = [
             'command'   => app(CronService::class)->getCronExecString(),
-            'random_id' => empty(setting('cron.random_id')) ? __('common.disabled') : url(route('api.maintenance.cron', setting('cron.random_id'))),
+            'random_id' => match (true) {
+                empty(setting('cron.random_id')) => __('common.disabled'),
+                // Running the cron by URL is a maintenance action.
+                !static::canEdit() => '••••••',
+                default            => url(route('api.maintenance.cron', setting('cron.random_id'))),
+            },
         ];
 
         $cronProblemExists = app(CronService::class)->cronProblemExists();
