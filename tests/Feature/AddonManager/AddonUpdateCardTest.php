@@ -81,18 +81,51 @@ it('loads the page again after a sync install, without navigate', function (?str
     expect($page->effects)->not->toHaveKey('redirectUsingNavigate');
 })->with(['fresh install' => null, 'update' => '0.9.11']);
 
-it('polls while an update is on offer', function (): void {
+it('loads the page again when an install left to the cron ends', function (string $status, array $query): void {
     $this->seed(RolesPermissionsSeeder::class);
     $this->actingAs(createAdminUser());
-    $addon = Addon::factory()->create(['name' => 'ACARS', 'registry_id' => 'acme/acars', 'version' => '0.9.11', 'enabled' => true]);
+    Http::fake(['*' => Http::response(['data' => [['registry_id' => 'acme/acars', 'name' => 'ACARS', 'version' => '0.9.12', 'release_id' => 'r1']]])]);
+    config(['queue.default' => 'database', 'phpvms.run_queued_jobs_in_cron' => true]);
+    $this->mock(TimeLimit::class, fn ($mock) => $mock->shouldReceive('lift')->andReturn(30));
+    $this->mock(CronService::class, fn ($mock) => $mock->shouldReceive('cronProblemExists')->andReturnFalse());
+    Bus::fake();
+
+    $page = Livewire::test(AddonsPage::class)
+        ->set('activeTab', 'all')
+        ->callAction(TestAction::make('install')->table('acme/acars'))
+        ->assertNoRedirect()
+        ->assertSeeHtml('wire:poll.5s');
+
+    // What the cron's job writes.
+    InstallProgress::set('acme/acars', $status, 100, 'Ended');
+
+    $page->call('$refresh')->assertRedirect(AddonsPage::getUrl($query));
+})->with([
+    'installed' => ['done', []],
+    'failed'    => ['error', ['tab' => 'all']],
+]);
+
+it('waits for an open dialog to close before it loads the page again', function (): void {
+    $this->seed(RolesPermissionsSeeder::class);
+    $this->actingAs(createAdminUser());
     Http::fake(['*' => Http::response(['data' => [['registry_id' => 'acme/acars', 'name' => 'ACARS', 'version' => '0.9.12', 'release_id' => 'r1']]])]);
 
-    $page = Livewire::test(AddonsPage::class)->assertSeeHtml('wire:poll.5s');
+    // A direct install whose response was lost: the job is running and the confirm dialog is still open.
+    InstallProgress::set('acme/acars', 'installing', 60, 'Installing…');
+    $page = Livewire::test(AddonsPage::class)
+        ->set('activeTab', 'all')
+        ->mountAction(TestAction::make('install')->table('acme/acars'))
+        ->call('recoverLostAction')
+        ->assertActionNotMounted()
+        ->mountAction(TestAction::make('peek')->table('acme/acars'));
 
-    // What the job writes. The poll shows it when the response is lost.
-    $addon->update(['version' => '0.9.12']);
+    InstallProgress::set('acme/acars', 'done', 100, 'Installed.');
 
-    $page->call('$refresh')->assertDontSeeHtml('wire:poll.5s');
+    $page->call('$refresh')
+        ->assertNoRedirect()
+        ->assertSeeHtml('wire:poll.5s')
+        ->call('unmountAction')
+        ->assertRedirect(AddonsPage::getUrl());
 });
 
 it('polls while an install runs, even when its card left the tab', function (): void {

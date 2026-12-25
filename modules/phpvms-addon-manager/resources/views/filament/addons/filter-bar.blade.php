@@ -11,17 +11,17 @@
     $official = (bool) ($this->tableFilters['official']['isActive'] ?? false);
 @endphp
 
-{{-- An install can end with no response to redraw the cards, so look while an update is on offer or one is
-     running: a fresh install leaves the Browse tab while it migrates, taking its own card's poll with it. --}}
-@if ($this->tabCounts()['updates'] > 0 || $this->allEntries()->contains(fn (array $row): bool => \Modules\AddonManager\Support\InstallProgress::isActive($row['id'])))
+{{-- Look while an install is running, or one started here has not been shown as ended. A fresh install leaves
+     the Browse tab while it migrates, taking its own card's poll with it. --}}
+@if ($this->startedInstalls !== [] || $this->allEntries()->contains(fn (array $row): bool => \Modules\AddonManager\Support\InstallProgress::isActive($row['id'])))
     <span wire:poll.5s></span>
 @endif
 
-{{-- A proxy can give up on a long install while PHP carries on: close the dead modal so the card shows where it got to. --}}
+{{-- A proxy can give up on a long install while PHP carries on. --}}
 @script
 <script>
     $wire.intercept('callMountedAction', ({ onError, onFailure }) => {
-        const recover = () => setTimeout(() => $wire.unmountAction())
+        const recover = () => setTimeout(() => $wire.recoverLostAction())
         onError(recover)
         onFailure(recover)
     })
