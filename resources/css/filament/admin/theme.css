@@ -736,17 +736,25 @@
 .fi-sc-tabs:not(.fi-contained) > .fi-tabs {
   @apply mx-0 h-8.5 flex-none w-full items-end gap-1 border-b-0 p-0;
   padding-inline: 10px;
-  overflow: visible;
 }
 
 /* <x-admin.banner-tabs>: the same strip for custom pages that cannot use
  * Filament's tabs. Everything below that lists both selectors is one
  * definition shared by the two. */
 .banner-tabs {
-  @apply relative z-3 flex flex-none items-end gap-1 overflow-visible;
+  @apply relative z-3 flex flex-none items-end gap-1;
   height: 34px;
   margin-top: -34px;
   padding-inline: 10px;
+}
+
+/* A strip wider than the screen scrolls sideways. No scrollbar: it would take
+ * height from the strip and part the active tab from the panel. */
+.fi-sc-tabs:not(.fi-contained) > .fi-tabs,
+.banner-tabs {
+  overflow: auto hidden;
+  scrollbar-width: none;
+  scroll-padding-inline: 10px;
 }
 
 .fi-page-content > .fi-sc:first-child .fi-sc-tabs:not(.fi-contained) .fi-tabs-item,

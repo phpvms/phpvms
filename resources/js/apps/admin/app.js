@@ -25,6 +25,7 @@ import "./sidebar-shell";
 import { currentMode } from "./theme-picker";
 import "./utc-clock";
 import "./autosave-indicator";
+import "./folder-tabs";
 import "./pirep-panel";
 import "./pirep-record-back";
 
