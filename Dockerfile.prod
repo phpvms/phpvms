@@ -42,8 +42,11 @@ RUN composer install \
 # into resources/js/dist. `filament:assets` then publishes those registered
 # AlpineComponents into public/js/app/components so the x-load lazy loader can
 # fetch them at runtime — without it those component modules 404.
+# The artisan runs above copy the bundled addons, the first before the theme is built.
+# None ship: the container start copies them. Keep this after the last artisan run.
 RUN pnpm install --frozen-lockfile && pnpm run build \
-    && php artisan filament:assets
+    && php artisan filament:assets \
+    && find storage/app/addons -mindepth 1 -maxdepth 1 -not -name .gitignore -exec rm -rf {} +
 
 # -----------------------------------------------------------------------------
 #

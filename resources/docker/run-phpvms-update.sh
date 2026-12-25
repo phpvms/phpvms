@@ -16,10 +16,10 @@
 #   The app container waits up to PHPVMS_UPDATE_WAIT seconds (default 300) for another update's lock.
 # - public/storage -> storage/app/public: the public disk, and every addon's
 #   assets under storage/app/public/ext (served as /storage/ext/<addon>).
-# - storage/app/addons/<name> -> ../../../modules/<name>: the bundled addons
+# - storage/app/addons/<name>: a copy of each bundled addon modules/<name>
 #   (phpvms:addons-link-bundled). The storage volume is filled from the image
-#   only once, so an addon bundled by a later image has no link until this
-#   runs. It runs before addons:cache so the cache finds it.
+#   only once, so a later image's bundled addons are missing or older until
+#   this runs. It runs before addons:cache so the cache finds them.
 # - bootstrap/cache/addons.php: the addon boot cache (addons:cache). It is not
 #   in the image, and Octane workers read it before they would build it, so
 #   without this the first workers start with no addons or theme addons.

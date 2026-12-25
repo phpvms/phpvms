@@ -17,10 +17,10 @@ return [
         'ttl'  => 86400,
     ],
 
-    // Addons that ship with phpvms. Each one stays in modules/<name> and is
-    // linked into the addon root as `<root>/<name> -> ../../../modules/<name>`
-    // by `phpvms:addons-link-bundled`, so a new release updates it in place.
-    // Discovery skips these names in modules/, so each loads once, via its link.
+    // Addons that ship with phpvms. `phpvms:addons-link-bundled` copies each
+    // modules/<name> into the addon root, and replaces the copy when a release
+    // ships a newer version. Local and demo link it instead. Discovery skips these names in modules/, so each
+    // loads once, via its copy.
     'bundled' => [
         'phpvms-addon-manager',
         'phpvms-airside-theme',
@@ -29,7 +29,7 @@ return [
     ],
 
     'paths' => [
-        // Where addons are installed: modules and themes, the bundled links and
+        // Where addons are installed: modules and themes, the bundled copies and
         // every addon installed at runtime. Discovery scans it first. Under storage/
         // because that is the persistent writable volume in compose.deploy.yml,
         // so installs survive a redeploy.

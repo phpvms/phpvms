@@ -38,31 +38,35 @@ function linkerAddon(string $dir, string $version): void
     File::put($dir.'/composer.json', json_encode(['autoload' => ['psr-4' => ['Modules\\Shipped\\' => 'app/']]]));
 }
 
-it('links a missing bundled addon with a relative symlink', function (): void {
+it('copies a missing bundled addon', function (): void {
     linkerAddon($this->source.'/shipped', '1.0.0');
 
-    expect(app(BundledAddonLinker::class)->link())->toBe(['shipped' => BundledAddonLinker::LINKED])
-        ->and(readlink($this->root.'/shipped'))->toBe('../../../modules/shipped')
-        ->and(realpath($this->root.'/shipped'))->toBe(realpath($this->source.'/shipped'));
+    expect(app(BundledAddonLinker::class)->link())->toBe(['shipped' => BundledAddonLinker::COPIED])
+        ->and(is_link($this->root.'/shipped'))->toBeFalse()
+        ->and(File::exists($this->root.'/shipped/manifest.json'))->toBeTrue();
 });
 
-it('leaves an existing link alone', function (): void {
+it('leaves a same-version copy alone', function (): void {
     linkerAddon($this->source.'/shipped', '1.0.0');
     app(BundledAddonLinker::class)->link();
 
-    expect(app(BundledAddonLinker::class)->link())->toBe(['shipped' => BundledAddonLinker::PRESENT]);
+    expect(app(BundledAddonLinker::class)->link())->toBe(['shipped' => BundledAddonLinker::KEPT]);
 });
 
-it('replaces a left-over registry update with the link', function (string $installed): void {
+it('keeps a newer or equal copy and replaces an older one', function (string $installed, string $result): void {
     linkerAddon($this->source.'/shipped', '1.1.0');
     linkerAddon($this->root.'/shipped', $installed);
 
-    expect(app(BundledAddonLinker::class)->link())->toBe(['shipped' => BundledAddonLinker::RESTORED])
-        ->and(is_link($this->root.'/shipped'))->toBeTrue()
+    expect(app(BundledAddonLinker::class)->link())->toBe(['shipped' => $result])
+        ->and(is_link($this->root.'/shipped'))->toBeFalse()
         ->and(File::exists($this->source.'/shipped/manifest.json'))->toBeTrue()
         // The replaced copy is not left in the root for discovery to find.
         ->and(array_values(array_diff(scandir($this->root), ['.', '..'])))->toBe(['shipped']);
-})->with(['newer version' => '1.2.0', 'equal version' => '1.1.0', 'older version' => '1.0.0']);
+})->with([
+    'newer version' => ['1.2.0', BundledAddonLinker::KEPT],
+    'equal version' => ['1.1.0', BundledAddonLinker::KEPT],
+    'older version' => ['1.0.0', BundledAddonLinker::REPLACED],
+]);
 
 it('skips a bundled addon whose files are not in the release', function (): void {
     expect(app(BundledAddonLinker::class)->link())->toBe([])

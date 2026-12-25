@@ -8,11 +8,11 @@ namespace App\Features\Addons\Support;
  * The directories addons are discovered in, and where the bundled ones come from.
  *
  * - The ROOT (`addons.paths.root`, `storage/app/addons`) holds modules and
- *   themes alike: every addon installed at runtime, and a symlink for each
+ *   themes alike: every addon installed at runtime, and a copy of each
  *   bundled addon.
  * - The BUNDLED source (`addons.paths.bundled`, `modules/`) ships with each
  *   release and is never written to at runtime. It holds the files of the
- *   addons listed in `addons.bundled`, which {@see BundledAddonLinker} links
+ *   addons listed in `addons.bundled`, which {@see BundledAddonLinker} copies
  *   into the root, and any other addon placed there by hand.
  *
  * Discovery scans both ({@see scanned()}).
@@ -54,7 +54,7 @@ final class AddonRoots
      *
      * The root comes first, so a registry update in the root wins over the
      * copy in modules/. The bundled names are skipped in modules/: they load
-     * through their link in the root, and would otherwise load twice.
+     * through their copy in the root, and would otherwise load twice.
      *
      * @return array<string, list<string>>
      */
@@ -67,25 +67,20 @@ final class AddonRoots
     }
 
     /**
-     * Whether $path is one of the bundled addons shipped in the release, after
-     * resolving symlinks, so a bundled link in the root counts. Based on where
-     * the files live, not on anything a manifest can claim.
+     * Whether $path is a bundled addon: what a root entry named in
+     * `addons.bundled` resolves to. A dev link resolves into modules/.
      */
     public static function isBundledPath(string $path): bool
     {
         $real = realpath($path);
 
-        if ($real === false) {
-            return false;
-        }
-
-        return array_any(self::bundled(), fn (string $name): bool => $real === realpath(self::bundledSource().'/'.$name));
+        return $real !== false && array_any(self::bundled(), fn (string $name): bool => $real === realpath(self::root().'/'.$name));
     }
 
     /**
      * Whether $path lies inside the root, after resolving symlinks on both sides.
      *
-     * A bundled or dev addon is a symlink in the root, so its resolved path is
+     * A dev addon is a symlink in the root, so its resolved path is
      * outside it: this is what keeps a recursive delete away from files that are
      * not ours to remove.
      */
@@ -134,8 +129,8 @@ final class AddonRoots
     }
 
     /**
-     * Whether the addon at $path is a symlink in the root: a bundled addon, or
-     * a dev checkout linked in by hand. Its files are not ours to remove.
+     * Whether the addon at $path is a symlink in the root: a dev checkout
+     * linked in by hand. Its files are not ours to remove.
      */
     public static function isLinked(string $path): bool
     {

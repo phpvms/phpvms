@@ -57,7 +57,7 @@ class BootCache
     }
 
     /**
-     * The bundled addons, read from the release on disk so a worker with no
+     * The bundled addons, read from disk so a worker with no
      * or a stale cache still loads them, then the cached ones. A cached entry
      * with the same registry ID wins: it is a registry update an admin installed.
      *
@@ -75,8 +75,11 @@ class BootCache
     }
 
     /**
-     * Release files only change with a restart, unlike the cache file, so
-     * these are kept for the life of the instance.
+     * The release copy, or the copy in the root when a registry update made it
+     * newer. A tie loads the release copy while the linker keeps the root one, so
+     * a release must bump the version of a bundled addon it changes. A later
+     * update writes the cache, which wins, so these are kept for
+     * the life of the instance.
      *
      * @return list<AddonBootCache>
      */
@@ -91,6 +94,11 @@ class BootCache
 
         foreach (AddonRoots::bundled() as $name) {
             $manifest = $parser->parse(AddonRoots::bundledSource().'/'.$name);
+            $copy = $parser->parse(AddonRoots::root().'/'.$name);
+
+            if (AddonVersions::isNewer($copy?->version, $manifest?->version)) {
+                $manifest = $copy;
+            }
 
             if ($manifest instanceof AddonManifest) {
                 $this->bundled[] = AddonDiscoveryService::buildBootCacheRow($manifest);

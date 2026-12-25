@@ -169,15 +169,15 @@ class AddonRegistry
             return AddonDeleteOutcome::NotFound;
         }
 
-        if ($addon->isBundled()) {
+        // The path too, so a row that lost its flag is still refused.
+        if ($addon->isBundled() || AddonRoots::isBundledPath($addon->getPath())) {
             throw new RuntimeException(sprintf('The "%s" addon is bundled with phpVMS and cannot be deleted.', $name));
         }
 
         $this->assertNotActiveTheme($addon, 'deleted');
 
-        // A linked addon (a bundled one, or a dev checkout linked in by hand)
-        // cannot be removed from disk here: its files are not in the addon
-        // root, and a bundled link comes back on the next link step. Deleting
+        // A linked addon (a dev checkout linked in by hand) cannot be removed
+        // from disk here: its files are not in the addon root. Deleting
         // the row alone would be worse than useless — discoverNewAddons()
         // re-adds any manifest without one, so the addon would silently come
         // back. Disable it instead and keep the row, so it stays listed and
@@ -482,7 +482,7 @@ class AddonRegistry
 
             // Identity, not directory name. A second copy in the root would be
             // ignored by discovery, leaving files nothing ever loads — but the
-            // bundled links are named after their modules/ directory, so
+            // bundled copies are named after their modules/ directory, so
             // comparing $safeName against them would miss the duplicate.
             // registry_id is the identity discovery itself de-duplicates on.
             if (Addon::query()->where('registry_id', $manifest->registryId)->exists()) {
@@ -579,10 +579,9 @@ class AddonRegistry
             $root = AddonRoots::root();
             // In place: the entry the addon already has in the root, so the
             // root never holds two copies.
-            $entry = AddonRoots::entryFor($existing->getPath()) ?? $root.'/'.$this->safeName($manifest);
-            // A bundled addon's entry links into modules/; the files there are
-            // replaced and the link stays.
-            $dest = $existing->isBundled() ? (realpath($entry) ?: $entry) : $entry;
+            // A bundled addon is bundled by its folder name, so keep that.
+            $dest = AddonRoots::entryFor($existing->getPath())
+                ?? $root.'/'.($existing->isBundled() ? basename($existing->getPath()) : $this->safeName($manifest));
 
             File::ensureDirectoryExists($root);
 
@@ -595,7 +594,7 @@ class AddonRegistry
             // it so rename() stays on one filesystem. A dot name keeps
             // discovery from scanning the backup.
             if (!$destWasCreated) {
-                $backup = dirname($dest).'/.'.basename($dest).'.bak-'.uniqid('', true);
+                $backup = dirname($dest).'/.'.basename($dest).'.bak-'.time().'-'.uniqid();
 
                 if (!rename($dest, $backup)) {
                     throw new AddonInstallException(sprintf('Failed to stage the current version aside: %s', $manifest->name));
@@ -611,7 +610,7 @@ class AddonRegistry
             // version that changes it must change the row too.
             $existing->type = $manifest->type;
             $existing->namespace = $manifest->namespace;
-            $existing->path = $entry;
+            $existing->path = $dest;
             $existing->enabled = $prior['enabled'];
             $existing->save();
 
@@ -845,7 +844,7 @@ class AddonRegistry
             return;
         }
 
-        if (!$enabled && $addon->isBundled()) {
+        if (!$enabled && ($addon->isBundled() || AddonRoots::isBundledPath($addon->getPath()))) {
             throw new RuntimeException(sprintf('The "%s" addon is bundled with phpVMS and cannot be disabled.', $name));
         }
 
@@ -890,7 +889,7 @@ class AddonRegistry
      * Remove a root entry: unlink a symlink, delete a directory.
      *
      * Never File::deleteDirectory() a symlink: it empties the target, which for
-     * a bundled link is modules/<name>.
+     * a dev link is someone's checkout.
      */
     private function removeEntry(string $path): void
     {

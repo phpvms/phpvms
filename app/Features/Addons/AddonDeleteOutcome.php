@@ -22,7 +22,7 @@ enum AddonDeleteOutcome: string
     case Removed = 'removed';
 
     /**
-     * A symlink in the addon root (a bundled addon, or a dev checkout), so
+     * A symlink in the addon root (a dev checkout), so
      * nothing could be removed: its files are not in the root. Disabled
      * instead, with its row and files intact.
      */

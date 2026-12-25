@@ -245,8 +245,9 @@ noted; resources are grouped by navigation group.
   type, compat, registry_id, version).
 - **Addon directory**: addons live in `storage/app/addons`. `modules/` is
   still scanned, for backwards compatibility.
-- **Bundled addons are symlinks** from `storage/app/addons/<name>` to
-  `modules/<name>`. `php artisan phpvms:addons-link-bundled` recreates them.
+- **Bundled addons are copies** of `modules/<name>` in
+  `storage/app/addons/<name>` (`local` and `demo` link them instead).
+  `php artisan phpvms:addons-link-bundled` creates them.
   **Symlink support is now enforced.**
 - Bundled `Sample` and `Vacentral` modules are deleted from the repo (data
   migration removes the VaCentral module row).

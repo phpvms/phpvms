@@ -192,8 +192,8 @@ class AddonDiscoveryService
     {
         $parts = [];
 
-        // File::directories() follows symlinks, so a bundled link counts, and
-        // a release that edits a bundled manifest changes the hash.
+        // File::directories() follows symlinks, so a dev link counts, and a
+        // release that replaces a bundled copy changes the hash.
         foreach (array_keys(AddonRoots::scanned()) as $root) {
             foreach (is_dir($root) ? File::directories($root) : [] as $dir) {
                 foreach ([...ManifestParser::MANIFEST_FILES, 'composer.json'] as $file) {
