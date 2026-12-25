@@ -10,6 +10,7 @@ use App\Models\UserField;
 use App\Models\UserFieldValue;
 use App\Support\Countries;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
@@ -67,6 +68,7 @@ final readonly class UpdateProfile
     public function handle(User $user, array $validated, ?UploadedFile $avatar, array $fieldValues): User
     {
         unset($validated['avatar'], $validated['current_password']);
+        $password = $validated['password'] ?? null;
 
         if (array_key_exists('password', $validated) && $validated['password'] !== null) {
             $validated['password'] = Hash::make($validated['password']);
@@ -88,6 +90,12 @@ final readonly class UpdateProfile
 
         $user->save();
         $user->refresh();
+
+        // Other sessions end on their next request; this one and its remember cookie carry on.
+        if ($password !== null && Auth::id() === $user->id) {
+            Auth::setUser($user);
+            Auth::logoutOtherDevices($password);
+        }
 
         if ($emailChanged) {
             $user->sendEmailVerificationNotification();

@@ -63,6 +63,9 @@ return Application::configure(basePath: dirname(__DIR__))
         // TrustProxies first, so its redirects keep the proxy's https scheme and host.
         $middleware->prepend([TrustProxies::class, SetupGate::class]);
 
+        // A password change or reset ends the account's other sessions.
+        $middleware->authenticateSessions();
+
         // Public API routes answer "not installed" before setup too.
         $middleware->appendToGroup('api', InstalledCheck::class);
 

@@ -122,3 +122,35 @@ test('an account that may no longer sign in loses its session and remember cooki
     reloadGuard();
     $this->withCookie($recaller, $cookie)->get('/api/activity')->assertUnauthorized();
 })->with([UserState::PENDING, UserState::REJECTED, UserState::SUSPENDED, UserState::DELETED]);
+
+test('a password changed elsewhere ends this session', function (): void {
+    $user = pilotWithPassword();
+    $this->post('/login', ['email' => $user->email, 'password' => 'correct-horse']);
+    reloadGuard();
+    $this->get('/api/activity')->assertOk();
+
+    $user->forceFill(['password' => Hash::make('another-password')])->save();
+
+    reloadGuard();
+    $this->get('/api/activity')->assertUnauthorized();
+});
+
+test('changing your own password keeps you signed in', function (): void {
+    Notification::fake();
+    $user = pilotWithPassword(['airline_id' => Airline::factory()->create()->id]);
+    $this->post('/login', ['email' => $user->email, 'password' => 'correct-horse']);
+    reloadGuard();
+
+    $this->put('/profile/'.$user->id, [
+        'name'                  => $user->name,
+        'email'                 => $user->email,
+        'airline_id'            => $user->airline_id,
+        'current_password'      => 'correct-horse',
+        'password'              => 'another-password',
+        'password_confirmation' => 'another-password',
+    ])->assertSessionHasNoErrors();
+
+    reloadGuard();
+    $this->get('/api/activity')->assertOk();
+    expect(Hash::check('another-password', $user->fresh()->password))->toBeTrue();
+});
