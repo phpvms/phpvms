@@ -1998,7 +1998,7 @@ The PIREP comment thread. It polls every 30 seconds while visible.
 The main, inline reply and edit boxes.
 
 - **View:** `resources/views/components/comments/editor.blade.php`
-- **Element:** each box's `<form>`; a closed reply field has no hook. The main box sits in an `x-ts-card`.
+- **Element:** each box's `<form>`; a closed reply box is the `vms-comment-reply-link` button. The main box sits in an `x-ts-card`.
 - **Parts:** none.
 - **State:** none.
 - **Variables:** none.

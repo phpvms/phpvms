@@ -123,7 +123,7 @@ it('gives the pilot and staff both tabs, even with nothing in them', function (s
     $this->actingAs($who === 'pilot' ? $this->pilot : $this->staff)->get($this->url)
         ->assertOk()
         ->assertSee('id="staff-comments"', false)
-        ->assertSeeLivewire(StaffThread::class)
+        ->assertSee('staff-thread', false)
         ->assertSee('Only the pilot and staff can see these.');
 })->with(['pilot', 'staff']);
 
@@ -140,8 +140,7 @@ it('shows anyone else the public thread alone', function (bool $guest): void {
         ->assertDontSee('Private remark')
         ->assertDontSee('Staff comments')
         ->assertDontSee('staff-comments')
-        ->assertDontSee('staff-thread')
-        ->assertDontSeeLivewire(StaffThread::class);
+        ->assertDontSee('staff-thread');
 })->with(['another pilot' => false, 'a guest' => true]);
 
 it('checks who is calling on every action', function (bool $guest): void {

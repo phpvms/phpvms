@@ -51,12 +51,23 @@ it('shows a guest the PIREP without its comments', function (): void {
     $this->get($this->list)->assertUnauthorized();
 });
 
-it('knows the pilot by a Passport token on the public PIREP route', function (): void {
+/** A real token: Passport::actingAs swaps the default guard, which hides the staff permission */
+function bearerFor(User $user, string $scope): string
+{
     $key = openssl_pkey_new(['private_key_bits' => 2048, 'private_key_type' => OPENSSL_KEYTYPE_RSA]);
     openssl_pkey_export($key, $privateKey);
     config(['passport.private_key' => $privateKey, 'passport.public_key' => openssl_pkey_get_details($key)['key']]);
     app(ClientRepository::class)->createPersonalAccessGrantClient('Test Personal Access Client');
-    $token = $this->pilot->createToken('test', ['pireps:read'])->accessToken;
 
-    $this->withHeader('Authorization', 'Bearer '.$token)->get($this->show)->assertOk()->assertJsonCount(2, 'data.comments');
+    return 'Bearer '.$user->createToken('test', [$scope])->accessToken;
+}
+
+it('knows the pilot by a Passport token on the public PIREP route', function (): void {
+    $this->withHeader('Authorization', bearerFor($this->pilot, 'pireps:read'))
+        ->get($this->show)->assertOk()->assertJsonCount(2, 'data.comments');
 });
+
+it('needs the pireps:read scope on a token, even from staff', function (string $scope, int $count): void {
+    $this->withHeader('Authorization', bearerFor(userAllowedTo('edit:pirep'), $scope))
+        ->get($this->show)->assertOk()->assertJsonCount($count, 'data.comments');
+})->with([['user:read', 0], ['pireps:read', 2]]);
