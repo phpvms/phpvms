@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Pireps\RelationManagers;
 
+use App\Filament\RelationManagers\AuthorizesThroughOwner;
 use App\Models\Pirep;
 use App\Models\PirepField;
 use App\Models\PirepFieldValue;
@@ -14,11 +15,14 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\TextInputColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 use Override;
 
 class FieldValuesRelationManager extends RelationManager
 {
+    use AuthorizesThroughOwner;
+
     protected static string $relationship = 'field_values';
 
     #[Override]
@@ -54,7 +58,7 @@ class FieldValuesRelationManager extends RelationManager
 
                 TextInputColumn::make('value')
                     ->label(trans_choice('common.value', 1))
-                    ->disabled(fn (PirepFieldValue $record): bool => $record->pirep->read_only),
+                    ->disabled(fn (PirepFieldValue $record): bool => $record->pirep->read_only || !Gate::allows('update', $record->pirep)),
 
                 TextColumn::make('source')
                     ->label(__('pireps.source'))

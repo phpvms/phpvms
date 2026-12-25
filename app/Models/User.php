@@ -625,6 +625,36 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, MustVerif
         return $this->can('view:modules');
     }
 
+    /**
+     * @param iterable<int, string> $permissions
+     */
+    public function holdsAll(iterable $permissions): bool
+    {
+        return $this->hasRole(Role::superAdminName())
+            || collect($permissions)->diff($this->getAllPermissions()->pluck('name'))->isEmpty();
+    }
+
+    /**
+     * Staff manage accounts whose permissions are within their own.
+     */
+    public function mayManage(self $other): bool
+    {
+        if ($this->hasRole(Role::superAdminName())) {
+            return true;
+        }
+
+        $other->loadMissing('roles.permissions', 'permissions');
+
+        return !$other->hasRole(Role::superAdminName())
+            && $this->holdsAll($other->getAllPermissions()->pluck('name'));
+    }
+
+    public function mayManageRole(Role $role): bool
+    {
+        return $role->name !== Role::superAdminName()
+            && $this->holdsAll($role->permissions()->pluck('name'));
+    }
+
     public function hasAdminAccess(): bool
     {
         if ($this->hasRole(Role::superAdminName().'|admin')) {

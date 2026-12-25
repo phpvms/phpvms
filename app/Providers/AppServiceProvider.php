@@ -52,6 +52,7 @@ use App\Features\Setup\Support\SetupLock;
 use App\Features\Setup\Support\SetupRunState;
 use App\Features\Setup\Support\UpgradeCompleted;
 use App\Features\Themes\Support\ThemeViewFinder;
+use App\Filament\Support\WriteGuards;
 use App\Http\Composers\PageLinksComposer;
 use App\Http\Composers\VersionComposer;
 use App\Http\Middleware\AdminGate;
@@ -326,7 +327,26 @@ class AppServiceProvider extends ServiceProvider
         // Super-admins bypass every permission/policy check. Replaces the
         // removed filament-shield super_admin gate. Return null (not false) so
         // non-super-admins fall through to the normal checks.
-        Gate::before(static fn (?User $user): ?bool => $user?->hasRole(Role::superAdminName()) ? true : null);
+        Gate::before(static function (?User $user, string $ability, array $arguments): ?bool {
+            if ($user?->hasRole(Role::superAdminName())) {
+                return true;
+            }
+
+            // Here and not in the policies: permission:generate-policies --force rewrites those.
+            if (!$user instanceof User || !in_array($ability, ['update', 'delete', 'restore', 'forceDelete'], true)) {
+                return null;
+            }
+
+            $target = $arguments[0] ?? null;
+
+            return match (true) {
+                $target instanceof User && !$user->mayManage($target)     => false,
+                $target instanceof Role && !$user->mayManageRole($target) => false,
+                default                                                   => null,
+            };
+        });
+
+        WriteGuards::register();
 
         Gate::define('access_admin', static fn (?User $user): Response => $user?->hasAdminAccess()
             ? Response::allow()

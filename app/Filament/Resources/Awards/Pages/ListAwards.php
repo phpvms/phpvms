@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Filament\Resources\Awards\Pages;
 
 use App\Filament\Resources\Awards\AwardResource;
+use App\Models\Award;
 use App\Services\Awards\AwardExport;
 use Filafly\Icons\Phosphor\Enums\Phosphor;
 use Filament\Actions\Action;
@@ -24,6 +25,7 @@ class ListAwards extends ListRecords
     {
         return [
             Action::make('import')
+                ->authorize('create', Award::class)
                 ->label(__('filament.award_import'))
                 ->icon(Phosphor::UploadSimpleLight)
                 ->color('gray')

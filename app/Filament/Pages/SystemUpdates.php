@@ -93,6 +93,8 @@ class SystemUpdates extends Page
 
     public function start(): void
     {
+        abort_unless(Maintenance::canEdit(), 403);
+
         // Before the 7.0 upgrade completes, /system/upgrade owns the run.
         if (!app(UpgradeCompleted::class)->exists() || !$this->confirmed || !app(CronHealth::class)->isFresh()) {
             return;

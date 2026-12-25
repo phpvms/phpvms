@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\FlightBundles\Resources\Flight\RelationManagers;
 
+use App\Filament\RelationManagers\AuthorizesThroughOwner;
 use App\Models\Flight;
 use Filafly\Icons\Phosphor\Enums\Phosphor;
 use Filament\Actions\BulkActionGroup;
@@ -20,6 +21,8 @@ use Override;
 
 class FieldValuesRelationManager extends RelationManager
 {
+    use AuthorizesThroughOwner;
+
     protected static string $relationship = 'field_values';
 
     #[Override]

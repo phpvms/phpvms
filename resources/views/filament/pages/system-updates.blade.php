@@ -22,7 +22,7 @@
                                 <span>{{ __('installer.updater.confirm') }}</span>
                             </label>
 
-                            <x-filament::button wire:click="start" :disabled="! $confirmed">
+                            <x-filament::button wire:click="start" :disabled="! $confirmed || ! \App\Filament\Pages\Maintenance::canEdit()">
                                 {{ __('installer.updater.start') }}
                             </x-filament::button>
                         @endif

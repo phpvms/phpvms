@@ -11,6 +11,7 @@ use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Gate;
 use Override;
 
 class TransactionsRelationManager extends RelationManager
@@ -52,6 +53,7 @@ class TransactionsRelationManager extends RelationManager
             ])
             ->headerActions([
                 Action::make('recalculate_finances')
+                    ->authorize(fn (): bool => Gate::allows('update', $this->getOwnerRecord()))
                     ->label(__('filament.recalculate_finances'))
                     ->action(function (): void {
                         assert($this->getOwnerRecord() instanceof Pirep);

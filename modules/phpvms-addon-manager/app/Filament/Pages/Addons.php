@@ -1119,6 +1119,7 @@ class Addons extends Page implements HasTable
     public function uploadZipAction(): Action
     {
         return Action::make('uploadZip')
+            ->authorize(fn (): bool => static::canEdit())
             ->label(__('addon-manager::addons.upload_zip'))
             ->color('gray')
             ->modalSubmitActionLabel(__('addon-manager::addons.install'))
