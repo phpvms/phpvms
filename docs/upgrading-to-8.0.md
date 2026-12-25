@@ -119,8 +119,8 @@ Larastan/Rector/Pint static stack, `composer test` full check suite.
 ## 2. Smaller features and additions
 
 - **Installer**: auto-advance past the migration step, auto-skip/auto-run,
-  APP_KEY warning for the default key, Passport keys generated automatically
-  when absent.
+  Passport keys generated automatically when absent. There is no default
+  `APP_KEY`: a site needs one in its environment.
 - **SimBrief**: searchable airframe dropdown, tolerates empty TLR.
 - **Airports**: bulk-add modal + Enter-to-lookup on ICAO.
 - **Airlines**: drag-and-drop logo upload.
