@@ -435,8 +435,18 @@ class Branding extends Page
             ->label('')
             ->image()
             ->when($isSquare, fn (FileUpload $upload): FileUpload => $upload
-                ->imageAspectRatio('1:1')
-                ->automaticallyOpenImageEditorForAspectRatio())
+                // An SVG has no pixel size to hold to the ratio.
+                ->imageAspectRatio(fn (FileUpload $component): ?string => collect(Arr::wrap($component->getRawState()))
+                    ->contains(fn (mixed $file): bool => $file instanceof TemporaryUploadedFile && $file->getMimeType() === 'image/svg+xml')
+                        ? null : '1:1')
+                ->automaticallyOpenImageEditorForAspectRatio()
+                // The browser makes the same check before upload and has no option to skip a type.
+                ->extraAlpineAttributes(['x-init' => <<<'JS'
+                    const checkPixelRatio = checkImageAspectRatio;
+                    checkImageAspectRatio = (file) => file.type === 'image/svg+xml'
+                        ? Promise.resolve(true)
+                        : checkPixelRatio.call($data, file);
+                    JS]))
             ->previewable(false)
             // Staging only. persistAutosavedField() moves the file into an
             // asset row and deletes it from here; the private disk keeps an
