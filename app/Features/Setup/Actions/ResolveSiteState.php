@@ -62,11 +62,15 @@ final readonly class ResolveSiteState
             return $blocked ? SiteState::UpdatePending : SiteState::Current;
         } catch (Throwable $throwable) {
             // Not only a lost connection: a bug here would otherwise read as "no database".
-            if (!SiteUnavailable::causedBy($throwable)) {
+            $lostDatabase = SiteUnavailable::causedBy($throwable);
+            if (!$lostDatabase) {
                 report($throwable);
             }
 
-            return $this->marker->exists() ? SiteState::Unavailable : SiteState::Install;
+            // With the database gone either file proves an install, so losing one must not open the installer.
+            return $this->marker->exists() || ($lostDatabase && $this->completed->fileExists())
+                ? SiteState::Unavailable
+                : SiteState::Install;
         }
     }
 

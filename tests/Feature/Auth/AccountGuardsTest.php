@@ -5,6 +5,11 @@ declare(strict_types=1);
 use App\Enums\UserState;
 use App\Features\OAuth\Helpers\InvalidOidcLogoutToken;
 use App\Features\OAuth\Helpers\OidcLogoutTokenValidator;
+use App\Features\Setup\Actions\ResolveSiteState;
+use App\Features\Setup\Enums\SiteState;
+use App\Features\Setup\Support\CachedPendingWork;
+use App\Features\Setup\Support\SetupRunState;
+use App\Features\Setup\Support\UpgradeCompleted;
 use App\Http\Middleware\AdminGate;
 use App\Models\Airline;
 use App\Models\Airport;
@@ -13,6 +18,7 @@ use App\Models\OAuthConnection;
 use App\Models\User;
 use App\Models\UserField;
 use App\Models\UserFieldValue;
+use App\Support\InstallMarker;
 use Database\Seeders\RolesPermissionsSeeder;
 use Firebase\JWT\JWT;
 use Illuminate\Mail\Events\MessageSent;
@@ -259,4 +265,26 @@ test('a logout token from the identity provider works once', function (): void {
 
     expect($validator->validate($connection, $token)['subject'])->toBe('pilot')
         ->and(fn () => $validator->validate($connection, $token))->toThrow(InvalidOidcLogoutToken::class, 'already used');
+});
+
+test('a lost install marker does not open the installer while the database is down', function (): void {
+    $dir = sys_get_temp_dir().'/phpvms-marker-'.uniqid();
+    mkdir($dir);
+    $completed = new UpgradeCompleted($dir.'/completed', databaseSignal: false);
+    $completed->write();
+
+    $default = config('database.default');
+    config(['database.connections.broken' => ['driver' => 'sqlite', 'database' => '/nonexistent/phpvms.sqlite', 'prefix' => '']]);
+    config(['database.default' => 'broken']);
+
+    try {
+        $state = new ResolveSiteState(app(SetupRunState::class), $completed, new InstallMarker($dir.'/installed'), app(CachedPendingWork::class));
+
+        expect($state->handle())->toBe(SiteState::Unavailable);
+    } finally {
+        config(['database.default' => $default]);
+        DB::purge('broken');
+        unlink($dir.'/completed');
+        rmdir($dir);
+    }
 });
