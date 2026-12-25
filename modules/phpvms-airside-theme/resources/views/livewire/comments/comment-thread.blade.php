@@ -23,6 +23,11 @@
             <h2 class="m-0 text-base font-extrabold tracking-tight">{{ __('comments.comments') }}</h2>
         @endunless
 
+        @php
+
+            app(\App\Features\Reactions\Queries\ReactionSummaries::class)->preload('comment', $threads->flatten()->pluck('id')->all(), $user);
+        @endphp
+
         @foreach ($threads->get(0, []) as $comment)
             @php
                 $placeholder = match (true) {
@@ -49,8 +54,15 @@
                         <x-vms::comments.text :$comment :editing="$editingId === $comment->id" />
                     @endif
 
-                    {{-- With no replies there is no footer, so the link sits under the text --}}
-                    @if ($user && ! $replying && count($replies) === 0)
+                    {{-- With no replies there is no footer, so the link sits under the text, after the reactions --}}
+                    @if (! $placeholder)
+                        <div class="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">
+                            <livewire:reactions::reaction-bar type="comment" :target="$comment->id" :key="'reactions-comment-'.$comment->id" />
+                            @if ($user && ! $replying && count($replies) === 0)
+                                <x-vms::comments.reply-link :$comment />
+                            @endif
+                        </div>
+                    @elseif ($user && ! $replying && count($replies) === 0)
                         <x-vms::comments.reply-link :$comment class="mt-2" />
                     @endif
 
@@ -66,6 +78,9 @@
                                         </div>
                                         <div class="min-w-0 pl-8.5">
                                             <x-vms::comments.text :comment="$reply" :editing="$editingId === $reply->id" />
+                                        </div>
+                                        <div class="min-w-0 pt-1 pl-8.5">
+                                            <livewire:reactions::reaction-bar type="comment" :target="$reply->id" :key="'reactions-comment-'.$reply->id" />
                                         </div>
                                     </div>
                                 @endforeach

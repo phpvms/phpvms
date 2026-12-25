@@ -12,6 +12,10 @@
 
         @include('pireps.show-summary', ['pirep' => $pirep])
 
+        <div class="px-1">
+            <livewire:reactions::reaction-bar type="pirep" :target="$record->id" />
+        </div>
+
         <x-ts-tab selected="summary" scroll-on-mobile shadowless paddingless class="vms-pirep-tabs">
             <x-ts-tab.items tab="summary" title="Summary">
                 <div class="grid items-start gap-4 pt-4 min-[1100px]:grid-cols-[minmax(0,1fr)_22.5rem]">

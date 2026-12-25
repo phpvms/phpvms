@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Features\ActivityFeed\Actions;
 
 use App\Features\ActivityFeed\Models\FeedEntry;
+use App\Features\Reactions\Actions\ForgetReactions;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
@@ -24,7 +25,11 @@ final class ForgetEntries
 
         // Same guard as RecordEntry: the feed never fails the core action.
         try {
-            DB::transaction(fn () => $query->delete());
+            DB::transaction(function () use ($query): void {
+                // A query delete fires no model event, so the reactions go here
+                app(ForgetReactions::class)->handle('feed_entry', (clone $query)->pluck('id'));
+                $query->delete();
+            });
         } catch (Throwable $throwable) {
             report($throwable);
         }

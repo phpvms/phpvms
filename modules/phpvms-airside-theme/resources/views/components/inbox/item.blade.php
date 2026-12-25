@@ -14,6 +14,7 @@
         'report'         => ['flag', 'bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300'],
         'pirep_accepted' => ['check', 'bg-green-100 text-green-700 dark:bg-green-950 dark:text-green-300'],
         'pirep_rejected' => ['x', 'bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300'],
+        'reaction'       => ['smiley', 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'],
         'bid_removed'    => ['calendar-x', 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'],
         default          => ['bell', 'bg-gray-100 text-dark-600 dark:bg-dark-700 dark:text-dark-200'],
     };

@@ -89,7 +89,7 @@ final readonly class Feed
     }
 
     /** @return Builder<FeedEntry> */
-    private function visible(?User $viewer): Builder
+    public function visible(?User $viewer): Builder
     {
         $keys = array_keys(self::KEYS);
 

@@ -51,6 +51,8 @@
         <livewire:inbox::inbox-badge />
     @endauth
 
+    @include('livewire.reactions.poller')
+
     @livewireScripts
 
     {{ $scripts ?? '' }}
