@@ -40,5 +40,9 @@ return [
         'hide'   => 'Hide this comment?',
         'unhide' => 'Show this comment again?',
     ],
-    'throttle' => 'You are commenting too fast. Please try again in :seconds seconds.',
+    'throttle'               => 'You are commenting too fast. Please try again in :seconds seconds.',
+    'staff_comments'         => 'Staff comments',
+    'staff_comments_private' => 'Only the pilot and staff can see these.',
+    'public_to_members'      => 'Comments are public. All logged-in users can see them.',
+    'public_to_anyone'       => 'Comments are public. Anyone can see them.',
 ];

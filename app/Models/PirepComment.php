@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Contracts\Model;
 use App\Events\PirepCommentCreated;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 
@@ -47,6 +48,12 @@ class PirepComment extends Model
     public static array $rules = [
         'comment' => 'required',
     ];
+
+    /** The name the Airside comment text component reads */
+    protected function body(): Attribute
+    {
+        return Attribute::get(fn (): string => $this->comment);
+    }
 
     public function pirep(): BelongsTo
     {

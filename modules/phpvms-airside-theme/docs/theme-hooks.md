@@ -1998,7 +1998,7 @@ The PIREP comment thread. It polls every 30 seconds while visible.
 The main, inline reply and edit boxes.
 
 - **View:** `resources/views/components/comments/editor.blade.php`
-- **Element:** each box's `<form>`; a closed reply field has no hook. The main box sits in an `x-ts-card`.
+- **Element:** each box's `<form>`; a closed reply box is the `vms-comment-reply-link` button. The main box sits in an `x-ts-card`.
 - **Parts:** none.
 - **State:** none.
 - **Variables:** none.
@@ -2070,6 +2070,17 @@ One reply.
 - **Variables:** none.
 - **Stability:** draft.
 
+### `vms-comment-reply-link`
+
+The "Reply" button of a thread: under the comment text when there are no replies, else after the last reply. Guests get none.
+
+- **View:** `resources/views/components/comments/reply-link.blade.php`
+- **Element:** the `x-ts-button`; the open reply form replaces it.
+- **Parts:** none.
+- **State:** none.
+- **Variables:** none.
+- **Stability:** draft.
+
 ### `vms-comment-placeholder`
 
 The text that stands in for a deleted or hidden top-level comment.
@@ -2100,6 +2111,50 @@ The menu's Inbox entry, with its unread badge.
 - **Element:** the sidebar item's `<a>` (one with the badge and one without; only one shows), or the top bar `<a>`.
 - **Parts:** none.
 - **State:** `[aria-current="page"]`.
+- **Variables:** none.
+- **Stability:** draft.
+
+### `vms-pirep-comment-tabs`
+
+The Comments and Staff comments tabs under a PIREP, for its pilot and for staff who may edit PIREPs. No one else has this element; they see `vms-comments` alone.
+
+- **View:** `resources/views/pireps/show-comment-tabs.blade.php`
+- **Element:** the wrapper around the `x-ts-tab`; it carries the `staff-comments` anchor.
+- **Parts:** `vms-comments`, `vms-staff-comments`.
+- **State:** none.
+- **Variables:** none.
+- **Stability:** draft.
+
+### `vms-staff-comments`
+
+The staff comments of a PIREP, then the composer. It polls every 30 seconds while visible.
+
+- **View:** `resources/views/livewire/comments/staff-thread.blade.php`
+- **Element:** the Livewire component's root.
+- **Parts:** `vms-staff-comment`, `vms-comment-composer`.
+- **State:** none.
+- **Variables:** none.
+- **Stability:** draft.
+
+### `vms-staff-comment`
+
+One staff comment.
+
+- **View:** `resources/views/livewire/comments/staff-thread.blade.php`
+- **Element:** the wrapper around its `x-ts-card`.
+- **Parts:** `vms-comment-meta`, `vms-comment-body`.
+- **State:** none.
+- **Variables:** none.
+- **Stability:** draft.
+
+### `vms-comment-note`
+
+The line beside the button of a new-comment form that says who can read it. Reply and edit forms have none.
+
+- **View:** `resources/views/components/comments/editor.blade.php`
+- **Element:** the `<p>` in the composer.
+- **Parts:** none.
+- **State:** none.
 - **Variables:** none.
 - **Stability:** draft.
 

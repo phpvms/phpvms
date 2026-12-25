@@ -26,25 +26,11 @@ final class PostComment
      */
     public function handle(User $author, Pirep $pirep, string $body, ?PirepUserComment $replyTo = null): PirepUserComment
     {
-        if ($author->state !== UserState::ACTIVE) {
-            throw ValidationException::withMessages(['body' => __('comments.inactive')]);
-        }
-
-        $body = trim($body);
-
-        Validator::make(['body' => $body], ['body' => ['required', 'string', 'max:'.PirepUserComment::MAX_LENGTH]])->validate();
-
         if ($replyTo instanceof PirepUserComment && $replyTo->pirep_id !== $pirep->id) {
             throw ValidationException::withMessages(['body' => 'The comment you reply to is on another PIREP.']);
         }
 
-        $key = 'pirep-comment:'.$author->id;
-
-        if (RateLimiter::tooManyAttempts($key, self::PER_MINUTE)) {
-            throw ValidationException::withMessages(['body' => __('comments.throttle', ['seconds' => RateLimiter::availableIn($key)])]);
-        }
-
-        RateLimiter::hit($key);
+        $body = $this->accept($author, $body);
 
         $comment = PirepUserComment::query()->create([
             'pirep_id'  => $pirep->id,
@@ -56,5 +42,34 @@ final class PostComment
         event(new CommentPosted($comment));
 
         return $comment;
+    }
+
+    /**
+     * The rules for any comment a pilot writes: active, not empty, not too long,
+     * not too fast. A call that passes counts towards the limit.
+     *
+     * @return string the trimmed body
+     *
+     * @throws ValidationException
+     */
+    public function accept(User $author, string $body): string
+    {
+        if ($author->state !== UserState::ACTIVE) {
+            throw ValidationException::withMessages(['body' => __('comments.inactive')]);
+        }
+
+        $body = trim($body);
+
+        Validator::make(['body' => $body], ['body' => ['required', 'string', 'max:'.PirepUserComment::MAX_LENGTH]])->validate();
+
+        $key = 'pirep-comment:'.$author->id;
+
+        if (RateLimiter::tooManyAttempts($key, self::PER_MINUTE)) {
+            throw ValidationException::withMessages(['body' => __('comments.throttle', ['seconds' => RateLimiter::availableIn($key)])]);
+        }
+
+        RateLimiter::hit($key);
+
+        return $body;
     }
 }

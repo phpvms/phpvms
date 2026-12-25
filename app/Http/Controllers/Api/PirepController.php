@@ -17,6 +17,7 @@ use App\Http\Requests\Acars\FieldsRequest;
 use App\Http\Requests\Acars\FileRequest;
 use App\Http\Requests\Acars\OwnPirepRequest;
 use App\Http\Requests\Acars\PrefileRequest;
+use App\Http\Requests\Acars\ReadCommentsRequest;
 use App\Http\Requests\Acars\RouteRequest;
 use App\Http\Requests\Acars\UpdateRequest;
 use App\Http\Resources\AcarsRouteResource;
@@ -169,7 +170,7 @@ class PirepController extends Controller
             'arr_airport',
             'dpt_airport',
             'alt_airport',
-            'comments',
+            'comments.user.airline',
             'flight',
             'flight.dpt_airport',
             'flight.arr_airport',
@@ -333,13 +334,13 @@ class PirepController extends Controller
     }
 
     /**
-     * Add a new comment
+     * Get the comments on a PIREP
      */
-    public function comments_get(string $id): AnonymousResourceCollection
+    public function comments_get(string $id, ReadCommentsRequest $request): AnonymousResourceCollection
     {
         $pirep = Pirep::find($id);
 
-        return PirepCommentResource::collection($pirep->comments);
+        return PirepCommentResource::collection($pirep->comments->load('user.airline'));
     }
 
     /**
