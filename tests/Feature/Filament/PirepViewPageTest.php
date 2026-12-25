@@ -336,10 +336,27 @@ test('view-pirep page links the aircraft only when its page can be opened', func
     $admin = createAdminUser();
     $this->actingAs($admin)->get($page)->assertSee($link, false);
 
-    $viewer = User::factory()->create();
-    $viewer->givePermissionTo('view:dashboard');
-    $viewer->givePermissionTo('view:pirep');
-    $this->actingAs($viewer)->get($page)->assertSee($aircraft->registration)->assertDontSee($link, false);
+    $url = AircraftResource::getUrl('edit', ['subfleet' => $aircraft->subfleet_id, 'record' => $aircraft]);
+    $needed = ['view:subfleet', 'view:aircraft', 'edit:aircraft'];
+    $staff = function (array $permissions): User {
+        $user = User::factory()->create();
+
+        foreach (['view:dashboard', 'view:pirep', ...$permissions] as $permission) {
+            $user->givePermissionTo($permission);
+        }
+
+        return $user;
+    };
+
+    $this->actingAs($staff($needed))->get($page)->assertSee($link, false);
+    $this->get($url)->assertSuccessful();
+
+    foreach ($needed as $missing) {
+        $this->actingAs($staff(array_diff($needed, [$missing])))->get($page)
+            ->assertSee($aircraft->registration)
+            ->assertDontSee($link, false);
+        $this->get($url)->assertForbidden();
+    }
 
     $aircraft->subfleet->delete();
     $this->actingAs($admin)->get($page)->assertSee($aircraft->registration)->assertDontSee($link, false);
