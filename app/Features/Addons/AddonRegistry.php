@@ -20,6 +20,7 @@ use App\Features\Addons\Support\AddonAssetLinker;
 use App\Features\Addons\Support\AddonRoots;
 use App\Features\Addons\Support\AddonSeedMarkers;
 use App\Features\Addons\Support\AddonValidator;
+use App\Features\Addons\Support\AddonVersions;
 use App\Features\Addons\Support\CoreTables;
 use App\Features\Addons\Support\ManifestParser;
 use App\Features\Addons\Support\OctaneReloader;
@@ -466,15 +467,18 @@ class AddonRegistry
      * Install an addon from a source (zip/url): fetch → validate → place →
      * register → link assets → reload workers. Does NOT run migrations.
      *
+     * @param string|null $registryId the addon the source must hold, when the caller asked for one
+     *
      * @throws AddonInstallException
      */
-    public function install(AddonSource $source): Addon
+    public function install(AddonSource $source, ?string $registryId = null): Addon
     {
         $staging = $this->freshStagingPath();
         $extracted = $this->fetchIntoStaging($source, $staging);
 
         try {
             $manifest = $this->validator->validate($extracted);
+            $this->assertSameAddon($manifest, $registryId);
             $this->assertThemeNameAvailable($manifest, $extracted);
             $safeName = $this->safeName($manifest);
             $root = AddonRoots::root();
@@ -531,6 +535,9 @@ class AddonRegistry
      * restored and no tables are dropped, so a failed update never uninstalls a
      * working addon.
      *
+     * The source must hold the same addon, at the installed version or a newer
+     * one; to go back, uninstall first. Bundled addons rely on this too.
+     *
      * @param Closure(Addon):void|null $afterPlace runs after the row is saved
      *                                             and the boot cache rebuilt
      *
@@ -563,6 +570,12 @@ class AddonRegistry
 
         try {
             $manifest = $this->validator->validate($extracted);
+            $this->assertSameAddon($manifest, (string) $existing->registry_id);
+
+            if (AddonVersions::isNewer($existing->version, $manifest->version)) {
+                throw new AddonInstallException(sprintf('Version %s is older than the installed %s.', $manifest->version, $existing->version));
+            }
+
             $this->assertThemeNameAvailable($manifest, $extracted);
             $newThemeName = $manifest->type === 'theme' ? ThemeAddonRegistrar::themeName($extracted, $manifest->name) : null;
 
@@ -782,6 +795,13 @@ class AddonRegistry
             File::deleteDirectory($staging);
 
             throw $throwable;
+        }
+    }
+
+    private function assertSameAddon(AddonManifest $manifest, ?string $registryId): void
+    {
+        if ($registryId !== null && strcasecmp($manifest->registryId, $registryId) !== 0) {
+            throw new AddonInstallException(sprintf('The package holds the "%s" addon, not "%s".', $manifest->registryId, $registryId));
         }
     }
 

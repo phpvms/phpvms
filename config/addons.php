@@ -9,6 +9,10 @@ return [
     // Maximum size (bytes) for a downloaded addon archive. 0 disables the cap.
     'max_download_bytes' => 100 * 1024 * 1024,
 
+    // Limits on what an addon zip may unpack to. 0 disables a cap.
+    'max_unpacked_bytes' => 500 * 1024 * 1024,
+    'max_files'          => 20_000,
+
     // The registry's published addon manifest schema, kept as a local file and
     // re-downloaded once it is older than `ttl` seconds.
     'schema' => [

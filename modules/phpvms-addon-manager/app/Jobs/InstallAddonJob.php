@@ -133,6 +133,8 @@ class InstallAddonJob implements ShouldQueue
                 throw new AddonInstallException('The registry response was incomplete.');
             }
 
+            $this->assertSignedFieldsMatch($payload);
+
             $source = new UrlSource($url, $sha256);
             // Match case-insensitively: the stored registry_id comes from the
             // addon manifest and $this->registryId from the catalog API, and the
@@ -173,7 +175,7 @@ class InstallAddonJob implements ShouldQueue
      */
     private function freshInstall(AddonRegistry $registry, UrlSource $source): void
     {
-        $addon = $registry->install($source);
+        $addon = $registry->install($source, $this->registryId);
 
         if (!$this->runMigrations) {
             return;
@@ -243,6 +245,27 @@ class InstallAddonJob implements ShouldQueue
         app(RunAddonSetup::class)->handle($addon, function (string $line): void {
             InstallProgress::set($this->registryId, 'migrating', 85, $line);
         });
+    }
+
+    /**
+     * Checks that the signed answer is for this request. `name` is the registry id.
+     * A field the registry does not send is not checked.
+     *
+     * @param array<string, mixed> $payload
+     */
+    private function assertSignedFieldsMatch(array $payload): void
+    {
+        if (isset($payload['name']) && strcasecmp((string) $payload['name'], $this->registryId) !== 0) {
+            throw new AddonInstallException('The registry answered for a different addon.');
+        }
+
+        if (isset($payload['version']) && ltrim((string) $payload['version'], 'vV') !== ltrim($this->version, 'vV')) {
+            throw new AddonInstallException('The registry answered for a different version.');
+        }
+
+        if (isset($payload['expires_at']) && !(strtotime((string) $payload['expires_at']) > now()->getTimestamp())) {
+            throw new AddonInstallException('The registry answer has expired.');
+        }
     }
 
     private function mintErrorMessage(int $status): string
