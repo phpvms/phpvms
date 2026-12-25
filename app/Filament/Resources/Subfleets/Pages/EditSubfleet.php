@@ -61,7 +61,7 @@ class EditSubfleet extends EditRecord
                 $record->home?->icao,
             ])),
             'figures' => array_filter([
-                ['value' => number_format($record->aircraft()->count()), 'label' => __('common.aircraft')],
+                ['value' => number_format($record->allAircraft()->count()), 'label' => __('common.aircraft')],
                 ['value' => number_format($record->flights()->count()), 'label' => trans_choice('common.flight', 2)],
                 $record->max_range_nm ? ['value' => number_format($record->max_range_nm), 'label' => __('common.nautical_miles_short')] : null,
             ]),
@@ -116,7 +116,7 @@ class EditSubfleet extends EditRecord
         /** @var Subfleet $record */
         $record = $this->getRecord();
 
-        $aircraft = $record->aircraft()->count();
+        $aircraft = $record->allAircraft()->count();
 
         return [
             [

@@ -48,9 +48,9 @@ class SubfleetsTable
                     ->searchable()
                     ->sortable(),
 
-                TextColumn::make('aircraft_count')
+                TextColumn::make('all_aircraft_count')
                     ->label(__('common.aircraft'))
-                    ->counts('aircraft')
+                    ->counts('allAircraft')
                     ->sortable(),
             ])
             ->filters([
