@@ -18,7 +18,7 @@ final class AirportsSettings extends Settings
 
     public bool $allow_unadded_airports = false;
 
-    public int $default_ground_handling_cost = 250;
+    public float $default_ground_handling_cost = 250;
 
     public float $default_jet_a_fuel_cost = 0.7;
 

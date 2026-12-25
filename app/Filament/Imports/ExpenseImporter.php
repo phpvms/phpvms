@@ -29,7 +29,7 @@ class ExpenseImporter extends Importer
             ImportColumn::make('amount')
                 ->requiredMapping()
                 ->numeric()
-                ->rules(['required', 'integer']),
+                ->rules(['required', 'numeric', 'min:0', 'max:9999999999.99']),
             ImportColumn::make('type')
                 ->requiredMapping()
                 ->rules(['required']),

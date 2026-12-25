@@ -66,7 +66,7 @@ it('rejects values the columns cannot hold', function (string $page, array $data
     'navigation item' => [CreateNavigationItem::class, ['label' => str_repeat('a', 256)]],
     'page'            => [CreatePage::class, ['name' => str_repeat('a', 256)]],
     'award snippet'   => [ManageAwardSnippets::class, ['description' => str_repeat('a', 256)]],
-    'expense'         => [ManageExpenses::class, ['name' => str_repeat('a', 256), 'amount' => 1.5]],
+    'expense'         => [ManageExpenses::class, ['name' => str_repeat('a', 256)]],
     'pirep field'     => [ManagePirepFields::class, ['name' => str_repeat('a', 51)]],
     'user field'      => [ManageUserFields::class, ['name' => str_repeat('a', 201)]],
     'invite'          => [ManageInvites::class, ['usage_limit' => 2_147_483_648]],

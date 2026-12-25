@@ -20,7 +20,7 @@ use Override;
  * @property int                              $id
  * @property int|null                         $airline_id
  * @property string                           $name
- * @property int                              $amount
+ * @property float                            $amount
  * @property ExpenseType                      $type
  * @property Collection<int, FlightType>|null $flight_type
  * @property int|null                         $charge_to_user
@@ -95,6 +95,7 @@ class Expense extends Model
     protected function casts(): array
     {
         return [
+            'amount'      => 'float',
             'flight_type' => AsEnumCollection::of(FlightType::class),
             'type'        => ExpenseType::class,
         ];

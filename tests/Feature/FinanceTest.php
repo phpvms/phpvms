@@ -5,12 +5,14 @@ use App\Enums\FlightType;
 use App\Enums\PirepPhase;
 use App\Enums\PirepSource;
 use App\Enums\PirepState;
+use App\Filament\Resources\Expenses\Pages\ManageExpenses;
 use App\Models\Airline;
 use App\Models\Airport;
 use App\Models\Expense;
 use App\Models\Fare;
 use App\Models\Flight;
 use App\Models\Journal;
+use App\Models\JournalTransaction;
 use App\Models\Pirep;
 use App\Models\PirepFare;
 use App\Models\Rank;
@@ -28,7 +30,9 @@ use App\Services\PirepService;
 use App\Support\Math;
 use App\Support\Money;
 use Carbon\Carbon;
+use Database\Seeders\RolesPermissionsSeeder;
 use Illuminate\Support\Facades\DB;
+use Livewire\Livewire;
 
 beforeEach(function (): void {
     loadYamlIntoDb('fleet');
@@ -1303,4 +1307,24 @@ test('get all airline transactions between loads journals in one query', functio
         ->values();
 
     expect($journalQueries)->toHaveCount(1);
+});
+
+test('an expense with cents saved in the admin is charged in full', function (): void {
+    $this->seed(RolesPermissionsSeeder::class);
+    createAdminUser();
+    [, $pirep] = createFullPirep();
+    $pirep->aircraft->subfleet->update(['ground_handling_multiplier' => 150]);
+
+    $page = Livewire::test(ManageExpenses::class);
+    foreach (['Plain' => false, 'Handling' => true] as $name => $multiplier) {
+        $page->callAction('create', ['name' => $name, 'amount' => '1.50', 'type' => ExpenseType::FLIGHT, 'multiplier' => $multiplier, 'active' => true])
+            ->assertHasNoFormErrors();
+    }
+
+    app(PirepFinanceService::class)->payExpensesForPirep($pirep->refresh());
+
+    $charged = fn (string $name) => JournalTransaction::where('memo', 'Expense: '.$name)->value('debit');
+
+    expect((int) $charged('Plain'))->toBe(150)
+        ->and((int) $charged('Handling'))->toBe(225);
 });

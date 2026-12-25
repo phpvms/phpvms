@@ -38,9 +38,9 @@ class ExpensesRelationManager extends RelationManager
 
                 TextInput::make('amount')
                     ->numeric()
-                    ->integer()
+                    ->step(0.01)
                     ->minValue(0)
-                    ->maxValue(2147483647)
+                    ->maxValue(9999999999.99)
                     ->label(__('common.amount'))
                     ->required(),
 

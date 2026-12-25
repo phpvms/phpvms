@@ -51,9 +51,9 @@ class ExpenseForm
 
                     TextInput::make('amount')
                         ->numeric()
-                        ->integer()
+                        ->step(0.01)
                         ->minValue(0)
-                        ->maxValue(2147483647)
+                        ->maxValue(9999999999.99)
                         ->required()
                         ->label(__('common.amount')),
 

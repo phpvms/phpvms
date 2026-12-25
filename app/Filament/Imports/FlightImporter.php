@@ -139,7 +139,7 @@ class FlightImporter extends Importer
 
             ImportColumn::make('pilot_pay')
                 ->numeric()
-                ->rules(['nullable', 'integer']),
+                ->rules(['nullable', 'numeric']),
 
             ImportColumn::make('notes'),
 

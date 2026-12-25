@@ -38,10 +38,10 @@ class SubfleetImporter extends Importer
                 ->rules(['required']),
             ImportColumn::make('cost_block_hour')
                 ->numeric()
-                ->rules(['nullable', 'integer']),
+                ->rules(['nullable', 'numeric']),
             ImportColumn::make('cost_delay_minute')
                 ->numeric()
-                ->rules(['nullable', 'integer']),
+                ->rules(['nullable', 'numeric']),
             ImportColumn::make('fuel_type')
                 ->numeric()
                 ->rules(['nullable', 'integer']),

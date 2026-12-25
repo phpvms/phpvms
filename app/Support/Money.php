@@ -58,7 +58,8 @@ class Money implements Stringable
     {
         $currency = setting('units.currency', 'USD');
 
-        return (int) ($amount * config('money.currencies.'.$currency.'.subunit'));
+        // Rounds off float noise first: 0.29 * 100 is 28.999999999999996
+        return (int) round($amount * config('money.currencies.'.$currency.'.subunit'), 6);
     }
 
     /**
