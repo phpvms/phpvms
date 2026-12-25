@@ -44,16 +44,18 @@ function guardZip(string $work, string $registryId, string $version, array $extr
     return $path;
 }
 
-it('refuses an update that is another addon or an older version', function (string $registryId, string $version): void {
+it('refuses an update that is another addon or an older version', function (string $registryId, string $version, string $installed = '2.0.0'): void {
     $registry = app(AddonRegistry::class);
-    $registry->install(new ZipSource(guardZip($this->work, 'acme/guarded', '2.0.0')));
+    $registry->install(new ZipSource(guardZip($this->work, 'acme/guarded', $installed)));
 
     expect(fn () => $registry->update('Guarded', new ZipSource(guardZip($this->work, $registryId, $version))))
         ->toThrow(AddonInstallException::class)
-        ->and(Addon::query()->sole()->version)->toBe('2.0.0');
+        ->and(Addon::query()->sole()->version)->toBe($installed);
 })->with([
-    'another addon' => ['acme/other', '3.0.0'],
-    'older version' => ['acme/guarded', '1.9.0'],
+    'another addon'                => ['acme/other', '3.0.0'],
+    'older version'                => ['acme/guarded', '1.9.0'],
+    'pre-release of the installed' => ['acme/guarded', '2.0.0-rc1'],
+    'earlier pre-release'          => ['acme/guarded', '2.0.0-rc1', '2.0.0-rc2'],
 ]);
 
 it('refuses to install another addon than the one asked for', function (): void {

@@ -50,6 +50,26 @@ final class AddonVersions
     }
 
     /**
+     * True when $candidate comes before $current, pre-releases included: 2.0.0-rc1
+     * is older than 2.0.0. False when either side is not a version.
+     */
+    public static function isOlder(?string $candidate, ?string $current): bool
+    {
+        $candidate = self::withPreRelease($candidate ?? '');
+        $current = self::withPreRelease($current ?? '');
+
+        return $candidate !== null && $current !== null && version_compare($candidate, $current, '<');
+    }
+
+    private static function withPreRelease(string $version): ?string
+    {
+        $core = self::normalise($version);
+        $preRelease = explode('-', explode('+', trim($version))[0], 2)[1] ?? '';
+
+        return $core === null || $preRelease === '' ? $core : $core.'-'.$preRelease;
+    }
+
+    /**
      * Normalise a version to `major.minor.patch`, or null when it is not a
      * version at all.
      *

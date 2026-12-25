@@ -572,7 +572,7 @@ class AddonRegistry
             $manifest = $this->validator->validate($extracted);
             $this->assertSameAddon($manifest, (string) $existing->registry_id);
 
-            if (AddonVersions::isNewer($existing->version, $manifest->version)) {
+            if (AddonVersions::isOlder($manifest->version, $existing->version)) {
                 throw new AddonInstallException(sprintf('Version %s is older than the installed %s.', $manifest->version, $existing->version));
             }
 
