@@ -18,6 +18,7 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
 class ExportAction extends Action
 {
     use CanCustomizeProcess;
+    use KeepsServerArguments;
 
     public static function getDefaultName(): ?string
     {

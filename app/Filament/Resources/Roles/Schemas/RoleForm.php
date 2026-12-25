@@ -7,6 +7,7 @@ namespace App\Filament\Resources\Roles\Schemas;
 use App\Filament\Resources\Roles\RoleResource;
 use App\Models\Role;
 use App\Services\PermissionRegistry;
+use Filament\Facades\Filament;
 use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\TextInput;
@@ -161,6 +162,13 @@ class RoleForm
                 CheckboxList::make('permissions.'.RoleResource::safeKey($group['key']))
                     ->hiddenLabel()
                     ->options($options)
+                    ->disableOptionWhen(fn (string $value): bool => !(Filament::auth()->user()?->can($value) ?? false))
+                    ->helperText(match ($group['key']) {
+                        'page:global-slot', 'page:theme'                                        => __('filament.permissions_trust_script'),
+                        'resource:news', 'resource:page', 'resource:airport', 'resource:flight' => __('filament.permissions_trust_html'),
+                        'custom:Developers'                                                     => __('filament.permissions_trust_logs'),
+                        default                                                                 => null,
+                    })
                     ->bulkToggleable()
                     ->columns(1),
             ]);

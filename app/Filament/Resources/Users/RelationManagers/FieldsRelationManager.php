@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Users\RelationManagers;
 
+use App\Filament\RelationManagers\AuthorizesThroughOwner;
 use App\Models\User;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\CreateAction;
@@ -20,6 +21,8 @@ use Override;
 
 class FieldsRelationManager extends RelationManager
 {
+    use AuthorizesThroughOwner;
+
     protected static string $relationship = 'fields';
 
     #[Override]

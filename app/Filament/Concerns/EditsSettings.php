@@ -103,10 +103,20 @@ trait EditsSettings
         $values = [];
 
         foreach ($this->settingDefinitions() as $definition) {
-            $values[$definition->key] = SettingFieldFactory::formValue($this->settingValue($definition));
+            // View-only forms are filled without secret values.
+            $values[$definition->key] = !static::canEdit() && $this->isSecret($definition)
+                ? ''
+                : SettingFieldFactory::formValue($this->settingValue($definition));
         }
 
         $this->form->fill(Arr::undot($values));
+    }
+
+    private function isSecret(SettingDefinition $definition): bool
+    {
+        return $definition->encrypted
+            // Not every secret setting is marked encrypted, so match names too.
+            || preg_match('/api_key|secret|token|password|webhook|_route$/', $definition->name) === 1;
     }
 
     public function save(): void

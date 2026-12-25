@@ -340,6 +340,9 @@ The seven layout is essentially identical but now loads assets via
 - PIREP custom fields are typed — ACARS writes declaring
   `type` (NUMBER/TEXT/TIMESTAMP/BOOLEAN) get `typed_value` casts; rows without
   a type keep plain-string behavior.
+- Files-tab uploads that a browser or web server may run (HTML, SVG, XML, PHP and
+  other scripts) move to private storage and are only served as a download; direct
+  `/storage/files/…` links to them stop working. Logos are not affected.
 
 ### 3.11 Classic importer removed
 

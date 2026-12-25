@@ -298,7 +298,7 @@
           </h6>
           <div class="form-container-body border border-dark">
             <div class="overflow-auto" style="height: 600px;">
-              {!! $pirep->simbrief->ofp->text->plan_html !!}
+              {!! str($pirep->simbrief->ofp->text->plan_html)->sanitizeHtml() !!}
             </div>
           </div>
         </div>

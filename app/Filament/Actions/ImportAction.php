@@ -13,11 +13,14 @@ use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
 
 class ImportAction extends Action
 {
     use CanCustomizeProcess;
+    use KeepsServerArguments;
 
     public static function getDefaultName(): ?string
     {
@@ -36,10 +39,16 @@ class ImportAction extends Action
         // primary fill is reserved for Create-style CTAs.
         $this->defaultColor('gray');
 
+        $this->authorize(fn (array $arguments): bool => ($arguments['importType'] ?? null) instanceof ImportExportType
+            && Gate::allows('create', $arguments['importType']->model()));
+
         $this->schema(function (array $arguments): array {
             $schema = [
-                FileUpload::make('importFile')->acceptedFileTypes(['text/csv'])->disk('local')->directory('import'),
+                FileUpload::make('importFile')->acceptedFileTypes(['text/csv'])->disk('local')->directory('import')->required(),
             ];
+
+            // A hidden field is not dehydrated.
+            $mayDelete = fn (): bool => Gate::allows('deleteAny', $arguments['importType']->model());
 
             if (isset($arguments['importType']) && $arguments['importType'] === ImportExportType::FLIGHTS) {
                 $schema[] = Select::make('deletePrevious')->options([
@@ -47,6 +56,7 @@ class ImportAction extends Action
                     'all'  => 'All',
                     'core' => 'Core',
                 ])
+                    ->visible($mayDelete)
                     ->live()
                     ->helperText(fn (?string $state): ?string => in_array($state, ['all', 'core'], true)
                         ? FlightForm::deleteWarning(Flight::query()
@@ -54,7 +64,7 @@ class ImportAction extends Action
                             ->select('id'))
                         : null);
             } else {
-                $schema[] = Toggle::make('deletePrevious')->label('Delete Existing Data')->default(false);
+                $schema[] = Toggle::make('deletePrevious')->label('Delete Existing Data')->default(false)->visible($mayDelete);
             }
 
             return $schema;
@@ -69,27 +79,27 @@ class ImportAction extends Action
 
             $importSvc = app(ImportService::class);
 
-            $path = storage_path('app/'.$data['importFile']);
+            $path = Storage::disk('local')->path($data['importFile']);
             Log::info('Uploaded '.$arguments['resourceTitle'].' import file to '.$path);
 
             switch ($arguments['importType']) {
                 case ImportExportType::AIRCRAFT:
-                    $logs = $importSvc->importAircraft($path, $data['deletePrevious']);
+                    $logs = $importSvc->importAircraft($path, (bool) ($data['deletePrevious'] ?? false));
                     break;
                 case ImportExportType::AIRPORT:
-                    $logs = $importSvc->importAirports($path, $data['deletePrevious']);
+                    $logs = $importSvc->importAirports($path, (bool) ($data['deletePrevious'] ?? false));
                     break;
                 case ImportExportType::EXPENSES:
-                    $logs = $importSvc->importExpenses($path, $data['deletePrevious']);
+                    $logs = $importSvc->importExpenses($path, (bool) ($data['deletePrevious'] ?? false));
                     break;
                 case ImportExportType::FARES:
-                    $logs = $importSvc->importFares($path, $data['deletePrevious']);
+                    $logs = $importSvc->importFares($path, (bool) ($data['deletePrevious'] ?? false));
                     break;
                 case ImportExportType::FLIGHTS:
-                    $logs = $importSvc->importFlights($path, $data['deletePrevious']);
+                    $logs = $importSvc->importFlights($path, $data['deletePrevious'] ?? null);
                     break;
                 case ImportExportType::SUBFLEETS:
-                    $logs = $importSvc->importSubfleets($path, $data['deletePrevious']);
+                    $logs = $importSvc->importSubfleets($path, (bool) ($data['deletePrevious'] ?? false));
                     break;
             }
 

@@ -12,9 +12,11 @@ use App\Filament\Resources\Roles\Schemas\RoleForm;
 use App\Filament\Resources\Roles\Tables\RolesTable;
 use App\Models\Permission;
 use App\Models\Role;
+use App\Models\User;
 use App\Services\PermissionRegistry;
 use BackedEnum;
 use Filafly\Icons\Phosphor\Enums\Phosphor;
+use Filament\Facades\Filament;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Tables\Table;
@@ -154,7 +156,11 @@ class RoleResource extends Resource
         $known = array_flip(app(PermissionRegistry::class)->all());
         $guard = config('roles.guard', 'web');
 
-        $valid = array_values(array_filter($names, static fn (string $name): bool => isset($known[$name])));
+        $actor = Filament::auth()->user();
+
+        // Only permissions the editor holds are saved; super admins pass every can().
+        $valid = array_values(array_filter($names, static fn (string $name): bool => isset($known[$name])
+            && (!$actor instanceof User || $actor->can($name))));
 
         foreach ($valid as $name) {
             // Creating a missing Permission flushes the spatie permission cache,

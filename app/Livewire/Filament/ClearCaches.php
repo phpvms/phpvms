@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Livewire\Filament;
 
 use App\Features\Addons\Support\OctaneReloader;
+use App\Filament\Pages\Maintenance;
 use Filament\Notifications\Notification;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
@@ -26,6 +27,8 @@ final class ClearCaches extends Component
      */
     public function clear(): void
     {
+        abort_unless(Maintenance::canEdit(), 403);
+
         try {
             $module_cache_files = base_path().'/bootstrap/cache/*_module.php';
             foreach (File::glob($module_cache_files) as $file) {

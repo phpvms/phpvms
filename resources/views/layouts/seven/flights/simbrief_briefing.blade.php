@@ -258,7 +258,7 @@
             </div>
             <div class="card-body">
               <div class="overflow-auto" style="height: 750px;">
-                {!! $simbrief->ofp->text->plan_html !!}
+                {!! str($simbrief->ofp->text->plan_html)->sanitizeHtml() !!}
               </div>
             </div>
           </div>

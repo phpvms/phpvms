@@ -23,6 +23,8 @@ use Override;
 
 class FilesRelationManager extends RelationManager
 {
+    use AuthorizesThroughOwner;
+
     protected static string $relationship = 'files';
 
     #[Override]
@@ -46,8 +48,9 @@ class FilesRelationManager extends RelationManager
 
                 FileUpload::make('file')
                     ->label(__('common.file'))
-                    ->disk(config('filesystems.public_files'))
+                    ->disk(File::uploadDisk())
                     ->directory('files')
+                    ->rule('extensions:'.implode(',', config('phpvms.file_upload_extensions')))
                     ->requiredWithout('url'),
             ]);
     }
@@ -74,7 +77,7 @@ class FilesRelationManager extends RelationManager
                             $data['path'] = $data['url'];
                         } elseif (!empty($data['file'])) {
                             $data['path'] = $data['file'];
-                            $data['disk'] = config('filesystems.public_files');
+                            $data['disk'] = File::uploadDisk();
                         }
 
                         return $data;
@@ -118,7 +121,7 @@ class FilesRelationManager extends RelationManager
                             $data['path'] = $data['url'];
                         } elseif (!empty($data['file'])) {
                             $data['path'] = $data['file'];
-                            $data['disk'] = config('filesystems.public_files');
+                            $data['disk'] = File::uploadDisk();
                         }
 
                         return $data;

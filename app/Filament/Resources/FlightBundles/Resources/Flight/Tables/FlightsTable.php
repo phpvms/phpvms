@@ -132,6 +132,7 @@ class FlightsTable
             ->toolbarActions([
                 BulkActionGroup::make([
                     BulkAction::make('enable')
+                        ->authorize('update', Flight::class)
                         ->label(__('common.enable'))
                         ->icon(Phosphor::CheckCircleLight)
                         ->color('success')
@@ -142,6 +143,7 @@ class FlightsTable
                         ->deselectRecordsAfterCompletion(),
 
                     BulkAction::make('disable')
+                        ->authorize('update', Flight::class)
                         ->label(__('common.disable'))
                         ->icon(Phosphor::MinusCircleLight)
                         ->color('warning')
@@ -152,6 +154,7 @@ class FlightsTable
                         ->deselectRecordsAfterCompletion(),
 
                     BulkAction::make('move_to_bundle')
+                        ->authorize('update', Flight::class)
                         ->label(__('filament.flights.bulk_actions.move_to_bundle'))
                         ->icon(Phosphor::ArrowsLeftRightLight)
                         ->schema([
@@ -171,6 +174,7 @@ class FlightsTable
                         ->deselectRecordsAfterCompletion(),
 
                     BulkAction::make('attach_subfleets')
+                        ->authorize('update', Flight::class)
                         ->label(__('filament.flights.bulk_actions.attach_subfleets'))
                         ->icon(Phosphor::LinkLight)
                         ->schema([
@@ -187,6 +191,7 @@ class FlightsTable
                         ->deselectRecordsAfterCompletion(),
 
                     BulkAction::make('detach_subfleets')
+                        ->authorize('update', Flight::class)
                         ->label(__('filament.flights.bulk_actions.detach_subfleets'))
                         ->icon(Phosphor::LinkBreakLight)
                         ->color('danger')

@@ -26,13 +26,12 @@ function widgetUserWith(string ...$permissions): User
     return $user->fresh();
 }
 
-it('grants view, viewAny and reorder from the view ability', function (): void {
+it('grants view and viewAny from the view ability', function (): void {
     $policy = new WidgetTestPolicy();
     $user = widgetUserWith('view:widget-test');
 
     expect($policy->viewAny($user))->toBeTrue();
     expect($policy->view($user))->toBeTrue();
-    expect($policy->reorder($user))->toBeTrue();
 
     // view does not grant edit/delete methods
     expect($policy->create($user))->toBeFalse();
@@ -40,13 +39,14 @@ it('grants view, viewAny and reorder from the view ability', function (): void {
     expect($policy->delete($user))->toBeFalse();
 });
 
-it('grants create, update and replicate from the edit ability', function (): void {
+it('grants create, update, replicate and reorder from the edit ability', function (): void {
     $policy = new WidgetTestPolicy();
     $user = widgetUserWith('edit:widget-test');
 
     expect($policy->create($user))->toBeTrue();
     expect($policy->update($user))->toBeTrue();
     expect($policy->replicate($user))->toBeTrue();
+    expect($policy->reorder($user))->toBeTrue();
 
     expect($policy->viewAny($user))->toBeFalse();
     expect($policy->delete($user))->toBeFalse();

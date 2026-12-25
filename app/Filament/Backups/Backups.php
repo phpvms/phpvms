@@ -20,6 +20,15 @@ class Backups extends BaseBackups
 
     protected static ?int $navigationSort = 4;
 
+    // Same permission as the button that calls this.
+    #[Override]
+    public function create(string $option = ''): void
+    {
+        abort_unless((bool) auth()->user()?->can('create-backup'), 403);
+
+        parent::create($option);
+    }
+
     #[Override]
     public static function getNavigationIcon(): string|BackedEnum|null
     {
