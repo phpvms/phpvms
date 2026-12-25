@@ -346,22 +346,30 @@ class SimBriefService extends Service
 
         if ($sbdata->ok()) {
             Log::debug('SimBrief | OFP Layouts data obtained');
-            $json = $sbdata->json();
-
-            // Update Or Create Layout Entries
-            foreach ($json['layouts'] as $sb) {
-                Log::debug('SimBrief | Importing Layout : '.$sb['name_long']);
-
-                SimBriefLayout::updateOrCreate([
-                    'id' => $sb['id'],
-                ], [
-                    'id'        => $sb['id'],
-                    'name'      => $sb['name_short'],
-                    'name_long' => $sb['name_long'],
-                ]);
-            }
+            $this->importBriefingLayouts($sbdata->json());
         } else {
             Log::error('SimBrief | An Error Occured while trying to get layout data!');
+        }
+    }
+
+    /**
+     * Insert or update OFP layouts from a SimBrief inputs list feed
+     *
+     * @param array<string, mixed> $json
+     */
+    public function importBriefingLayouts(array $json): void
+    {
+        // Update Or Create Layout Entries
+        foreach ($json['layouts'] as $sb) {
+            Log::debug('SimBrief | Importing Layout : '.$sb['name_long']);
+
+            SimBriefLayout::updateOrCreate([
+                'id' => $sb['id'],
+            ], [
+                'id'        => $sb['id'],
+                'name'      => $sb['name_short'],
+                'name_long' => $sb['name_long'],
+            ]);
         }
     }
 }

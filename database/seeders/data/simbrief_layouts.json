@@ -1,0 +1,2293 @@
+{
+  "aircraft": {
+    "A225": {
+      "id": "A225",
+      "name": "Antonov AN-225",
+      "accuracy": "unknown",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": false,
+      "last_updated": "2024-10-23T20:39:50+00:00",
+      "popularity_pct": 0.02
+    },
+    "BCS1": {
+      "id": "BCS1",
+      "name": "A220-100",
+      "accuracy": "fair",
+      "chart_data": true,
+      "costindex_data": true,
+      "tlr_data": true,
+      "last_updated": "2026-12-13T15:34:48+00:00",
+      "popularity_pct": 0.02
+    },
+    "BCS3": {
+      "id": "BCS3",
+      "name": "A220-300",
+      "accuracy": "fair",
+      "chart_data": true,
+      "costindex_data": true,
+      "tlr_data": true,
+      "last_updated": "2026-12-13T15:34:53+00:00",
+      "popularity_pct": 1
+    },
+    "A306": {
+      "id": "A306",
+      "name": "A300B4-600",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": true,
+      "tlr_data": true,
+      "last_updated": "2024-07-14T16:39:26+00:00",
+      "popularity_pct": 0.13
+    },
+    "A3ST": {
+      "id": "A3ST",
+      "name": "A300F4-608ST",
+      "accuracy": "fair",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": false,
+      "last_updated": "2023-07-02T17:11:45+00:00",
+      "popularity_pct": 0.01
+    },
+    "A30B": {
+      "id": "A30B",
+      "name": "A300B4-200",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": true,
+      "tlr_data": false,
+      "last_updated": "2023-07-02T17:11:45+00:00",
+      "popularity_pct": 0.01
+    },
+    "A30F": {
+      "id": "A30F",
+      "name": "A300F4-600R",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": true,
+      "tlr_data": true,
+      "last_updated": "2024-07-14T16:39:26+00:00",
+      "popularity_pct": 0.16
+    },
+    "A310": {
+      "id": "A310",
+      "name": "A310-304",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": true,
+      "tlr_data": true,
+      "last_updated": "2024-07-14T16:39:26+00:00",
+      "popularity_pct": 0.11
+    },
+    "A318": {
+      "id": "A318",
+      "name": "A318-100",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": true,
+      "tlr_data": true,
+      "last_updated": "2025-10-27T19:31:37+00:00",
+      "popularity_pct": 0.05
+    },
+    "A319": {
+      "id": "A319",
+      "name": "A319-100",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": true,
+      "tlr_data": true,
+      "last_updated": "2025-10-27T19:31:37+00:00",
+      "popularity_pct": 2.8
+    },
+    "A320": {
+      "id": "A320",
+      "name": "A320-200",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": true,
+      "tlr_data": true,
+      "last_updated": "2024-07-14T16:39:26+00:00",
+      "popularity_pct": 14.4
+    },
+    "A20N": {
+      "id": "A20N",
+      "name": "A320-200N",
+      "accuracy": "fair",
+      "chart_data": true,
+      "costindex_data": true,
+      "tlr_data": true,
+      "last_updated": "2025-12-14T04:04:15+00:00",
+      "popularity_pct": 9.6
+    },
+    "A321": {
+      "id": "A321",
+      "name": "A321-200",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": true,
+      "tlr_data": true,
+      "last_updated": "2024-07-14T16:39:26+00:00",
+      "popularity_pct": 4.8
+    },
+    "A21N": {
+      "id": "A21N",
+      "name": "A321-200N",
+      "accuracy": "fair",
+      "chart_data": true,
+      "costindex_data": true,
+      "tlr_data": true,
+      "last_updated": "2025-12-14T04:04:15+00:00",
+      "popularity_pct": 3.1
+    },
+    "A332": {
+      "id": "A332",
+      "name": "A330-200",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": true,
+      "tlr_data": true,
+      "last_updated": "2024-07-14T16:39:26+00:00",
+      "popularity_pct": 0.97
+    },
+    "A333": {
+      "id": "A333",
+      "name": "A330-300",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": true,
+      "tlr_data": true,
+      "last_updated": "2024-07-14T16:39:26+00:00",
+      "popularity_pct": 2.1
+    },
+    "A338": {
+      "id": "A338",
+      "name": "A330-800",
+      "accuracy": "average",
+      "chart_data": true,
+      "costindex_data": true,
+      "tlr_data": true,
+      "last_updated": "2026-12-16T17:07:44+00:00",
+      "popularity_pct": 0.07
+    },
+    "A339": {
+      "id": "A339",
+      "name": "A330-900",
+      "accuracy": "average",
+      "chart_data": true,
+      "costindex_data": true,
+      "tlr_data": true,
+      "last_updated": "2026-12-16T17:07:52+00:00",
+      "popularity_pct": 1.5
+    },
+    "A342": {
+      "id": "A342",
+      "name": "A340-200",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": true,
+      "tlr_data": true,
+      "last_updated": "2024-10-23T20:39:50+00:00",
+      "popularity_pct": 0
+    },
+    "A343": {
+      "id": "A343",
+      "name": "A340-300",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": true,
+      "tlr_data": true,
+      "last_updated": "2024-10-23T20:39:50+00:00",
+      "popularity_pct": 0.75
+    },
+    "A345": {
+      "id": "A345",
+      "name": "A340-500",
+      "accuracy": "fair",
+      "chart_data": true,
+      "costindex_data": true,
+      "tlr_data": true,
+      "last_updated": "2026-03-19T00:00:07+00:00",
+      "popularity_pct": 0.01
+    },
+    "A346": {
+      "id": "A346",
+      "name": "A340-600",
+      "accuracy": "fair",
+      "chart_data": true,
+      "costindex_data": true,
+      "tlr_data": true,
+      "last_updated": "2026-03-19T00:00:11+00:00",
+      "popularity_pct": 0.41
+    },
+    "A359": {
+      "id": "A359",
+      "name": "A350-900",
+      "accuracy": "fair",
+      "chart_data": true,
+      "costindex_data": true,
+      "tlr_data": true,
+      "last_updated": "2025-02-26T20:35:59+00:00",
+      "popularity_pct": 7.2
+    },
+    "A35K": {
+      "id": "A35K",
+      "name": "A350-1000",
+      "accuracy": "fair",
+      "chart_data": true,
+      "costindex_data": true,
+      "tlr_data": true,
+      "last_updated": "2025-02-26T20:35:59+00:00",
+      "popularity_pct": 2.7
+    },
+    "A388": {
+      "id": "A388",
+      "name": "A380-800",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": true,
+      "tlr_data": true,
+      "last_updated": "2026-09-10T21:03:18+00:00",
+      "popularity_pct": 3.7
+    },
+    "AC11": {
+      "id": "AC11",
+      "name": "Commander 114",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": false,
+      "last_updated": "2026-08-17T02:12:20+00:00",
+      "popularity_pct": 0.02
+    },
+    "AC1T": {
+      "id": "AC1T",
+      "name": "Commander 114 TN",
+      "accuracy": "fair",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": false,
+      "last_updated": "2026-08-17T19:01:45+00:00",
+      "popularity_pct": 0.02
+    },
+    "AEST": {
+      "id": "AEST",
+      "name": "Aerostar 600",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": false,
+      "last_updated": "2025-07-03T22:11:16+00:00",
+      "popularity_pct": 0.04
+    },
+    "AT43": {
+      "id": "AT43",
+      "name": "ATR-42-300",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": true,
+      "last_updated": "2024-05-23T23:32:58+00:00",
+      "popularity_pct": 0
+    },
+    "AT45": {
+      "id": "AT45",
+      "name": "ATR-42-500",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": true,
+      "last_updated": "2024-05-23T23:32:58+00:00",
+      "popularity_pct": 0.01
+    },
+    "AT46": {
+      "id": "AT46",
+      "name": "ATR-42-600",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": true,
+      "last_updated": "2024-05-23T23:32:58+00:00",
+      "popularity_pct": 0.09
+    },
+    "AT72": {
+      "id": "AT72",
+      "name": "ATR-72-201",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": true,
+      "last_updated": "2026-11-06T20:55:08+00:00",
+      "popularity_pct": 0.01
+    },
+    "AT73": {
+      "id": "AT73",
+      "name": "ATR-72-211",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": true,
+      "last_updated": "2026-11-06T20:55:08+00:00",
+      "popularity_pct": 0
+    },
+    "AT75": {
+      "id": "AT75",
+      "name": "ATR-72-500",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": true,
+      "last_updated": "2026-11-06T20:55:08+00:00",
+      "popularity_pct": 0.03
+    },
+    "AT76": {
+      "id": "AT76",
+      "name": "ATR-72-600",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": true,
+      "last_updated": "2026-11-06T20:55:08+00:00",
+      "popularity_pct": 0.6
+    },
+    "B190": {
+      "id": "B190",
+      "name": "B1900D",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": true,
+      "last_updated": "2024-04-01T22:52:03+00:00",
+      "popularity_pct": 0.01
+    },
+    "B350": {
+      "id": "B350",
+      "name": "King AIR 350",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": true,
+      "last_updated": "2025-07-14T18:34:51+00:00",
+      "popularity_pct": 0.17
+    },
+    "B461": {
+      "id": "B461",
+      "name": "BAE 146-100",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": true,
+      "last_updated": "2025-07-03T17:24:02+00:00",
+      "popularity_pct": 0.03
+    },
+    "B462": {
+      "id": "B462",
+      "name": "BAE 146-200",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": true,
+      "last_updated": "2025-07-03T17:24:02+00:00",
+      "popularity_pct": 0.02
+    },
+    "B463": {
+      "id": "B463",
+      "name": "BAE 146-300",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": true,
+      "last_updated": "2025-07-03T17:24:02+00:00",
+      "popularity_pct": 0.04
+    },
+    "B703": {
+      "id": "B703",
+      "name": "B707-320C",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": true,
+      "last_updated": "2025-04-23T20:01:16+00:00",
+      "popularity_pct": 0.06
+    },
+    "B712": {
+      "id": "B712",
+      "name": "B717-200",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": true,
+      "tlr_data": true,
+      "last_updated": "2024-05-07T04:43:31+00:00",
+      "popularity_pct": 0.03
+    },
+    "B721": {
+      "id": "B721",
+      "name": "B727-100",
+      "accuracy": "fair",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": false,
+      "last_updated": "2025-09-20T00:32:32+00:00",
+      "popularity_pct": 0.03
+    },
+    "B722": {
+      "id": "B722",
+      "name": "B727-200",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": true,
+      "last_updated": "2025-09-20T00:32:32+00:00",
+      "popularity_pct": 0.09
+    },
+    "R722": {
+      "id": "R722",
+      "name": "B727-200 Super 27",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": true,
+      "last_updated": "2025-09-20T00:33:19+00:00",
+      "popularity_pct": 0.02
+    },
+    "B732": {
+      "id": "B732",
+      "name": "B737-200",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": false,
+      "last_updated": "2023-07-02T17:11:45+00:00",
+      "popularity_pct": 0.11
+    },
+    "B733": {
+      "id": "B733",
+      "name": "B737-300",
+      "accuracy": "fair",
+      "chart_data": true,
+      "costindex_data": true,
+      "tlr_data": true,
+      "last_updated": "2024-07-14T16:39:26+00:00",
+      "popularity_pct": 0.06
+    },
+    "B734": {
+      "id": "B734",
+      "name": "B737-400",
+      "accuracy": "fair",
+      "chart_data": true,
+      "costindex_data": true,
+      "tlr_data": true,
+      "last_updated": "2024-07-14T16:39:26+00:00",
+      "popularity_pct": 0.01
+    },
+    "B735": {
+      "id": "B735",
+      "name": "B737-500",
+      "accuracy": "fair",
+      "chart_data": true,
+      "costindex_data": true,
+      "tlr_data": true,
+      "last_updated": "2024-07-14T16:39:26+00:00",
+      "popularity_pct": 0.01
+    },
+    "B736": {
+      "id": "B736",
+      "name": "B737-600",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": true,
+      "tlr_data": true,
+      "last_updated": "2025-11-02T22:32:43+00:00",
+      "popularity_pct": 0.43
+    },
+    "B737": {
+      "id": "B737",
+      "name": "B737-700",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": true,
+      "tlr_data": true,
+      "last_updated": "2025-11-02T22:32:43+00:00",
+      "popularity_pct": 0.92
+    },
+    "BBJ1": {
+      "id": "BBJ1",
+      "name": "B737 BBJ",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": true,
+      "tlr_data": true,
+      "last_updated": "2025-11-02T22:32:43+00:00",
+      "popularity_pct": 0.1
+    },
+    "B37M": {
+      "id": "B37M",
+      "name": "B737 MAX 7",
+      "accuracy": "fair",
+      "chart_data": true,
+      "costindex_data": true,
+      "tlr_data": false,
+      "last_updated": "2026-10-01T18:19:02+00:00",
+      "popularity_pct": 0.12
+    },
+    "B738": {
+      "id": "B738",
+      "name": "B737-800",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": true,
+      "tlr_data": true,
+      "last_updated": "2025-11-02T22:32:43+00:00",
+      "popularity_pct": 8.9
+    },
+    "BBJ2": {
+      "id": "BBJ2",
+      "name": "B737 BBJ2",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": true,
+      "tlr_data": true,
+      "last_updated": "2025-11-02T22:32:43+00:00",
+      "popularity_pct": 0.15
+    },
+    "B38M": {
+      "id": "B38M",
+      "name": "B737 MAX 8",
+      "accuracy": "fair",
+      "chart_data": true,
+      "costindex_data": true,
+      "tlr_data": true,
+      "last_updated": "2026-10-01T17:41:50+00:00",
+      "popularity_pct": 3.5
+    },
+    "B739": {
+      "id": "B739",
+      "name": "B737-900",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": true,
+      "tlr_data": true,
+      "last_updated": "2025-11-02T22:32:43+00:00",
+      "popularity_pct": 0.83
+    },
+    "BBJ3": {
+      "id": "BBJ3",
+      "name": "B737 BBJ3",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": true,
+      "tlr_data": true,
+      "last_updated": "2025-11-02T22:32:43+00:00",
+      "popularity_pct": 0.01
+    },
+    "B39M": {
+      "id": "B39M",
+      "name": "B737 MAX 9",
+      "accuracy": "fair",
+      "chart_data": true,
+      "costindex_data": true,
+      "tlr_data": true,
+      "last_updated": "2026-10-01T17:41:57+00:00",
+      "popularity_pct": 0.22
+    },
+    "B742": {
+      "id": "B742",
+      "name": "B747-200B",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": false,
+      "last_updated": "2025-10-07T13:29:47+00:00",
+      "popularity_pct": 0.23
+    },
+    "B744": {
+      "id": "B744",
+      "name": "B747-400",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": true,
+      "tlr_data": true,
+      "last_updated": "2025-11-02T22:32:43+00:00",
+      "popularity_pct": 0.2
+    },
+    "B74F": {
+      "id": "B74F",
+      "name": "B747-400F",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": true,
+      "tlr_data": true,
+      "last_updated": "2025-11-02T22:32:43+00:00",
+      "popularity_pct": 0.09
+    },
+    "B748": {
+      "id": "B748",
+      "name": "B747-8",
+      "accuracy": "fair",
+      "chart_data": true,
+      "costindex_data": true,
+      "tlr_data": true,
+      "last_updated": "2025-11-02T22:32:43+00:00",
+      "popularity_pct": 0.41
+    },
+    "B48F": {
+      "id": "B48F",
+      "name": "B747-8F",
+      "accuracy": "fair",
+      "chart_data": true,
+      "costindex_data": true,
+      "tlr_data": true,
+      "last_updated": "2025-11-02T22:32:43+00:00",
+      "popularity_pct": 0.18
+    },
+    "B752": {
+      "id": "B752",
+      "name": "B757-200",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": true,
+      "tlr_data": true,
+      "last_updated": "2026-11-06T20:55:08+00:00",
+      "popularity_pct": 1.6
+    },
+    "B75F": {
+      "id": "B75F",
+      "name": "B757-200PF",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": true,
+      "tlr_data": true,
+      "last_updated": "2026-11-06T20:55:08+00:00",
+      "popularity_pct": 0.17
+    },
+    "B753": {
+      "id": "B753",
+      "name": "B757-300",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": true,
+      "tlr_data": true,
+      "last_updated": "2026-08-03T21:27:21+00:00",
+      "popularity_pct": 0.23
+    },
+    "B762": {
+      "id": "B762",
+      "name": "B767-200ER",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": true,
+      "tlr_data": true,
+      "last_updated": "2025-11-02T22:32:43+00:00",
+      "popularity_pct": 0.04
+    },
+    "B763": {
+      "id": "B763",
+      "name": "B767-300ER",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": true,
+      "tlr_data": true,
+      "last_updated": "2025-11-02T22:32:43+00:00",
+      "popularity_pct": 0.14
+    },
+    "B76F": {
+      "id": "B76F",
+      "name": "B767-300F",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": true,
+      "tlr_data": true,
+      "last_updated": "2025-11-02T22:32:43+00:00",
+      "popularity_pct": 0.04
+    },
+    "B764": {
+      "id": "B764",
+      "name": "B767-400ER",
+      "accuracy": "fair",
+      "chart_data": true,
+      "costindex_data": true,
+      "tlr_data": true,
+      "last_updated": "2026-03-10T17:47:40+00:00",
+      "popularity_pct": 0.03
+    },
+    "B772": {
+      "id": "B772",
+      "name": "B777-200ER",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": true,
+      "tlr_data": true,
+      "last_updated": "2025-11-02T22:32:43+00:00",
+      "popularity_pct": 1
+    },
+    "B77F": {
+      "id": "B77F",
+      "name": "B777-F",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": true,
+      "tlr_data": true,
+      "last_updated": "2025-11-02T22:32:43+00:00",
+      "popularity_pct": 1.3
+    },
+    "B77L": {
+      "id": "B77L",
+      "name": "B777-200LR",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": true,
+      "tlr_data": true,
+      "last_updated": "2025-11-02T22:32:43+00:00",
+      "popularity_pct": 0.43
+    },
+    "B77W": {
+      "id": "B77W",
+      "name": "B777-300ER",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": true,
+      "tlr_data": true,
+      "last_updated": "2025-11-02T22:32:43+00:00",
+      "popularity_pct": 3.8
+    },
+    "B788": {
+      "id": "B788",
+      "name": "B787-8",
+      "accuracy": "fair",
+      "chart_data": true,
+      "costindex_data": true,
+      "tlr_data": true,
+      "last_updated": "2025-11-02T22:32:43+00:00",
+      "popularity_pct": 0.25
+    },
+    "B789": {
+      "id": "B789",
+      "name": "B787-9",
+      "accuracy": "fair",
+      "chart_data": true,
+      "costindex_data": true,
+      "tlr_data": true,
+      "last_updated": "2025-11-02T22:32:43+00:00",
+      "popularity_pct": 3.8
+    },
+    "B78X": {
+      "id": "B78X",
+      "name": "B787-10",
+      "accuracy": "fair",
+      "chart_data": true,
+      "costindex_data": true,
+      "tlr_data": true,
+      "last_updated": "2025-11-02T22:32:43+00:00",
+      "popularity_pct": 0.45
+    },
+    "BE9L": {
+      "id": "BE9L",
+      "name": "King AIR C90B",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": true,
+      "last_updated": "2025-04-12T01:50:23+00:00",
+      "popularity_pct": 0.05
+    },
+    "BE20": {
+      "id": "BE20",
+      "name": "King AIR 200",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": true,
+      "last_updated": "2024-05-07T04:43:31+00:00",
+      "popularity_pct": 0.04
+    },
+    "BE24": {
+      "id": "BE24",
+      "name": "Beechcraft C24R",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": false,
+      "last_updated": "2026-12-07T21:45:37+00:00",
+      "popularity_pct": 0.01
+    },
+    "BE36": {
+      "id": "BE36",
+      "name": "Bonanza A36",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": false,
+      "last_updated": "2023-07-02T17:11:45+00:00",
+      "popularity_pct": 0.09
+    },
+    "BT36": {
+      "id": "BT36",
+      "name": "Bonanza B36TC",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": false,
+      "last_updated": "2025-11-03T18:10:38+00:00",
+      "popularity_pct": 0.05
+    },
+    "B36T": {
+      "id": "B36T",
+      "name": "Bonanza B36TP",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": false,
+      "last_updated": "2025-11-03T18:10:38+00:00",
+      "popularity_pct": 0.03
+    },
+    "BE58": {
+      "id": "BE58",
+      "name": "Baron 58",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": true,
+      "last_updated": "2026-03-05T19:46:51+00:00",
+      "popularity_pct": 0.13
+    },
+    "B58T": {
+      "id": "B58T",
+      "name": "Baron 58P",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": true,
+      "last_updated": "2026-03-05T19:40:31+00:00",
+      "popularity_pct": 0.07
+    },
+    "BE60": {
+      "id": "BE60",
+      "name": "Duke B60",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": false,
+      "last_updated": "2024-05-11T17:32:12+00:00",
+      "popularity_pct": 0.01
+    },
+    "BE6G": {
+      "id": "BE6G",
+      "name": "Grand Duke",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": false,
+      "last_updated": "2024-05-11T17:32:12+00:00",
+      "popularity_pct": 0.04
+    },
+    "B60T": {
+      "id": "B60T",
+      "name": "Turbine Duke",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": false,
+      "last_updated": "2024-05-11T17:32:12+00:00",
+      "popularity_pct": 0.04
+    },
+    "C30J": {
+      "id": "C30J",
+      "name": "C-130J Super Hercules",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": false,
+      "last_updated": "2026-09-12T02:36:16+00:00",
+      "popularity_pct": 0.04
+    },
+    "C160": {
+      "id": "C160",
+      "name": "Transall C-160",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": false,
+      "last_updated": "2024-05-28T15:46:56+00:00",
+      "popularity_pct": 0.02
+    },
+    "C17": {
+      "id": "C17",
+      "name": "C-17A Globemaster",
+      "accuracy": "unknown",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": true,
+      "last_updated": "2024-03-15T16:27:22+00:00",
+      "popularity_pct": 0.05
+    },
+    "C172": {
+      "id": "C172",
+      "name": "Cessna 172R",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": true,
+      "last_updated": "2026-12-13T15:15:37+00:00",
+      "popularity_pct": 0.62
+    },
+    "C182": {
+      "id": "C182",
+      "name": "Cessna 182T",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": false,
+      "last_updated": "2026-04-23T02:37:37+00:00",
+      "popularity_pct": 0.07
+    },
+    "R182": {
+      "id": "R182",
+      "name": "Cessna 182RG",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": false,
+      "last_updated": "2026-04-23T02:39:47+00:00",
+      "popularity_pct": 0.03
+    },
+    "C208": {
+      "id": "C208",
+      "name": "Cessna 208B",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": true,
+      "last_updated": "2025-03-26T23:00:02+00:00",
+      "popularity_pct": 0.25
+    },
+    "C310": {
+      "id": "C310",
+      "name": "Cessna 310R",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": false,
+      "last_updated": "2023-07-02T17:11:45+00:00",
+      "popularity_pct": 0.01
+    },
+    "C337": {
+      "id": "C337",
+      "name": "Cessna 337H",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": false,
+      "last_updated": "2026-04-23T03:23:24+00:00",
+      "popularity_pct": 0.02
+    },
+    "C404": {
+      "id": "C404",
+      "name": "C404 Titan",
+      "accuracy": "unknown",
+      "chart_data": false,
+      "costindex_data": false,
+      "tlr_data": false,
+      "last_updated": "2023-07-02T17:11:45+00:00",
+      "popularity_pct": 0.04
+    },
+    "C414": {
+      "id": "C414",
+      "name": "Cessna 414AW",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": false,
+      "last_updated": "2023-07-02T17:11:45+00:00",
+      "popularity_pct": 0.04
+    },
+    "C510": {
+      "id": "C510",
+      "name": "C510 Mustang",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": false,
+      "last_updated": "2024-01-17T22:21:15+00:00",
+      "popularity_pct": 0.02
+    },
+    "C525": {
+      "id": "C525",
+      "name": "Citation CJ1\/M2",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": true,
+      "last_updated": "2026-05-25T17:54:09+00:00",
+      "popularity_pct": 0.02
+    },
+    "C25A": {
+      "id": "C25A",
+      "name": "Citation CJ2",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": true,
+      "last_updated": "2025-12-14T19:35:03+00:00",
+      "popularity_pct": 0.01
+    },
+    "C25B": {
+      "id": "C25B",
+      "name": "Citation CJ3",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": true,
+      "last_updated": "2025-12-14T19:35:03+00:00",
+      "popularity_pct": 0.06
+    },
+    "C25C": {
+      "id": "C25C",
+      "name": "Citation CJ4",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": true,
+      "last_updated": "2025-12-14T19:35:03+00:00",
+      "popularity_pct": 0.26
+    },
+    "C550": {
+      "id": "C550",
+      "name": "Citation II",
+      "accuracy": "fair",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": false,
+      "last_updated": "2023-07-02T17:11:45+00:00",
+      "popularity_pct": 0.01
+    },
+    "C56X": {
+      "id": "C56X",
+      "name": "Citation 560 XLS+",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": false,
+      "last_updated": "2026-10-10T03:19:31+00:00",
+      "popularity_pct": 0
+    },
+    "C680": {
+      "id": "C680",
+      "name": "SOVEREIGN+",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": true,
+      "last_updated": "2026-03-07T00:36:44+00:00",
+      "popularity_pct": 0.18
+    },
+    "C68A": {
+      "id": "C68A",
+      "name": "Latitude",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": true,
+      "last_updated": "2026-11-25T16:11:48+00:00",
+      "popularity_pct": 0.01
+    },
+    "C700": {
+      "id": "C700",
+      "name": "Longitude",
+      "accuracy": "fair",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": true,
+      "last_updated": "2025-01-25T06:18:32+00:00",
+      "popularity_pct": 0.32
+    },
+    "C750": {
+      "id": "C750",
+      "name": "Citation X",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": true,
+      "last_updated": "2025-03-05T02:01:39+00:00",
+      "popularity_pct": 0.47
+    },
+    "C919": {
+      "id": "C919",
+      "name": "C919-100",
+      "accuracy": "average",
+      "chart_data": true,
+      "costindex_data": true,
+      "tlr_data": true,
+      "last_updated": "2025-12-31T16:25:05+00:00",
+      "popularity_pct": 0.03
+    },
+    "CL30": {
+      "id": "CL30",
+      "name": "Challenger 300",
+      "accuracy": "fair",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": true,
+      "last_updated": "2024-10-22T19:38:13+00:00",
+      "popularity_pct": 0.01
+    },
+    "CL35": {
+      "id": "CL35",
+      "name": "Challenger 350",
+      "accuracy": "fair",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": true,
+      "last_updated": "2024-10-22T19:38:13+00:00",
+      "popularity_pct": 0.14
+    },
+    "CL60": {
+      "id": "CL60",
+      "name": "Challenger 650",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": true,
+      "last_updated": "2025-06-02T23:31:05+00:00",
+      "popularity_pct": 0.12
+    },
+    "COMT": {
+      "id": "COMT",
+      "name": "DH.106 Comet 4",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": false,
+      "last_updated": "2026-12-14T00:54:20+00:00",
+      "popularity_pct": 0
+    },
+    "CONI": {
+      "id": "CONI",
+      "name": "L-049",
+      "accuracy": "fair",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": false,
+      "last_updated": "2026-04-23T03:14:59+00:00",
+      "popularity_pct": 0
+    },
+    "CONS": {
+      "id": "CONS",
+      "name": "L-1049G",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": false,
+      "last_updated": "2026-04-23T03:17:20+00:00",
+      "popularity_pct": 0
+    },
+    "CRJ2": {
+      "id": "CRJ2",
+      "name": "CRJ-200",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": true,
+      "tlr_data": true,
+      "last_updated": "2024-07-14T16:39:26+00:00",
+      "popularity_pct": 0.02
+    },
+    "CRJ5": {
+      "id": "CRJ5",
+      "name": "CRJ-550",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": true,
+      "tlr_data": true,
+      "last_updated": "2024-07-14T16:39:26+00:00",
+      "popularity_pct": 0.05
+    },
+    "CRJ7": {
+      "id": "CRJ7",
+      "name": "CRJ-700",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": true,
+      "tlr_data": true,
+      "last_updated": "2024-07-14T16:39:26+00:00",
+      "popularity_pct": 0.13
+    },
+    "CRJ9": {
+      "id": "CRJ9",
+      "name": "CRJ-900",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": true,
+      "tlr_data": true,
+      "last_updated": "2024-07-14T16:39:26+00:00",
+      "popularity_pct": 0.17
+    },
+    "CRJX": {
+      "id": "CRJX",
+      "name": "CRJ-1000",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": true,
+      "tlr_data": true,
+      "last_updated": "2024-07-14T16:39:26+00:00",
+      "popularity_pct": 0.04
+    },
+    "DA40": {
+      "id": "DA40",
+      "name": "Diamond DA40",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": false,
+      "last_updated": "2026-08-16T22:25:41+00:00",
+      "popularity_pct": 0.04
+    },
+    "DA4N": {
+      "id": "DA4N",
+      "name": "Diamond DA40 NG",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": false,
+      "last_updated": "2026-08-16T22:20:58+00:00",
+      "popularity_pct": 0.02
+    },
+    "DA42": {
+      "id": "DA42",
+      "name": "Diamond DA42",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": true,
+      "last_updated": "2024-03-13T22:11:00+00:00",
+      "popularity_pct": 0.07
+    },
+    "DA62": {
+      "id": "DA62",
+      "name": "Diamond DA62",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": false,
+      "last_updated": "2024-03-14T02:10:41+00:00",
+      "popularity_pct": 0.07
+    },
+    "DC10": {
+      "id": "DC10",
+      "name": "DC-10-30",
+      "accuracy": "unknown",
+      "chart_data": false,
+      "costindex_data": false,
+      "tlr_data": false,
+      "last_updated": "2023-07-02T17:11:45+00:00",
+      "popularity_pct": 0.02
+    },
+    "DC3": {
+      "id": "DC3",
+      "name": "Douglas DC-3",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": false,
+      "last_updated": "2026-04-23T03:03:36+00:00",
+      "popularity_pct": 0.03
+    },
+    "DC6": {
+      "id": "DC6",
+      "name": "Douglas DC-6",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": false,
+      "last_updated": "2026-04-23T03:06:25+00:00",
+      "popularity_pct": 0.09
+    },
+    "DC85": {
+      "id": "DC85",
+      "name": "DC-8-55",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": true,
+      "last_updated": "2025-02-18T19:39:42+00:00",
+      "popularity_pct": 0
+    },
+    "DC86": {
+      "id": "DC86",
+      "name": "DC-8-63",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": true,
+      "last_updated": "2025-02-18T19:39:42+00:00",
+      "popularity_pct": 0
+    },
+    "DC91": {
+      "id": "DC91",
+      "name": "DC-9-15",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": false,
+      "last_updated": "2026-08-25T15:40:48+00:00",
+      "popularity_pct": 0
+    },
+    "DC93": {
+      "id": "DC93",
+      "name": "DC-9-32",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": false,
+      "last_updated": "2026-08-25T15:32:11+00:00",
+      "popularity_pct": 0.01
+    },
+    "DH8A": {
+      "id": "DH8A",
+      "name": "DHC8-102",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": true,
+      "last_updated": "2024-05-10T01:40:10+00:00",
+      "popularity_pct": 0
+    },
+    "DH8B": {
+      "id": "DH8B",
+      "name": "DHC8-200",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": true,
+      "last_updated": "2024-05-10T01:40:10+00:00",
+      "popularity_pct": 0
+    },
+    "DH8C": {
+      "id": "DH8C",
+      "name": "DHC8-311",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": true,
+      "last_updated": "2024-05-10T01:37:09+00:00",
+      "popularity_pct": 0.01
+    },
+    "DH8D": {
+      "id": "DH8D",
+      "name": "DHC8-402",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": true,
+      "last_updated": "2024-05-24T17:57:52+00:00",
+      "popularity_pct": 0.21
+    },
+    "DHC2": {
+      "id": "DHC2",
+      "name": "Beaver",
+      "accuracy": "unknown",
+      "chart_data": false,
+      "costindex_data": false,
+      "tlr_data": false,
+      "last_updated": "2023-07-02T17:11:45+00:00",
+      "popularity_pct": 0
+    },
+    "DHC6": {
+      "id": "DHC6",
+      "name": "Twin Otter",
+      "accuracy": "unknown",
+      "chart_data": false,
+      "costindex_data": false,
+      "tlr_data": false,
+      "last_updated": "2023-07-02T17:11:45+00:00",
+      "popularity_pct": 0.03
+    },
+    "DHC7": {
+      "id": "DHC7",
+      "name": "Dash 7",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": true,
+      "last_updated": "2024-05-24T18:02:11+00:00",
+      "popularity_pct": 0.01
+    },
+    "E135": {
+      "id": "E135",
+      "name": "ERJ-135LR",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": true,
+      "last_updated": "2025-01-31T06:24:08+00:00",
+      "popularity_pct": 0.01
+    },
+    "E13L": {
+      "id": "E13L",
+      "name": "Legacy 600",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": true,
+      "last_updated": "2026-03-11T13:45:31+00:00",
+      "popularity_pct": 0.01
+    },
+    "E140": {
+      "id": "E140",
+      "name": "ERJ-140LR",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": true,
+      "last_updated": "2024-05-07T04:43:31+00:00",
+      "popularity_pct": 0
+    },
+    "E145": {
+      "id": "E145",
+      "name": "ERJ-145LR",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": true,
+      "last_updated": "2025-01-31T06:24:08+00:00",
+      "popularity_pct": 0.06
+    },
+    "E170": {
+      "id": "E170",
+      "name": "ERJ-170",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": true,
+      "tlr_data": true,
+      "last_updated": "2025-11-03T22:01:55+00:00",
+      "popularity_pct": 0.11
+    },
+    "E175": {
+      "id": "E175",
+      "name": "ERJ-175",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": true,
+      "tlr_data": true,
+      "last_updated": "2025-11-03T22:01:55+00:00",
+      "popularity_pct": 0.43
+    },
+    "E190": {
+      "id": "E190",
+      "name": "ERJ-190",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": true,
+      "tlr_data": true,
+      "last_updated": "2025-11-03T22:01:55+00:00",
+      "popularity_pct": 0.33
+    },
+    "E19L": {
+      "id": "E19L",
+      "name": "Lineage 1000",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": true,
+      "tlr_data": true,
+      "last_updated": "2025-11-03T22:01:55+00:00",
+      "popularity_pct": 0.02
+    },
+    "E195": {
+      "id": "E195",
+      "name": "ERJ-195",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": true,
+      "tlr_data": true,
+      "last_updated": "2025-11-03T22:01:55+00:00",
+      "popularity_pct": 0.23
+    },
+    "E50P": {
+      "id": "E50P",
+      "name": "Phenom 100",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": true,
+      "last_updated": "2024-05-07T04:43:31+00:00",
+      "popularity_pct": 0.03
+    },
+    "E55P": {
+      "id": "E55P",
+      "name": "Phenom 300",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": true,
+      "last_updated": "2026-06-16T18:39:06+00:00",
+      "popularity_pct": 0.33
+    },
+    "E550": {
+      "id": "E550",
+      "name": "Praetor 600",
+      "accuracy": "fair",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": true,
+      "last_updated": "2026-12-12T17:43:58+00:00",
+      "popularity_pct": 0.32
+    },
+    "EA50": {
+      "id": "EA50",
+      "name": "Eclipse 550",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": false,
+      "last_updated": "2023-07-02T17:11:45+00:00",
+      "popularity_pct": 0
+    },
+    "EVAL": {
+      "id": "EVAL",
+      "name": "Eviation Alice",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": false,
+      "last_updated": "2024-08-24T15:53:14+00:00",
+      "popularity_pct": 0
+    },
+    "F50": {
+      "id": "F50",
+      "name": "Fokker F50",
+      "accuracy": "unknown",
+      "chart_data": false,
+      "costindex_data": false,
+      "tlr_data": false,
+      "last_updated": "2023-07-02T17:11:45+00:00",
+      "popularity_pct": 0.01
+    },
+    "F70": {
+      "id": "F70",
+      "name": "Fokker 70",
+      "accuracy": "fair",
+      "chart_data": true,
+      "costindex_data": true,
+      "tlr_data": true,
+      "last_updated": "2026-06-27T14:37:28+00:00",
+      "popularity_pct": 0.07
+    },
+    "F100": {
+      "id": "F100",
+      "name": "Fokker 100",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": true,
+      "tlr_data": true,
+      "last_updated": "2026-06-27T14:35:01+00:00",
+      "popularity_pct": 0.13
+    },
+    "F406": {
+      "id": "F406",
+      "name": "Cessna F406",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": false,
+      "last_updated": "2025-11-07T19:41:30+00:00",
+      "popularity_pct": 0.01
+    },
+    "FA50": {
+      "id": "FA50",
+      "name": "Falcon 50",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": true,
+      "last_updated": "2026-07-22T21:52:01+00:00",
+      "popularity_pct": 0.07
+    },
+    "FA7X": {
+      "id": "FA7X",
+      "name": "Falcon 7X",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": false,
+      "last_updated": "2026-10-09T23:54:16+00:00",
+      "popularity_pct": 0
+    },
+    "FA8X": {
+      "id": "FA8X",
+      "name": "Falcon 8X",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": false,
+      "last_updated": "2025-05-08T04:35:24+00:00",
+      "popularity_pct": 0.28
+    },
+    "GLEX": {
+      "id": "GLEX",
+      "name": "Global 6000",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": false,
+      "last_updated": "2026-10-13T02:22:46+00:00",
+      "popularity_pct": 2.4
+    },
+    "GLF4": {
+      "id": "GLF4",
+      "name": "GLF.IV-SP",
+      "accuracy": "fair",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": true,
+      "last_updated": "2024-04-07T16:46:47+00:00",
+      "popularity_pct": 0.05
+    },
+    "GLF6": {
+      "id": "GLF6",
+      "name": "GLF.VI G650",
+      "accuracy": "fair",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": false,
+      "last_updated": "2025-11-12T03:04:09+00:00",
+      "popularity_pct": 0.05
+    },
+    "GA8C": {
+      "id": "GA8C",
+      "name": "GLF.VIII G800",
+      "accuracy": "average",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": false,
+      "last_updated": "2026-11-06T20:55:08+00:00",
+      "popularity_pct": 0
+    },
+    "H25B": {
+      "id": "H25B",
+      "name": "Hawker 800XP",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": true,
+      "last_updated": "2026-06-09T04:21:54+00:00",
+      "popularity_pct": 0.1
+    },
+    "HDJT": {
+      "id": "HDJT",
+      "name": "Hondajet",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": true,
+      "last_updated": "2024-08-15T15:02:35+00:00",
+      "popularity_pct": 0.08
+    },
+    "IL18": {
+      "id": "IL18",
+      "name": "Ilyushin IL-18D",
+      "accuracy": "fair",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": false,
+      "last_updated": "2026-09-10T18:33:55+00:00",
+      "popularity_pct": 0.01
+    },
+    "JS41": {
+      "id": "JS41",
+      "name": "BAE JS-41",
+      "accuracy": "unknown",
+      "chart_data": false,
+      "costindex_data": false,
+      "tlr_data": false,
+      "last_updated": "2023-07-02T17:11:45+00:00",
+      "popularity_pct": 0.01
+    },
+    "KODI": {
+      "id": "KODI",
+      "name": "Kodiak 100",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": false,
+      "last_updated": "2025-04-24T17:43:02+00:00",
+      "popularity_pct": 0.08
+    },
+    "L101": {
+      "id": "L101",
+      "name": "L1011-500",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": true,
+      "last_updated": "2026-03-31T17:45:17+00:00",
+      "popularity_pct": 0.09
+    },
+    "LJ25": {
+      "id": "LJ25",
+      "name": "Learjet 25",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": true,
+      "last_updated": "2024-05-07T04:43:31+00:00",
+      "popularity_pct": 0
+    },
+    "LJ35": {
+      "id": "LJ35",
+      "name": "Learjet 35A",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": true,
+      "last_updated": "2024-05-07T04:43:31+00:00",
+      "popularity_pct": 0.07
+    },
+    "LJ45": {
+      "id": "LJ45",
+      "name": "Learjet 45",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": false,
+      "last_updated": "2025-07-21T16:17:13+00:00",
+      "popularity_pct": 0.01
+    },
+    "MD11": {
+      "id": "MD11",
+      "name": "MD-11",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": true,
+      "tlr_data": true,
+      "last_updated": "2024-10-23T20:39:50+00:00",
+      "popularity_pct": 0.31
+    },
+    "MD1F": {
+      "id": "MD1F",
+      "name": "MD-11F",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": true,
+      "tlr_data": true,
+      "last_updated": "2024-10-23T20:39:50+00:00",
+      "popularity_pct": 0.49
+    },
+    "MD82": {
+      "id": "MD82",
+      "name": "DC-9-82",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": true,
+      "last_updated": "2025-07-21T16:17:13+00:00",
+      "popularity_pct": 0.18
+    },
+    "MD83": {
+      "id": "MD83",
+      "name": "DC-9-83",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": true,
+      "last_updated": "2025-07-21T16:17:13+00:00",
+      "popularity_pct": 0.08
+    },
+    "MD88": {
+      "id": "MD88",
+      "name": "MD-88",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": true,
+      "last_updated": "2025-07-21T16:17:13+00:00",
+      "popularity_pct": 0.07
+    },
+    "MD90": {
+      "id": "MD90",
+      "name": "MD-90-30",
+      "accuracy": "unknown",
+      "chart_data": false,
+      "costindex_data": false,
+      "tlr_data": false,
+      "last_updated": "2025-07-21T16:17:13+00:00",
+      "popularity_pct": 0
+    },
+    "MU2": {
+      "id": "MU2",
+      "name": "MU-2B-60",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": false,
+      "last_updated": "2024-03-14T02:09:52+00:00",
+      "popularity_pct": 0
+    },
+    "P06T": {
+      "id": "P06T",
+      "name": "Tecnam P2006T",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": false,
+      "last_updated": "2026-04-23T03:24:10+00:00",
+      "popularity_pct": 0
+    },
+    "P180": {
+      "id": "P180",
+      "name": "P.180 Avanti II",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": true,
+      "last_updated": "2026-05-05T03:07:44+00:00",
+      "popularity_pct": 0.07
+    },
+    "P18E": {
+      "id": "P18E",
+      "name": "P.180 Avanti EVO",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": true,
+      "last_updated": "2026-05-05T03:07:38+00:00",
+      "popularity_pct": 0.01
+    },
+    "P212": {
+      "id": "P212",
+      "name": "Tecnam P2012",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": false,
+      "last_updated": "2026-04-23T03:24:29+00:00",
+      "popularity_pct": 0.01
+    },
+    "P46T": {
+      "id": "P46T",
+      "name": "Piper M500",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": true,
+      "last_updated": "2025-03-26T23:00:02+00:00",
+      "popularity_pct": 0.11
+    },
+    "M600": {
+      "id": "M600",
+      "name": "Piper M600",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": true,
+      "last_updated": "2025-03-26T23:00:02+00:00",
+      "popularity_pct": 0.02
+    },
+    "PA24": {
+      "id": "PA24",
+      "name": "Piper Comanche",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": false,
+      "last_updated": "2023-08-19T14:35:08+00:00",
+      "popularity_pct": 0.09
+    },
+    "PA31": {
+      "id": "PA31",
+      "name": "Piper Chieftain",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": true,
+      "last_updated": "2026-04-16T20:02:53+00:00",
+      "popularity_pct": 0.01
+    },
+    "PA34": {
+      "id": "PA34",
+      "name": "Piper Seneca",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": false,
+      "last_updated": "2024-09-04T03:02:35+00:00",
+      "popularity_pct": 0.02
+    },
+    "PA44": {
+      "id": "PA44",
+      "name": "Piper Seminole",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": false,
+      "last_updated": "2025-01-12T06:44:01+00:00",
+      "popularity_pct": 0.01
+    },
+    "PAY3": {
+      "id": "PAY3",
+      "name": "Piper Cheyenne III",
+      "accuracy": "fair",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": false,
+      "last_updated": "2026-09-23T18:34:45+00:00",
+      "popularity_pct": 0.02
+    },
+    "PC12": {
+      "id": "PC12",
+      "name": "Pilatus PC12",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": true,
+      "last_updated": "2026-06-16T17:53:01+00:00",
+      "popularity_pct": 0.28
+    },
+    "PC24": {
+      "id": "PC24",
+      "name": "Pilatus PC24",
+      "accuracy": "fair",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": false,
+      "last_updated": "2025-11-12T03:08:11+00:00",
+      "popularity_pct": 0.08
+    },
+    "RJ70": {
+      "id": "RJ70",
+      "name": "Avro RJ70",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": true,
+      "last_updated": "2025-07-03T17:24:02+00:00",
+      "popularity_pct": 0.02
+    },
+    "RJ85": {
+      "id": "RJ85",
+      "name": "Avro RJ85",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": true,
+      "last_updated": "2025-07-03T17:24:02+00:00",
+      "popularity_pct": 0.04
+    },
+    "RJ1H": {
+      "id": "RJ1H",
+      "name": "Avro RJ100",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": true,
+      "last_updated": "2025-07-03T17:24:02+00:00",
+      "popularity_pct": 0.04
+    },
+    "SF34": {
+      "id": "SF34",
+      "name": "Saab 340B",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": false,
+      "last_updated": "2023-07-02T17:11:45+00:00",
+      "popularity_pct": 0.04
+    },
+    "SF50": {
+      "id": "SF50",
+      "name": "Vision JET",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": true,
+      "last_updated": "2025-03-26T23:00:02+00:00",
+      "popularity_pct": 0.3
+    },
+    "SH33": {
+      "id": "SH33",
+      "name": "Short 330",
+      "accuracy": "average",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": false,
+      "last_updated": "2023-07-15T15:35:09+00:00",
+      "popularity_pct": 0.01
+    },
+    "SH36": {
+      "id": "SH36",
+      "name": "Short 360",
+      "accuracy": "average",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": false,
+      "last_updated": "2023-07-15T15:35:09+00:00",
+      "popularity_pct": 0
+    },
+    "SR22": {
+      "id": "SR22",
+      "name": "Cirrus SR22",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": false,
+      "last_updated": "2026-04-23T03:24:47+00:00",
+      "popularity_pct": 0.08
+    },
+    "SR2T": {
+      "id": "SR2T",
+      "name": "Cirrus SR22T",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": false,
+      "last_updated": "2024-10-22T19:40:33+00:00",
+      "popularity_pct": 0.05
+    },
+    "STAR": {
+      "id": "STAR",
+      "name": "Starship 2000A",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": true,
+      "last_updated": "2025-06-18T19:16:20+00:00",
+      "popularity_pct": 0.02
+    },
+    "SW4": {
+      "id": "SW4",
+      "name": "Metroliner",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": false,
+      "last_updated": "2023-07-02T17:11:45+00:00",
+      "popularity_pct": 0.01
+    },
+    "T134": {
+      "id": "T134",
+      "name": "TU-134A-3",
+      "accuracy": "average",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": false,
+      "last_updated": "2024-02-19T18:16:45+00:00",
+      "popularity_pct": 0.01
+    },
+    "T154": {
+      "id": "T154",
+      "name": "TU-154B2",
+      "accuracy": "unknown",
+      "chart_data": false,
+      "costindex_data": false,
+      "tlr_data": false,
+      "last_updated": "2023-07-02T17:11:45+00:00",
+      "popularity_pct": 0.16
+    },
+    "TBM8": {
+      "id": "TBM8",
+      "name": "TBM 850",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": true,
+      "last_updated": "2025-03-26T23:00:02+00:00",
+      "popularity_pct": 0.14
+    },
+    "TBM9": {
+      "id": "TBM9",
+      "name": "TBM 900",
+      "accuracy": "high",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": true,
+      "last_updated": "2025-03-26T23:00:02+00:00",
+      "popularity_pct": 0.32
+    },
+    "YS11": {
+      "id": "YS11",
+      "name": "Namc YS-11",
+      "accuracy": "average",
+      "chart_data": true,
+      "costindex_data": false,
+      "tlr_data": false,
+      "last_updated": "2025-10-03T16:55:50+00:00",
+      "popularity_pct": 0.02
+    }
+  },
+  "layouts": {
+    "lido": {
+      "id": "lido",
+      "name_short": "LIDO",
+      "name_long": "LIDO - SimBrief Default",
+      "popularity_pct": 87.4,
+      "last_updated": "2026-12-13T18:03:06+00:00"
+    },
+    "aal": {
+      "id": "aal",
+      "name_short": "AAL",
+      "name_long": "AAL - American Airlines",
+      "popularity_pct": 0.82,
+      "last_updated": "2026-12-13T18:03:06+00:00"
+    },
+    "aca": {
+      "id": "aca",
+      "name_short": "ACA",
+      "name_long": "ACA - Air Canada",
+      "popularity_pct": 0.33,
+      "last_updated": "2026-09-18T18:45:29+00:00"
+    },
+    "afr": {
+      "id": "afr",
+      "name_short": "AFR 2012",
+      "name_long": "AFR - Air France (2012)",
+      "popularity_pct": 0.05,
+      "last_updated": "2026-12-13T18:03:06+00:00"
+    },
+    "afr2017": {
+      "id": "afr2017",
+      "name_short": "AFR 2017",
+      "name_long": "AFR - Air France (2017)",
+      "popularity_pct": 0.34,
+      "last_updated": "2026-12-13T18:03:06+00:00"
+    },
+    "awe": {
+      "id": "awe",
+      "name_short": "AWE",
+      "name_long": "AWE - US Airways",
+      "popularity_pct": 0.01,
+      "last_updated": "2026-12-13T18:03:06+00:00"
+    },
+    "baw": {
+      "id": "baw",
+      "name_short": "BAW",
+      "name_long": "BAW - British Airways",
+      "popularity_pct": 0.66,
+      "last_updated": "2026-12-13T18:03:06+00:00"
+    },
+    "ber": {
+      "id": "ber",
+      "name_short": "BER",
+      "name_long": "BER - Air Berlin",
+      "popularity_pct": 0.18,
+      "last_updated": "2026-12-13T18:03:06+00:00"
+    },
+    "dal": {
+      "id": "dal",
+      "name_short": "DAL",
+      "name_long": "DAL - Delta Air Lines",
+      "popularity_pct": 1.3,
+      "last_updated": "2026-12-13T18:03:06+00:00"
+    },
+    "dlh": {
+      "id": "dlh",
+      "name_short": "DLH",
+      "name_long": "DLH - Lufthansa",
+      "popularity_pct": 1.8,
+      "last_updated": "2026-12-13T18:03:06+00:00"
+    },
+    "ein": {
+      "id": "ein",
+      "name_short": "EIN",
+      "name_long": "EIN - Aer Lingus",
+      "popularity_pct": 0.04,
+      "last_updated": "2026-12-13T18:03:06+00:00"
+    },
+    "etd": {
+      "id": "etd",
+      "name_short": "ETD",
+      "name_long": "ETD - Etihad Airways",
+      "popularity_pct": 0.08,
+      "last_updated": "2026-12-13T18:03:06+00:00"
+    },
+    "ezy": {
+      "id": "ezy",
+      "name_short": "EZY",
+      "name_long": "EZY - easyJet",
+      "popularity_pct": 2.1,
+      "last_updated": "2026-12-13T18:03:06+00:00"
+    },
+    "gwi": {
+      "id": "gwi",
+      "name_short": "GWI",
+      "name_long": "GWI - Germanwings",
+      "popularity_pct": 0.03,
+      "last_updated": "2026-12-13T18:03:06+00:00"
+    },
+    "jbu": {
+      "id": "jbu",
+      "name_short": "JBU",
+      "name_long": "JBU - JetBlue Airways",
+      "popularity_pct": 0.27,
+      "last_updated": "2026-12-13T18:03:06+00:00"
+    },
+    "jza": {
+      "id": "jza",
+      "name_short": "JZA",
+      "name_long": "JZA - Jazz Aviation",
+      "popularity_pct": 0.08,
+      "last_updated": "2026-04-25T00:57:58+00:00"
+    },
+    "klm": {
+      "id": "klm",
+      "name_short": "KLM",
+      "name_long": "KLM - KLM Royal Dutch Airlines",
+      "popularity_pct": 0.36,
+      "last_updated": "2026-12-13T18:03:06+00:00"
+    },
+    "qfa": {
+      "id": "qfa",
+      "name_short": "QFA",
+      "name_long": "QFA - Qantas",
+      "popularity_pct": 0.12,
+      "last_updated": "2026-12-13T18:03:06+00:00"
+    },
+    "ryr": {
+      "id": "ryr",
+      "name_short": "RYR",
+      "name_long": "RYR - Ryanair",
+      "popularity_pct": 0.95,
+      "last_updated": "2026-12-13T18:03:06+00:00"
+    },
+    "swa": {
+      "id": "swa",
+      "name_short": "SWA",
+      "name_long": "SWA - Southwest Airlines",
+      "popularity_pct": 0.69,
+      "last_updated": "2026-12-13T18:03:06+00:00"
+    },
+    "thy": {
+      "id": "thy",
+      "name_short": "THY",
+      "name_long": "THY - Turkish Airlines",
+      "popularity_pct": 0.19,
+      "last_updated": "2026-12-13T18:03:06+00:00"
+    },
+    "uae": {
+      "id": "uae",
+      "name_short": "UAE",
+      "name_long": "UAE - Emirates Airline",
+      "popularity_pct": 0.36,
+      "last_updated": "2026-12-13T19:23:33+00:00"
+    },
+    "ual": {
+      "id": "ual",
+      "name_short": "UAL 2012",
+      "name_long": "UAL - United Airlines (2012)",
+      "popularity_pct": 0.03,
+      "last_updated": "2026-12-13T18:03:06+00:00"
+    },
+    "ual f:wz": {
+      "id": "ual f:wz",
+      "name_short": "UAL 2018",
+      "name_long": "UAL - United Airlines (2018)",
+      "popularity_pct": 0.66,
+      "last_updated": "2026-12-13T18:03:06+00:00"
+    },
+    "wzz": {
+      "id": "wzz",
+      "name_short": "WZZ",
+      "name_long": "WZZ - Wizz Air",
+      "popularity_pct": 0.36,
+      "last_updated": "2026-12-13T18:03:06+00:00"
+    }
+  },
+  "last_updated": "2026-12-25T22:30:08+00:00",
+  "process_time": 6.64213
+}
