@@ -13,6 +13,7 @@ use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 final class AwardData extends Data
 {
     public function __construct(
+        public int $id,
         public string $name,
         public ?string $description,
         public ?string $image,
@@ -25,6 +26,7 @@ final class AwardData extends Data
         // rather than "" is what lets the "Qualifier unavailable" fallback
         // fire on the page.
         return new self(
+            id: $award->id,
             name: $award->name,
             description: blank($award->description) ? null : $award->description,
             image: $award->image_url,

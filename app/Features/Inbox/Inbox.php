@@ -10,6 +10,7 @@ use App\Features\Inbox\Notifications\CommentAdded;
 use App\Features\Inbox\Notifications\PirepAccepted;
 use App\Features\Inbox\Notifications\PirepCommented;
 use App\Features\Inbox\Notifications\PirepRejected;
+use App\Features\Inbox\Notifications\ReactionAdded;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Notifications\DatabaseNotification;
@@ -27,6 +28,7 @@ final class Inbox
         PirepRejected::class,
         PirepCommented::class,
         BidRemoved::class,
+        ReactionAdded::class,
     ];
 
     /** @return Builder<DatabaseNotification> */

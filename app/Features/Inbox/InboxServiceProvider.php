@@ -16,6 +16,8 @@ use App\Features\Inbox\Listeners\CommentReportedListener;
 use App\Features\Inbox\Listeners\PirepAcceptedListener;
 use App\Features\Inbox\Listeners\PirepCommentedListener;
 use App\Features\Inbox\Listeners\PirepRejectedListener;
+use App\Features\Inbox\Listeners\ReactionAddedListener;
+use App\Features\Reactions\Events\ReactionAdded;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 use Livewire\Livewire;
@@ -31,5 +33,6 @@ class InboxServiceProvider extends ServiceProvider
         Event::listen(PirepRejected::class, PirepRejectedListener::class);
         Event::listen(PirepCommentCreated::class, PirepCommentedListener::class);
         Event::listen(BidRemovedByAdmin::class, BidRemovedListener::class);
+        Event::listen(ReactionAdded::class, ReactionAddedListener::class);
     }
 }

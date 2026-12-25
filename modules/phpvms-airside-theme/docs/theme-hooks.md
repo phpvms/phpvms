@@ -1982,6 +1982,50 @@ The route map island without its header and readout (the flight briefing, `overl
 - **Variables:** none.
 - **Stability:** draft.
 
+### `vms-reactions`
+
+The reaction chips under a feed entry, a PIREP header, an earned award or a comment. Hidden while there is nothing to show or add.
+
+- **View:** `resources/views/livewire/reactions/reaction-bar.blade.php`
+- **Element:** the root `<div>`.
+- **Parts:** `vms-reaction`, `vms-reaction-add`, `vms-reaction-picker`.
+- **State:** `[data-reaction-key="<type>:<id>"]`, the thing reacted to.
+- **Variables:** none.
+- **Stability:** draft.
+
+### `vms-reaction`
+
+One chip: the reaction and its count. A `<button>` for a pilot who may react, else a `<span>`.
+
+- **View:** `resources/views/livewire/reactions/reaction-bar.blade.php`
+- **Element:** the chip.
+- **Parts:** none.
+- **State:** `[aria-pressed="true"]` on your own.
+- **Variables:** none.
+- **Stability:** draft.
+
+### `vms-reaction-add`
+
+The round button that opens the picker (TallStackUI's reaction component).
+
+- **View:** `resources/views/livewire/reactions/reaction-bar.blade.php`
+- **Element:** the `<button>`.
+- **Parts:** none.
+- **State:** `[aria-expanded="true"]` while the picker is open.
+- **Variables:** none.
+- **Stability:** draft.
+
+### `vms-reaction-picker`
+
+The picker's grid of reactions, inside TallStackUI's popover.
+
+- **View:** `resources/views/livewire/reactions/picker.blade.php`
+- **Element:** the grid `<div>`; each button carries `data-reaction="<key>"`.
+- **Parts:** none.
+- **State:** none.
+- **Variables:** none.
+- **Stability:** draft.
+
 ### `vms-comments`
 
 The PIREP comment thread. It polls every 30 seconds while visible.

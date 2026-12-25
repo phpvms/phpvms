@@ -13,6 +13,7 @@ use App\Features\Inbox\InboxServiceProvider;
 use App\Features\Ofp\OfpServiceProvider;
 use App\Features\Pireps\PirepsServiceProvider;
 use App\Features\Profile\ProfileServiceProvider;
+use App\Features\Reactions\ReactionsServiceProvider;
 use App\Features\Shell\ShellServiceProvider;
 use App\Features\Themes\ThemeFieldsServiceProvider;
 use App\Features\Tiles\TilesServiceProvider;
@@ -75,6 +76,7 @@ return [
     ShellServiceProvider::class,
     CommentsServiceProvider::class,
     InboxServiceProvider::class,
+    ReactionsServiceProvider::class,
     ThemeFieldsServiceProvider::class,
 
     AdminPanelProvider::class,

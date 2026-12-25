@@ -15,6 +15,7 @@ use App\Features\Inbox\Notifications\BidRemoved;
 use App\Features\Inbox\Notifications\PirepAccepted;
 use App\Features\Inbox\Notifications\PirepCommented;
 use App\Features\Inbox\Notifications\PirepRejected;
+use App\Features\Inbox\Notifications\ReactionAdded;
 use App\Models\PirepComment;
 use App\Models\User;
 use Illuminate\Contracts\View\View;
@@ -98,10 +99,12 @@ class InboxPage extends Component
                 && $comment->pirep->commentsReadableBy($user))
             ->keyBy('id');
 
+        $reactors = User::query()->withTrashed()->with('airline')->findMany($ids('actor_id'))->keyBy('id');
+
         return view('livewire.inbox.inbox-page', [
             'items' => $items,
             'lines' => $items->getCollection()->mapWithKeys(
-                fn (DatabaseNotification $item): array => [$item->id => $this->line($item, $comments, $pirepComments, $isStaff)],
+                fn (DatabaseNotification $item): array => [$item->id => $this->line($item, $comments, $pirepComments, $reactors, $isStaff)],
             ),
         ]);
     }
@@ -113,9 +116,10 @@ class InboxPage extends Component
      *
      * @param  Collection<int, PirepUserComment>                                                                             $comments      those the pilot may read
      * @param  Collection<int, PirepComment>                                                                                 $pirepComments
+     * @param  Collection<int, User>                                                                                         $reactors
      * @return array{actor: ?User, type: string, ident: ?string, title: string, text: ?string, url: string, reason: ?string}
      */
-    private function line(DatabaseNotification $item, Collection $comments, Collection $pirepComments, bool $isStaff): array
+    private function line(DatabaseNotification $item, Collection $comments, Collection $pirepComments, Collection $reactors, bool $isStaff): array
     {
         $data = $item->data;
         $line = [
@@ -126,6 +130,7 @@ class InboxPage extends Component
                 PirepAccepted::class   => 'pirep_accepted',
                 PirepRejected::class   => 'pirep_rejected',
                 BidRemoved::class      => 'bid_removed',
+                ReactionAdded::class   => 'reaction',
                 default                => ($data['is_reply'] ?? false) ? 'reply' : 'comment',
             },
             'ident'  => $data['ident'] ?? null,
@@ -136,6 +141,23 @@ class InboxPage extends Component
         ];
 
         switch ($item->type) {
+            case ReactionAdded::class:
+                $comment = $comments->get($data['comment_id']);
+
+                // Comment text follows the thread's rules, like the rows below
+                if ($data['reactable_type'] === 'comment' && $comment === null) {
+                    return $line;
+                }
+
+                $actor = $reactors->get($data['actor_id']);
+                $others = collect($data['seen'])->map(fn (string $seen): string => Str::before($seen, ':'))->unique()->count() - 1;
+
+                return [
+                    'actor' => $actor,
+                    'title' => trans_choice('inbox.reacted.'.$data['reactable_type'], $others, ['name' => $actor?->name_private, 'label' => $data['ident'], 'count' => $others]),
+                    'text'  => $data['reactable_type'] === 'comment' ? Str::limit($comment->body, 120) : null,
+                ] + $line;
+
             case PirepAccepted::class:
                 return ['title' => __('inbox.pirep_accepted', ['ident' => $data['ident']])] + $line;
 

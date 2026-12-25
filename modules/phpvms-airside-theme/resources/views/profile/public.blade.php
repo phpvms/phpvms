@@ -11,7 +11,9 @@
     {{-- Left: the pilot's activity and details. Right: the routes map, awards and tours. --}}
     <div class="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)]">
         <div class="grid min-w-0 gap-4">
-            @php($activity = app(\App\Features\ActivityFeed\Queries\Feed::class)->forUser(\App\Models\User::query()->findOrFail($profile->id), auth()->user()))
+            @php
+                $activity = app(\App\Features\ActivityFeed\Queries\Feed::class)->forUser(\App\Models\User::query()->findOrFail($profile->id), auth()->user());
+            @endphp
             <x-ts-card header="Activity" aria-label="Activity">
                 @if ($activity === [])
                     <p class="m-0 text-xs text-dark-500 dark:text-dark-400">No activity yet.</p>
@@ -75,9 +77,14 @@
                 @if (count($profile->awards) === 0)
                     <p class="text-[13px]">No awards earned yet.</p>
                 @else
+                    @php
+                        // Reactions hang on the earned row, not on the award
+                        $earned = \App\Models\UserAward::query()->where('user_id', $profile->id)->pluck('id', 'award_id');
+                        app(\App\Features\Reactions\Queries\ReactionSummaries::class)->preload('user_award', $earned->values()->all(), auth()->user());
+                    @endphp
                     <div class="grid gap-3">
                         @foreach ($profile->awards as $award)
-                            <div class="flex items-start gap-3 rounded-md p-3" aria-label="{{ $award->name }}, earned">
+                            <div id="award-{{ $earned[$award->id] ?? '' }}" class="flex scroll-mt-24 items-start gap-3 rounded-md p-3" aria-label="{{ $award->name }}, earned">
                                 <span class="grid size-10 shrink-0 place-items-center overflow-hidden rounded-md">
                                     @if ($award->image)
                                         <img src="{{ $award->image }}" alt="" class="size-full object-contain" />
@@ -92,6 +99,11 @@
                                     <h3 class="text-[13px] font-semibold">{{ $award->name }}</h3>
                                     <p class="text-xs">{{ $award->description ?? 'Qualifier unavailable' }}</p>
                                     <span>Earned</span>
+                                    @if (isset($earned[$award->id]))
+                                        <div class="pt-1.5">
+                                            <livewire:reactions::reaction-bar type="user_award" :target="$earned[$award->id]" :key="'reactions-award-'.$earned[$award->id]" />
+                                        </div>
+                                    @endif
                                 </div>
                             </div>
                         @endforeach
