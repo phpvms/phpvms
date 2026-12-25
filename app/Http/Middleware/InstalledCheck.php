@@ -94,13 +94,19 @@ class InstalledCheck implements Middleware
         // Plain web routes under admin/ (route-forge API, page preview) are not panel pages.
         $name = $request->route()?->getName();
 
-        // Signing in stays open too: it is how the first admin reaches the setup wizard.
-        if ((is_string($name) && str_starts_with($name, 'filament.')) || $request->is('livewire-*/update', ...PreventRequestsDuringSetup::SIGN_IN_ROUTES) || AdminGate::onlyExemptComponents()) {
+        // Signing in stays open too: it is how the first admin reaches the setup wizard. So does the
+        // password reset, for a first admin who was created without a password of their own.
+        if ((is_string($name) && str_starts_with($name, 'filament.')) || $request->is('livewire-*/update', 'password/*', ...PreventRequestsDuringSetup::SIGN_IN_ROUTES) || AdminGate::onlyExemptComponents()) {
             return $next($request);
         }
 
         if (LivewireUpdate::active()) {
             abort(503);
+        }
+
+        // A sign-in with no intended page lands on the dashboard: send an admin on to the wizard.
+        if ($request->is('dashboard') && $request->user()?->hasAdminAccess()) {
+            return redirect('/admin');
         }
 
         return response()->view('system.errors.database_error', [

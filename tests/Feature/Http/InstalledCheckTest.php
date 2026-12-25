@@ -8,6 +8,7 @@ use App\Http\Middleware\InstalledCheck;
 use App\Http\Middleware\SetupGate;
 use App\Models\User;
 use App\Support\InstallMarker;
+use Database\Seeders\RolesPermissionsSeeder;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Database\QueryException;
 use Illuminate\Database\SQLiteDatabaseDoesNotExistException;
@@ -242,3 +243,24 @@ it('keeps the sign-in open while setup is incomplete', function (string $path): 
 
     expect($this->get($path)->status())->not->toBe(503);
 })->with(['/login', '/admin/login', '/two-factor-challenge']);
+
+// An admin created without a known password sets it from a mailed link, before the setup wizard.
+it('keeps the password reset pages open while setup is incomplete', function (string $path): void {
+    User::factory()->create();
+    app(InstallMarker::class)->write();
+    app()->instance('env', 'production');
+    updateSetting('general.setup_completed', false);
+
+    $this->get($path)->assertOk();
+})->with(['/password/reset', '/password/reset/some-token']);
+
+// Signing in after a password reset lands on the pilot dashboard, which setup keeps closed.
+it('sends a signed-in admin to the setup wizard while setup is incomplete', function (): void {
+    $this->seed(RolesPermissionsSeeder::class);
+    $admin = createAdminUser();
+    app(InstallMarker::class)->write();
+    app()->instance('env', 'production');
+    updateSetting('general.setup_completed', false);
+
+    $this->actingAs($admin)->get('/dashboard')->assertRedirect('/admin');
+});
