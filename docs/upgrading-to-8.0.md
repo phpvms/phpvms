@@ -352,8 +352,8 @@ the docs:
    `airports/{airport}` (binding rename) and new `POST users/simbrief_username`
    (`settings:write`). All 55 protected routes carry exactly one `scope:`
    middleware; nine scopes total (list in §1.3).
-2. **`flights.days`**: not deprecated — still editable and exported; only the
-   visibility cron stopped honoring it (§3.10).
+2. **`flights.days`**: not deprecated — still editable and exported; the mask
+   is applied when flights are read, not by the visibility cron (§3.10).
 3. **Admin URL map**: full 7.x → Filament table in §3.2. One real gap found:
    `admin/flightfields` (flight field _definitions_) has no Filament
    equivalent — worth confirming that's intentional before 8.0 ships.

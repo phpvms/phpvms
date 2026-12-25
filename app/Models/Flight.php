@@ -755,23 +755,19 @@ class Flight extends Model
     #[Scope]
     protected function visibleTo(Builder $query, User $user): Builder
     {
-        return $query->where('visible', true)
-            ->where(fn (Builder $q) => $q->scheduledToday()
-                ->when(
-                    setting('operations.hide_flights_outside_days'),
-                    fn (Builder $q) => $q->orWhereIn('id', Bid::query()->where('user_id', $user->id)->select('flight_id')),
-                ));
+        return $query->where('visible', true)->scheduledToday($user);
     }
 
     /**
      * Flights whose `days` mask includes today (UTC). No mask means every day.
-     * Addon-owned flights are never filtered, as in 7.x.
+     * Addon-owned flights are never filtered, as in 7.x. Flights `$bidHolder`
+     * has bid on stay in on any day.
      *
      * @param  Builder<Flight> $query
      * @return Builder<Flight>
      */
     #[Scope]
-    protected function scheduledToday(Builder $query): Builder
+    protected function scheduledToday(Builder $query, ?User $bidHolder = null): Builder
     {
         if (!setting('operations.hide_flights_outside_days')) {
             return $query;
@@ -783,7 +779,8 @@ class Flight extends Model
             ->whereNull('days')
             ->orWhere('days', 0)
             ->orWhereRaw('(days & ?) > 0', [$today])
-            ->orWhereNotNull('owner_type'));
+            ->orWhereNotNull('owner_type')
+            ->when($bidHolder, fn (Builder $q) => $q->orWhereIn('id', Bid::query()->where('user_id', $bidHolder->id)->select('flight_id'))));
     }
 
     #[Scope]
