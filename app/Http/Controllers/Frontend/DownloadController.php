@@ -102,8 +102,17 @@ class DownloadController extends Controller
      */
     public function show(string $id): RedirectResponse|StreamedResponse
     {
+        // The route is outside the auth group, so repeat its verified-email rule for what is not public
+        $unverified = config('phpvms.registration.email_verification', false)
+            && Auth::check()
+            && !Auth::user()->hasVerifiedEmail();
+
         // See if they're trying to download the ACARS client
         if ($id === 'vmsacars' && Auth::check()) {
+            if ($unverified) {
+                return redirect()->route('verification.notice');
+            }
+
             if (app(AddonRegistry::class)->find('VMSAcars')) {
                 $downloadUrl = DB::table('vmsacars_config')
                     ->where(['id' => 'download_url'])
@@ -128,6 +137,10 @@ class DownloadController extends Controller
         // Allowed to download? If not, direct to login
         if (!$file->public && !Auth::check()) {
             return redirect(config('phpvms.login_redirect'));
+        }
+
+        if (!$file->public && $unverified) {
+            return redirect()->route('verification.notice');
         }
 
         $file->download_count++;

@@ -28,10 +28,14 @@ return new class() extends Migration
             ->filter(fn (object $row): bool => !str_starts_with((string) $row->path, 'http')
                 && in_array(strtolower(pathinfo((string) $row->path, PATHINFO_EXTENSION)), self::RUNNABLE, true));
 
-        // Rows can share a file, so they move together.
-        foreach ($rows->groupBy('path') as $path => $group) {
+        // Rows can share a file, so they move together. The same path on another disk is another file.
+        $groups = $rows->groupBy(fn (object $row): string => ($row->disk === 'local' ? 'public' : ($row->disk ?: config('filesystems.public_files'))).':'.$row->path);
+
+        foreach ($groups as $key => $group) {
+            [$from, $path] = explode(':', (string) $key, 2);
+
             try {
-                $this->move((string) $path, $group->pluck('id')->all(), $group->first()->disk);
+                $this->move($from, $path, $group->pluck('id')->all());
             } catch (Throwable $e) {
                 Log::error('Could not move '.$path.' to the private disk: '.$e->getMessage());
             }
@@ -41,10 +45,8 @@ return new class() extends Migration
     /**
      * @param list<string> $ids
      */
-    private function move(string $path, array $ids, ?string $disk): void
+    private function move(string $from, string $path, array $ids): void
     {
-        // A row already on the private disk means an earlier run stopped before the delete.
-        $from = $disk === 'local' ? 'public' : ($disk ?: config('filesystems.public_files'));
         if (config('filesystems.disks.'.$from.'.driver') !== 'local') {
             return;
         }
@@ -52,19 +54,21 @@ return new class() extends Migration
         $source = Storage::disk($from);
         $target = Storage::disk('local');
 
+        // No public file and a private one means an earlier run finished this path.
         if (!$source->exists($path)) {
-            if ($disk !== 'local') {
+            if (!$target->exists($path)) {
                 Log::warning('File to move is missing: '.$path);
             }
 
             return;
         }
 
-        if ($disk !== 'local') {
+        if (!$target->exists($path)) {
             $target->writeStream($path, $source->readStream($path));
         }
 
-        if (!$target->exists($path) || $target->size($path) !== $source->size($path)) {
+        // Never overwrite: a different file already at this path is left alone.
+        if (!$target->exists($path) || $target->checksum($path) !== $source->checksum($path)) {
             Log::error('Could not copy '.$path.' to the private disk');
 
             return;
