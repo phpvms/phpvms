@@ -4,6 +4,8 @@ declare(strict_types=1);
 use App\Models\Airline;
 use App\Models\Airport;
 use App\Models\User;
+use App\Models\UserField;
+use App\Models\UserFieldValue;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
@@ -34,6 +36,37 @@ function reloadGuard(): void
 {
     Auth::forgetGuards();
 }
+
+test('registration stores only the fields the form asks for', function (): void {
+    Notification::fake();
+    User::factory()->create();
+    updateSetting('general.invite_only_registrations', false);
+    $field = UserField::create(['name' => 'Callsign Wish', 'show_on_registration' => true, 'required' => false, 'internal' => false, 'active' => true]);
+
+    $this->post('/register', signUp([
+        'id'                  => 4242,
+        'pilot_id'            => 777,
+        'rank_id'             => 99,
+        'flights'             => 9999,
+        'flight_time'         => 600000,
+        'notes'               => 'from-the-form',
+        'email_verified_at'   => '2020-01-01 00:00:00',
+        'transfer_time'       => 2,
+        'field_'.$field->slug => 'Maverick',
+    ]))->assertRedirect('/dashboard');
+
+    $user = User::where('email', 'new@example.test')->sole();
+
+    expect($user->id)->not->toBe(4242)
+        ->and($user->pilot_id)->not->toBe(777)
+        ->and($user->rank_id)->not->toBe(99)
+        ->and($user->flights)->toBe(0)
+        ->and($user->flight_time)->toBe(0)
+        ->and($user->notes)->not->toBe('from-the-form')
+        ->and($user->email_verified_at)->toBeNull()
+        ->and($user->transfer_time)->toBe(120)
+        ->and(UserFieldValue::where('user_id', $user->id)->sole()->value)->toBe('Maverick');
+});
 
 test('a sign-up password needs eight characters', function (): void {
     Notification::fake();

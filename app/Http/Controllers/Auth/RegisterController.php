@@ -139,6 +139,7 @@ class RegisterController extends Controller
             'password'        => $oauthRegistration ? 'nullable' : ['required', 'confirmed', Password::default()],
             'toc_accepted'    => 'accepted',
             'country'         => ['nullable', 'string', Countries::rule()],
+            'transfer_time'   => ['nullable', 'numeric', 'min:0'],
         ];
 
         // Dynamically add the required fields
@@ -220,14 +221,12 @@ class RegisterController extends Controller
             ]);
         }
 
-        // Default options
-        $opts = $request->all();
+        // Take the form's fields only; the model's other columns are set by phpvms and by staff.
+        $opts = $request->only([
+            'name', 'email', 'airline_id', 'home_airport_id', 'password', 'country',
+            'timezone', 'opt_in', 'toc_accepted', 'transfer_time',
+        ]);
         $opts['password'] = Hash::make($oauthRegistration ? Str::random(64) : $opts['password']);
-
-        // A privilege flag, not a registration field: it is fillable so the
-        // admin pages can write it, which means a tampered registration
-        // request could grant itself auto-accepted PIREPs.
-        unset($opts['auto_accept_pireps']);
 
         if (setting('general.record_user_ip', true)) {
             $opts['last_ip'] = $request->ip();
@@ -244,11 +243,10 @@ class RegisterController extends Controller
 
         $userFields = UserField::where(['show_on_registration' => true, 'active' => true, 'internal' => false])->get();
         foreach ($userFields as $field) {
-            $field_name = 'field_'.$field->slug;
             UserFieldValue::updateOrCreate([
                 'user_field_id' => $field->id,
                 'user_id'       => $user->id,
-            ], ['value' => $opts[$field_name]]);
+            ], ['value' => $request->input('field_'.$field->slug)]);
         }
 
         return $user;
