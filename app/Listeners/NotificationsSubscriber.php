@@ -25,6 +25,7 @@ use App\Notifications\Messages\UserRegistered;
 use App\Notifications\Messages\UserRejected;
 use App\Notifications\Notifiables\PublicBroadcast;
 use App\Notifications\Notifiables\StaffBroadcast;
+use App\Services\CronService;
 use App\Services\EmailFailureReporter;
 use Illuminate\Auth\Events\Verified;
 use Illuminate\Support\Collection;
@@ -37,6 +38,8 @@ use Throwable;
  */
 class NotificationsSubscriber
 {
+    public const string MASS_MAIL_QUEUE = 'mass-mail';
+
     public function __construct(private readonly EmailFailureReporter $emailFailureReporter) {}
 
     /**
@@ -93,6 +96,11 @@ class NotificationsSubscriber
         }
 
         Log::info('Sending notification to '.$users->count().' users');
+
+        // With no queue, a mail to every pilot would hold the page open. Cron sends them instead.
+        if (config('queue.default') === 'sync' && !app(CronService::class)->cronProblemExists()) {
+            $notification = (clone $notification)->onConnection('database')->onQueue(self::MASS_MAIL_QUEUE);
+        }
 
         foreach ($users as $user) {
             $this->notifyUser($user, $notification);

@@ -13,7 +13,9 @@ use App\Features\Inbox\Actions\PruneInbox;
 use App\Features\Setup\Actions\DetectPendingWork;
 use App\Features\Setup\Actions\RunSetup;
 use App\Features\Setup\Support\PauseScheduleDuringSetup;
+use App\Listeners\NotificationsSubscriber;
 use App\Services\CronService;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Facades\Schedule;
 
@@ -115,6 +117,19 @@ if (config('backup.backup.enabled', false) && !config('phpvms.managed')) {
 if (config('activitylog.enabled', false)) {
     Schedule::command('activitylog:clean --force')->dailyAt('01:00');
 }
+
+// Mass mail parked by sites on the sync queue. In-process and short, so the web cron can run it too.
+Schedule::call(static fn () => Artisan::call('queue:work', [
+    'connection'        => 'database',
+    '--queue'           => NotificationsSubscriber::MASS_MAIL_QUEUE,
+    '--stop-when-empty' => true,
+    '--max-time'        => 20,
+    '--tries'           => 3,
+]))
+    ->name('mass-mail')
+    ->when(static fn (): bool => config('queue.default') === 'sync' && $panelNotBlocked())
+    ->everyMinute()
+    ->withoutOverlapping(5);
 
 // Run queued jobs via cron for environments without Supervisor/systemd
 if (config('phpvms.run_queued_jobs_in_cron', false)) {
