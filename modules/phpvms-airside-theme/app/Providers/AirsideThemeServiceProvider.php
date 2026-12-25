@@ -19,6 +19,7 @@ use Filament\Schemas\Components\Text;
 use Filament\Support\Enums\FontFamily;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\HtmlString;
 use Modules\PhpvmsAirsideTheme\Sections\HeroSection;
 use Modules\PhpvmsAirsideTheme\Support\AirsideVite;
 use Modules\PhpvmsAirsideTheme\Support\NavigationIcon;
@@ -312,7 +313,8 @@ class AirsideThemeServiceProvider extends AddonServiceProvider
                     ]),
                 ExpandableEditor::make(CodeEditor::make('custom_css')
                     ->label(__('airside::customize.custom_css'))
-                    ->default(fn (): string => trim(File::get($this->addonBasePath().'/resources/css/token-defaults.css')))
+                    ->helperText(new HtmlString(__('airside::customize.custom_css_help')))
+                    ->default(fn (): string => $this->cssDefaults('token-defaults.css')."\n\n".$this->cssDefaults('scheme-token-defaults.css'))
                     ->language(Language::Css)
                     ->meta('emit', 'css')),
             ]),
@@ -379,6 +381,11 @@ class AirsideThemeServiceProvider extends AddonServiceProvider
                     ->default(false),
             ]),
         ];
+    }
+
+    private function cssDefaults(string $file): string
+    {
+        return trim(File::get($this->addonBasePath().'/resources/css/'.$file));
     }
 
     private function registerViteDirective(): void

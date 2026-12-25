@@ -281,6 +281,28 @@ and `airside.css`. Edit it to build on `airside.css`, or to replace it.
 }
 ```
 
+### Colour tokens
+
+The default Custom CSS ends with the `primary`, `secondary` and `dark` colour
+tokens (shades 50 to 950), commented out. Uncomment a line, change the value and
+save. The block's selector is `:root, :root.dark`, so the value applies in light
+and dark mode. While a line stays commented, the colour scheme select sets that
+colour.
+
+```css
+:root, :root.dark {
+    --color-primary-500: #7c3aed;
+    /* --color-primary-600: #0d6da7; */
+}
+```
+
+The values listed are those of the theme build. A site with saved Custom CSS
+keeps its text; it finds the token names and the selected scheme's values under
+"Colour scheme CSS tokens", above the editor.
+
+For all other tokens (spacing, radius, type and so on), see Tailwind's
+[default theme variable reference](https://tailwindcss.com/docs/theme#default-theme-variable-reference).
+
 ### Why Custom CSS wins
 
 The built `airside.css` puts Tailwind's output in cascade layers (`theme`,
