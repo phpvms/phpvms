@@ -92,5 +92,10 @@
         </x-ts-card>
     @endif
 
-    <livewire:comments::comment-thread :pirep="$record" />
+    {{-- Anyone else gets the public thread alone, with no sign that staff comments exist --}}
+    @if ($record->commentsReadableBy(auth()->user()))
+        @include('pireps.show-comment-tabs')
+    @else
+        <livewire:comments::comment-thread :pirep="$record" />
+    @endif
 </div>

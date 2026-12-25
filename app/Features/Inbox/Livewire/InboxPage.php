@@ -93,7 +93,9 @@ class InboxPage extends Component
         $pirepComments = PirepComment::query()
             ->with([...$actor, 'pirep.airline'])
             ->findMany($ids('pirep_comment_id'))
-            ->filter(fn (PirepComment $comment): bool => $comment->pirep !== null && !$comment->pirep->trashed())
+            // Staff comments are private: an old message must not outlive the permission
+            ->filter(fn (PirepComment $comment): bool => $comment->pirep !== null && !$comment->pirep->trashed()
+                && $comment->pirep->commentsReadableBy($user))
             ->keyBy('id');
 
         return view('livewire.inbox.inbox-page', [
@@ -148,11 +150,18 @@ class InboxPage extends Component
             case PirepCommented::class:
                 $comment = $pirepComments->get($data['pirep_comment_id']);
 
-                // The whole text: the pilot has no other page to read it on
-                return $comment === null ? $line : [
+                if ($comment === null) {
+                    return $line;
+                }
+
+                // The pilot is never told of their own comment, so one by the pilot is read by staff
+                $key = (int) $comment->user_id === (int) $comment->pirep->user_id ? 'inbox.pilot_replied' : 'inbox.pirep_commented';
+
+                // The whole text, not a preview
+                return [
                     'actor' => $comment->user,
                     'ident' => $comment->pirep->ident,
-                    'title' => __('inbox.pirep_commented', ['name' => $comment->user?->name_private, 'ident' => $comment->pirep->ident]),
+                    'title' => __($key, ['name' => $comment->user?->name_private, 'ident' => $comment->pirep->ident]),
                     'text'  => $comment->comment,
                 ] + $line;
         }
