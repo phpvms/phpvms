@@ -102,7 +102,7 @@ class AirportService extends Service
         try {
             $response = Http::connectTimeout(2)
                 ->timeout(5)
-                ->get(config('phpvms.api_url').'/v1/airports/'.$icao);
+                ->get(config('phpvms.api_url').'/v1/airports/'.rawurlencode($icao));
         } catch (ConnectionException) {
             return [];
         }

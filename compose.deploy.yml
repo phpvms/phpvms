@@ -50,6 +50,9 @@ services:
       AUTORUN_DEBUG: "${AUTORUN_DEBUG:-false}"
       DISABLE_DEFAULT_CONFIG: "${DISABLE_DEFAULT_CONFIG:-false}"
 
+      # The queue service below runs the jobs, so cron must not. Change this if you remove it.
+      RUN_QUEUED_JOBS_IN_CRON: "false"
+
       # Octane configurations
       OCTANE_HTTPS: "true"
 
@@ -143,6 +146,7 @@ services:
     command: ["php", "/var/www/html/artisan", "schedule:work"]
     environment:
       AUTORUN_ENABLED: "false"
+      RUN_QUEUED_JOBS_IN_CRON: "false"
       PHP_OPCACHE_ENABLE: "1"
     healthcheck:
       # This is our native health check script for the scheduler

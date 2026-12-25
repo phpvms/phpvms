@@ -72,12 +72,12 @@ return [
     /*
      * URL for fetching Simbrief aircraft and airframe data
      */
-    'simbrief_airframes_url' => 'http://www.simbrief.com/api/inputs.airframes.json',
+    'simbrief_airframes_url' => 'https://www.simbrief.com/api/inputs.airframes.json',
 
     /*
      * URL for fetching Simbrief layouts data
      */
-    'simbrief_layouts_url' => 'http://www.simbrief.com/api/inputs.list.json',
+    'simbrief_layouts_url' => 'https://www.simbrief.com/api/inputs.list.json',
 
     /*
      * URL for fetching SimBrief OFP
@@ -173,9 +173,10 @@ return [
     'use_queued_filament_imports' => env('USE_QUEUED_FILAMENT_IMPORTS', false),
 
     /**
-     * Run jobs in cron. Should be enabled when you don't have a queue worker (ie not running the queue:work command). NOT RECOMMENDED
+     * The cron runs queued jobs. Set to false when a queue worker (queue:work) runs.
+     * When unset, the 7.x QUEUE_WORKER=true also turns it off.
      */
-    'run_queued_jobs_in_cron' => env('RUN_QUEUED_JOBS_IN_CRON', false),
+    'run_queued_jobs_in_cron' => env('RUN_QUEUED_JOBS_IN_CRON', !env('QUEUE_WORKER', false)),
 
     /**
      * Managed hosting: the host runs backups, so core hides the Backups page and skips the backup schedule

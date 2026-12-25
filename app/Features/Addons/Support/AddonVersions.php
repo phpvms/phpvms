@@ -50,6 +50,36 @@ final class AddonVersions
     }
 
     /**
+     * True when $candidate comes before $current. A pre-release comes before its
+     * release, and two pre-releases sort by name and number. False when either
+     * side is not a version.
+     */
+    public static function isOlder(?string $candidate, ?string $current): bool
+    {
+        $candidateCore = self::normalise($candidate ?? '');
+        $currentCore = self::normalise($current ?? '');
+
+        if ($candidateCore === null || $currentCore === null) {
+            return false;
+        }
+
+        if ($candidateCore !== $currentCore) {
+            return version_compare($candidateCore, $currentCore, '<');
+        }
+
+        // Not version_compare(): it ranks "preview" above the release.
+        $candidatePre = self::preRelease((string) $candidate);
+        $currentPre = self::preRelease((string) $current);
+
+        return $candidatePre !== '' && ($currentPre === '' || strnatcasecmp($candidatePre, $currentPre) < 0);
+    }
+
+    private static function preRelease(string $version): string
+    {
+        return explode('-', explode('+', trim($version))[0], 2)[1] ?? '';
+    }
+
+    /**
      * Normalise a version to `major.minor.patch`, or null when it is not a
      * version at all.
      *

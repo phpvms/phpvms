@@ -38,6 +38,8 @@ class ZipSource implements AddonSource
         $realDest = realpath($dest);
 
         try {
+            $this->assertWithinLimits($zip);
+
             for ($i = 0; $i < $zip->numFiles; $i++) {
                 $name = (string) $zip->getNameIndex($i);
 
@@ -77,6 +79,46 @@ class ZipSource implements AddonSource
         }
 
         return $this->resolveRoot($realDest === false ? $dest : $realDest);
+    }
+
+    /**
+     * Counts the bytes by inflating them, not from the sizes the zip declares.
+     */
+    private function assertWithinLimits(ZipArchive $zip): void
+    {
+        $maxFiles = (int) config('addons.max_files', 0);
+
+        if ($maxFiles > 0 && $zip->numFiles > $maxFiles) {
+            throw new AddonInstallException(sprintf('The zip holds more than %d files.', $maxFiles));
+        }
+
+        $maxBytes = (int) config('addons.max_unpacked_bytes', 0);
+
+        if ($maxBytes <= 0) {
+            return;
+        }
+
+        $total = 0;
+
+        for ($i = 0; $i < $zip->numFiles; $i++) {
+            $stream = $zip->getStreamIndex($i);
+
+            if ($stream === false) {
+                throw new AddonInstallException(sprintf('Cannot read zip entry: %s', $zip->getNameIndex($i)));
+            }
+
+            while (($chunk = fread($stream, 1 << 20)) !== false && $chunk !== '') {
+                $total += strlen($chunk);
+
+                if ($total > $maxBytes) {
+                    fclose($stream);
+
+                    throw new AddonInstallException(sprintf('The zip unpacks to more than %d bytes.', $maxBytes));
+                }
+            }
+
+            fclose($stream);
+        }
     }
 
     /**

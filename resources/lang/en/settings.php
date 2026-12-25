@@ -332,11 +332,11 @@ return [
         ],
         'delete_cancelled_hours' => [
             'label'       => 'Delete cancelled PIREPs',
-            'description' => 'The time in hours to delete a cancelled PIREP',
+            'description' => 'The time in hours to delete a cancelled PIREP. Set to 0 to keep them',
         ],
         'delete_rejected_hours' => [
             'label'       => 'Delete rejected PIREPs',
-            'description' => 'The time in hours to delete a rejected PIREP',
+            'description' => 'The time in hours to delete a rejected PIREP. Set to 0 to keep them',
         ],
         'handle_diversion' => [
             'label'       => 'Handle pirep diversion',
