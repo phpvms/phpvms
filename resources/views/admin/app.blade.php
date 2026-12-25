@@ -11,7 +11,6 @@
   {{-- Start of required lines block. DON'T REMOVE THESE LINES! They're required or might break things --}}
   <meta name="base-url" content="{{ url('') }}">
   <meta name="csrf-token" content="{{ csrf_token() }}">
-  <meta name="api-key" content="{{ Auth::check() ? Auth::user()->api_key: '' }}">
   {{-- End the required lines block --}}
 
   <script src="{{ public_asset('/assets/global/js/jquery.js') }}"></script>
@@ -31,11 +30,7 @@
 
   <script>
     const BASE_URL = '{{ url('/') }}';
-      @if (Auth::user())
-    const PHPVMS_USER_API_KEY = "{{ Auth::user()->api_key }}";
-      @else
     const PHPVMS_USER_API_KEY = false;
-    @endif
     @yield('scripts_head')
   </script>
 
