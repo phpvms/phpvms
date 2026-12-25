@@ -569,7 +569,8 @@ class UserService extends Service
     public function recalculateAllUserStats(): void
     {
         User::notRejected()
-            ->get(['id', 'name', 'airline_id'])
+            ->select(['id', 'name', 'airline_id'])
+            ->lazyById()
             ->each(function (User $user): void {
                 $this->recalculateStats($user);
             });

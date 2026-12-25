@@ -38,11 +38,16 @@ class DeletePireps extends Listener
      */
     protected function deletePireps(int $expire_time_hours, PirepState $state)
     {
+        // 0 keeps them, as it does for the tombstone time.
+        if ($expire_time_hours <= 0) {
+            return;
+        }
+
         $dt = Carbon::now('UTC')->subHours($expire_time_hours);
         $pireps = Pirep::where('created_at', '<', $dt)
             ->where(['state' => $state->value])
             ->where('status', '<>', PirepPhase::PAUSED->value)
-            ->get();
+            ->lazyById();
 
         /** @var PirepService $pirepSvc */
         $pirepSvc = app(PirepService::class);
