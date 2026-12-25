@@ -1,6 +1,6 @@
 {{--
   The PIREP comment thread, behaving like GitHub Discussions: one card per comment with its replies, then the composer.
-  Variables: $user (null for a guest), $canRead, $threads (comments grouped by parent id, 0 for top level), $isStaff, $canModerate, $canDelete.
+  Variables: $user (null for a guest), $canRead, $threads (comments grouped by parent id, 0 for top level), $isStaff, $canModerate, $canDelete, $guestsCanRead, $tabbed.
 --}}
 {{-- `hash` holds the linked comment, so its highlight outlives a poll --}}
 <div
@@ -18,7 +18,10 @@
     x-on:hashchange.window="show()"
 >
     @if ($canRead)
-        <h2 class="m-0 text-base font-extrabold tracking-tight">{{ __('comments.comments') }}</h2>
+        {{-- In tabs, the tab is the title --}}
+        @unless ($tabbed)
+            <h2 class="m-0 text-base font-extrabold tracking-tight">{{ __('comments.comments') }}</h2>
+        @endunless
 
         @foreach ($threads->get(0, []) as $comment)
             @php
@@ -28,6 +31,7 @@
                     default => null,
                 };
                 $replies = $threads->get($comment->id, []);
+                $replying = $user && $replyingTo === $comment->id;
             @endphp
             <div class="vms-comment min-w-0 scroll-mt-24 rounded-xl" id="comment-{{ $comment->id }}" wire:key="comment-{{ $comment->id }}"
                 x-bind:class="{ 'ring-2 ring-primary-500': hash === '#comment-{{ $comment->id }}' }">
@@ -45,7 +49,12 @@
                         <x-vms::comments.text :$comment :editing="$editingId === $comment->id" />
                     @endif
 
-                    @if ($user || count($replies) > 0)
+                    {{-- With no replies there is no footer, so the link sits under the text --}}
+                    @if ($user && ! $replying && count($replies) === 0)
+                        <x-vms::comments.reply-link :$comment class="mt-2" />
+                    @endif
+
+                    @if ($replying || count($replies) > 0)
                         <x-slot:footer>
                             <div class="grid w-full min-w-0 grid-cols-1 gap-4">
                                 @foreach ($replies as $reply)
@@ -61,15 +70,11 @@
                                     </div>
                                 @endforeach
 
-                                @if ($user)
-                                    @if ($replyingTo === $comment->id)
-                                        <x-vms::comments.editor model="reply" submit="postReply" cancel="cancelReply" :label="__('comments.reply')" :placeholder="__('comments.write_reply')"
-                                            wire:key="reply-form-{{ $comment->id }}" x-data x-init="$nextTick(() => $el.querySelector('textarea').focus())" />
-                                    @else
-                                        <div wire:key="reply-field-{{ $comment->id }}">
-                                            <x-ts-input readonly :placeholder="__('comments.write_reply')" aria-label="{{ __('comments.write_reply') }}" x-on:focus="$wire.replyTo({{ $comment->id }})" />
-                                        </div>
-                                    @endif
+                                @if ($replying)
+                                    <x-vms::comments.editor model="reply" submit="postReply" cancel="cancelReply" :label="__('comments.reply')" :placeholder="__('comments.write_reply')"
+                                        wire:key="reply-form-{{ $comment->id }}" x-data x-init="$nextTick(() => $el.querySelector('textarea').focus())" />
+                                @elseif ($user)
+                                    <x-vms::comments.reply-link :$comment />
                                 @endif
                             </div>
                         </x-slot:footer>
@@ -81,7 +86,7 @@
         @if ($user)
             <div wire:key="comment-composer" class="min-w-0">
                 <x-ts-card bordered shadowless round="xl">
-                    <x-vms::comments.editor model="body" submit="post" :label="__('comments.comment')" :placeholder="__('comments.add')" />
+                    <x-vms::comments.editor model="body" submit="post" :label="__('comments.comment')" :placeholder="__('comments.add')" :note="__($guestsCanRead ? 'comments.public_to_anyone' : 'comments.public_to_members')" />
                 </x-ts-card>
             </div>
         @endif

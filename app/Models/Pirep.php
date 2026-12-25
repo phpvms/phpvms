@@ -6,6 +6,7 @@ use App\Casts\CarbonCast;
 use App\Casts\DistanceCast;
 use App\Casts\FuelCast;
 use App\Contracts\Model;
+use App\Enums\Ability;
 use App\Enums\AcarsType;
 use App\Enums\FlightType;
 use App\Enums\PirepFieldSource;
@@ -577,6 +578,13 @@ class Pirep extends Model implements HoldsAircraft
     public function comments(): HasMany
     {
         return $this->hasMany(PirepComment::class, 'pirep_id')->orderBy('created_at', 'desc');
+    }
+
+    /** Who may read and post this PIREP's staff comments, on the page and through the API */
+    public function commentsReadableBy(?User $user): bool
+    {
+        return $user instanceof User
+            && ($user->id === (int) $this->user_id || $user->can(Ability::Edit->permission('pirep')));
     }
 
     public function fares(): HasMany

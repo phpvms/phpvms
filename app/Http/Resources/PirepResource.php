@@ -5,6 +5,7 @@ namespace App\Http\Resources;
 use App\Contracts\Resource;
 use App\Http\Resources\SimBriefResource as SimbriefResource;
 use App\Models\Pirep;
+use App\Support\ApiScope;
 use App\Support\Units\Distance;
 use App\Support\Units\Fuel;
 use Illuminate\Http\Request;
@@ -77,7 +78,13 @@ class PirepResource extends Resource
         $res['arr_airport'] = new AirportResource($this->arr_airport);
 
         $res['position'] = AcarsResource::make($this->whenLoaded('position'));
-        $res['comments'] = PirepCommentResource::collection($this->whenLoaded('comments'));
+        // An empty list, not a missing key, so clients that read it keep working
+        // tokenCan: the public route has no scope middleware. Legacy keys pass every scope.
+        $res['comments'] = PirepCommentResource::collection($this->whenLoaded(
+            'comments',
+            fn () => $request->user()?->tokenCan(ApiScope::PirepsRead->value)
+                && $this->resource->commentsReadableBy($request->user()) ? $this->comments : [],
+        ));
         $res['user'] = UserResource::make($this->whenLoaded('user'));
 
         $res['flight'] = FlightResource::make($this->whenLoaded('flight'));

@@ -37,6 +37,10 @@ class CommentThread extends Component
     #[Locked]
     public int $pilotId;
 
+    /** Drawn under a tab, which names it */
+    #[Locked]
+    public bool $tabbed = false;
+
     public string $body = '';
 
     public string $reply = '';
@@ -177,12 +181,14 @@ class CommentThread extends Component
     {
         /** @var User|null $user */
         $user = Auth::user();
-        $canRead = $user !== null || app(ActivityFeedSettings::class)->guests_can_read_comments;
+        $guestsCanRead = app(ActivityFeedSettings::class)->guests_can_read_comments;
+        $canRead = $user !== null || $guestsCanRead;
 
         return view('livewire.comments.comment-thread', [
-            'user'    => $user,
-            'canRead' => $canRead,
-            'threads' => $canRead
+            'guestsCanRead' => $guestsCanRead,
+            'user'          => $user,
+            'canRead'       => $canRead,
+            'threads'       => $canRead
                 // A gone top comment stays only while it heads replies; the view draws its placeholder
                 ? $this->comments()->withTrashed()->with(['user' => fn ($query) => $query->withTrashed()->with('airline')])
                     ->where(fn (Builder $query) => $query->where(fn (Builder $query): Builder => $this->threadHeads($query))
