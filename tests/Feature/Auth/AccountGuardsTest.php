@@ -3,19 +3,24 @@
 declare(strict_types=1);
 
 use App\Enums\UserState;
+use App\Features\OAuth\Helpers\InvalidOidcLogoutToken;
+use App\Features\OAuth\Helpers\OidcLogoutTokenValidator;
 use App\Http\Middleware\AdminGate;
 use App\Models\Airline;
 use App\Models\Airport;
 use App\Models\Invite;
+use App\Models\OAuthConnection;
 use App\Models\User;
 use App\Models\UserField;
 use App\Models\UserFieldValue;
 use Database\Seeders\RolesPermissionsSeeder;
+use Firebase\JWT\JWT;
 use Illuminate\Mail\Events\MessageSent;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
 
 use function Pest\Laravel\seed;
@@ -228,4 +233,30 @@ test('the logout link works from the same site only', function (): void {
 
     $this->get('/logout', ['Sec-Fetch-Site' => 'same-origin']);
     $this->assertGuest();
+});
+
+test('a logout token from the identity provider works once', function (): void {
+    $key = openssl_pkey_new(['private_key_bits' => 2048, 'private_key_type' => OPENSSL_KEYTYPE_RSA]);
+    openssl_pkey_export($key, $private);
+    $rsa = openssl_pkey_get_details($key)['rsa'];
+    $encode = fn (string $value): string => rtrim(strtr(base64_encode($value), '+/', '-_'), '=');
+
+    Http::fake([
+        'https://idp.example.test/.well-known/openid-configuration' => Http::response(['issuer' => 'https://idp.example.test', 'jwks_uri' => 'https://idp.example.test/jwks']),
+        'https://idp.example.test/jwks'                             => Http::response(['keys' => [['kty' => 'RSA', 'kid' => 'k', 'alg' => 'RS256', 'n' => $encode($rsa['n']), 'e' => $encode($rsa['e'])]]]),
+    ]);
+    $connection = new OAuthConnection(['client_id' => 'phpvms', 'configuration' => ['base_url' => 'https://idp.example.test']]);
+    $token = JWT::encode([
+        'iss'    => 'https://idp.example.test',
+        'aud'    => 'phpvms',
+        'sub'    => 'pilot',
+        'jti'    => 'once',
+        'iat'    => time(),
+        'exp'    => time() + 120,
+        'events' => ['http://schemas.openid.net/event/backchannel-logout' => new stdClass()],
+    ], $private, 'RS256', 'k');
+    $validator = app(OidcLogoutTokenValidator::class);
+
+    expect($validator->validate($connection, $token)['subject'])->toBe('pilot')
+        ->and(fn () => $validator->validate($connection, $token))->toThrow(InvalidOidcLogoutToken::class, 'already used');
 });

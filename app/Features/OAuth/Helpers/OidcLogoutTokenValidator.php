@@ -62,6 +62,7 @@ final readonly class OidcLogoutTokenValidator
             [$claims, $headers] = $this->decode($logoutToken, $jwks);
 
             $this->validateClaims($claims, $headers, $metadata, $issuer, $clientId);
+            $this->assertUnused($claims, $issuer, $clientId);
         } catch (InvalidOidcLogoutToken $exception) {
             throw $exception;
         } catch (Throwable $exception) {
@@ -143,6 +144,16 @@ final readonly class OidcLogoutTokenValidator
             || !isset($headers->alg)
             || !in_array($headers->alg, $supportedAlgorithms, true)) {
             throw new InvalidOidcLogoutToken('The signing algorithm is not supported by the issuer.');
+        }
+    }
+
+    /** A token is good once; its identifier is kept for as long as it would still verify. */
+    private function assertUnused(stdClass $claims, string $issuer, string $clientId): void
+    {
+        $key = 'oauth:oidc:jti:'.hash('sha256', $issuer.'|'.$clientId.'|'.$claims->jti);
+
+        if (!$this->cache->add($key, true, max(1, (int) $claims->exp - time() + JWT::$leeway))) {
+            throw new InvalidOidcLogoutToken('The logout token was already used.');
         }
     }
 
