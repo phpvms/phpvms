@@ -24,7 +24,7 @@ test('existing simbrief layouts are left untouched', function (): void {
 });
 
 test('the data migration gives an existing site the simbrief data', function (): void {
-    (require database_path('migrations_data/2026_12_25_000001_seed_simbrief_data.php'))->up();
+    (require database_path('migrations_data/2024_11_16_122416_fetch_initial_simbrief_data.php'))->up();
 
     expect(SimBriefAirframe::query()->count())->toBeGreaterThan(0);
     expect(SimBriefLayout::query()->count())->toBeGreaterThan(0);
