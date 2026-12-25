@@ -50,11 +50,11 @@ class ExpenseForm
                         ->label(__('common.name')),
 
                     TextInput::make('amount')
+                        ->numeric()
                         ->integer()
                         ->minValue(0)
                         ->maxValue(2147483647)
                         ->required()
-                        ->numeric()
                         ->label(__('common.amount')),
 
                     Toggle::make('multiplier')

@@ -70,8 +70,8 @@ class UserForm
                             ->native(false),
 
                         TextInput::make('transfer_time')
-                            ->integer()
                             ->minValue(0)
+                            ->maxValue(10_000_000)
                             ->label(__('profile.transfer_hours'))
                             ->numeric(),
 

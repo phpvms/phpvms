@@ -21,7 +21,9 @@ use App\Filament\Resources\Subfleets\Pages\EditSubfleet;
 use App\Filament\Resources\Typeratings\Pages\CreateTyperating;
 use App\Filament\Resources\UserFields\Pages\ManageUserFields;
 use App\Filament\Resources\Users\Pages\CreateUser;
+use App\Filament\Resources\Users\Pages\EditUser;
 use App\Models\Airline;
+use App\Models\Airport;
 use App\Models\Fare;
 use App\Models\Flight;
 use App\Models\FlightBundle;
@@ -29,6 +31,7 @@ use App\Models\Rank;
 use App\Models\Role;
 use App\Models\Subfleet;
 use App\Models\Typerating;
+use App\Models\User;
 use Database\Seeders\RolesPermissionsSeeder;
 use Livewire\Livewire;
 
@@ -112,4 +115,18 @@ it('offers no auto-price overrides on flight fares and limits the others', funct
     $onSubfleet->call('updateTableColumnState', 'pivot.per_nm', (string) $fare->id, '-1');
 
     expect($subfleet->fares()->first()->pivot->per_nm)->toBeNull();
+});
+
+it('keeps transferred minutes that are not whole hours', function (): void {
+    $user = User::factory()->create([
+        'home_airport_id' => Airport::factory()->create()->id,
+        'pilot_id'        => 11,
+        'transfer_time'   => 90,
+    ]);
+
+    Livewire::test(EditUser::class, ['record' => $user->id])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    expect($user->refresh()->transfer_time)->toBe(90);
 });
