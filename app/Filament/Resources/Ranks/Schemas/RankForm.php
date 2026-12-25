@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Ranks\Schemas;
 
 use App\Filament\Forms\Components\AssetImagePicker;
+use App\Filament\Support\DeletedRecordMessage;
 use App\Models\Asset;
 use App\Models\Rank;
 use Filafly\Icons\Phosphor\Enums\Phosphor;
@@ -30,11 +31,16 @@ class RankForm
                 Section::make(__('filament.rank_information'))
                     ->schema([
                         TextInput::make('name')
+                            ->rule('max:50')
+                            ->unique(ignoreRecord: true)
+                            ->validationMessages(['unique' => fn (mixed $state): ?string => DeletedRecordMessage::for(Rank::class, 'name', $state)])
                             ->label(__('common.name'))
                             ->required()
                             ->string(),
 
                         TextInput::make('hours')
+                            ->integer()
+                            ->maxValue(2147483647)
                             ->label(trans_choice('common.hour', 2))
                             ->required()
                             ->numeric()
@@ -48,12 +54,14 @@ class RankForm
                 Section::make(__('filament.rank_pay'))
                     ->schema([
                         TextInput::make('acars_base_pay_rate')
+                            ->maxValue(999999.99)
                             ->label(__('filament.rank_acars_base_pay_rate'))
                             ->numeric()
                             ->minValue(0)
                             ->helperText(__('filament.rank_acars_base_pay_rate_hint')),
 
                         TextInput::make('manual_base_pay_rate')
+                            ->maxValue(999999.99)
                             ->label(__('filament.rank_manual_base_pay_rate'))
                             ->numeric()
                             ->minValue(0)

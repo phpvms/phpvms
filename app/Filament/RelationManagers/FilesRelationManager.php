@@ -31,11 +31,13 @@ class FilesRelationManager extends RelationManager
         return $schema
             ->components([
                 TextInput::make('name')
+                    ->rule('max:255')
                     ->label(__('common.name'))
                     ->required()
                     ->string(),
 
                 TextInput::make('description')
+                    ->rule('max:255')
                     ->label(__('common.description'))
                     ->string(),
 

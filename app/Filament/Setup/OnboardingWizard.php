@@ -64,6 +64,7 @@ final class OnboardingWizard
                         ->unique('airlines', 'icao'),
 
                     TextInput::make('airline_name')
+                        ->rule('max:50')
                         ->label(__('common.name'))
                         ->string()
                         ->required(),

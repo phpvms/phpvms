@@ -456,6 +456,8 @@ return [
         'all_flights'                => 'All flights',
         'frequency_daily'            => 'Daily',
         'sections'                   => ['loadsheet' => 'Loadsheet'],
+        'duplicate'                  => 'Another enabled flight in this bundle already has this airline, flight number, route code and leg.',
+        'duplicate_deleted'          => 'A deleted flight in this bundle still has this airline, flight number, route code and leg. Restore or permanently delete it with the "Deleted records" filter, or change the number.',
         'fields_empty_heading'       => 'No custom fields on this flight',
         'fields_empty_description'   => 'Custom fields carry extra briefing data — gate, dispatch remarks, tail assignment — through to the PIREP.',
         'fields'                     => ['bundle' => 'Flight Bundle'],

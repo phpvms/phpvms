@@ -29,9 +29,11 @@ class PirepForm
                         ->label(__('flights.flightnumber')),
 
                     TextInput::make('route_code')
+                        ->rule('max:5')
                         ->label(__('flights.routecode')),
 
                     TextInput::make('route_leg')
+                        ->rule('max:5')
                         ->label(__('flights.routeleg')),
 
                     Select::make('flight_type')
@@ -80,20 +82,29 @@ class PirepForm
                             ->native(false),
 
                         TextInput::make('level')
+                            ->integer()
+                            ->minValue(0)
+                            ->maxValue(2147483647)
                             ->hint('In ft')
                             ->label('Flight Level'),
 
                         TextInput::make('block_fuel')
+                            ->minValue(0)
+                            ->maxValue(999999.99)
                             ->numeric()
                             ->label(__('pireps.block_fuel'))
                             ->hint(__('common.in_lbs')),
 
                         TextInput::make('fuel_used')
+                            ->minValue(0)
+                            ->maxValue(999999.99)
                             ->numeric()
                             ->label(__('pireps.fuel_used'))
                             ->hint(__('common.in_lbs')),
 
                         TextInput::make('distance')
+                            ->minValue(0)
+                            ->maxValue(999999.99)
                             ->numeric()
                             ->label(__('common.distance'))
                             ->hint(__('common.in_nautical_miles')),

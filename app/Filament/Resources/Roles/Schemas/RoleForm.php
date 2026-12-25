@@ -18,6 +18,7 @@ use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Components\Text;
 use Filament\Schemas\Schema;
+use Illuminate\Validation\Rules\Unique;
 
 class RoleForm
 {
@@ -31,6 +32,8 @@ class RoleForm
                         ->label(__('common.name'))
                         ->required()
                         ->maxLength(255)
+                        ->unique(modifyRuleUsing: fn (Unique $rule, ?Role $record): Unique => $rule
+                            ->where('guard_name', $record->guard_name ?? config('roles.guard', 'web')))
                         ->disabled(fn (?Role $record): bool => RoleResource::isSuperAdmin($record))
                         ->columnSpan(1),
 

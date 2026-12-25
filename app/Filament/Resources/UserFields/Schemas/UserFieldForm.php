@@ -14,6 +14,7 @@ class UserFieldForm
         return $schema
             ->components([
                 TextInput::make('name')
+                    ->rule('max:200')
                     ->label(__('common.name'))
                     ->string()
                     ->required(),

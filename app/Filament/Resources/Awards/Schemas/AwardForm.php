@@ -234,6 +234,7 @@ class AwardForm
     {
         return [
             TextInput::make('name')
+                ->rule('max:255')
                 ->label(__('common.name'))
                 ->required()
                 ->string(),

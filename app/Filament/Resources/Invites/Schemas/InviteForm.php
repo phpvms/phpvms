@@ -16,6 +16,7 @@ class InviteForm
         return $schema
             ->components([
                 TextInput::make('email')
+                    ->rule('max:255')
                     ->label(__('common.email'))
                     ->email()
                     ->live()
@@ -28,6 +29,8 @@ class InviteForm
                     ->placeholder(__('common.never')),
 
                 TextInput::make('usage_limit')
+                    ->integer()
+                    ->maxValue(2147483647)
                     ->label(__('invites.usage_limit'))
                     ->numeric()
                     ->minValue(1)

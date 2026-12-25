@@ -44,6 +44,58 @@ it('renders the icao airframe dropdown with the stored value resolved from the a
     expect($icao->getOptionLabel())->toBe('B738 - iniBuilds (MSFS) - 737-800');
 });
 
+it('puts a field error on values the aircraft columns cannot hold', function (): void {
+    $this->seed(RolesPermissionsSeeder::class);
+    createAdminUser();
+    $subfleet = Subfleet::factory()->create();
+
+    Livewire::test(CreateAircraft::class, ['parentRecord' => $subfleet])
+        ->fillForm([
+            'name'         => str_repeat('A', 51),
+            'registration' => 'ABCDEFGHIJKL',
+            'selcal'       => str_repeat('A', 6),
+            'iata'         => str_repeat('A', 13),
+            'fin'          => str_repeat('A', 6),
+            'hex_code'     => str_repeat('A', 11),
+            'dow'          => -1,
+            'mtow'         => 100_000_000,
+        ])
+        ->call('create')
+        ->assertHasFormErrors(['name', 'registration', 'selcal', 'iata', 'fin', 'hex_code', 'dow', 'mtow'])
+        ->assertSchemaStateSet(['registration' => 'ABCDEFGHIJKL']);
+});
+
+it('rejects a registration or fin already used, including by a deleted aircraft', function (): void {
+    $this->seed(RolesPermissionsSeeder::class);
+    createAdminUser();
+    $subfleet = Subfleet::factory()->create(['name' => 'Heavies']);
+    $aircraft = Aircraft::factory()->create(['subfleet_id' => $subfleet->id, 'registration' => 'N100', 'fin' => 'F1']);
+    Aircraft::factory()->create(['subfleet_id' => $subfleet->id, 'registration' => 'N200', 'fin' => 'F2'])->delete();
+
+    $page = Livewire::test(CreateAircraft::class, ['parentRecord' => $subfleet])
+        ->fillForm(['name' => 'New', 'registration' => 'N100', 'fin' => 'F2'])
+        ->call('create')
+        ->assertHasFormErrors(['registration' => 'unique', 'fin' => 'unique']);
+
+    expect($page->errors()->first('data.fin'))->toContain('deleted aircraft', 'Heavies');
+
+    $drawer = Livewire::test(EditAircraft::class, ['record' => $aircraft->getRouteKey(), 'parentRecord' => $subfleet])
+        ->mountAction('edit', ['recordKey' => $aircraft->getRouteKey()])
+        ->callMountedAction()
+        ->assertHasNoActionErrors()
+        ->mountAction('edit', ['recordKey' => $aircraft->getRouteKey()])
+        ->set('mountedActions.0.data.registration', 'N200')
+        ->call('callMountedAction')
+        ->assertHasActionErrors(['registration']);
+
+    expect($drawer->errors()->first('mountedActions.0.data.registration'))->toContain('deleted aircraft');
+
+    // Saving the page form must not trip over the record's own fin.
+    Livewire::test(EditAircraft::class, ['record' => $aircraft->getRouteKey(), 'parentRecord' => $subfleet])
+        ->call('save')
+        ->assertHasNoFormErrors();
+});
+
 it('takes weights in the admin unit and stores them in the internal unit', function (): void {
     $this->seed(RolesPermissionsSeeder::class);
     createAdminUser();

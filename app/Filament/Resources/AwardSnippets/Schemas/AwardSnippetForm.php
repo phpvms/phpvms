@@ -22,6 +22,7 @@ class AwardSnippetForm
             ->columns(2)
             ->components([
                 TextInput::make('label')
+                    ->rule('max:255')
                     ->label(__('common.name'))
                     ->required()
                     ->string()
@@ -36,6 +37,7 @@ class AwardSnippetForm
                 // one would orphan every award using it. A disabled field is
                 // not dehydrated, which is exactly the immutability we want.
                 TextInput::make('name')
+                    ->rule('max:255')
                     ->label(__('filament.award_snippet_name'))
                     ->helperText(__('filament.award_snippet_name_help'))
                     ->required()
@@ -44,6 +46,7 @@ class AwardSnippetForm
                     ->disabledOn('edit'),
 
                 Textarea::make('description')
+                    ->rule('max:255')
                     ->label(__('common.description'))
                     ->rows(2)
                     ->columnSpanFull(),

@@ -166,4 +166,5 @@ return [
     'confirm'               => 'Confirm',
     'cancel'                => 'Cancel',
     'back'                  => 'Back',
+    'taken_by_deleted'      => 'Already used by the deleted record ":name". To restore or permanently delete it, set the "Deleted records" filter on the list.',
 ];

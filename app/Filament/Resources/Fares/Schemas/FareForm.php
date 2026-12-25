@@ -3,6 +3,8 @@
 namespace App\Filament\Resources\Fares\Schemas;
 
 use App\Enums\FareType;
+use App\Filament\Support\DeletedRecordMessage;
+use App\Models\Fare;
 use Filafly\Icons\Phosphor\Enums\Phosphor;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -23,11 +25,15 @@ class FareForm
                     ->description(__('filament.fare_description'))
                     ->schema([
                         TextInput::make('code')
+                            ->rule('max:50')
+                            ->unique(ignoreRecord: true)
+                            ->validationMessages(['unique' => fn (mixed $state): ?string => DeletedRecordMessage::for(Fare::class, 'code', $state)])
                             ->label(__('flights.code'))
                             ->required()
                             ->string(),
 
                         TextInput::make('name')
+                            ->rule('max:50')
                             ->label(__('common.name'))
                             ->required()
                             ->string(),
@@ -38,6 +44,7 @@ class FareForm
                             ->native(false),
 
                         Textarea::make('notes')
+                            ->rule('max:255')
                             ->label(__('common.notes'))
                             ->columnSpanFull(),
 
@@ -59,11 +66,14 @@ class FareForm
                     ->description(__('filament.fare_pricing_description'))
                     ->schema([
                         TextInput::make('price')
+                            ->minValue(0)
+                            ->maxValue(999999.99)
                             ->label(__('common.price'))
                             ->helperText(__('filament.fare_price_hint'))
                             ->numeric(),
 
                         TextInput::make('base_price')
+                            ->maxValue(999999.99)
                             ->label(__('filament.fare_base_price'))
                             ->helperText(__('filament.fare_base_price_hint'))
                             ->numeric()
@@ -71,6 +81,7 @@ class FareForm
                             ->default(0),
 
                         TextInput::make('per_nm')
+                            ->maxValue(999999.9999)
                             ->label(__('filament.fare_per_nm'))
                             ->helperText(__('filament.fare_per_nm_hint'))
                             ->numeric()
@@ -79,6 +90,7 @@ class FareForm
                             ->default(0),
 
                         TextInput::make('multiplier')
+                            ->maxValue(9999.9999)
                             ->label(__('filament.fare_multiplier'))
                             ->helperText(__('filament.fare_multiplier_hint'))
                             ->numeric()
@@ -87,11 +99,16 @@ class FareForm
                             ->default(1),
 
                         TextInput::make('cost')
+                            ->minValue(0)
+                            ->maxValue(999999.99)
                             ->label(__('common.cost'))
                             ->helperText(__('filament.fare_cost_hint'))
                             ->numeric(),
 
                         TextInput::make('capacity')
+                            ->integer()
+                            ->minValue(0)
+                            ->maxValue(2147483647)
                             ->label(__('common.capacity'))
                             ->helperText(__('filament.fare_capacity_hint'))
                             ->numeric(),

@@ -26,11 +26,13 @@ class PageForm
                 Section::make(__('filament.page_information'))
                     ->schema([
                         TextInput::make('name')
+                            ->rule('max:255')
                             ->label(__('common.name'))
                             ->required()
                             ->string(),
 
                         TextInput::make('icon')
+                            ->rule('max:255')
                             ->label(__('common.icon'))
                             ->string(),
 
@@ -122,6 +124,7 @@ class PageForm
                                 JS), // Hardcoded PageType::PAGE
 
                         TextInput::make('link')
+                            ->rule('max:255')
                             ->label(__('common.link'))
                             ->url()
                             ->requiredIf('type', PageType::LINK)

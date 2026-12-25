@@ -17,11 +17,13 @@ class PirepFieldForm
         return $schema
             ->components([
                 TextInput::make('name')
+                    ->rule('max:50')
                     ->label(__('common.name'))
                     ->string()
                     ->required(),
 
                 TextInput::make('description')
+                    ->rule('max:255')
                     ->label(__('common.description'))
                     ->string(),
 

@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Airlines\Schemas;
 use App\Exceptions\AutosaveFailed;
 use App\Features\Assets\AssetService;
 use App\Filament\Resources\Airlines\Pages\EditAirline;
+use App\Filament\Support\DeletedRecordMessage;
 use App\Models\Airline;
 use App\Models\Asset;
 use App\Services\ImageUploadService;
@@ -22,6 +23,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 
 class AirlineForm
@@ -33,6 +35,9 @@ class AirlineForm
                 Section::make(__('filament.airline_information'))
                     ->schema([
                         TextInput::make('icao')
+                            ->unique(ignoreRecord: true)
+                            ->mutateStateForValidationUsing(fn (?string $state): string => Str::upper((string) $state))
+                            ->validationMessages(['unique' => fn (mixed $state): ?string => DeletedRecordMessage::for(Airline::class, 'icao', Str::upper((string) $state))])
                             ->label('ICAO')
                             ->required()
                             ->string()
@@ -44,10 +49,12 @@ class AirlineForm
                             ->maxLength(8),
 
                         TextInput::make('callsign')
+                            ->rule('max:255')
                             ->label(__('flights.callsign'))
                             ->string(),
 
                         TextInput::make('name')
+                            ->rule('max:50')
                             ->label(__('common.name'))
                             ->required()
                             ->string(),

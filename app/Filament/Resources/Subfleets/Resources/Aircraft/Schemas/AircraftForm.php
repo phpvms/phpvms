@@ -7,6 +7,7 @@ use App\Filament\Forms\Components\AirportSelect;
 use App\Models\Aircraft;
 use App\Models\SimBriefAirframe;
 use App\Support\Units\Mass;
+use Closure;
 use Filament\Forms\Components\Field;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
@@ -48,19 +49,28 @@ class AircraftForm
                     ->schema([
                         TextInput::make('selcal')
                             ->label('SELCAL')
-                            ->string(),
+                            ->validationAttribute('SELCAL')
+                            ->string()
+                            ->rule('max:5'),
 
                         TextInput::make('iata')
                             ->label('IATA')
-                            ->string(),
+                            ->validationAttribute('IATA')
+                            ->string()
+                            ->rule('max:12'),
 
                         TextInput::make('fin')
                             ->label('FIN')
-                            ->string(),
+                            ->validationAttribute('FIN')
+                            ->string()
+                            ->rule('max:5')
+                            ->unique()
+                            ->validationMessages(['unique' => self::deletedAircraftMessage('fin')]),
 
                         TextInput::make('hex_code')
                             ->label(__('aircraft.hex_code'))
-                            ->string(),
+                            ->string()
+                            ->rule('max:10'),
                     ])
                     ->aside()
                     ->description(__('filament.aircraft_identifiers_description'))
@@ -112,6 +122,22 @@ class AircraftForm
                     ? $stored
                     : Mass::make((float) $state, setting('units.weight'));
             });
+    }
+
+    /**
+     * The unique indexes also count deleted aircraft, which the list hides.
+     * Null keeps Filament's own "already taken" message.
+     */
+    private static function deletedAircraftMessage(string $column): Closure
+    {
+        return function (mixed $state) use ($column): ?string {
+            $aircraft = Aircraft::onlyTrashed()->with('subfleet')->firstWhere($column, $state);
+
+            return $aircraft === null ? null : __('aircraft.taken_by_deleted', [
+                'aircraft' => $aircraft->name,
+                'subfleet' => (string) $aircraft->subfleet?->name,
+            ]);
+        };
     }
 
     /**
@@ -183,12 +209,16 @@ class AircraftForm
             TextInput::make('name')
                 ->label(__('common.name'))
                 ->required()
-                ->string(),
+                ->string()
+                ->rule('max:50'),
 
             TextInput::make('registration')
                 ->label(__('aircraft.registration'))
                 ->required()
-                ->string(),
+                ->string()
+                ->rule('max:10')
+                ->unique()
+                ->validationMessages(['unique' => self::deletedAircraftMessage('registration')]),
 
             Select::make('icao')
                 ->label('ICAO')

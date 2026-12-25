@@ -80,6 +80,7 @@ class FlightsTable
                 // actions do rather than leaving the status badge stale.
                 ToggleColumn::make('enabled')
                     ->label(__('common.enabled'))
+                    ->rules(fn (Flight $record): array => [FlightForm::enableRule($record)])
                     ->alignCenter()
                     ->sortable()
                     ->afterStateUpdated(function (Flight $record): void {

@@ -125,6 +125,7 @@ class AirportForm
     private static function name(): TextInput
     {
         return TextInput::make('name')
+            ->rule('max:100')
             ->label(__('common.name'))
             ->required()
             ->string();
@@ -153,6 +154,9 @@ class AirportForm
     private static function elevation(): TextInput
     {
         return TextInput::make('elevation')
+            ->integer()
+            ->minValue(-2147483647)
+            ->maxValue(2147483647)
             ->hint(__('common.in_feet'))
             ->label(__('airports.elevation'))
             ->numeric();
@@ -171,6 +175,7 @@ class AirportForm
     private static function locationName(): TextInput
     {
         return TextInput::make('location')
+            ->rule('max:100')
             ->label(__('user.location'))
             ->string();
     }
@@ -178,6 +183,7 @@ class AirportForm
     private static function region(): TextInput
     {
         return TextInput::make('region')
+            ->rule('max:150')
             ->label(__('airports.region'))
             ->string();
     }
@@ -195,6 +201,8 @@ class AirportForm
     private static function groundHandlingCost(): TextInput
     {
         return TextInput::make('ground_handling_cost')
+            ->maxValue(999999.99)
+            ->minValue(0)
             ->label(__('airports.ground_handling_cost'))
             ->helperText(__('airports.ground_handling_cost_helper'))
             ->numeric();
@@ -203,6 +211,8 @@ class AirportForm
     private static function fuelJetaCost(): TextInput
     {
         return TextInput::make('fuel_jeta_cost')
+            ->maxValue(999999.99)
+            ->minValue(0)
             ->label(__('airports.fuel_jeta_cost'))
             ->helperText(__('airports.cost_per_lbs'))
             ->numeric();
@@ -211,6 +221,8 @@ class AirportForm
     private static function fuel100llCost(): TextInput
     {
         return TextInput::make('fuel_100ll_cost')
+            ->maxValue(999999.99)
+            ->minValue(0)
             ->label(__('airports.fuel_100ll_cost'))
             ->helperText(__('airports.cost_per_lbs'))
             ->numeric();
@@ -219,6 +231,8 @@ class AirportForm
     private static function fuelMogasCost(): TextInput
     {
         return TextInput::make('fuel_mogas_cost')
+            ->maxValue(999999.99)
+            ->minValue(0)
             ->label(__('airports.fuel_mogas_cost'))
             ->helperText(__('airports.cost_per_lbs'))
             ->numeric();

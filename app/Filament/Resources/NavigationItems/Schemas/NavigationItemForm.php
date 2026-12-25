@@ -33,12 +33,14 @@ class NavigationItemForm
                         Grid::make()
                             ->schema([
                                 TextInput::make('name')
+                                    ->rule('max:255')
                                     ->label(__('filament.navigation_items.name'))
                                     ->helperText(__('filament.navigation_items.name_helper'))
                                     ->required()
                                     ->string(),
 
                                 TextInput::make('label')
+                                    ->rule('max:255')
                                     ->label(__('filament.navigation_items.label'))
                                     ->helperText(__('filament.navigation_items.label_helper'))
                                     ->required()
@@ -98,6 +100,7 @@ class NavigationItemForm
                                 || $get('target_type') === NavigationTarget::ROUTE),
 
                         TextInput::make('target_value')
+                            ->rule('max:255')
                             ->label(__('filament.navigation_items.target_url'))
                             ->url()
                             ->required()

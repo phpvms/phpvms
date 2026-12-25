@@ -31,6 +31,7 @@ class SubfleetForm
                         ...($withHomeAirport ? [self::homeAirportField()] : []),
 
                         Select::make('simbrief_type')
+                            ->rule('max:20')
                             ->label(__('common.simbrief_airframe_id'))
                             ->searchable()
                             ->native(false)
@@ -76,18 +77,21 @@ class SubfleetForm
                 Section::make(__('filament.subfleets.sections.costs'))
                     ->schema([
                         TextInput::make('cost_block_hour')
+                            ->maxValue(999999.99)
                             ->label(__('common.cost_per_hour'))
                             ->minValue(0)
                             ->numeric()
                             ->step(0.01),
 
                         TextInput::make('cost_delay_minute')
+                            ->maxValue(999999.99)
                             ->label(__('common.cost_delay_per_minute'))
                             ->minValue(0)
                             ->numeric()
                             ->step(0.01),
 
                         TextInput::make('ground_handling_multiplier')
+                            ->maxValue(999999)
                             ->label(__('common.expense_multiplier'))
                             ->helperText(__('filament.subfleet_expense_multiplier_hint'))
                             ->minValue(0)
@@ -101,6 +105,7 @@ class SubfleetForm
                 Section::make(__('filament.subfleets.sections.operational_capability'))
                     ->schema([
                         TextInput::make('cruise_speed')
+                            ->maxValue(32767)
                             ->label(__('filament.subfleets.fields.cruise_speed'))
                             ->helperText(__('filament.subfleets.fields.cruise_speed_helper'))
                             ->suffix('kt')
@@ -108,6 +113,7 @@ class SubfleetForm
                             ->minValue(0),
 
                         TextInput::make('max_range_nm')
+                            ->maxValue(2147483647)
                             ->label(__('filament.subfleets.fields.max_range_nm'))
                             ->helperText(__('filament.subfleets.fields.max_range_nm_helper'))
                             ->suffix('nm')
@@ -191,6 +197,7 @@ class SubfleetForm
                 ->native(false),
 
             TextInput::make('name')
+                ->rule('max:50')
                 ->label(__('common.name'))
                 ->required()
                 ->string(),
@@ -198,6 +205,7 @@ class SubfleetForm
             // Live so the create page's airframe list narrows to the type as
             // soon as it is entered.
             TextInput::make('type')
+                ->rule('max:50')
                 ->label(__('common.type'))
                 ->required()
                 ->live(onBlur: true)

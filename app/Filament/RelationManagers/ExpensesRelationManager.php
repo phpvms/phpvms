@@ -31,11 +31,15 @@ class ExpensesRelationManager extends RelationManager
         return $schema
             ->components([
                 TextInput::make('name')
+                    ->rule('max:255')
                     ->label(__('common.name'))
                     ->string()
                     ->required(),
 
                 TextInput::make('amount')
+                    ->integer()
+                    ->minValue(0)
+                    ->maxValue(2147483647)
                     ->label(__('common.amount'))
                     ->numeric()
                     ->step(0.01)

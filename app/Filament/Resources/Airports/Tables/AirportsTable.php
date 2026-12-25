@@ -58,18 +58,22 @@ class AirportsTable
                     ->sortable(),
 
                 TextInputColumn::make(name: 'ground_handling_cost')
+                    ->rules(['nullable', 'numeric', 'min:0', 'max:999999.99'])
                     ->label(__('airports.ground_handling_cost'))
                     ->toggleable(isToggledHiddenByDefault: true),
 
                 TextInputColumn::make('fuel_jeta_cost')
+                    ->rules(['nullable', 'numeric', 'min:0', 'max:999999.99'])
                     ->label(__('airports.fuel_jeta_cost'))
                     ->toggleable(isToggledHiddenByDefault: true),
 
                 TextInputColumn::make('fuel_100ll_cost')
+                    ->rules(['nullable', 'numeric', 'min:0', 'max:999999.99'])
                     ->label(__('airports.fuel_100ll_cost'))
                     ->toggleable(isToggledHiddenByDefault: true),
 
                 TextInputColumn::make('fuel_mogas_cost')
+                    ->rules(['nullable', 'numeric', 'min:0', 'max:999999.99'])
                     ->label(__('airports.fuel_mogas_cost'))
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
