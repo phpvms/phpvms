@@ -110,7 +110,7 @@ test('an invite counts its last use once', function (): void {
     // The count changes after this request has read the invite.
     $raced = false;
     DB::listen(function ($query) use (&$raced, $invite): void {
-        if (!$raced && str_starts_with($query->sql, 'select') && str_contains($query->sql, '"invites"')) {
+        if (!$raced && str_starts_with($query->sql, 'select') && str_contains($query->sql, 'invites')) {
             $raced = true;
             Invite::whereKey($invite->id)->update(['usage_count' => 1]);
         }
