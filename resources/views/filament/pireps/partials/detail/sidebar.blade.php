@@ -1,4 +1,6 @@
 @php
+    use App\Filament\Resources\Subfleets\Resources\Aircraft\AircraftResource;
+    use App\Filament\Resources\Subfleets\SubfleetResource;
     use App\Filament\Resources\Users\UserResource;
     use App\Support\Units\Time;
 
@@ -6,6 +8,12 @@
     $pilot = $record->user;
 
     $userUrl = $pilot ? UserResource::getUrl('edit', ['record' => $pilot]) : null;
+
+    // The nested edit page needs access to both resources, not only edit rights on the aircraft.
+    $aircraft = $record->aircraft;
+    $aircraftUrl = $aircraft?->subfleet && SubfleetResource::canAccess() && AircraftResource::canAccess() && AircraftResource::canEdit($aircraft)
+        ? AircraftResource::getUrl('edit', ['subfleet' => $aircraft->subfleet_id, 'record' => $aircraft])
+        : null;
 
     // Filament badge colors -> console chip variants.
     $chipVariant = fn (?string $color): string => match ($color) {
@@ -57,7 +65,7 @@
                     <dt>Aircraft</dt>
                     <dd>
                         <span class="rec-props__stack">
-                            <span class="id">{{ $record->aircraft->registration }} · {{ $record->aircraft->icao }}</span>
+                            @if ($aircraftUrl)<a class="id" href="{{ $aircraftUrl }}">{{ $aircraft->registration }} · {{ $aircraft->icao }}</a>@else<span class="id">{{ $aircraft->registration }} · {{ $aircraft->icao }}</span>@endif
                             @if ($record->aircraft->name)<small>{{ $record->aircraft->name }}</small>@endif
                         </span>
                     </dd>
