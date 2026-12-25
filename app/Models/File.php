@@ -75,6 +75,17 @@ class File extends Model
     private ?array $pathinfo = null;
 
     /**
+     * Where a new upload goes. With a local public disk, uploads go to the private
+     * disk and leave through the download route.
+     */
+    public static function uploadDisk(): string
+    {
+        $disk = (string) config('filesystems.public_files');
+
+        return config('filesystems.disks.'.$disk.'.driver') === 'local' ? 'local' : $disk;
+    }
+
+    /**
      * Return the file extension
      */
     public function extension(): Attribute
@@ -115,6 +126,10 @@ class File extends Model
             get: function ($_, $attrs) {
                 if (Str::startsWith($this->path, 'http')) {
                     return $this->path;
+                }
+
+                if ($this->disk === 'local') {
+                    return route('frontend.downloads.download', [$this->id]);
                 }
 
                 $disk = $this->disk ?? config('filesystems.public_files');

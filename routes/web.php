@@ -47,6 +47,9 @@ Route::get('theme-assets/{themeName}/{revision}/{asset}', ThemeAssetController::
     ->where('asset', 'theme\\.css|custom\\.css')
     ->name('theme-assets.show');
 
+// Outside the auth group: public files are for guests too, the controller checks the rest.
+Route::get('downloads/{id}', [DownloadController::class, 'show'])->name('frontend.downloads.download');
+
 // Pre-8.0 uploads were served from /uploads; they now live on the public files disk under
 // the same relative path, so hard-coded old links still resolve.
 Route::get('uploads/{path}', fn (string $path): RedirectResponse => redirect()->away(
@@ -80,7 +83,6 @@ Route::group([
     Route::get('airports/{id}', [AirportController::class, 'show'])->name('airports.show');
 
     Route::get('downloads', [DownloadController::class, 'index'])->name('downloads.index');
-    Route::get('downloads/{id}', [DownloadController::class, 'show'])->name('downloads.download');
 
     Route::get('flights/bids', [FlightController::class, 'bids'])->name('flights.bids');
     Route::get('flights/search', [FlightController::class, 'search'])->name('flights.search');

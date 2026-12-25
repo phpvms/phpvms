@@ -133,8 +133,8 @@ class DownloadController extends Controller
         $file->download_count++;
         $file->save();
 
-        if ($file->disk === 'public') {
-            $storage = Storage::disk('public');
+        if (config('filesystems.disks.'.$file->disk.'.driver') === 'local') {
+            $storage = Storage::disk($file->disk);
 
             return $storage->download($file->path, $file->filename);
         }

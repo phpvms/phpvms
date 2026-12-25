@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Contracts\Service;
+use App\Exceptions\FileTypeNotAllowed;
 use App\Models\File;
 use Exception;
 use Illuminate\Http\UploadedFile;
@@ -28,15 +29,20 @@ class FileService extends Service
             'public'         => false,
             'ref_model_type' => '',
             'ref_model_id'   => '',
-            'disk'           => config('filesystems.public_files'),
+            'disk'           => File::uploadDisk(),
         ], $attrs);
 
         $id = Str::nanoid();
         $path_info = pathinfo($file->getClientOriginalName());
 
+        $extension = strtolower($path_info['extension'] ?? '');
+        if (!in_array($extension, config('phpvms.file_upload_extensions', []), true)) {
+            throw new FileTypeNotAllowed($extension);
+        }
+
         // Create the file, add the ID to the front of the file to account
         // for any duplicate filenames, but still can be found in an `ls`
-        $filename = $id.'_'.Str::slug(trim($path_info['filename'])).'.'.$path_info['extension'];
+        $filename = $id.'_'.Str::slug(trim($path_info['filename'])).'.'.$extension;
         $file_path = $file->storeAs($folder, $filename, $attrs['disk']);
 
         Log::info('File saved to '.$file_path);
@@ -59,7 +65,7 @@ class FileService extends Service
     public function removeFile($file): void
     {
         if (!Str::startsWith($file->path, 'http')) {
-            Storage::disk(config('filesystems.public_files'))
+            Storage::disk($file->disk ?: config('filesystems.public_files'))
                 ->delete($file->path);
         }
 
