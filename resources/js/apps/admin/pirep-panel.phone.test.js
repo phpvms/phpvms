@@ -27,6 +27,8 @@ describe("pirep list on a phone", () => {
       </tr></tbody></table>`;
     link = document.querySelector("a");
     link.click = vi.fn();
+    // happy-dom would really fetch the URL.
+    window.open = vi.fn();
     screen(720);
   });
 
@@ -37,7 +39,8 @@ describe("pirep list on a phone", () => {
 
   it("leaves wider screens, modified clicks and other actions alone", () => {
     tap("other");
-    tap("cell", { ctrlKey: true, button: 1 });
+    tap("cell", { ctrlKey: true });
+    expect(window.open).toHaveBeenCalledOnce();
     screen(721);
     tap("cell");
     expect(link.click).not.toHaveBeenCalled();
