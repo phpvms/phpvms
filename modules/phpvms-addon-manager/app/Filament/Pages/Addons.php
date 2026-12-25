@@ -882,7 +882,9 @@ class Addons extends Page implements HasTable
                 // prefetched on hover, from before the install. Filament skips its
                 // "unsaved changes" prompt on a redirect.
                 if ($ranSync) {
-                    $this->redirect(static::getUrl());
+                    // A failed fresh install has no card on the default tab, so stay here.
+                    $failed = (InstallProgress::get($record['id'])['status'] ?? null) === 'error';
+                    $this->redirect(static::getUrl($failed ? ['tab' => $this->activeTab] : []));
 
                     return;
                 }
@@ -1024,7 +1026,7 @@ class Addons extends Page implements HasTable
                     'releases' => is_array($releases) ? $releases : [],
                     'buttons'  => $this->peekButtons($row),
                     'badges'   => $this->badgeData($row),
-                    'progress' => InstallProgress::isActive($row['id']) ? InstallProgress::get($row['id']) : null,
+                    'progress' => $this->cardData($row)['progress'],
                     'host'     => parse_url((string) config('addon-manager.registry_url'), PHP_URL_HOST) ?: 'the registry',
                 ]);
             });

@@ -124,7 +124,9 @@
             </section>
         @endif
 
-        @if ($progress)
+        @if (($progress['status'] ?? null) === 'error')
+            <p class="addon-card__error" role="alert">{{ $progress['message'] }}</p>
+        @elseif ($progress)
             <div class="addon-card__progress" wire:poll.3s>
                 <span class="dist__track"><span class="dist__fill" style="width: {{ $progress['pct'] }}%"></span></span>
                 <span>{{ $progress['message'] }}, {{ $progress['pct'] }}%</span>

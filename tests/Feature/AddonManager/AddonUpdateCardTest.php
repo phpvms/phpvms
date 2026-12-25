@@ -44,6 +44,24 @@ it('says on the card why an update failed', function (): void {
         ->assertSee('The registry could not mint a download (HTTP 500).');
 });
 
+it('stays on the tab and shows why a fresh install failed, in the details too', function (): void {
+    $this->seed(RolesPermissionsSeeder::class);
+    $this->actingAs(createAdminUser());
+    Http::fake([
+        '*/packages' => Http::response(['data' => [['registry_id' => 'acme/acars', 'name' => 'ACARS', 'version' => '0.9.12', 'release_id' => 'r1']]]),
+        '*'          => Http::response('', 500),
+    ]);
+
+    Livewire::test(AddonsPage::class)
+        ->set('activeTab', 'all')
+        ->callAction(TestAction::make('install')->table('acme/acars'))
+        ->assertRedirect(AddonsPage::getUrl(['tab' => 'all']));
+
+    Livewire::withQueryParams(['tab' => 'all'])->test(AddonsPage::class)
+        ->mountAction(TestAction::make('peek')->table('acme/acars'))
+        ->assertMountedActionModalSee('The registry could not mint a download (HTTP 500).');
+});
+
 it('loads the page again after a sync install, without navigate', function (?string $installed): void {
     $this->seed(RolesPermissionsSeeder::class);
     $this->actingAs(createAdminUser());
