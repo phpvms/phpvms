@@ -9,6 +9,7 @@ return [
     'color_scheme'       => 'Colour scheme',
     'scheme_tokens'      => 'Colour scheme CSS tokens',
     'custom_css'         => 'Custom CSS',
+    'custom_css_help'    => 'See the <a href="https://tailwindcss.com/docs/theme#default-theme-variable-reference" target="_blank" rel="noopener" style="text-decoration: underline">full list of Tailwind tokens</a>.',
     'header'             => 'Header',
     'footer'             => 'Footer',
     'layout'             => 'Layout',
