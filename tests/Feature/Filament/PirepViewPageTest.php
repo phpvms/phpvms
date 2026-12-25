@@ -2,7 +2,9 @@
 
 use App\Enums\PirepState;
 use App\Filament\Resources\Pireps\PirepResource;
+use App\Filament\Resources\Subfleets\Resources\Aircraft\AircraftResource;
 use App\Models\Pirep;
+use App\Models\User;
 use App\Services\PirepService;
 use App\Support\PirepView\PirepViewTabRegistry;
 use Database\Seeders\RolesPermissionsSeeder;
@@ -321,4 +323,41 @@ test('the tab registry rejects a non-int order', function (): void {
         'view'  => 'pireptabs::ok',
         'order' => '50',
     ]))->toThrow(InvalidArgumentException::class);
+});
+
+test('view-pirep page links the aircraft only when its page can be opened', function (): void {
+    $this->seed(RolesPermissionsSeeder::class);
+
+    $pirep = Pirep::factory()->create(['state' => PirepState::PENDING]);
+    $aircraft = $pirep->aircraft;
+    $page = PirepResource::getUrl('view', ['record' => $pirep]);
+    $link = 'href="'.AircraftResource::getUrl('edit', ['subfleet' => $aircraft->subfleet_id, 'record' => $aircraft]).'"';
+
+    $admin = createAdminUser();
+    $this->actingAs($admin)->get($page)->assertSee($link, false);
+
+    $url = AircraftResource::getUrl('edit', ['subfleet' => $aircraft->subfleet_id, 'record' => $aircraft]);
+    $needed = ['view:subfleet', 'view:aircraft', 'edit:aircraft'];
+    $staff = function (array $permissions): User {
+        $user = User::factory()->create();
+
+        foreach (['view:dashboard', 'view:pirep', ...$permissions] as $permission) {
+            $user->givePermissionTo($permission);
+        }
+
+        return $user;
+    };
+
+    $this->actingAs($staff($needed))->get($page)->assertSee($link, false);
+    $this->get($url)->assertSuccessful();
+
+    foreach ($needed as $missing) {
+        $this->actingAs($staff(array_diff($needed, [$missing])))->get($page)
+            ->assertSee($aircraft->registration)
+            ->assertDontSee($link, false);
+        $this->get($url)->assertForbidden();
+    }
+
+    $aircraft->subfleet->delete();
+    $this->actingAs($admin)->get($page)->assertSee($aircraft->registration)->assertDontSee($link, false);
 });
