@@ -211,3 +211,11 @@ test('with a blank APP_URL, mail links use the address an admin signed in on', f
 
     expect(quoted_printable_decode($mail))->toContain('https://va.example.test/password/reset/')->not->toContain('other.example');
 });
+
+test('signed-in and sign-in pages refuse to be framed, public pages stay embeddable', function (): void {
+    $user = pilotWithPassword();
+
+    $this->get('/login')->assertHeader('X-Frame-Options', 'SAMEORIGIN')->assertHeader('X-Content-Type-Options', 'nosniff');
+    $this->get('/live')->assertHeaderMissing('X-Frame-Options');
+    $this->actingAs($user)->get('/live')->assertHeader('X-Frame-Options', 'SAMEORIGIN');
+});
