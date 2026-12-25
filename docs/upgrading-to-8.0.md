@@ -294,7 +294,7 @@ What happened to their contents (verified): `languages.php` and
 `broadcasting.php`/`view.php`/`compile.php` were Laravel-11-skeleton removals;
 `laratrust.php` → `permission.php` + `roles.php` (spatie);
 `repository.php` gone with the repository pattern; `updater.php`/`cron.php`
-were near-empty; `importer.php`'s `batch_size` was dropped.
+were near-empty; `importer.php` went with the classic importer (§3.11).
 
 ### 3.8 Settings table
 
@@ -341,6 +341,11 @@ The seven layout is essentially identical but now loads assets via
   `type` (NUMBER/TEXT/TIMESTAMP/BOOLEAN) get `typed_value` casts; rows without
   a type keep plain-string behavior.
 
+### 3.11 Classic importer removed
+
+The importer for phpvms classic (`php artisan phpvms:importer`) is gone in 8.0.
+8.0 cannot import a classic (v2 or v5) database.
+
 ---
 
 ## 4. Verified answers to the original open questions
@@ -365,7 +370,7 @@ the docs:
    (incl. the Discord webhook-url → route rename); new keys listed (§3.8).
 
 Still worth a maintainer's eye (behavior, not facts): the `flightfields` UI
-gap above, and whether `importer.batch_size`'s removal matters to anyone.
+gap above.
 
 ## Next
 
