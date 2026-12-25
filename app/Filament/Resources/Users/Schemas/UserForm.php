@@ -71,6 +71,8 @@ class UserForm
                             ->native(false),
 
                         TextInput::make('transfer_time')
+                            ->minValue(0)
+                            ->maxValue(10_000_000)
                             ->label(__('profile.transfer_hours'))
                             ->numeric(),
 
@@ -156,6 +158,8 @@ class UserForm
     {
         return [
             TextInput::make('pilot_id')
+                ->integer()
+                ->minValue(0)
                 ->label(__('common.pilot_id'))
                 ->required()
                 ->numeric()
@@ -167,16 +171,19 @@ class UserForm
                 ->hintColor('warning'),
 
             TextInput::make('callsign')
+                ->rule('max:255')
                 ->label(__('filament.user_atc_callsign'))
                 ->live(debounce: 500),
 
             TextInput::make('name')
+                ->rule('max:255')
                 ->label(__('common.name'))
                 ->required()
                 ->string()
                 ->live(debounce: 500),
 
             TextInput::make('email')
+                ->rule('max:255')
                 ->label(__('common.email'))
                 ->unique()
                 ->required()

@@ -42,6 +42,7 @@ class FieldValuesRelationManager extends RelationManager
                     ->options($pirepFields),
 
                 TextInput::make('value')
+                    ->rule('max:255')
                     ->label(trans_choice('common.value', 1))
                     ->required(),
             ]);
@@ -57,6 +58,7 @@ class FieldValuesRelationManager extends RelationManager
                     ->label(__('common.name')),
 
                 TextInputColumn::make('value')
+                    ->rules(['required', 'max:255'])
                     ->label(trans_choice('common.value', 1))
                     ->disabled(fn (PirepFieldValue $record): bool => $record->pirep->read_only || !Gate::allows('update', $record->pirep)),
 

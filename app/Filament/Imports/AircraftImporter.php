@@ -5,6 +5,7 @@ namespace App\Filament\Imports;
 use App\Enums\AircraftState;
 use App\Models\Aircraft;
 use App\Support\ICAO;
+use App\Support\Units\Fuel;
 use App\Support\Units\Mass;
 use Filament\Actions\Imports\ImportColumn;
 use Filament\Actions\Imports\Importer;
@@ -46,32 +47,35 @@ class AircraftImporter extends Importer
             ImportColumn::make('hex_code'),
             ImportColumn::make('selcal'),
             ImportColumn::make('dow')
-                ->fillRecordUsing(function (Aircraft $record, ?int $state): void {
-                    $record->dow = $state > 0 ? Mass::make((float) $state, setting('units.weight')) : null;
+                ->fillRecordUsing(function (Aircraft $record, ?float $state): void {
+                    $record->dow = $state > 0 ? Mass::make($state, setting('units.weight')) : null;
                 })
                 ->numeric()
-                ->rules(['nullable', 'integer']),
+                ->rules(['nullable', 'numeric']),
             ImportColumn::make('mtow')
-                ->fillRecordUsing(function (Aircraft $record, ?int $state): void {
-                    $record->mtow = $state > 0 ? Mass::make((float) $state, setting('units.weight')) : null;
+                ->fillRecordUsing(function (Aircraft $record, ?float $state): void {
+                    $record->mtow = $state > 0 ? Mass::make($state, setting('units.weight')) : null;
                 })
                 ->numeric()
-                ->rules(['nullable', 'integer']),
+                ->rules(['nullable', 'numeric']),
             ImportColumn::make('mlw')
-                ->fillRecordUsing(function (Aircraft $record, ?int $state): void {
-                    $record->mlw = $state > 0 ? Mass::make((float) $state, setting('units.weight')) : null;
+                ->fillRecordUsing(function (Aircraft $record, ?float $state): void {
+                    $record->mlw = $state > 0 ? Mass::make($state, setting('units.weight')) : null;
                 })
                 ->numeric()
-                ->rules(['nullable', 'integer']),
+                ->rules(['nullable', 'numeric']),
             ImportColumn::make('zfw')
-                ->fillRecordUsing(function (Aircraft $record, ?int $state): void {
-                    $record->zfw = $state > 0 ? Mass::make((float) $state, setting('units.weight')) : null;
+                ->fillRecordUsing(function (Aircraft $record, ?float $state): void {
+                    $record->zfw = $state > 0 ? Mass::make($state, setting('units.weight')) : null;
                 })
                 ->numeric()
-                ->rules(['nullable', 'integer']),
+                ->rules(['nullable', 'numeric']),
             ImportColumn::make('fuel_onboard')
+                ->fillRecordUsing(function (Aircraft $record, ?float $state): void {
+                    $record->fuel_onboard = $state === null ? null : Fuel::make($state, setting('units.fuel'));
+                })
                 ->numeric()
-                ->rules(['nullable', 'integer']),
+                ->rules(['nullable', 'numeric']),
             ImportColumn::make('flight_time')
                 ->numeric()
                 ->rules(['nullable', 'integer']),

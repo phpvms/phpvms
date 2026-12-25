@@ -44,13 +44,17 @@ class ExpenseForm
 
                 Grid::make()->schema([
                     TextInput::make('name')
+                        ->rule('max:255')
                         ->required()
                         ->string()
                         ->label(__('common.name')),
 
                     TextInput::make('amount')
-                        ->required()
                         ->numeric()
+                        ->step(0.01)
+                        ->minValue(0)
+                        ->maxValue(9999999999.99)
+                        ->required()
                         ->label(__('common.amount')),
 
                     Toggle::make('multiplier')

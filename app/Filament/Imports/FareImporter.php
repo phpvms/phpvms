@@ -27,7 +27,7 @@ class FareImporter extends Importer
                 ->rules(['required']),
             ImportColumn::make('price')
                 ->numeric()
-                ->rules(['nullable', 'integer']),
+                ->rules(['nullable', 'numeric']),
             ImportColumn::make('base_price')
                 ->numeric()
                 ->rules(['nullable', 'numeric']),
@@ -39,7 +39,7 @@ class FareImporter extends Importer
                 ->rules(['nullable', 'numeric']),
             ImportColumn::make('cost')
                 ->numeric()
-                ->rules(['nullable', 'integer']),
+                ->rules(['nullable', 'numeric']),
             ImportColumn::make('capacity')
                 ->numeric()
                 ->rules(['nullable', 'integer']),

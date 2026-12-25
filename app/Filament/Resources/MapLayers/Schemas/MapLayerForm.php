@@ -68,6 +68,7 @@ class MapLayerForm
 
                         // A legal obligation, not decoration — every layer needs one.
                         TextInput::make('attribution')
+                            ->rule('max:255')
                             ->label(__('map.layer_attribution'))
                             ->helperText(__('map.layer_attribution_hint'))
                             ->required()
@@ -77,6 +78,7 @@ class MapLayerForm
                         // by construction, since the browser fetches the tiles
                         // directly. See MapLayer's docblock (design.md D9).
                         TextInput::make('api_key')
+                            ->rule('max:255')
                             ->label(__('map.layer_api_key'))
                             ->helperText(__('map.layer_api_key_hint'))
                             ->hidden(fn (Get $get): bool => $get('type') === MapLayer::TYPE_BASEMAP),

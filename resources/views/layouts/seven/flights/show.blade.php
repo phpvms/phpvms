@@ -60,7 +60,7 @@
                                     @if ($flight->flight_time)
                                         @minutestotime($flight->flight_time)
                                     @endif
-                                    {{ $flight->flight_time && $flight->distance ? '/' : '' }}{{ $flight->distance ? $flight->distance . 'nm' : '' }}
+                                    {{ $flight->flight_time && $flight->distance ? '/' : '' }}{{ $flight->distance ? $flight->distance . setting('units.distance') : '' }}
                                 </div>
                                 <div class="fs-5">
                                     @if (count($flight->subfleets) !== 0)

@@ -96,7 +96,7 @@
         </div>
         <div class="readout">
             @if (filled($simbrief['general']['route_distance'] ?? null))
-                <div><dt>Route distance</dt><dd><span class="id">{{ $simbrief['general']['route_distance'] }}</span> {{ setting('units.distance') }}</dd></div>
+                <div><dt>Route distance</dt><dd><span class="id">{{ \App\Support\Units\Distance::make((float) $simbrief['general']['route_distance'], config('phpvms.internal_units.distance'))->local(0) }}</span> {{ setting('units.distance') }}</dd></div>
             @endif
             @if (filled($simbrief['general']['costindex'] ?? null))
                 <div><dt>Cost index</dt><dd><span class="id">{{ $simbrief['general']['costindex'] }}</span></dd></div>

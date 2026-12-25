@@ -105,7 +105,7 @@ class PirepConstraints
                 ->integer()
                 ->nullable(),
             'zfw' => NumberConstraint::make('zfw')
-                ->label('Zero Fuel Weight')
+                ->label('Zero Fuel Weight ('.config('phpvms.internal_units.mass').')')
                 ->nullable(),
             'landing_rate' => NumberConstraint::make('landing_rate')
                 ->label('Landing Rate (fpm)')

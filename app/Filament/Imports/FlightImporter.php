@@ -12,6 +12,7 @@ use App\Services\FareService;
 use App\Services\FlightService;
 use App\Support\Days;
 use App\Support\FlightTimeParser;
+use App\Support\Units\Distance;
 use App\Support\Utils;
 use Filament\Actions\Imports\Exceptions\RowImportFailedException;
 use Filament\Actions\Imports\ImportColumn;
@@ -113,8 +114,11 @@ class FlightImporter extends Importer
                 ->rules(['nullable', 'integer']),
 
             ImportColumn::make('distance')
+                ->fillRecordUsing(function (Flight $record, ?float $state): void {
+                    $record->distance = $state === null ? null : Distance::make($state, setting('units.distance'));
+                })
                 ->numeric()
-                ->rules(['nullable', 'integer']),
+                ->rules(['nullable', 'numeric']),
 
             ImportColumn::make('flight_time')
                 ->numeric()
@@ -139,7 +143,7 @@ class FlightImporter extends Importer
 
             ImportColumn::make('pilot_pay')
                 ->numeric()
-                ->rules(['nullable', 'integer']),
+                ->rules(['nullable', 'numeric']),
 
             ImportColumn::make('notes'),
 

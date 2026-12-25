@@ -34,7 +34,7 @@ class FieldValuesRelationManager extends RelationManager
                     ->label(__('common.name'))
                     ->required()
                     ->string()
-                    ->maxLength(255),
+                    ->rule('max:50'),
 
                 TextInput::make('value')
                     ->label(trans_choice('common.value', 1))

@@ -6,6 +6,8 @@ use App\Enums\AircraftStatus;
 use App\Filament\Forms\Components\AirportSelect;
 use App\Models\Aircraft;
 use App\Models\SimBriefAirframe;
+use App\Support\Units\Mass;
+use Closure;
 use Filament\Forms\Components\Field;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
@@ -16,6 +18,9 @@ use Illuminate\Database\Eloquent\Builder;
 
 class AircraftForm
 {
+    /** The weight columns are decimal(10,2); this fits them in kg or lbs. */
+    private const int MAX_WEIGHT = 10_000_000;
+
     public static function configure(Schema $schema, bool $withIdentity = true): Schema
     {
         return $schema
@@ -44,19 +49,28 @@ class AircraftForm
                     ->schema([
                         TextInput::make('selcal')
                             ->label('SELCAL')
-                            ->string(),
+                            ->validationAttribute('SELCAL')
+                            ->string()
+                            ->rule('max:5'),
 
                         TextInput::make('iata')
                             ->label('IATA')
-                            ->string(),
+                            ->validationAttribute('IATA')
+                            ->string()
+                            ->rule('max:12'),
 
                         TextInput::make('fin')
                             ->label('FIN')
-                            ->string(),
+                            ->validationAttribute('FIN')
+                            ->string()
+                            ->rule('max:5')
+                            ->unique()
+                            ->validationMessages(['unique' => self::deletedAircraftMessage('fin')]),
 
                         TextInput::make('hex_code')
                             ->label(__('aircraft.hex_code'))
-                            ->string(),
+                            ->string()
+                            ->rule('max:10'),
                     ])
                     ->aside()
                     ->description(__('filament.aircraft_identifiers_description'))
@@ -65,27 +79,65 @@ class AircraftForm
 
                 Section::make(__('filament.certified_weights'))
                     ->schema([
-                        TextInput::make('dow')
-                            ->label(__('aircraft.weights.dow'))
-                            ->numeric(),
+                        self::weightField('dow', __('aircraft.weights.dow')),
 
-                        TextInput::make('zfw')
-                            ->label(__('aircraft.weights.mzfw'))
-                            ->numeric(),
+                        self::weightField('zfw', __('aircraft.weights.mzfw')),
 
-                        TextInput::make('mtow')
-                            ->label(__('aircraft.weights.mtow'))
-                            ->numeric(),
+                        self::weightField('mtow', __('aircraft.weights.mtow')),
 
-                        TextInput::make('mlw')
-                            ->label(__('aircraft.weights.mlw'))
-                            ->numeric(),
+                        self::weightField('mlw', __('aircraft.weights.mlw')),
                     ])
                     ->aside()
                     ->description(__('filament.aircraft_certified_weights_description'))
                     ->columnSpanFull()
                     ->columns(2),
             ]);
+    }
+
+    /**
+     * Typed and shown in the admin's unit, stored in the internal one.
+     */
+    private static function weightField(string $name, string $label): TextInput
+    {
+        $display = fn (mixed $stored): ?float => blank($stored)
+            ? null
+            : round(Mass::make((float) $stored, config('phpvms.internal_units.mass'))->toUnit(setting('units.weight')));
+
+        return TextInput::make($name)
+            ->label($label)
+            ->suffix(fn (): string => setting('units.weight'))
+            ->numeric()
+            ->minValue(0)
+            ->maxValue(self::MAX_WEIGHT)
+            ->formatStateUsing(fn (?Aircraft $record): ?float => $display($record?->getRawOriginal($name)))
+            ->dehydrateStateUsing(function (mixed $state, ?Aircraft $record) use ($name, $display): mixed {
+                if (blank($state)) {
+                    return null;
+                }
+
+                // The form rounds, so an untouched field must not be converted back.
+                $stored = $record?->getRawOriginal($name);
+
+                return filled($stored) && (float) $state === $display($stored)
+                    ? $stored
+                    : Mass::make((float) $state, setting('units.weight'));
+            });
+    }
+
+    /**
+     * The unique indexes also count deleted aircraft, which the list hides.
+     * Null keeps Filament's own "already taken" message.
+     */
+    private static function deletedAircraftMessage(string $column): Closure
+    {
+        return function (mixed $state) use ($column): ?string {
+            $aircraft = Aircraft::onlyTrashed()->with('subfleet')->firstWhere($column, $state);
+
+            return $aircraft === null ? null : __('aircraft.taken_by_deleted', [
+                'aircraft' => $aircraft->name,
+                'subfleet' => (string) $aircraft->subfleet?->name,
+            ]);
+        };
     }
 
     /**
@@ -157,12 +209,16 @@ class AircraftForm
             TextInput::make('name')
                 ->label(__('common.name'))
                 ->required()
-                ->string(),
+                ->string()
+                ->rule('max:50'),
 
             TextInput::make('registration')
                 ->label(__('aircraft.registration'))
                 ->required()
-                ->string(),
+                ->string()
+                ->rule('max:10')
+                ->unique()
+                ->validationMessages(['unique' => self::deletedAircraftMessage('registration')]),
 
             Select::make('icao')
                 ->label('ICAO')

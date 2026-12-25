@@ -18,6 +18,7 @@ use App\Support\Days;
 use Carbon\Carbon;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
+use Closure;
 use DateTimeInterface;
 use Filafly\Icons\Phosphor\Enums\Phosphor;
 use Filament\Forms\Components\DatePicker;
@@ -61,11 +62,15 @@ class FlightForm
                             ->maxLength(10),
 
                         TextInput::make('pilot_pay')
+                            ->minValue(-999999.99)
+                            ->maxValue(999999.99)
                             ->label(__('flights.pilotpay'))
                             ->numeric()
                             ->helperText(__('filament.flight_pilot_pay_hint')),
 
                         Toggle::make('enabled')
+                            // The create page has no record; the flight number field checks it there.
+                            ->rule(fn (?Flight $record): Closure => self::enableRule($record))
                             ->label(__('common.enabled'))
                             ->belowLabel(__('filament.flight_enabled_hint'))
                             ->columnSpanFull()
@@ -114,12 +119,16 @@ class FlightForm
                                 ->airportRelationship('alt_airport'),
 
                             TextInput::make('level')
+                                ->minValue(0)
+                                ->maxValue(2147483647)
                                 ->label(__('flights.level'))
                                 ->integer()
                                 ->live(onBlur: true)
                                 ->suffix(__('common.feet_short')),
 
                             TextInput::make('distance')
+                                ->minValue(0)
+                                ->maxValue(999999)
                                 ->integer()
                                 ->live(onBlur: true)
                                 ->suffix(__('common.nautical_miles_short')),
@@ -262,6 +271,8 @@ class FlightForm
                 ->options(FlightType::class),
 
             TextInput::make('flight_number')
+                ->minValue(0)
+                ->rule(fn (?Flight $record, ?Page $livewire, Get $get): Closure => self::flightNumberRule($record, $livewire, $get))
                 ->label(__('flights.flightnumber'))
                 ->integer()
                 ->maxLength(4)
@@ -276,6 +287,8 @@ class FlightForm
             // 1..N with no repeats. `flights` bundles keep route_leg exactly as
             // permissive as it has always been -- both rules go quiet there.
             TextInput::make('route_leg')
+                ->minValue(0)
+                ->maxValue(2147483647)
                 ->label(__('flights.routeleg'))
                 ->integer()
                 ->required(fn (?Flight $record, ?Page $livewire): bool => self::parentBundleIsTour($record, $livewire))
@@ -296,6 +309,70 @@ class FlightForm
                 ->hintColor('warning')
                 ->hintIcon(Phosphor::WarningLight),
         ];
+    }
+
+    /**
+     * Why this identity cannot be an enabled flight, or null. Mirrors the
+     * `flights_dup_key_unique` index, which also counts deleted flights.
+     */
+    public static function duplicateError(mixed $bundleId, mixed $airlineId, mixed $number, mixed $code, mixed $leg, ?Flight $ignore = null): ?string
+    {
+        if ($ignore?->owner_type !== null || blank($bundleId) || blank($airlineId) || !is_numeric($number)) {
+            return null;
+        }
+
+        // The model stores an empty or zero code and leg as NULL.
+        $none = fn (mixed $value): bool => in_array($value, [null, '', 0, '0'], true);
+
+        $others = Flight::withTrashed()
+            ->when($ignore instanceof Flight, fn (Builder $query) => $query->whereKeyNot($ignore->getKey()))
+            ->whereNull('owner_type')
+            ->where(['enabled' => true, 'bundle_id' => $bundleId, 'airline_id' => $airlineId, 'flight_number' => (int) $number])
+            ->when($none($code), fn (Builder $query) => $query->where(fn (Builder $query) => $query->whereNull('route_code')->orWhere('route_code', '')))
+            ->when(!$none($code), fn (Builder $query) => $query->where('route_code', $code))
+            ->when($none($leg), fn (Builder $query) => $query->whereNull('route_leg'))
+            ->when(!$none($leg), fn (Builder $query) => $query->where('route_leg', (int) $leg))
+            ->get(['id', 'deleted_at']);
+
+        if ($others->isEmpty()) {
+            return null;
+        }
+
+        return $others->every->trashed()
+            ? __('filament.flights.duplicate_deleted')
+            : __('filament.flights.duplicate');
+    }
+
+    /** The same check for a saved flight that is about to be enabled. */
+    public static function enableRule(?Flight $record): Closure
+    {
+        return function (string $attribute, mixed $value, Closure $fail) use ($record): void {
+            if (!$record instanceof Flight || !$value) {
+                return;
+            }
+
+            $error = self::duplicateError($record->bundle_id, $record->airline_id, $record->flight_number, $record->route_code, $record->route_leg, $record);
+
+            if ($error !== null) {
+                $fail($error);
+            }
+        };
+    }
+
+    private static function flightNumberRule(?Flight $record, ?Page $livewire, Get $get): Closure
+    {
+        return function (string $attribute, mixed $value, Closure $fail) use ($record, $livewire, $get): void {
+            // The identity drawer has no enabled toggle.
+            if (!($get('enabled') ?? $record->enabled ?? true)) {
+                return;
+            }
+
+            $error = self::duplicateError(self::resolveParentBundle($record, $livewire)?->id, $get('airline_id'), $value, $get('route_code'), $get('route_leg'), $record);
+
+            if ($error !== null) {
+                $fail($error);
+            }
+        };
     }
 
     /**
