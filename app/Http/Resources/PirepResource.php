@@ -77,7 +77,11 @@ class PirepResource extends Resource
         $res['arr_airport'] = new AirportResource($this->arr_airport);
 
         $res['position'] = AcarsResource::make($this->whenLoaded('position'));
-        $res['comments'] = PirepCommentResource::collection($this->whenLoaded('comments'));
+        // An empty list, not a missing key, so clients that read it keep working
+        $res['comments'] = PirepCommentResource::collection($this->whenLoaded(
+            'comments',
+            fn () => $this->resource->commentsReadableBy($request->user()) ? $this->comments : [],
+        ));
         $res['user'] = UserResource::make($this->whenLoaded('user'));
 
         $res['flight'] = FlightResource::make($this->whenLoaded('flight'));
