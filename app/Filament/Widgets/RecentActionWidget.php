@@ -88,8 +88,10 @@ class RecentActionWidget extends TableWidget implements DynamicWidget
     private function records(): array
     {
         $records = [];
+        $viewer = auth()->user();
 
-        foreach (Pirep::query()->where('state', PirepState::PENDING)->with(['user:id,name', 'airline:id,icao,iata', 'dpt_airport:id,icao', 'arr_airport:id,icao'])->oldest('submitted_at')->limit(self::LIMIT)->get() as $pirep) {
+        // The dashboard permission alone does not open any of these records.
+        foreach (!$viewer?->can('view:pirep') ? [] : Pirep::query()->where('state', PirepState::PENDING)->with(['user:id,name', 'airline:id,icao,iata', 'dpt_airport:id,icao', 'arr_airport:id,icao'])->oldest('submitted_at')->limit(self::LIMIT)->get() as $pirep) {
             $records["pirep-{$pirep->id}"] = [
                 'color'   => 'warning',
                 'icon'    => Phosphor::ClockLight,
@@ -101,7 +103,7 @@ class RecentActionWidget extends TableWidget implements DynamicWidget
             ];
         }
 
-        foreach (User::pending()->oldest('created_at')->limit(self::LIMIT)->get() as $user) {
+        foreach (!$viewer?->can('view:user') ? [] : User::pending()->oldest('created_at')->limit(self::LIMIT)->get() as $user) {
             $records["user-{$user->id}"] = [
                 'color'   => 'info',
                 'icon'    => Phosphor::UserPlusLight,
@@ -113,7 +115,7 @@ class RecentActionWidget extends TableWidget implements DynamicWidget
             ];
         }
 
-        foreach (Aircraft::query()->where('status', AircraftStatus::MAINTENANCE)->with('subfleet:id,name')->limit(self::LIMIT)->get() as $aircraft) {
+        foreach (!$viewer?->can('view:aircraft') ? [] : Aircraft::query()->where('status', AircraftStatus::MAINTENANCE)->with('subfleet:id,name')->limit(self::LIMIT)->get() as $aircraft) {
             $records["aircraft-{$aircraft->id}"] = [
                 'color'   => 'warning',
                 'icon'    => Phosphor::WrenchLight,
