@@ -14,7 +14,7 @@ return [
     |
     */
 
-    'password'  => 'Le password devono essere lunghe almeno sei caratteri ed essere identiche al campo di conferma password.',
+    'password'  => 'Le password devono essere lunghe almeno otto caratteri ed essere identiche al campo di conferma password.',
     'reset'     => 'La tua password è stata resettata!',
     'sent'      => 'Se esiste un account con questa email, ti abbiamo inviato un link per reimpostare la password.',
     'token'     => 'Questo token per resettare la password non è valido.',

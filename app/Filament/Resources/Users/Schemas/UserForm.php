@@ -25,6 +25,7 @@ use Filament\Schemas\Schema;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\Rules\Unique;
 
 class UserForm
@@ -189,6 +190,7 @@ class UserForm
                 ->label(__('auth.password'))
                 ->required(fn (string $operation): bool => $operation === 'create')
                 ->password()
+                ->rule(Password::default())
                 ->autocomplete('new-password')
                 ->columnSpanFull(),
         ];

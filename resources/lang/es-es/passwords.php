@@ -15,7 +15,7 @@ return [
     |
     */
 
-    'password'  => 'Las contraseñas deben tener al menos seis caracteres y coincidir con la confirmación.',
+    'password'  => 'Las contraseñas deben tener al menos ocho caracteres y coincidir con la confirmación.',
     'reset'     => '¡Tu contraseña ha sido restablecida!',
     'sent'      => 'Si existe una cuenta con ese correo electrónico, le hemos enviado un enlace para restablecer la contraseña.',
     'token'     => 'Este token de restablecimiento de contraseña no es válido.',

@@ -14,7 +14,7 @@ return [
     |
     */
 
-    'password'  => 'Passwörter müssen mindestens sechs Zeichen lang sein und mit der Bestätigung übereinstimmen.',
+    'password'  => 'Passwörter müssen mindestens acht Zeichen lang sein und mit der Bestätigung übereinstimmen.',
     'reset'     => 'Dein Passwort wurde zurückgesetzt!',
     'sent'      => 'Falls ein Konto mit dieser E-Mail-Adresse existiert, haben wir dir einen Link zum Zurücksetzen des Passworts geschickt.',
     'token'     => 'Dieser Token zum Zurücksetzen des Passworts ist ungültig.',

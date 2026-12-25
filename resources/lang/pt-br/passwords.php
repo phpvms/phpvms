@@ -14,7 +14,7 @@ return [
     |
     */
 
-    'password'  => 'As senhas devem ter pelo menos seis caracteres e corresponder à confirmação.',
+    'password'  => 'As senhas devem ter pelo menos oito caracteres e corresponder à confirmação.',
     'reset'     => 'Sua senha foi alterada!',
     'sent'      => 'Se existir uma conta com esse email, enviamos um link de redefinição de senha.',
     'token'     => 'Este token de redefinição de senha é inválido.',

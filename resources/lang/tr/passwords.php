@@ -14,7 +14,7 @@ return [
     |
     */
 
-    'password'  => 'Şifre en az 6 karakter ve onaylanan ile aynı olmalıdır.',
+    'password'  => 'Şifre en az 8 karakter ve onaylanan ile aynı olmalıdır.',
     'reset'     => 'Şifreniz yenilendi!',
     'sent'      => 'Bu eposta adresine ait bir hesap varsa, şifre yenileme bağlantısı gönderildi.',
     'token'     => 'Yenileme kodu artık geçerli değil!',

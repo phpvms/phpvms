@@ -27,6 +27,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator as ValidatorFacade;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rules\Password;
 use Illuminate\View\View;
 use RuntimeException;
 
@@ -135,7 +136,7 @@ class RegisterController extends Controller
             'email'           => 'required|email|max:255|unique:users,email',
             'airline_id'      => 'required',
             'home_airport_id' => 'required',
-            'password'        => $oauthRegistration ? 'nullable' : 'required|min:5|confirmed',
+            'password'        => $oauthRegistration ? 'nullable' : ['required', 'confirmed', Password::default()],
             'toc_accepted'    => 'accepted',
             'country'         => ['nullable', 'string', Countries::rule()],
         ];
