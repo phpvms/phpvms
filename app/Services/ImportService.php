@@ -186,6 +186,15 @@ class ImportService extends Service
     public function importFlights(string $csv_file, ?string $delete_previous = null): array
     {
         if (!in_array($delete_previous, [null, '', '0'], true)) {
+            // Both deletes below skip model events, so FlightObserver never sees them.
+            // The import form also sends 'none', which deletes nothing.
+            if (in_array($delete_previous, ['all', 'core'], true)) {
+                app(BidService::class)->removeBidsForFlights(Flight::query()
+                    ->whereHas('bids')
+                    ->when($delete_previous === 'core', fn ($query) => $query->whereNull('owner_type'))
+                    ->get());
+            }
+
             // If delete_previous contains all, then delete everything
             if ($delete_previous === 'all') {
                 // MySQL refuses to TRUNCATE a table that any foreign key points

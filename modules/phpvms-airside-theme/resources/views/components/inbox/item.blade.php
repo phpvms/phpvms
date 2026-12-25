@@ -16,11 +16,15 @@
         'pirep_rejected' => ['x', 'bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300'],
         'reaction'       => ['smiley', 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'],
         'bid_removed'    => ['calendar-x', 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'],
+        'award', 'tour_completed' => [$line['type'] === 'award' ? 'trophy' : 'flag-checkered', 'bg-green-100 text-green-700 dark:bg-green-950 dark:text-green-300'],
+        'rank'           => ['medal', 'bg-primary-100 text-primary-700 dark:bg-primary-950 dark:text-primary-300'],
+        'tour_expired', 'bid_expired' => ['hourglass', 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'],
+        'bid_flight_deleted' => ['calendar-x', 'bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300'],
         default          => ['bell', 'bg-gray-100 text-dark-600 dark:bg-dark-700 dark:text-dark-200'],
     };
 
-    // The name and the flight stand out inside the translated sentence
-    $bold = collect([$actor?->name_private, $line['ident']])->filter()
+    // What the sentence names stands out: the writer, the flight, the award, tour or rank
+    $bold = collect([$actor?->name_private, $line['ident'], ...array_values(\Illuminate\Support\Arr::only($item->data, ['award', 'tour', 'old', 'new']))])->filter()
         ->mapWithKeys(fn (string $part): array => [e($part) => '<strong class="font-bold">'.e($part).'</strong>'])
         ->all();
     $title = strtr(e($line['title']), $bold);

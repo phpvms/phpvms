@@ -6,16 +6,26 @@ namespace App\Features\Inbox\Actions;
 
 use App\Features\Flights\Queries\VisibleFlights;
 use App\Features\Inbox\Inbox;
+use App\Features\Inbox\Notifications\AwardEarned;
+use App\Features\Inbox\Notifications\BidExpired;
+use App\Features\Inbox\Notifications\BidFlightDeleted;
 use App\Features\Inbox\Notifications\BidRemoved;
+use App\Features\Inbox\Notifications\RankChanged;
 use App\Features\Inbox\Notifications\ReactionAdded;
+use App\Features\Inbox\Notifications\TourCompleted;
+use App\Features\Inbox\Notifications\TourExpired;
 use App\Features\Reactions\Reactables;
+use App\Models\FlightBundle;
 use App\Models\Pirep;
 use App\Models\User;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 
 /**
  * Marks a notification read and returns where it leads, or null when its PIREP is
- * gone. A removed bid leads to the flight while the pilot can still open it. A hidden or deleted comment is left to the thread, which never shows it.
+ * gone.
+ * A removed or expired bid leads to the flight while the pilot can still open it.
+ * With no page to show (deleted flight or tour) it leads back to the inbox.
+ * A hidden or deleted comment is left to the thread, which never shows it.
  */
 final readonly class OpenNotification
 {
@@ -32,7 +42,23 @@ final readonly class OpenNotification
         $notification = $this->markRead->handle($user, $id);
         $data = $notification->data;
 
-        if ($notification->type === BidRemoved::class) {
+        $inbox = route('frontend.inbox.index', [], false);
+
+        if ($notification->type === BidFlightDeleted::class) {
+            return $inbox;
+        }
+
+        if (in_array($notification->type, [AwardEarned::class, RankChanged::class], true)) {
+            return route('frontend.profile.index', [], false);
+        }
+
+        if (in_array($notification->type, [TourCompleted::class, TourExpired::class], true)) {
+            return FlightBundle::query()->whereKey($data['bundle_id'] ?? null)->exists()
+                ? route('frontend.tours.show', $data['bundle_id'], false)
+                : $inbox;
+        }
+
+        if (in_array($notification->type, [BidRemoved::class, BidExpired::class], true)) {
             $flightId = $data['flight_id'] ?? null;
 
             return $flightId !== null && $this->flights->for($user)->whereKey($flightId)->exists()

@@ -10,6 +10,7 @@ use App\Filament\Forms\Components\AirportSelect;
 use App\Filament\Forms\StateCasts\DaysMaskStateCast;
 use App\Filament\Resources\FlightBundles\FlightBundleResource;
 use App\Models\Airport;
+use App\Models\Bid;
 use App\Models\Flight;
 use App\Models\FlightBundle;
 use App\Services\AirportService;
@@ -35,6 +36,7 @@ use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\HtmlString;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Unique;
@@ -318,6 +320,37 @@ class FlightForm
         }
 
         return trans_choice('filament.flights.tour_live_runs_warning', $count, ['count' => $count]);
+    }
+
+    /**
+     * What deleting these flights takes with it, for the confirmation dialog, or
+     * null when no pilot has a bid on any of them.
+     *
+     * @param array<int, string>|Builder<Flight> $flightIds
+     */
+    public static function deleteWarning(array|Builder $flightIds): ?string
+    {
+        // A tour in progress holds a bid on every leg it has yet to fly
+        $stake = Bid::query()
+            ->whereIn('flight_id', $flightIds)
+            ->toBase()
+            ->selectRaw('count(distinct user_id) as pilots, count(distinct user_tour_id) as tours')
+            ->first();
+
+        $pilots = (int) $stake->pilots;
+        $tours = (int) $stake->tours;
+
+        if ($pilots === 0) {
+            return null;
+        }
+
+        return implode(' ', array_filter([
+            trans_choice('filament.flights.delete_warning.pilots', $pilots, ['count' => $pilots]),
+            $tours > 0 ? trans_choice('filament.flights.delete_warning.tours', $tours, ['count' => $tours]) : null,
+            __('filament.flights.delete_warning.bids'),
+            $tours > 0 ? __('filament.flights.delete_warning.legs') : null,
+            __('filament.flights.delete_warning.restore'),
+        ]));
     }
 
     /**

@@ -5,12 +5,18 @@ declare(strict_types=1);
 namespace App\Features\Inbox;
 
 use App\Features\Comments\Notifications\CommentReported;
+use App\Features\Inbox\Notifications\AwardEarned;
+use App\Features\Inbox\Notifications\BidExpired;
+use App\Features\Inbox\Notifications\BidFlightDeleted;
 use App\Features\Inbox\Notifications\BidRemoved;
 use App\Features\Inbox\Notifications\CommentAdded;
 use App\Features\Inbox\Notifications\PirepAccepted;
 use App\Features\Inbox\Notifications\PirepCommented;
 use App\Features\Inbox\Notifications\PirepRejected;
+use App\Features\Inbox\Notifications\RankChanged;
 use App\Features\Inbox\Notifications\ReactionAdded;
+use App\Features\Inbox\Notifications\TourCompleted;
+use App\Features\Inbox\Notifications\TourExpired;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Notifications\DatabaseNotification;
@@ -29,6 +35,12 @@ final class Inbox
         PirepCommented::class,
         BidRemoved::class,
         ReactionAdded::class,
+        AwardEarned::class,
+        RankChanged::class,
+        TourCompleted::class,
+        TourExpired::class,
+        BidExpired::class,
+        BidFlightDeleted::class,
     ];
 
     /** @return Builder<DatabaseNotification> */

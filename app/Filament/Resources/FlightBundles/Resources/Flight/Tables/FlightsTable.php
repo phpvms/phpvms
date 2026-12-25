@@ -122,8 +122,10 @@ class FlightsTable
                     // the confirmation says who it affects. A null falls back to
                     // Filament's own confirmation text.
                     DeleteAction::make()
-                        ->modalDescription(fn (Flight $record): ?string => FlightForm::liveTourWarning($record->bundle)),
-                    ForceDeleteAction::make(),
+                        ->modalDescription(fn (Flight $record): ?string => FlightForm::deleteWarning([$record->id])
+                            ?? FlightForm::liveTourWarning($record->bundle)),
+                    ForceDeleteAction::make()
+                        ->modalDescription(fn (Flight $record): ?string => FlightForm::deleteWarning([$record->id])),
                     RestoreAction::make(),
                 ]),
             ])
@@ -202,8 +204,10 @@ class FlightsTable
                         })
                         ->deselectRecordsAfterCompletion(),
 
-                    DeleteBulkAction::make(),
-                    ForceDeleteBulkAction::make(),
+                    DeleteBulkAction::make()
+                        ->modalDescription(fn (Collection $records): ?string => FlightForm::deleteWarning($records->modelKeys())),
+                    ForceDeleteBulkAction::make()
+                        ->modalDescription(fn (Collection $records): ?string => FlightForm::deleteWarning($records->modelKeys())),
                     RestoreBulkAction::make(),
                 ]),
             ])

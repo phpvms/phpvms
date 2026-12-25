@@ -7,6 +7,7 @@ namespace App\Services\LegacyImporter;
 use App\Models\User;
 use App\Services\AircraftService;
 use App\Services\UserService;
+use Illuminate\Support\Facades\Context;
 use Override;
 
 class FinalizeImporter extends BaseImporter
@@ -57,9 +58,10 @@ class FinalizeImporter extends BaseImporter
         /** @var UserService $userSvc */
         $userSvc = app(UserService::class);
 
-        User::all()->each(function (User $user) use ($userSvc): void {
+        // Ranks an import works out are not news to anyone
+        Context::scope(fn () => User::all()->each(function (User $user) use ($userSvc): void {
             $userSvc->recalculateStats($user);
-        });
+        }), hidden: ['phpvms.importing' => true]);
     }
 
     /**

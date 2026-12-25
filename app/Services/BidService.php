@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Contracts\Service;
+use App\Events\BidFlightDeleted;
 use App\Exceptions\BidExistsForAircraft;
 use App\Features\AircraftHolds\Actions\HoldAircraft;
 use App\Features\AircraftHolds\Actions\ReleaseAircraft;
 use App\Features\AircraftHolds\Exceptions\AircraftAlreadyHeld;
 use App\Features\Bids\Actions\PlaceBid;
 use App\Features\Bids\Queries\EligibleAircraft;
+use App\Features\Tour\Models\UserTour;
 use App\Features\Tour\TourService;
 use App\Models\Aircraft;
 use App\Models\Bid;
@@ -230,15 +232,15 @@ class BidService extends Service
     /**
      * Remove a bid from a given flight
      */
-    public function removeBid(Flight $flight, User $user): void
+    public function removeBid(Flight $flight, User $user): bool
     {
-        DB::transaction(function () use ($flight, $user): void {
+        return DB::transaction(function () use ($flight, $user): bool {
             $lockedFlight = Flight::query()->whereKey($flight->id)->lockForUpdate()->first();
             if (!$lockedFlight instanceof Flight) {
-                return;
+                return false;
             }
 
-            $this->forgetBids(
+            $removed = $this->forgetBids(
                 Bid::query()
                     ->with('aircraft')
                     ->where('flight_id', $lockedFlight->id)
@@ -257,6 +259,8 @@ class BidService extends Service
             }
 
             $this->recomputeFlightBidState($lockedFlight);
+
+            return $removed > 0;
         });
     }
 
@@ -265,18 +269,26 @@ class BidService extends Service
      *
      * @param EloquentCollection<int, Bid> $bids
      */
-    public function forgetBids(EloquentCollection $bids): void
+    public function forgetBids(EloquentCollection $bids): int
     {
         if ($bids->isEmpty()) {
-            return;
+            return 0;
         }
 
-        DB::transaction(function () use ($bids): void {
-            foreach ($bids as $bid) {
-                app(ReleaseAircraft::class)->handleAllHeldBy($bid);
+        return DB::transaction(function () use ($bids): int {
+            // One check for the lot: many bids on one flight often hold nothing
+            $anyHeld = Aircraft::withTrashed()
+                ->where('held_by_type', $bids->first()->getMorphClass())
+                ->whereIn('held_by_id', array_map(strval(...), $bids->modelKeys()))
+                ->exists();
+
+            if ($anyHeld) {
+                foreach ($bids as $bid) {
+                    app(ReleaseAircraft::class)->handleAllHeldBy($bid);
+                }
             }
 
-            Bid::query()->whereKey($bids->modelKeys())->delete();
+            return Bid::query()->whereKey($bids->modelKeys())->delete();
         });
     }
 
@@ -288,11 +300,64 @@ class BidService extends Service
         }
     }
 
-    public function removeBidsForFlight(Flight $flight): void
+    /**
+     * The flights are being deleted: drop every bid on them and tell each pilot.
+     * Batched, so a popular flight does not cost a removeBid() per pilot.
+     *
+     * @param EloquentCollection<int, Flight> $flights
+     */
+    public function removeBidsForFlights(EloquentCollection $flights): void
     {
-        foreach (Bid::query()->where('flight_id', $flight->id)->with('user')->get() as $bid) {
-            if ($bid->user) {
-                $this->removeBid($flight, $bid->user);
+        $bids = DB::transaction(function () use ($flights): EloquentCollection {
+            $ids = $flights->modelKeys();
+
+            // With trashed: this runs after a soft delete
+            Flight::withTrashed()->whereKey($ids)->lockForUpdate()->get(['id']);
+
+            $bids = Bid::query()->with(['aircraft', 'user'])->whereIn('flight_id', $ids)->get();
+            if ($bids->isEmpty()) {
+                return $bids;
+            }
+
+            $this->forgetBids($bids);
+
+            if ((bool) setting('simbrief.only_bids', false)) {
+                SimBrief::query()
+                    ->whereIn('user_id', $bids->pluck('user_id'))
+                    ->whereIn('flight_id', $ids)
+                    ->whereNull('pirep_id')
+                    ->get()
+                    ->each->delete();
+            }
+
+            Flight::withTrashed()->whereKey($ids)->update(['has_bid' => false]);
+
+            return $bids;
+        });
+
+        if ($bids->isEmpty()) {
+            return;
+        }
+
+        // A run cannot finish with a deleted leg in it. Outside the transaction
+        // above: the tour side locks the pilot before any flight.
+        UserTour::query()
+            ->whereKey($bids->pluck('user_tour_id')->filter()->unique())
+            ->get()
+            ->each(fn (UserTour $tour) => app(TourService::class)->dropLegs($tour, $flights->modelKeys()));
+
+        $byId = $flights->loadMissing('airline')->keyBy('id');
+
+        foreach ($bids as $bid) {
+            $flight = $byId->get($bid->flight_id);
+
+            if ($flight instanceof Flight && $bid->user instanceof User) {
+                event(new BidFlightDeleted(
+                    $bid->user,
+                    $flight->id,
+                    $flight->ident,
+                    $flight->dpt_airport_id.' - '.$flight->arr_airport_id,
+                ));
             }
         }
     }
