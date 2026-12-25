@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Livewire;
 
+use App\Filament\Resources\Subfleets\Resources\Aircraft\AircraftResource;
 use App\Models\Aircraft;
 use App\Support\AircraftView\AircraftViewTabRegistry;
 use Filament\Support\Concerns\CanBeLazyLoaded;
@@ -41,8 +42,8 @@ class AircraftAddonTab extends Component
         try {
             $tab = array_column(app(AircraftViewTabRegistry::class)->ordered(), null, 'id')[$this->tab];
 
-            // Asked again: the user can lose the permission after the page has loaded.
-            if (isset($tab['visible']) && !$tab['visible']($this->aircraft)) {
+            // Asked again: this is its own request, and permissions can be lost after the page has loaded.
+            if (!AircraftResource::canEdit($this->aircraft) || isset($tab['visible']) && !$tab['visible']($this->aircraft)) {
                 return new HtmlString();
             }
 

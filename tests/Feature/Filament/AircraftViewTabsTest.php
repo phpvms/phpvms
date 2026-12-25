@@ -6,15 +6,17 @@ use App\Filament\Resources\Subfleets\Resources\Aircraft\AircraftResource;
 use App\Filament\Resources\Subfleets\Resources\Aircraft\Pages\EditAircraft;
 use App\Livewire\AircraftAddonTab;
 use App\Models\Aircraft;
+use App\Models\User;
 use App\Support\AircraftView\AircraftViewTabRegistry;
 use Database\Seeders\RolesPermissionsSeeder;
+use Filament\Facades\Filament;
 use Illuminate\Support\Facades\View;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 
 beforeEach(function (): void {
     $this->seed(RolesPermissionsSeeder::class);
-    createAdminUser();
+    $this->actingAs(createAdminUser());
 
     View::addNamespace('actabs', __DIR__.'/fixtures/aircraft-tabs');
     // An empty registry, whatever addons this checkout has enabled.
@@ -93,6 +95,17 @@ it('falls back to Details for a hidden or unknown tab', function (string $relati
         ->assertDontSee('ZZ-WEAR-TAB')
         ->assertSee('save-bar-ctn', false);
 })->with(['acme.wear', 'acme.nothing']);
+
+it('renders no panel for a user who may not edit the aircraft', function (): void {
+    registerAircraftTab();
+    $aircraft = Aircraft::factory()->create();
+
+    $this->actingAs(User::factory()->create());
+    // Policies only apply while Filament serves a request.
+    Filament::setServingStatus();
+
+    aircraftPanel($aircraft)->assertDontSee('TAB-PANEL-OK');
+});
 
 it('contains an addon view that throws or is missing', function (string $view): void {
     registerAircraftTab(['view' => $view]);
