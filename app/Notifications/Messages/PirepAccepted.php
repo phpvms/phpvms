@@ -30,17 +30,15 @@ class PirepAccepted extends Notification implements ShouldQueue
         );
     }
 
-    public function via($notifiable): array
+    public function via(object $notifiable): array
     {
         return ['mail'];
     }
 
     /**
      * Get the array representation of the notification.
-     *
-     * @param mixed $notifiable
      */
-    public function toArray($notifiable): array
+    public function toArray(object $notifiable): array
     {
         return [
             'pirep_id' => $this->pirep->id,

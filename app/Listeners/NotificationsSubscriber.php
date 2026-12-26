@@ -28,6 +28,7 @@ use App\Notifications\Notifiables\StaffBroadcast;
 use App\Services\CronService;
 use App\Services\EmailFailureReporter;
 use Illuminate\Auth\Events\Verified;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
@@ -47,7 +48,7 @@ class NotificationsSubscriber
      */
     protected function notifyAdmins(\App\Contracts\Notification $notification): void
     {
-        $admin_users = User::whereHas('roles', function ($query): void {
+        $admin_users = User::whereHas('roles', function (Builder $query): void {
             $query->where('name', Role::superAdminName());
         })->get();
 

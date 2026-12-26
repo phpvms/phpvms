@@ -25,7 +25,7 @@ class PirepDiverted extends Notification
      */
     public function __construct(private readonly Pirep $pirep) {}
 
-    public function via($notifiable): array
+    public function via(object $notifiable): array
     {
         return ['discord'];
     }
@@ -34,7 +34,7 @@ class PirepDiverted extends Notification
      * Send a Discord notification. The destination comes from the notifiable,
      * so this only builds content.
      */
-    public function toDiscord($notifiable): DiscordMessage
+    public function toDiscord(object $notifiable): DiscordMessage
     {
         $pirep = $this->pirep;
 
@@ -79,10 +79,8 @@ class PirepDiverted extends Notification
 
     /**
      * Get the array representation of the notification.
-     *
-     * @param mixed $notifiable
      */
-    public function toArray($notifiable): array
+    public function toArray(object $notifiable): array
     {
         return [
             'pirep_id' => $this->pirep->id,
