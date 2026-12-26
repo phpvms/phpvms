@@ -211,14 +211,15 @@ export function AirportPicker({ mode, disabled = false, hint: hintOverride }: Ai
           <div class="mb-2 flex flex-wrap gap-1.5">
             {selected.map((icao) => {
               const a = airportCache.value[icao];
-              const display = a !== undefined && a.name !== "" ? `${icao} — ${a.name}` : icao;
+              const code = a?.icao || icao;
+              const display = a !== undefined && a.name !== "" ? `${code} — ${a.name}` : code;
               return (
                 <span key={icao} class="chip chip--info chip--plain">
                   <span class="font-mono">{display}</span>
                   {!disabled && (
                     <button
                       type="button"
-                      aria-label={`Remove ${icao}`}
+                      aria-label={`Remove ${code}`}
                       class="hover:text-(--bad)"
                       onClick={() => removeAirport(icao)}
                     >
@@ -306,7 +307,7 @@ export function AirportPicker({ mode, disabled = false, hint: hintOverride }: Ai
                       checked={isSelected}
                       onChange={() => toggleAirport(a.id)}
                     />
-                    <span class="font-mono">{a.id}</span>
+                    <span class="font-mono">{a.icao || a.id}</span>
                     {a.name !== "" && <span class="text-(--ink-3)">{a.name}</span>}
                     {a.country !== null && (
                       <span class="text-xs text-(--ink-4)">· {a.country}</span>

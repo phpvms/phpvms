@@ -190,7 +190,7 @@ class BidsTable
                 $bid->user,
                 flightId: $flight?->id,
                 ident: $flight?->ident,
-                route: $flight instanceof Flight ? $flight->dpt_airport_id.' - '.$flight->arr_airport_id : null,
+                route: $flight instanceof Flight ? $flight->dpt_icao.' - '.$flight->arr_icao : null,
             ));
         }
     }

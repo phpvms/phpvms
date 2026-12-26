@@ -9,6 +9,7 @@ use App\Exceptions\AssetNotFound;
 use App\Http\Requests\SearchFlightsRequest;
 use App\Http\Resources\FlightResource;
 use App\Http\Resources\NavdataResource;
+use App\Http\Resources\SubfleetResource;
 use App\Models\Aircraft;
 use App\Models\Bid;
 use App\Models\Flight;
@@ -144,6 +145,9 @@ class FlightController extends Controller
         foreach ($flights as $flight) {
             $this->fareSvc->getReconciledFaresForFlight($flight);
         }
+
+        // One load for every flight's fleet, not one per flight.
+        $flights->getCollection()->loadMissing(array_map(fn (string $relation): string => 'subfleets.'.$relation, SubfleetResource::AIRPORTS));
 
         return FlightResource::collection($flights);
     }

@@ -17,6 +17,9 @@ use WeakMap;
  */
 class SubfleetResource extends Resource
 {
+    /** Eager load these on any list of subfleets this resource will serialise. */
+    public const array AIRPORTS = ['home', 'aircraft.airport', 'aircraft.home'];
+
     #[Override]
     public function toArray(Request $request)
     {
@@ -32,7 +35,7 @@ class SubfleetResource extends Resource
 
         $res['aircraft'] = $this->aircraftArrays($request);
 
-        return $res;
+        return $this->withAirportIcaos($res, columns: ['hub_id' => 'home']);
     }
 
     /**

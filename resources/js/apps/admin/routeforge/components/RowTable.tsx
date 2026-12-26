@@ -42,7 +42,7 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 
 import { computeArrTime } from "../lib/timezone";
-import { rows } from "../state/store";
+import { airportCache, rows } from "../state/store";
 import type { Row } from "../state/types";
 import { RowLintIcon } from "./RowLintIcon";
 
@@ -294,9 +294,9 @@ function RowItem({
             )}
           </span>
           <span class="font-mono text-xs text-(--ink-2)">
-            {row.dpt_airport_id}
+            {airportCache.value[row.dpt_airport_id]?.icao || row.dpt_airport_id}
             <span class="px-1 text-(--ink-4)">→</span>
-            {row.arr_airport_id}
+            {airportCache.value[row.arr_airport_id]?.icao || row.arr_airport_id}
           </span>
           {directionBadge}
         </div>

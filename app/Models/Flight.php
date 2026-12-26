@@ -7,6 +7,7 @@ use App\Contracts\Model;
 use App\Enums\FlightType;
 use App\Observers\FlightObserver;
 use App\Support\Days;
+use App\Traits\HasAirportCodes;
 use App\Traits\HasNanoIds;
 use BackedEnum;
 use Closure;
@@ -157,6 +158,8 @@ use UnitEnum;
 #[WithoutIncrementing]
 class Flight extends Model
 {
+    use HasAirportCodes;
+
     /** @use HasFactory<FlightFactory> */
     use HasFactory;
 

@@ -62,7 +62,7 @@ class RemoveExpiredBids extends Listener
                         $bid->user,
                         $bid->flight->id,
                         $bid->flight->ident,
-                        $bid->flight->dpt_airport_id.' - '.$bid->flight->arr_airport_id,
+                        $bid->flight->dpt_icao.' - '.$bid->flight->arr_icao,
                     ));
                 }
             });

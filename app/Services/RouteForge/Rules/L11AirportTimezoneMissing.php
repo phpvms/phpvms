@@ -52,7 +52,7 @@ final class L11AirportTimezoneMissing implements LintRule
                 ruleId: self::ID,
                 severity: self::SEVERITY,
                 message: __('filament.routeforge.lint.l11_timezone_missing', [
-                    'airports' => implode(', ', $missing),
+                    'airports' => implode(', ', array_map($ctx->airportCode(...), $missing)),
                 ]),
                 rowIndex: $row->index,
                 details: [

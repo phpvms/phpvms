@@ -15,6 +15,7 @@ use App\Features\Bids\Actions\PlaceBid;
 use App\Features\Bids\Queries\EligibleAircraft;
 use App\Features\Tour\Models\UserTour;
 use App\Features\Tour\TourService;
+use App\Http\Resources\SubfleetResource;
 use App\Models\Aircraft;
 use App\Models\Bid;
 use App\Models\Flight;
@@ -163,6 +164,14 @@ class BidService extends Service
                 $this->fareSvc->getReconciledFaresForFlight($bid->flight);
             }
         }
+
+        // One load for every bid's aircraft and fleet, not one per bid.
+        $bids->loadMissing([
+            'aircraft.airport',
+            'aircraft.home',
+            'aircraft.subfleet.home',
+            ...array_map(fn (string $relation): string => 'flight.subfleets.'.$relation, $loadSubfleets ? SubfleetResource::AIRPORTS : []),
+        ]);
 
         return $this->briefedFirst($bids);
     }
@@ -368,7 +377,7 @@ class BidService extends Service
                     $bid->user,
                     $flight->id,
                     $flight->ident,
-                    $flight->dpt_airport_id.' - '.$flight->arr_airport_id,
+                    $flight->dpt_icao.' - '.$flight->arr_icao,
                 ));
             }
         }

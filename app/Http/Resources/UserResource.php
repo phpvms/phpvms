@@ -16,7 +16,7 @@ class UserResource extends Resource
     #[Override]
     public function toArray($request)
     {
-        $this->resource->loadMissing('identities');
+        $this->resource->loadMissing(['identities', 'home_airport', 'current_airport']);
         $identityIds = $this->resource->identities->pluck('provider_user_id', 'connection_id');
 
         // Provider ids are private to the pilot and to user admins.
@@ -35,8 +35,8 @@ class UserResource extends Resource
             'ivao_id'           => $seesIds ? $identityIds->get('ivao') : null,
             'simbrief_username' => $this->simbrief_username,
             'rank_id'           => $this->rank_id,
-            'home_airport'      => $this->home_airport_id,
-            'curr_airport'      => $this->curr_airport_id,
+            'home_airport'      => $this->home_airport->icao ?? $this->home_airport_id,
+            'curr_airport'      => $this->current_airport->icao ?? $this->curr_airport_id,
             'last_pirep_id'     => $this->last_pirep_id,
             'flights'           => $this->flights,
             'flight_time'       => $this->flight_time,

@@ -30,7 +30,7 @@
                 <div><dt>Flight type</dt><dd>{{ FlightType::tryFrom($flight['flight_type'])?->getLabel() ?? $flight['flight_type'] }}</dd></div>
             @endif
             @if (filled($flight['alt_airport_id'] ?? null))
-                <div><dt>Alternate</dt><dd><span class="id">{{ $flight['alt_airport_id'] }}</span></dd></div>
+                <div><dt>Alternate</dt><dd><span class="id">{{ \App\Models\Airport::withTrashed()->find($flight['alt_airport_id'])?->icao ?? $flight['alt_airport_id'] }}</span></dd></div>
             @endif
             @if (filled($flight['dpt_time'] ?? null))
                 <div><dt>Departure</dt><dd><span class="id">{{ $flight['dpt_time'] }}</span></dd></div>

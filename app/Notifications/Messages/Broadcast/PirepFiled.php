@@ -60,8 +60,8 @@ class PirepFiled extends Notification implements ShouldQueue
     private function createFields(Pirep $pirep): array
     {
         $fields = [
-            __('notifications.discord.fields.dep_airport') => $pirep->dpt_airport_id,
-            __('notifications.discord.fields.arr_airport') => $pirep->arr_airport_id,
+            __('notifications.discord.fields.dep_airport') => $pirep->dpt_icao,
+            __('notifications.discord.fields.arr_airport') => $pirep->arr_icao,
             __('notifications.discord.fields.equipment')   => $pirep->aircraft->ident,
             __('notifications.discord.fields.flight_time') => Time::minutesToTimeString($pirep->flight_time),
         ];

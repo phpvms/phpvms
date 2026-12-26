@@ -36,7 +36,7 @@ class AircraftImporter extends Importer
                 ->rules(['max:4']),
             ImportColumn::make('airport')
                 ->guess(['airport_id'])
-                ->relationship(),
+                ->relationship(resolveUsing: fn (?string $state): ?Airport => self::airport($state)),
             ImportColumn::make('hub')
                 ->guess(['hub_id'])
                 ->relationship(resolveUsing: fn (?string $state): ?Airport => self::airport($state)),

@@ -19,6 +19,7 @@ use App\Events\PirepStatusChange;
 use App\Features\AircraftHolds\Contracts\HoldsAircraft;
 use App\Filament\Resources\Pireps\PirepResource;
 use App\Support\Units\Fuel;
+use App\Traits\HasAirportCodes;
 use App\Traits\HasNanoIds;
 use Database\Factories\PirepFactory;
 use Illuminate\Database\Eloquent\Attributes\WithoutIncrementing;
@@ -169,6 +170,7 @@ use Throwable;
 class Pirep extends Model implements HoldsAircraft
 {
     use AttributeEvents;
+    use HasAirportCodes;
 
     /** @use HasFactory<PirepFactory> */
     use HasFactory;

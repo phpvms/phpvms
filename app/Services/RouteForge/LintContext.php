@@ -6,6 +6,7 @@ namespace App\Services\RouteForge;
 
 use App\Enums\FlightType;
 use App\Models\Airline;
+use App\Models\Airport;
 use App\Models\Event;
 use App\Models\FlightBundle;
 use App\Models\Subfleet;
@@ -47,6 +48,14 @@ final readonly class LintContext
         public array $airlineStats,
         public ?FlightType $flightType = null,
     ) {}
+
+    /**
+     * The ICAO to print in a message for a row's airport id.
+     */
+    public function airportCode(string $id): string
+    {
+        return once(fn (): ?string => Airport::withTrashed()->whereKey($id)->value('icao')) ?: $id;
+    }
 
     /**
      * Convenience accessor for the batch-wide row count.

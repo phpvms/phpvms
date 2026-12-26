@@ -18,6 +18,9 @@ class BidResource extends Resource
     public function toArray(Request $request)
     {
         $res = parent::toArray($request);
+        if ($this->resource->relationLoaded('aircraft') && $this->aircraft !== null) {
+            $res['aircraft'] = $this->withAircraftIcaos($res['aircraft'], $this->aircraft);
+        }
         $res['flight'] = new BidFlightResource($this->flight);
 
         return $res;

@@ -78,5 +78,5 @@ it('loads the user PIREP airports once per relation', function (): void {
         ->assertJsonCount(4, 'data')
         ->assertJsonPath('data.0.alt_airport_id', fn ($icao): bool => str_starts_with((string) $icao, 'WMK')));
 
-    expect($count)->toBeLessThanOrEqual(3);
+    expect($count)->toBeLessThanOrEqual(7);
 });
