@@ -266,7 +266,8 @@ return [
     ],
 
     /**
-     * Available languages
+     * Available languages. `locale` is the standard code for the ones whose own code
+     * is not one: Laravel's plural rules and package translations go by that.
      */
     'languages' => [
         // First in the list is the default
@@ -281,6 +282,7 @@ return [
         'es-es' => [
             'display'   => 'Spanish (Spain)',
             'flag-icon' => 'es',
+            'locale'    => 'es',
         ],
         'fr' => [
             'display'   => 'French',
@@ -293,10 +295,12 @@ return [
         'pt-br' => [
             'display'   => 'Portuguese (Brazilian)',
             'flag-icon' => 'br',
+            'locale'    => 'pt_BR',
         ],
         'jp' => [
             'display'   => 'Japanese (日本語)',
             'flag-icon' => 'jp',
+            'locale'    => 'ja',
         ],
         'tr' => [
             'display'   => 'Turkish (Türkçe)',
