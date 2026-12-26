@@ -68,23 +68,53 @@ test('every translation key used in the code exists in English', function (): vo
     expect($missing)->toBe([]);
 });
 
-test('translations only use placeholders the English text has', function (string $locale): void {
-    $unknown = [];
+test('translations keep the placeholders of the English text', function (string $locale): void {
+    $placeholders = static function (string $text): array {
+        preg_match_all('/:[a-z_]+/i', $text, $matches);
 
-    foreach (glob(lang_path('en/*.php')) as $file) {
-        $group = basename($file, '.php');
-        $english = Arr::dot(Lang::get($group, [], 'en'));
+        return array_map(strtolower(...), $matches[0]);
+    };
+    // `:countm` is `:count` with a unit after it, so one may be the start of the other.
+    $hasMatch = static fn (string $placeholder, array $others): bool => array_any(
+        $others,
+        static fn (string $other): bool => str_starts_with($placeholder, $other) || str_starts_with($other, $placeholder),
+    );
 
-        foreach (Arr::dot((array) Lang::get($group, [], $locale)) as $key => $text) {
-            preg_match_all('/:[a-z_]+/i', is_string($text) && isset($english[$key]) ? $text : '', $matches);
+    $mismatches = [];
+    $files = [
+        ...glob(lang_path('en/*.php')),
+        ...glob(base_path('modules/phpvms-*/lang/en/*.php')),
+        ...glob(base_path('modules/phpvms-*/resources/lang/en/*.php')),
+    ];
 
-            foreach ($matches[0] as $placeholder) {
-                if (!str_contains(strtolower($english[$key]), strtolower($placeholder))) {
-                    $unknown[] = "{$group}.{$key}: {$placeholder}";
-                }
+    foreach ($files as $file) {
+        $translated = str_replace('/lang/en/', "/lang/{$locale}/", $file);
+        $texts = is_file($translated) ? Arr::dot(require $translated) : [];
+
+        foreach (Arr::dot(require $file) as $key => $english) {
+            if (!is_string($english) || !is_string($texts[$key] ?? null)) {
+                continue;
+            }
+
+            $expected = $placeholders($english);
+            $actual = $placeholders($texts[$key]);
+
+            if (!array_all($expected, static fn (string $name): bool => $hasMatch($name, $actual))
+                || !array_all($actual, static fn (string $name): bool => $hasMatch($name, $expected))) {
+                $mismatches[] = basename($file, '.php').'.'.$key;
             }
         }
     }
 
-    expect($unknown)->toBe([]);
+    expect($mismatches)->toBe([]);
 })->with(['de', 'es-es', 'fr', 'it', 'jp', 'pt-br', 'tr']);
+
+test('the mail footer names the button it is about', function (): void {
+    $this->view('layouts.seven.notifications.email', [
+        'actionText' => 'View PIREP',
+        'actionUrl'  => 'https://example.com',
+        'level'      => 'info',
+        'introLines' => [],
+        'outroLines' => [],
+    ])->assertSee('trouble clicking the "View PIREP" button');
+});
