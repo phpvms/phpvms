@@ -108,3 +108,13 @@
 .phpvms-legacy .pl-1 { padding-inline-start: 0.25rem; }
 .phpvms-legacy .pull-right { float: right; }
 .phpvms-legacy .pull-left { float: left; }
+
+.phpvms-legacy .modal:not(:popover-open) { display: none; }
+.phpvms-legacy .modal { width: min(36rem, 95vw); height: fit-content; margin: auto; padding: 0; background: var(--surface); color: inherit; border: 1px solid var(--line); border-radius: 0.75rem; }
+.phpvms-legacy .modal::backdrop { background: rgb(0 0 0 / 0.5); }
+.phpvms-legacy :is(.modal-header, .modal-body, .modal-footer) { padding: 0.75rem 1rem; }
+
+.phpvms-legacy :has(> .dropdown-menu) { position: relative; }
+.phpvms-legacy .dropdown-menu { display: none; position: absolute; z-index: 20; min-width: 10rem; padding: 0.375rem 0.75rem; background: var(--surface); border: 1px solid var(--line); border-radius: 0.5rem; }
+.phpvms-legacy .open > .dropdown-menu { display: block; }
+.phpvms-legacy .dropdown-menu-right { inset-inline-end: 0; }

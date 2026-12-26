@@ -1,0 +1,66 @@
+/* What 7.x add-on admin scripts expect from the old layout. Loads after jQuery, before the page's scripts. */
+(function ($) {
+  // Only decoration or gone: without these calls throwing, the rest of the page's script still runs.
+  const noop = function () { return this; };
+  ['select2', 'iCheck', 'editable', 'datetimepicker', 'datepicker', 'bdatepicker', 'tooltip', 'popover', 'pjax',
+    'collapse', 'button', 'alert', 'affix', 'carousel', 'scrollspy'].forEach((name) => { $.fn[name] = noop; });
+  $.fn.select2.defaults = { set: noop };
+  $.fn.editable.defaults = {};
+  window.Pikaday = function () {};
+  window.initPlugins = function () {};
+
+  // A modal is a native popover: top layer, backdrop and Escape come with it.
+  function toggleModal(el, show, relatedTarget) {
+    if (show === el.matches(':popover-open')) {
+      return;
+    }
+    if (!show) {
+      el.hidePopover();
+      return;
+    }
+    if (!el.hasAttribute('popover')) {
+      el.setAttribute('popover', 'auto');
+      el.addEventListener('toggle', (event) => $(el).trigger(event.newState === 'open' ? 'shown.bs.modal' : 'hidden.bs.modal'));
+    }
+    $(el).trigger($.Event('show.bs.modal', { relatedTarget }));
+    el.showPopover();
+  }
+
+  $.fn.modal = function (action) {
+    return this.each(function () {
+      toggleModal(this, action === 'toggle' ? !this.matches(':popover-open') : action !== 'hide' && action?.show !== false);
+    });
+  };
+  $.fn.dropdown = function (action) { return action === 'toggle' ? this.trigger('click') : this; };
+  $.fn.tab = function (action) { return action === 'show' ? this.trigger('click') : this; };
+
+  const target = (trigger) => $($(trigger).attr('data-target') || $(trigger).attr('href'));
+
+  $(document)
+    .on('click', '.phpvms-legacy [data-toggle="modal"]', function (event) {
+      event.preventDefault();
+      target(this).each((i, el) => toggleModal(el, true, this));
+    })
+    .on('click', '.phpvms-legacy [data-dismiss="modal"]', function () { $(this).closest('.modal').modal('hide'); })
+    .on('click', '.phpvms-legacy [data-dismiss="alert"]', function () { $(this).closest('.alert').remove(); })
+    .on('click', '.phpvms-legacy [data-toggle="tab"], .phpvms-legacy [data-toggle="pill"]', function (event) {
+      event.preventDefault();
+      $(this).closest('.nav, [role="tablist"]').find('.active').removeClass('active');
+      $(this).addClass('active').parent('li').addClass('active');
+      target(this).addClass('active').siblings('.tab-pane').removeClass('active');
+    })
+    // One handler for dropdowns, so that a click anywhere else closes them.
+    .on('click', (event) => {
+      const toggle = $(event.target).closest('.phpvms-legacy [data-toggle="dropdown"]');
+      $('.phpvms-legacy .dropdown-menu').parent('.open').not(toggle.parent()).removeClass('open');
+      if (toggle.length) {
+        event.preventDefault();
+        toggle.parent().toggleClass('open');
+      }
+    })
+    .on('keydown', (event) => {
+      if (event.key === 'Escape') {
+        $('.phpvms-legacy .dropdown-menu').parent('.open').removeClass('open');
+      }
+    });
+})(jQuery);
