@@ -86,7 +86,7 @@ it('does not let super admins remove themselves from the super admin role', func
     $admin = createAdminUser();
     $otherAdmin = createAdminUser();
     $this->actingAs($admin);
-    $superRole = Role::findByName(Role::superAdminName(), 'web');
+    $superRole = Role::where('name', Role::superAdminName())->firstOrFail();
 
     roleUsersTable($superRole)
         ->assertActionHidden(TestAction::make(DetachAction::class)->table($admin))
