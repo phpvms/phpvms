@@ -35,7 +35,7 @@ final class L9BatchOver50 implements LintRule
             new LintIssue(
                 ruleId: self::ID,
                 severity: self::SEVERITY,
-                message: __('filament.routeforge.lint.l9_batch_over_soft_cap', [
+                message: __('filament.routeforge.lint.l9_batch_over_50', [
                     'count'     => $count,
                     'threshold' => $threshold,
                 ]),
