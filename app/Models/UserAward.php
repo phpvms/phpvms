@@ -51,7 +51,7 @@ class UserAward extends Model
         'created' => AwardAwarded::class,
     ];
 
-    public $sortable = [
+    public array $sortable = [
         'award_id',
         'user_id',
         'created_at',

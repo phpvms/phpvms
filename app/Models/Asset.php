@@ -80,18 +80,18 @@ class Asset extends Model
      * this literal name would be ambiguous; AssetService rejects one at write
      * time.
      */
-    public const STORAGE_URL = 'url';
+    public const string STORAGE_URL = 'url';
 
     /**
      * The disk with no URL of its own: assets on it are reachable only through
      * an authenticated route. Also where an admin form stages an upload before
      * it becomes an asset.
      */
-    public const STORAGE_LOCAL = 'local';
+    public const string STORAGE_LOCAL = 'local';
 
-    public const PATH_PREFIX = 'assets';
+    public const string PATH_PREFIX = 'assets';
 
-    public const SOURCE_CORE = 'phpvms';
+    public const string SOURCE_CORE = 'phpvms';
 
     /**
      * The slots core itself consumes. A slot is a plain string, not an enum,
@@ -101,18 +101,18 @@ class Asset extends Model
      * format (see AssetService), because a slot becomes a directory name and a
      * URL segment downstream.
      */
-    public const SLOT_BRANDING = 'branding';
+    public const string SLOT_BRANDING = 'branding';
 
-    public const SLOT_AIRLINE_LOGO = 'airline-logo';
+    public const string SLOT_AIRLINE_LOGO = 'airline-logo';
 
     /** A rank's badge, keyed on the rank id. */
-    public const SLOT_RANK = 'rank';
+    public const string SLOT_RANK = 'rank';
 
     /** A flight bundle's hero image (tours page), keyed on the bundle id. */
-    public const SLOT_BUNDLE = 'flight-bundle';
+    public const string SLOT_BUNDLE = 'flight-bundle';
 
     /** An award's badge, keyed on the award id. */
-    public const SLOT_AWARD = 'award';
+    public const string SLOT_AWARD = 'award';
 
     /**
      * A user's own images — today just the avatar. Keyed on the user id, not on
@@ -121,7 +121,7 @@ class Asset extends Model
      * The ACARS contract still shows a client `key = "avatar"`, because a
      * client is only ever handed its own user.
      */
-    public const SLOT_USER = 'user';
+    public const string SLOT_USER = 'user';
 
     public $table = 'assets';
 

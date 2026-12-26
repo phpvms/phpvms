@@ -22,8 +22,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection as SupportCollection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Kyslik\ColumnSortable\Sortable;
@@ -167,9 +170,9 @@ class Flight extends Model
 
     public $table = 'flights';
 
-    public $hours;
+    public int|float|string|null $hours = null;
 
-    public $minutes;
+    public int|float|string|null $minutes = null;
 
     protected $fillable = [
         'id',
@@ -292,7 +295,7 @@ class Flight extends Model
     public function ident(): Attribute
     {
         return Attribute::make(
-            get: function ($_, $attrs): string {
+            get: function (mixed $_, array $attrs): string {
                 $flight_id = optional($this->airline)->code;
                 $flight_id .= $this->flight_number;
 
@@ -315,7 +318,7 @@ class Flight extends Model
     public function atc(): Attribute
     {
         return Attribute::make(
-            get: function ($_, $attrs): string {
+            get: function (mixed $_, array $attrs): string {
                 $flight_atc = optional($this->airline)->icao;
 
                 if (!empty($this->callsign)) {
@@ -467,7 +470,7 @@ class Flight extends Model
         return ($string === '' || $string === '0') ? null : $string;
     }
 
-    public function on_day($day): bool
+    public function on_day(int $day): bool
     {
         return ($this->days & $day) === $day;
     }
@@ -475,7 +478,7 @@ class Flight extends Model
     /**
      * Return a custom field value
      */
-    public function field($field_name): string
+    public function field(string $field_name): string
     {
         $field = $this->field_values->where('name', $field_name)->first();
         if ($field) {
@@ -492,7 +495,7 @@ class Flight extends Model
     public function days(): Attribute
     {
         return Attribute::make(
-            set: function ($value) {
+            set: function (array|int|string|null $value): int|string|null {
                 if (\is_array($value)) {
                     return Days::getDaysMask($value);
                 }
@@ -643,7 +646,7 @@ class Flight extends Model
         // SubfleetObserver) while the outer SoftDeletes scope hides it from the
         // result. Counting those dead rows as configuration would suppress the
         // rung below and leave the flight resolving to nothing for every pilot.
-        $hasLivePins = function ($sub): void {
+        $hasLivePins = function (QueryBuilder $sub): void {
             $sub->select(DB::raw(1))
                 ->from('flight_subfleet')
                 ->join('subfleets as pinned_subfleets', 'pinned_subfleets.id', '=', 'flight_subfleet.subfleet_id')
@@ -651,7 +654,7 @@ class Flight extends Model
                 ->where('flight_subfleet.flight_id', $this->id);
         };
 
-        $hasLiveBundleDefaults = function ($sub): void {
+        $hasLiveBundleDefaults = function (QueryBuilder $sub): void {
             $sub->select(DB::raw(1))
                 ->from('bundle_subfleet')
                 ->join('subfleets as bundled_subfleets', 'bundled_subfleets.id', '=', 'bundle_subfleet.subfleet_id')
@@ -670,7 +673,7 @@ class Flight extends Model
                 // SoftDeletes scope. That holds because this method builds the
                 // query itself; copying this closure somewhere that uses
                 // withTrashed() would need the join back.
-                $query->whereExists(function ($sub): void {
+                $query->whereExists(function (QueryBuilder $sub): void {
                     $sub->select(DB::raw(1))
                         ->from('flight_subfleet')
                         ->whereColumn('flight_subfleet.subfleet_id', 'subfleets.id')
@@ -681,7 +684,7 @@ class Flight extends Model
                     $unpinned->whereNotExists($hasLivePins)
                         ->where(function (Builder $inner) use ($hasLiveBundleDefaults): void {
                             // Rung 2 — the bundle's defaults.
-                            $inner->whereExists(function ($sub): void {
+                            $inner->whereExists(function (QueryBuilder $sub): void {
                                 $sub->select(DB::raw(1))
                                     ->from('bundle_subfleet')
                                     ->whereColumn('bundle_subfleet.subfleet_id', 'subfleets.id')
@@ -939,7 +942,7 @@ class Flight extends Model
     protected function withAccessibleSubfleets(Builder $query, User $user): Builder
     {
         $nested = [
-            'aircraft' => fn ($aq) => $aq->allowedFor($user),
+            'aircraft' => fn (Relation $aq) => $aq->allowedFor($user),
             'aircraft.bid',
             'fares',
         ];
@@ -976,15 +979,15 @@ class Flight extends Model
                 // `$inheritedLimit` rows. It carries the same `allowedFor`
                 // constraint, so it counts what the pilot could have seen, not
                 // what the bundle holds.
-                'bundle' => fn ($bq) => $bq->withTrashed()
-                    ->withCount(['subfleets' => fn ($cq) => $cq->allowedFor($user)]),
-                'bundle.subfleets' => fn ($sq) => $sq->allowedFor($user)
+                'bundle' => fn (Relation $bq) => $bq->withTrashed()
+                    ->withCount(['subfleets' => fn (Builder $cq) => $cq->allowedFor($user)]),
+                'bundle.subfleets' => fn (Relation $sq) => $sq->allowedFor($user)
                     ->with($nested)
                     ->orderBy('subfleets.id')
                     ->limit($inheritedLimit),
-                'subfleets' => fn ($sq) => $sq->allowedFor($user)->with($nested),
+                'subfleets' => fn (Relation $sq) => $sq->allowedFor($user)->with($nested),
             ])
-            ->afterQuery(function ($results) use ($callerLoadsBundle, $inheritedLimit) {
+            ->afterQuery(function (SupportCollection $results) use ($callerLoadsBundle, $inheritedLimit): SupportCollection {
                 // One hydrated Bundle backs every flight pointing at it, so a
                 // page of 100 flights on one over-capped bundle has to report
                 // that bundle once, not 100 times.

@@ -49,11 +49,11 @@ class MapLayer extends Model
     /** @use HasFactory<MapLayerFactory> */
     use HasFactory;
 
-    public const TYPE_RASTER = 'raster';
+    public const string TYPE_RASTER = 'raster';
 
-    public const TYPE_VECTOR = 'vector';
+    public const string TYPE_VECTOR = 'vector';
 
-    public const TYPE_BASEMAP = 'basemap';
+    public const string TYPE_BASEMAP = 'basemap';
 
     public $table = 'map_layers';
 

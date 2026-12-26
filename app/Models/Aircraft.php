@@ -159,7 +159,7 @@ class Aircraft extends Model
         'state',
     ];
 
-    public $sortable = [
+    public array $sortable = [
         'subfleet_id',
         'airport_id',
         'hub_id',
@@ -184,21 +184,21 @@ class Aircraft extends Model
     public function active(): Attribute
     {
         return Attribute::make(
-            get: fn ($_, $attr): bool => $attr['status'] === AircraftStatus::ACTIVE
+            get: fn (mixed $_, array $attr): bool => $attr['status'] === AircraftStatus::ACTIVE
         );
     }
 
     public function icao(): Attribute
     {
         return Attribute::make(
-            set: fn ($value): string => strtoupper((string) $value)
+            set: fn (?string $value): string => strtoupper((string) $value)
         );
     }
 
     public function ident(): Attribute
     {
         return Attribute::make(
-            get: fn ($_, $attrs): string => $attrs['registration'].' ('.$attrs['icao'].')'
+            get: fn (mixed $_, array $attrs): string => $attrs['registration'].' ('.$attrs['icao'].')'
         );
     }
 
@@ -208,7 +208,7 @@ class Aircraft extends Model
     public function landingTime(): Attribute
     {
         return Attribute::make(
-            get: function ($_, array $attrs) {
+            get: function (mixed $_, array $attrs) {
                 if (!array_key_exists('landing_time', $attrs)) {
                     return null;
                 }

@@ -26,7 +26,7 @@ use Override;
  * @property NavaidType|null $nav_type
  * @property int             $order
  * @property string|null     $name
- * @property string          $status
+ * @property string|null     $status
  * @property string|null     $log
  * @property float|null      $lat
  * @property float|null      $lon

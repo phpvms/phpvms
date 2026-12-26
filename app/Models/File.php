@@ -91,7 +91,7 @@ class File extends Model
     public function extension(): Attribute
     {
         return Attribute::make(
-            get: function ($_, $attrs) {
+            get: function (mixed $_, array $attrs) {
                 if (!$this->pathinfo) {
                     $this->pathinfo = pathinfo((string) $this->path);
                 }
@@ -107,7 +107,7 @@ class File extends Model
     public function filename(): Attribute
     {
         return Attribute::make(
-            get: function ($_, $attrs): string {
+            get: function (mixed $_, array $attrs): string {
                 if (!$this->pathinfo) {
                     $this->pathinfo = pathinfo((string) $this->path);
                 }
@@ -123,7 +123,7 @@ class File extends Model
     public function url(): Attribute
     {
         return Attribute::make(
-            get: function ($_, $attrs) {
+            get: function (mixed $_, array $attrs) {
                 if (Str::startsWith($this->path, 'http')) {
                     return $this->path;
                 }
@@ -150,7 +150,7 @@ class File extends Model
     public function isExternalFile(): Attribute
     {
         return Attribute::make(
-            get: fn ($value, array $attrs): bool => is_null($attrs['disk']) && !str_contains((string) $this->url, (string) config('app.url')),
+            get: fn (mixed $value, array $attrs): bool => is_null($attrs['disk']) && !str_contains((string) $this->url, (string) config('app.url')),
         );
     }
 
