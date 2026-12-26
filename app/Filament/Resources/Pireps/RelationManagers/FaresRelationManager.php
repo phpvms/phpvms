@@ -7,6 +7,7 @@ use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Override;
 
@@ -28,7 +29,7 @@ class FaresRelationManager extends RelationManager
         return $table
             ->recordTitleAttribute('code')
             ->paginated(false)
-            ->modifyQueryUsing(fn ($query) => $query->with(['fare', 'pirep']))
+            ->modifyQueryUsing(fn (Builder $query) => $query->with(['fare', 'pirep']))
             ->columns([
                 TextColumn::make('fare')
                     ->label(trans_choice('pireps.fare', 1))

@@ -27,7 +27,7 @@ class PageRevisionsRelationManager extends RelationManager
     /**
      * Tells the edit page to reload the draft it is showing.
      */
-    public const RESTORED_EVENT = 'page-revision-restored';
+    public const string RESTORED_EVENT = 'page-revision-restored';
 
     protected static string $relationship = 'revisions';
 

@@ -270,7 +270,7 @@ class FlightsTable
         $records->pluck('bundle_id')
             ->filter()
             ->unique()
-            ->each(fn ($bundleId): mixed => RecomputeBundleVisibility::dispatch((int) $bundleId));
+            ->each(fn (int|string $bundleId): mixed => RecomputeBundleVisibility::dispatch((int) $bundleId));
 
         Notification::make()
             ->title(__($enabled
@@ -307,7 +307,7 @@ class FlightsTable
         collect($oldBundleIds)
             ->push($bundleId)
             ->unique()
-            ->each(fn ($id): mixed => RecomputeBundleVisibility::dispatch((int) $id));
+            ->each(fn (int|string $id): mixed => RecomputeBundleVisibility::dispatch((int) $id));
 
         Notification::make()
             ->title(__('filament.flights.notifications.moved', [
@@ -332,7 +332,7 @@ class FlightsTable
             return;
         }
 
-        $ids = collect($subfleetIds)->map(fn ($id): int => (int) $id)->all();
+        $ids = collect($subfleetIds)->map(fn (int|string $id): int => (int) $id)->all();
 
         $records->each(function (Flight $flight) use ($ids, $attach): void {
             if ($attach) {
