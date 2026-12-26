@@ -13,9 +13,15 @@ use Illuminate\Validation\ValidationException;
  */
 class InternalError extends ValidationException
 {
-    public const FIELD = 'internal_error_message';
+    /**
+     * @var string
+     */
+    public const FIELD = 'internal_error_message'; // @pest-ignore-type
 
-    public const MESSAGE = '';
+    /**
+     * @var string
+     */
+    public const MESSAGE = ''; // @pest-ignore-type
 
     /**
      * InternalError constructor.

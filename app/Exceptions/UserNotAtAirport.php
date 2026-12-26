@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Exceptions;
 
 use App\Models\Airport;
@@ -7,7 +9,7 @@ use App\Models\User;
 
 class UserNotAtAirport extends AbstractHttpException
 {
-    public const MESSAGE = 'Pilot is not at the departure airport';
+    public const string MESSAGE = 'Pilot is not at the departure airport';
 
     public function __construct(
         private readonly User $user,

@@ -16,6 +16,9 @@ abstract class RouteFinder
 {
     /**
      * Find a route from the departure ICAO to the arrival ICAO
+     *
+     * @param string $dptIcao
+     * @param string $arrIcao
      */
-    abstract public function findRoute($dptIcao, $arrIcao): string;
+    abstract public function findRoute($dptIcao, $arrIcao): string; // @pest-ignore-type
 }

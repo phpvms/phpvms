@@ -15,5 +15,5 @@ class UserStatsChanged extends Event
      *   flights
      *   rank
      */
-    public function __construct(public User $user, public $stat_name, public $old_value) {}
+    public function __construct(public User $user, public string $stat_name, public mixed $old_value) {}
 }

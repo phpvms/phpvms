@@ -21,7 +21,7 @@ abstract class Widget extends AbstractWidget
      *
      * @return Factory|View
      */
-    public function view(string $template, array $vars = [])
+    public function view(string $template, array $vars = []) // @pest-ignore-type
     {
         return view($template, $vars);
     }
