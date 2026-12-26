@@ -98,8 +98,9 @@ return [
              *
              * For a complete list of available customization options, see https://github.com/spatie/db-dumper
              */
+            // The site's own connection, picked the same way as in config/database.php.
             'databases' => [
-                'mysql',
+                env('DB_CONNECTION', 'sqlite'),
             ],
         ],
 
