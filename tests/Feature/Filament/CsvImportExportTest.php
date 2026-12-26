@@ -63,9 +63,27 @@ it('imports its own export back to the same data', function (string $model, stri
     'blank hub' => [Airport::class, AirportExporter::class, AirportImporter::class, ['id' => 'KORD', 'icao' => 'KORD', 'hub' => false, 'country' => null]],
     'expenses'  => [Expense::class, ExpenseExporter::class, ExpenseImporter::class, ['flight_type' => ['J', 'F'], 'multiplier' => true]],
     'fares'     => [Fare::class, FareExporter::class, FareImporter::class, []],
+    'off fare'  => [Fare::class, FareExporter::class, FareImporter::class, ['active' => false]],
     'flights'   => [Flight::class, FlightExporter::class, FlightImporter::class, []],
     'subfleets' => [Subfleet::class, SubfleetExporter::class, SubfleetImporter::class, []],
 ]);
+
+it('keeps the same schedule in two bundles apart when it replaces the flights', function (): void {
+    $first = Flight::factory()->create();
+    $second = $first->replicate();
+    $second->bundle_id = FlightBundle::factory()->create()->id;
+    $second->save();
+
+    $bundles = [$first->bundle_id, $second->bundle_id];
+
+    // One by one, so the exporter may load their relations.
+    $flights = Flight::pluck('id')->map(fn (string $id): Flight => Flight::findOrFail($id));
+
+    $result = importCsv(FlightImporter::class, exportCsv(FlightExporter::class, $flights), ['deletePrevious' => 'all']);
+
+    expect($result['errors'])->toBe([])
+        ->and(Flight::pluck('bundle_id')->all())->toEqualCanonicalizing($bundles);
+});
 
 function flightsCsv(string ...$rows): string
 {

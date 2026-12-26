@@ -218,7 +218,22 @@ class FlightImporter extends Importer
             $match[$column] = $column === 'days' ? self::setDays($value) : (filled($value) ? $value : null);
         }
 
-        if (Flight::withTrashed()->where($match)->count() > 1) {
+        $bundleId = $this->data['bundle_id'] ?? null;
+
+        // Delete-first has no flight to move, so the same schedule in another
+        // bundle is another flight. Otherwise a changed bundle_id moves it.
+        if (self::isReplacing($this->options) && filled($bundleId)) {
+            $match['bundle_id'] = (int) $bundleId;
+        }
+
+        $count = Flight::withTrashed()->where($match)->count();
+
+        if ($count > 1 && filled($bundleId)) {
+            $match['bundle_id'] = (int) $bundleId;
+            $count = Flight::withTrashed()->where($match)->count() === 1 ? 1 : $count;
+        }
+
+        if ($count > 1) {
             throw new RowImportFailedException('More than one flight matches; add the route_code, route_leg and days columns.');
         }
 
