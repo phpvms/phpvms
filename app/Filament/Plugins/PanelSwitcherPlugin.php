@@ -10,6 +10,7 @@ use App\Features\Addons\Support\BootCache;
 use App\Features\LegacyAdmin\RequireAdminAccess;
 use App\Models\User;
 use App\Support\Branding;
+use App\Support\LegacyAbility;
 use App\Support\LegacyModuleLinks;
 use Filament\Contracts\Plugin;
 use Filament\Facades\Filament;
@@ -151,7 +152,13 @@ final class PanelSwitcherPlugin implements Plugin
 
             // matches() rather than match(): match() would rebind the current route's parameters.
             $target = Request::create('/'.$path);
-            $addon = $this->addonOf(collect(Route::getRoutes()->get('GET'))->first(fn (RoutingRoute $route): bool => !$route->isFallback && $route->matches($target)));
+            $route = collect(Route::getRoutes()->get('GET'))->first(fn (RoutingRoute $route): bool => !$route->isFallback && $route->matches($target));
+
+            if ($route !== null && !$this->passesAbility($route, $user)) {
+                continue;
+            }
+
+            $addon = $this->addonOf($route);
 
             if ($onOldPage
                 && Str::is([$path, $path.'/*'], request()->path())
@@ -179,6 +186,24 @@ final class PanelSwitcherPlugin implements Plugin
         }
 
         return $links;
+    }
+
+    /**
+     * The 7.x `ability:` rules on the link's route. The route itself still enforces every other check.
+     */
+    private function passesAbility(RoutingRoute $route, User $user): bool
+    {
+        foreach ($route->middleware() as $middleware) {
+            if (str_starts_with($middleware, 'ability:')) {
+                [$roles, $permissions] = array_pad(explode(',', Str::after($middleware, ':'), 2), 2, '');
+
+                if (!LegacyAbility::check($user, $roles, $permissions)) {
+                    return false;
+                }
+            }
+        }
+
+        return true;
     }
 
     /**

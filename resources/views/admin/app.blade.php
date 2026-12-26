@@ -23,6 +23,14 @@
     var BASE_URL = '{{ url('/') }}';
     var PHPVMS_USER_API_KEY = false;
     @yield('scripts_head')
+
+    // Bootstrap's JS is gone, so 7.x tabbed forms need this to reach their other panes.
+    $(document).on('click', '.phpvms-legacy [data-toggle="tab"], .phpvms-legacy [data-toggle="pill"]', function (event) {
+      event.preventDefault();
+      $(this).closest('.nav, [role="tablist"]').find('.active').removeClass('active');
+      $(this).addClass('active').parent('li').addClass('active');
+      $($(this).attr('data-target') || $(this).attr('href')).addClass('active').siblings('.tab-pane').removeClass('active');
+    });
   </script>
 
   <div class="phpvms-legacy">

@@ -114,3 +114,18 @@ test('the panel switcher lists a 7.x admin link once, and only for a user who ma
         ->assertSee('<strong>Module link</strong>', false)
         ->assertDontSee('Probe link');
 });
+
+test('the panel switcher hides a 7.x link whose ability rule the user fails', function (): void {
+    Route::middleware(['web', 'ability:admin,settings'])->get('admin/legacy-settings', fn (): string => 'settings');
+    app(ModuleService::class)->addAdminLink('Settings link', '/admin/legacy-settings');
+    app(ModuleService::class)->addAdminLink('Probe link', '/admin/legacy-probe');
+
+    Permission::firstOrCreate(['name' => 'view:dashboard']);
+    $staff = User::factory()->create();
+    $staff->givePermissionTo('view:dashboard');
+
+    $this->actingAs($staff)->get('/admin/legacy-probe')
+        ->assertOk()
+        ->assertSee('<strong>Probe link</strong>', false)
+        ->assertDontSee('Settings link');
+});
