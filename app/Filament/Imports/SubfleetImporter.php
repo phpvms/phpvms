@@ -2,6 +2,9 @@
 
 namespace App\Filament\Imports;
 
+use App\Enums\FuelType;
+use App\Models\Airline;
+use App\Models\Airport;
 use App\Models\Fare;
 use App\Models\Rank;
 use App\Models\Subfleet;
@@ -9,10 +12,10 @@ use App\Models\Typerating;
 use App\Services\FareService;
 use App\Services\FleetService;
 use App\Support\Utils;
+use Closure;
 use Filament\Actions\Imports\ImportColumn;
-use Filament\Actions\Imports\Importer;
-use Filament\Actions\Imports\Models\Import;
-use Illuminate\Support\Number;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Override;
 
 /**
@@ -22,13 +25,16 @@ class SubfleetImporter extends Importer
 {
     protected static ?string $model = Subfleet::class;
 
+    protected static ?string $naturalKey = 'type';
+
     public static function getColumns(): array
     {
         return [
             ImportColumn::make('airline')
-                ->relationship(resolveUsing: 'icao'),
+                ->relationship(resolveUsing: fn (?string $state): ?Airline => self::airline($state)),
             ImportColumn::make('hub')
-                ->relationship(resolveUsing: ['icao', 'id']),
+                ->guess(['hub_id'])
+                ->relationship(resolveUsing: fn (?string $state): ?Airport => self::airport($state)),
             ImportColumn::make('type')
                 ->requiredMapping()
                 ->rules(['required']),
@@ -44,7 +50,7 @@ class SubfleetImporter extends Importer
                 ->rules(['nullable', 'numeric']),
             ImportColumn::make('fuel_type')
                 ->numeric()
-                ->rules(['nullable', 'integer']),
+                ->rules(['nullable', 'integer', Rule::enum(FuelType::class)]),
             ImportColumn::make('ground_handling_multiplier')
                 ->numeric()
                 ->rules(['nullable', 'integer']),
@@ -66,11 +72,14 @@ class SubfleetImporter extends Importer
         ];
     }
 
-    protected function beforeUpdate(): void
+    #[Override]
+    public static function deleteExisting(mixed $choice): ?Closure
     {
-        if ($this->record->trashed()) {
-            $this->record->restore();
+        foreach (['bundle_subfleet', 'flight_subfleet', 'subfleet_rank', 'typerating_subfleet'] as $pivot) {
+            DB::table($pivot)->delete();
         }
+
+        return parent::deleteExisting($choice);
     }
 
     protected function afterSave(): void
@@ -91,20 +100,9 @@ class SubfleetImporter extends Importer
     #[Override]
     public function resolveRecord(): Subfleet
     {
-        return Subfleet::withTrashed()->firstOrNew([
-            'type' => $this->data['type'],
+        return $this->findOrNew([
+            'type' => $this->data['type'] ?? null,
         ]);
-    }
-
-    public static function getCompletedNotificationBody(Import $import): string
-    {
-        $body = 'Your subfleet import has completed and '.Number::format($import->successful_rows).' '.str('row')->plural($import->successful_rows).' imported.';
-
-        if (($failedRowsCount = $import->getFailedRowsCount()) !== 0) {
-            $body .= ' '.Number::format($failedRowsCount).' '.str('row')->plural($failedRowsCount).' failed to import.';
-        }
-
-        return $body;
     }
 
     /**

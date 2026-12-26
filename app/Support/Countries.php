@@ -60,6 +60,26 @@ class Countries
     }
 
     /**
+     * The code of a known country, hidden or not, given as its code or its name.
+     */
+    public static function codeFor(string $value): ?string
+    {
+        $value = mb_strtolower(trim($value));
+
+        if (isset(self::all()[$value])) {
+            return $value;
+        }
+
+        foreach (self::all() as $code => $country) {
+            if (mb_strtolower($country['name']) === $value) {
+                return (string) $code;
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * Every known country code, hidden or not, lowercase.
      *
      * @return list<string>

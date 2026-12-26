@@ -2,20 +2,21 @@
 
 namespace App\Filament\Resources\Subfleets\Pages;
 
-use App\Enums\ImportExportType;
 use App\Filament\Actions\Drawer;
-use App\Filament\Actions\ExportAction as OldExportAction;
-use App\Filament\Actions\ImportAction as OldImportAction;
+use App\Filament\Actions\ExportAction;
+use App\Filament\Actions\ImportAction;
+use App\Filament\Exports\AircraftExporter;
 use App\Filament\Exports\SubfleetExporter;
 use App\Filament\Imports\SubfleetImporter;
 use App\Filament\Resources\Subfleets\Schemas\SubfleetForm;
 use App\Filament\Resources\Subfleets\SubfleetResource;
+use App\Models\Aircraft;
 use App\Models\Subfleet;
 use Filafly\Icons\Phosphor\Enums\Phosphor;
 use Filament\Actions\CreateAction;
-use Filament\Actions\ExportAction;
-use Filament\Actions\ImportAction;
 use Filament\Resources\Pages\ListRecords;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Gate;
 use Override;
 
 class ListSubfleets extends ListRecords
@@ -26,19 +27,19 @@ class ListSubfleets extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
-            OldExportAction::make('old-export')
-                ->arguments(['resourceTitle' => 'subfleets', 'exportType' => ImportExportType::SUBFLEETS]),
-
-            OldImportAction::make('old-import')
-                ->arguments(['resourceTitle' => 'subfleets', 'importType' => ImportExportType::SUBFLEETS]),
-
             ImportAction::make('import')
-                ->visible(config('phpvms.use_queued_filament_imports'))
                 ->importer(SubfleetImporter::class),
 
             ExportAction::make('export')
-                ->visible(config('phpvms.use_queued_filament_imports'))
                 ->exporter(SubfleetExporter::class),
+
+            ExportAction::make('exportAllAircraft')
+                ->label('Export all aircraft to CSV')
+                ->modalHeading('Export all aircraft to CSV')
+                ->exporter(AircraftExporter::class)
+                ->authorize(fn (): bool => Gate::allows('viewAny', Aircraft::class))
+                // Without this the action would export the subfleet table.
+                ->modifyQueryUsing(fn (): Builder => AircraftExporter::modifyQuery(Aircraft::query())),
 
             Drawer::configure(
                 CreateAction::make()

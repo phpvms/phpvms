@@ -51,6 +51,7 @@ it('keeps the flight distance through an export and import in km', function (): 
     $flight = Flight::factory()->create(['distance' => 1000, 'days' => 0, 'route_code' => null, 'route_leg' => null]);
 
     $after = reimport($flight, FlightExporter::class, FlightImporter::class, [
+        'airline'       => 'airline.icao',
         'flight_number' => 'flight_number',
         'dpt_airport'   => 'dpt_airport.icao',
         'arr_airport'   => 'arr_airport.icao',

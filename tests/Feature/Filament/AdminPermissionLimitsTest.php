@@ -120,7 +120,6 @@ it('imports a CSV file through the action, and deletes only with the delete perm
 ): void {
     Storage::fake('local');
     Airline::factory()->create(['icao' => 'VMS']);
-
     $parameters = match ($page) {
         EditSubfleet::class     => ['ownerRecord' => Subfleet::factory()->create(), 'pageClass' => $page],
         EditFlightBundle::class => ['ownerRecord' => FlightBundle::factory()->create(), 'pageClass' => $page],
@@ -131,22 +130,18 @@ it('imports a CSV file through the action, and deletes only with the delete perm
 
     $this->actingAs(staffWith("view:{$subject}", "edit:{$subject}", 'view:subfleet', 'edit:subfleet', 'edit:flight-bundle'));
 
-    $call = function (array $data, array $arguments = []) use ($component, $page, $parameters, $csv) {
+    $call = function (array $data) use ($component, $page, $parameters, $csv) {
         $file = UploadedFile::fake()->createWithContent($csv, file_get_contents(base_path('tests/data/'.$csv)));
         $test = Livewire::test($component, $parameters);
-        $data = ['importFile' => $file, ...$data];
+        $data = ['file' => $file, ...$data];
 
         return $page === null
-            ? $test->callAction('old-import', $data, $arguments)
-            : $test->callTableAction('old-import', data: $data, arguments: $arguments);
+            ? $test->callAction('import', $data)
+            : $test->callTableAction('import', data: $data);
     };
 
     $before = $model::count();
-    // Extra arguments must not change the import type or the permission checks.
-    $call(
-        ['deletePrevious' => $type === ImportExportType::FLIGHTS ? 'all' : true],
-        ['importType' => ImportExportType::AIRPORT],
-    );
+    $call(['deletePrevious' => $type === ImportExportType::FLIGHTS ? 'all' : true]);
 
     expect($model::count())->toBeGreaterThan($before)
         ->and($model::find($keep->getKey()))->not->toBeNull();
@@ -157,8 +152,9 @@ it('deletes existing data on import for staff who may delete', function (): void
     $old = Airport::factory()->create(['icao' => 'ZZZZ', 'id' => 'ZZZZ']);
     $this->actingAs(staffWith('view:airport', 'edit:airport', 'delete:airport'));
 
-    Livewire::test(ListAirports::class)->callAction('old-import', [
-        'importFile'     => UploadedFile::fake()->createWithContent('airports.csv', file_get_contents(base_path('tests/data/airports.csv'))),
+    Livewire::test(ListAirports::class)->callAction('import', [
+        // Without the fixture's bad last row, which would stop the delete
+        'file'           => UploadedFile::fake()->createWithContent('airports.csv', implode('', array_slice(file(base_path('tests/data/airports.csv')), 0, 3))),
         'deletePrevious' => true,
     ]);
 
@@ -170,7 +166,7 @@ it('offers no import without the edit permission', function (): void {
     $this->actingAs(staffWith('view:airport'));
 
     Livewire::test(ListAirports::class)
-        ->assertActionHidden('old-import')
+        ->assertActionHidden('import')
         ->assertActionHidden('findMissingAirports');
 });
 

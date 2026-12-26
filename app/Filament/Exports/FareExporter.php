@@ -3,7 +3,6 @@
 namespace App\Filament\Exports;
 
 use App\Models\Fare;
-use Filament\Actions\Exports\ExportColumn;
 use Filament\Actions\Exports\Exporter;
 use Filament\Actions\Exports\Models\Export;
 use Illuminate\Support\Number;
@@ -25,7 +24,9 @@ class FareExporter extends Exporter
             ExportColumn::make('capacity'),
             ExportColumn::make('type'),
             ExportColumn::make('notes'),
-            ExportColumn::make('active'),
+            // As 0/1: false would be written blank.
+            ExportColumn::make('active')
+                ->formatStateUsing(fn (mixed $state): int => (int) $state),
         ];
     }
 

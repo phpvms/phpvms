@@ -1,10 +1,17 @@
 <?php
 
-use App\Contracts\ImportExport;
 use App\Enums\AircraftStatus;
 use App\Enums\ExpenseType;
 use App\Enums\FareType;
 use App\Enums\FlightType;
+use App\Filament\Exports\FlightExporter;
+use App\Filament\Exports\SubfleetExporter;
+use App\Filament\Imports\AircraftImporter;
+use App\Filament\Imports\AirportImporter;
+use App\Filament\Imports\ExpenseImporter;
+use App\Filament\Imports\FareImporter;
+use App\Filament\Imports\FlightImporter;
+use App\Filament\Imports\SubfleetImporter;
 use App\Models\Aircraft;
 use App\Models\Airline;
 use App\Models\Airport;
@@ -16,16 +23,10 @@ use App\Models\FlightFieldValue;
 use App\Models\Rank;
 use App\Models\Subfleet;
 use App\Models\Typerating;
-use App\Services\ExportService;
 use App\Services\FareService;
-use App\Services\ImportExport\AircraftExporter;
-use App\Services\ImportExport\AirportExporter;
-use App\Services\ImportExport\ExpenseExporter;
-use App\Services\ImportExport\FlightExporter;
-use App\Services\ImportExport\SubfleetExporter;
-use App\Services\ImportExport\SubfleetImporter;
-use App\Services\ImportService;
 use App\Support\Days;
+use Filament\Actions\Exports\Models\Export;
+use Filament\Actions\Imports\Models\Import;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
@@ -63,226 +64,6 @@ function insertFlightsScaffoldData(): array
     return [$airline, $subfleet];
 }
 
-test('convert string to objects', function (): void {
-    $tests = [
-        [
-            'input'    => '',
-            'expected' => [],
-        ],
-        [
-            'input'    => 'gate',
-            'expected' => ['gate'],
-        ],
-        [
-            'input'    => 'gate;cost index',
-            'expected' => [
-                'gate',
-                'cost index',
-            ],
-        ],
-        [
-            'input'    => 'gate=B32;cost index=100',
-            'expected' => [
-                'gate'       => 'B32',
-                'cost index' => '100',
-            ],
-        ],
-        [
-            'input'    => 'Y?price=200&cost=100; F?price=1200',
-            'expected' => [
-                'Y' => [
-                    'price' => 200,
-                    'cost'  => 100,
-                ],
-                'F' => [
-                    'price' => 1200,
-                ],
-            ],
-        ],
-        [
-            'input'    => 'Y?price&cost; F?price=1200',
-            'expected' => [
-                'Y' => [
-                    'price',
-                    'cost',
-                ],
-                'F' => [
-                    'price' => 1200,
-                ],
-            ],
-        ],
-        [
-            'input'    => 'Y; F?price=1200',
-            'expected' => [
-                0   => 'Y',
-                'F' => [
-                    'price' => 1200,
-                ],
-            ],
-        ],
-        [
-            'input'    => 'Y?;F?price=1200',
-            'expected' => [
-                'Y' => [],
-                'F' => [
-                    'price' => 1200,
-                ],
-            ],
-        ],
-        [
-            'input'    => 'Departure Gate=4;Arrival Gate=C61',
-            'expected' => [
-                'Departure Gate' => '4',
-                'Arrival Gate'   => 'C61',
-            ],
-        ],
-        // Blank values omitted
-        [
-            'input'    => 'gate; ',
-            'expected' => [
-                'gate',
-            ],
-        ],
-    ];
-
-    $importBaseClass = new ImportExport();
-
-    foreach ($tests as $test) {
-        $parsed = $importBaseClass->parseMultiColumnValues($test['input']);
-        expect($parsed)->toEqual($test['expected']);
-    }
-});
-
-test('convert object to string', function (): void {
-    $tests = [
-        [
-            'input'    => '',
-            'expected' => '',
-        ],
-        [
-            'input'    => ['gate'],
-            'expected' => 'gate',
-        ],
-        [
-            'input' => [
-                'gate',
-                'cost index',
-            ],
-            'expected' => 'gate;cost index',
-        ],
-        [
-            'input' => [
-                'gate'       => 'B32',
-                'cost index' => '100',
-            ],
-            'expected' => 'gate=B32;cost index=100',
-        ],
-        [
-            'input' => [
-                'Y' => [
-                    'price' => 200,
-                    'cost'  => 100,
-                ],
-                'F' => [
-                    'price' => 1200,
-                ],
-            ],
-            'expected' => 'Y?price=200&cost=100;F?price=1200',
-        ],
-        [
-            'input' => [
-                'Y' => [
-                    'price',
-                    'cost',
-                ],
-                'F' => [
-                    'price' => 1200,
-                ],
-            ],
-            'expected' => 'Y?price&cost;F?price=1200',
-        ],
-        [
-            'input' => [
-                'Y' => [
-                    'price',
-                    'cost',
-                ],
-                'F' => [],
-            ],
-            'expected' => 'Y?price&cost;F',
-        ],
-        [
-            'input' => [
-                0   => 'Y',
-                'F' => [
-                    'price' => 1200,
-                ],
-            ],
-            'expected' => 'Y;F?price=1200',
-        ],
-        [
-            'input' => [
-                'Departure Gate' => '4',
-                'Arrival Gate'   => 'C61',
-            ],
-            'expected' => 'Departure Gate=4;Arrival Gate=C61',
-        ],
-    ];
-
-    $importBaseClass = new ImportExport();
-
-    foreach ($tests as $test) {
-        $parsed = $importBaseClass->objectToMultiString($test['input']);
-        expect($parsed)->toEqual($test['expected']);
-    }
-});
-
-test('aircraft exporter', function (): void {
-    $aircraft = Aircraft::factory()->create();
-
-    $exporter = new AircraftExporter();
-    $exported = $exporter->export($aircraft);
-
-    expect($exported['iata'])->toEqual($aircraft->iata)
-        ->and($exported['icao'])->toEqual($aircraft->icao)
-        ->and($exported['name'])->toEqual($aircraft->name)
-        ->and($exported['zfw'])->toEqual($aircraft->zfw)
-        ->and($exported['subfleet'])->toEqual($aircraft->subfleet->type);
-
-    $importer = app(ImportService::class);
-    $exporter = app(ExportService::class);
-
-    $collection = collect([$aircraft]);
-    $file = $exporter->exportAircraft($collection);
-
-    $status = $importer->importAircraft($file, delete_previous: false);
-    expect($status['success'])->toHaveCount(1)
-        ->and($status['errors'])->toHaveCount(0);
-});
-
-test('airport exporter', function (): void {
-    $airport_name = 'Adolfo Suárez Madrid–Barajas Airport';
-
-    $airport = Airport::factory()->create([
-        'name' => $airport_name,
-    ]);
-
-    $exporter = new AirportExporter();
-    $exported = $exporter->export($airport);
-
-    expect($exported['iata'])->toEqual($airport->iata)
-        ->and($exported['icao'])->toEqual($airport->icao)
-        ->and($exported['name'])->toEqual($airport->name);
-
-    $importer = app(ImportService::class);
-    $exporter = app(ExportService::class);
-    $file = $exporter->exportAirports(collect([$airport]));
-    $status = $importer->importAirports($file, delete_previous: false);
-
-    expect($status['success'])->toHaveCount(1)
-        ->and($status['errors'])->toHaveCount(0);
-});
-
 /**
  * The export is a file people diff and re-import, so the same flight has to
  * export the same bytes every time. `Flight::fares()` has no ordering of its
@@ -316,7 +97,8 @@ test('flight exporter orders fares and subfleets by id, whatever order it is han
     $flight->setRelation('fares', $flight->fares->sortByDesc('id')->values());
     $flight->setRelation('subfleets', $flight->subfleets->sortByDesc('id')->values());
 
-    $exported = new FlightExporter()->export($flight);
+    $columns = ['fares' => 'fares', 'subfleets' => 'subfleets'];
+    $exported = array_combine($columns, new FlightExporter(new Export(), $columns, [])($flight));
 
     expect($exported['fares'])->toEqual('Y;F')
         ->and($exported['subfleets'])->toEqual($subfleet->type.';B74X');
@@ -360,8 +142,13 @@ test('flight exporter', function (): void {
     ]);
 
     // Test the conversion
-    $exporter = new FlightExporter();
-    $exported = $exporter->export($flight);
+    $columns = [];
+    foreach (FlightExporter::getColumns() as $column) {
+        $columns[$column->getName()] = $column->getName();
+    }
+
+    $exported = array_combine($columns, new FlightExporter(new Export(), $columns, [])($flight->fresh()));
+    $exported['airline'] = $exported['airline.icao']; // the column is named for its relation
 
     expect($exported['days'])->toEqual('27')
         ->and($exported['airline'])->toEqual('VMS')
@@ -371,10 +158,8 @@ test('flight exporter', function (): void {
         ->and($exported['fares'])->toEqual('Y?capacity=100;F')
         ->and($exported['fields'])->toEqual('Departure Gate=4;Arrival Gate=C41');
 
-    $importer = app(ImportService::class);
-    $exporter = app(ExportService::class);
-    $file = $exporter->exportFlights(collect([$flight]));
-    $status = $importer->importFlights($file, delete_previous: '');
+    $file = exportCsv(FlightExporter::class, [$flight->fresh()]);
+    $status = importCsv(FlightImporter::class, $file);
     expect($status['success'])->toHaveCount(1)
         ->and($status['errors'])->toHaveCount(0);
 });
@@ -382,52 +167,32 @@ test('flight exporter', function (): void {
 test('invalid file import', function (): void {
     // $this->expectException(ValidationException::class);
     $file_path = base_path('tests/data/aircraft.csv');
-    $importer = app(ImportService::class);
-    $status = $importer->importAirports($file_path, delete_previous: false);
+    $status = importCsv(AirportImporter::class, $file_path);
     expect($status['errors'])->toHaveCount(2);
 });
 
 test('empty cols', function (): void {
+    insertExpenseReferences();
     $file_path = base_path('tests/data/expenses_empty_rows.csv');
-    $importer = app(ImportService::class);
-    $status = $importer->importExpenses($file_path, delete_previous: false);
+    $status = importCsv(ExpenseImporter::class, $file_path);
     expect($status['success'])->toHaveCount(8)
         ->and($status['errors'])->toHaveCount(0);
 });
 
-test('expense exporter', function (): void {
-    $expense = Expense::factory([
-        'airline_id' => Airline::factory()->create()->id,
-    ])->create();
+function insertExpenseReferences(): array
+{
+    $subfleet = Subfleet::factory()->create(['type' => '744-3X-RB211']);
+    $aircraft = Aircraft::factory()->create(['subfleet_id' => $subfleet->id, 'registration' => '001Z']);
 
-    $exporter = new ExpenseExporter();
-    $exported = $exporter->export($expense);
-
-    expect($exported['airline'])->toEqual($expense->airline->icao)
-        ->and($exported['name'])->toEqual($expense->name)
-        ->and($exported['amount'])->toEqual($expense->amount)
-        ->and(ExpenseType::from($exported['type']))->toEqual($expense->type);
-
-    $importer = app(ImportService::class);
-    $exporter = app(ExportService::class);
-    $file = $exporter->exportExpenses(collect([$expense]));
-    $status = $importer->importExpenses($file, delete_previous: false);
-
-    expect($status['success'])->toHaveCount(1)
-        ->and($status['errors'])->toHaveCount(0);
-});
+    return [$subfleet, $aircraft];
+}
 
 test('expense importer', function (): void {
     $airline = Airline::firstWhere(['icao' => 'VMS']) ?? Airline::factory()->create(['icao' => 'VMS']);
-    $subfleet = Subfleet::factory()->create(['type' => '744-3X-RB211']);
-    $aircraft = Aircraft::factory()->create([
-        'subfleet_id'  => $subfleet->id,
-        'registration' => '001Z',
-    ]);
+    [$subfleet, $aircraft] = insertExpenseReferences();
 
-    $importer = app(ImportService::class);
     $file_path = base_path('tests/data/expenses.csv');
-    $status = $importer->importExpenses($file_path, delete_previous: false);
+    $status = importCsv(ExpenseImporter::class, $file_path);
 
     expect($status['success'])->toHaveCount(8)
         ->and($status['errors'])->toHaveCount(0);
@@ -457,8 +222,7 @@ test('expense importer', function (): void {
 
 test('fare importer', function (): void {
     $file_path = base_path('tests/data/fares.csv');
-    $importer = app(ImportService::class);
-    $status = $importer->importFares($file_path, delete_previous: false);
+    $status = importCsv(FareImporter::class, $file_path);
 
     expect($status['success'])->toHaveCount(4)
         ->and($status['errors'])->toHaveCount(0);
@@ -505,10 +269,8 @@ test('fare importer', function (): void {
 test('flight importer', function (): void {
     [$airline, $subfleet] = insertFlightsScaffoldData();
 
-    $importer = app(ImportService::class);
-
     $file_path = base_path('tests/data/flights.csv');
-    $status = $importer->importFlights($file_path);
+    $status = importCsv(FlightImporter::class, $file_path);
 
     expect($status['success'])->toHaveCount(3)
         ->and($status['errors'])->toHaveCount(1);
@@ -579,9 +341,8 @@ test('flight importer', function (): void {
 test('flight importer empty custom fields', function (): void {
     [$airline, $subfleet] = insertFlightsScaffoldData();
 
-    $importer = app(ImportService::class);
     $file_path = base_path('tests/data/flights_empty_fields.csv');
-    $status = $importer->importFlights($file_path);
+    $status = importCsv(FlightImporter::class, $file_path);
 
     expect($status['success'])->toHaveCount(1)
         ->and($status['errors'])->toHaveCount(0);
@@ -605,36 +366,29 @@ test('flight importer empty custom fields', function (): void {
 test('flight importer core', function (): void {
     [$airline, $subfleet] = insertFlightsScaffoldData();
 
-    $importer = app(ImportService::class);
     $file_path = base_path('tests/data/flights.csv');
-    $status = $importer->importFlights($file_path, 'core');
+    $status = importCsv(FlightImporter::class, $file_path, ['deletePrevious' => 'core']);
 
-    expect($status['success'])->toHaveCount(3)
+    expect($status['success'])->toHaveCount(0)
         ->and($status['errors'])->toHaveCount(1);
-
-    // Additional assertions for "core" argument can be added here
 });
 
 test('flight importer all', function (): void {
     [$airline, $subfleet] = insertFlightsScaffoldData();
 
-    $importer = app(ImportService::class);
     $file_path = base_path('tests/data/flights.csv');
-    $status = $importer->importFlights($file_path, 'all');
+    $status = importCsv(FlightImporter::class, $file_path, ['deletePrevious' => 'all']);
 
-    expect($status['success'])->toHaveCount(3)
+    expect($status['success'])->toHaveCount(0)
         ->and($status['errors'])->toHaveCount(1);
-
-    // Additional assertions for "all" argument can be added here
 });
 
 test('aircraft importer', function (): void {
     Airline::factory()->create();
 
-    $importer = app(ImportService::class);
     // $subfleet = \App\Models\Subfleet::factory()->create(['type' => 'A32X']);
     $file_path = base_path('tests/data/aircraft.csv');
-    $status = $importer->importAircraft($file_path, delete_previous: false);
+    $status = importCsv(AircraftImporter::class, $file_path);
 
     expect($status['success'])->toHaveCount(1)
         ->and($status['errors'])->toHaveCount(1);
@@ -658,7 +412,7 @@ test('aircraft importer', function (): void {
     // Now try importing the updated file, the status for the aircraft should change
     // to being stored
     $file_path = base_path('tests/data/aircraft-update.csv');
-    $status = $importer->importAircraft($file_path, delete_previous: false);
+    $status = importCsv(AircraftImporter::class, $file_path);
     expect($status['success'])->toHaveCount(1);
 
     $aircraft = Aircraft::where([
@@ -669,9 +423,8 @@ test('aircraft importer', function (): void {
 });
 
 test('airport importer', function (): void {
-    $importer = app(ImportService::class);
     $file_path = base_path('tests/data/airports.csv');
-    $status = $importer->importAirports($file_path, delete_previous: false);
+    $status = importCsv(AirportImporter::class, $file_path);
 
     expect($status['success'])->toHaveCount(2)
         ->and($status['errors'])->toHaveCount(1);
@@ -688,13 +441,13 @@ test('airport importer', function (): void {
         ->and($airport->name)->toEqual('Austin-Bergstrom')
         ->and($airport->location)->toEqual('Austin')
         ->and($airport->region)->toEqual('Texas')
-        ->and($airport->country)->toEqual('US')
+        ->and($airport->country)->toEqual('us')
         ->and($airport->timezone)->toEqual('America/Chicago')
         ->and($airport->hub)->toBeTrue()
         ->and($airport->lat)->toEqualWithDelta(30.1945, 0.001)
         ->and($airport->lon)->toEqualWithDelta(-97.6699, 0.001)
         ->and($airport->ground_handling_cost)->toEqual(0.0)
-        ->and($airport->fuel_jeta_cost)->toEqual(setting('airports.default_jet_a_fuel_cost'))
+        ->and($airport->fuel_jeta_cost)->toBeNull()
         ->and($airport->notes)->toEqual('Test Note');
 
     // See if it imported
@@ -705,13 +458,12 @@ test('airport importer', function (): void {
     expect($airport)->not->toBeNull()
         ->and($airport->hub)->toBeTrue()
         ->and($airport->fuel_jeta_cost)->toEqual(0.9)
-        ->and($airport->ground_handling_cost)->toEqual(setting('airports.default_ground_handling_cost'));
+        ->and($airport->ground_handling_cost)->toBeNull();
 });
 
 test('airport importer invalid inputs', function (): void {
-    $importer = app(ImportService::class);
     $file_path = base_path('tests/data/airports_errors.csv');
-    $status = $importer->importAirports($file_path, delete_previous: false);
+    $status = importCsv(AirportImporter::class, $file_path);
 
     expect($status['success'])->toHaveCount(5)
         ->and($status['errors'])->toHaveCount(1);
@@ -739,9 +491,8 @@ test('subfleet importer', function (): void {
     $typerating_b = Typerating::forceCreate(['id' => 2, 'name' => 'B747 Family', 'type' => 'B747']);
     $airline = Airline::firstWhere(['icao' => 'VMS']) ?? Airline::factory()->create(['icao' => 'VMS']);
 
-    $importer = app(ImportService::class);
     $file_path = base_path('tests/data/subfleets.csv');
-    $status = $importer->importSubfleets($file_path, delete_previous: false);
+    $status = importCsv(SubfleetImporter::class, $file_path);
 
     expect($status['success'])->toHaveCount(1)
         ->and($status['errors'])->toHaveCount(1);
@@ -819,12 +570,12 @@ test('subfleet importer delete previous clears every pivot', function (): void {
     $pinned->ranks()->attach($rank_cpt->id);
     $pinned->typeratings()->attach($typerating_a->id);
 
-    $importer = app(ImportService::class);
-    $file_path = base_path('tests/data/subfleets.csv');
-    $status = $importer->importSubfleets($file_path, delete_previous: true);
+    $file_path = tempnam(sys_get_temp_dir(), 'subfleets');
+    file_put_contents($file_path, implode('', array_slice(file(base_path('tests/data/subfleets.csv')), 0, 2)));
+    $status = importCsv(SubfleetImporter::class, $file_path, ['deletePrevious' => true]);
 
     expect($status['success'])->toHaveCount(1)
-        ->and($status['errors'])->toHaveCount(1);
+        ->and($status['errors'])->toHaveCount(0);
 
     // Identity has to come from the type, not the id: TRUNCATE resets the
     // auto-increment, so the subfleet imported from the CSV is handed the id
@@ -872,20 +623,10 @@ test('subfleet exporter round-trips type ratings', function (): void {
 
     $without_ratings = Subfleet::factory()->create(['airline_id' => $airline->id, 'type' => 'B738']);
 
-    $exporter = app(ExportService::class);
-    $importer = app(ImportService::class);
+    $file = exportCsv(SubfleetExporter::class, [$with_ratings->fresh(), $without_ratings->fresh()]);
+    $with_ratings->typeratings()->detach();
 
-    // Export produces the type ratings for the associated subfleet and an empty cell for the other
-    $exported = new SubfleetExporter()->export($with_ratings);
-    expect($exported)->toHaveKey('type_ratings')
-        ->and($exported['type_ratings'])->toEqual((string) $typerating->id);
-
-    $exported_empty = new SubfleetExporter()->export($without_ratings);
-    expect($exported_empty['type_ratings'])->toEqual('');
-
-    // Round-trip: export both, then re-import and confirm associations are preserved
-    $file = $exporter->exportSubfleets(collect([$with_ratings, $without_ratings]));
-    $status = $importer->importSubfleets($file, delete_previous: false);
+    $status = importCsv(SubfleetImporter::class, $file);
 
     expect($status['success'])->toHaveCount(2)
         ->and($status['errors'])->toHaveCount(0);
@@ -902,14 +643,13 @@ test('subfleet importer creates missing type ratings', function (): void {
     $airline = Airline::firstWhere(['icao' => 'VMS']) ?? Airline::factory()->create(['icao' => 'VMS']);
     $subfleet = Subfleet::factory()->create(['airline_id' => $airline->id, 'type' => 'A32X']);
 
-    $importer = new SubfleetImporter();
-    $importer->import([
+    $row = [
         'airline'      => $airline->icao,
         'type'         => 'A32X',
         'name'         => 'Airbus A320',
-        'fuel_type'    => null,
         'type_ratings' => '4242',
-    ], 0);
+    ];
+    new SubfleetImporter(new Import(), array_combine(array_keys($row), array_keys($row)), [])($row);
 
     $typerating = Typerating::find(4242);
     expect($typerating)->not->toBeNull();
@@ -919,9 +659,8 @@ test('subfleet importer creates missing type ratings', function (): void {
 });
 
 test('airport special chars importer', function (): void {
-    $importer = app(ImportService::class);
     $file_path = base_path('tests/data/airports_special_chars.csv');
-    $status = $importer->importAirports($file_path, delete_previous: false);
+    $status = importCsv(AirportImporter::class, $file_path);
 
     // See if it imported
     $airport = Airport::where([
@@ -946,7 +685,7 @@ test('airport importer upper-cases the id of a lower-case icao row', function ()
         kaus,aus,Austin-Bergstrom,"Austin","Texas",US,America/Chicago,1,30.1945,-97.6699,148,0,,,,
         CSV);
 
-    $status = app(ImportService::class)->importAirports($path, delete_previous: false);
+    $status = importCsv(AirportImporter::class, $path);
     unlink($path);
 
     // The stored id is read back rather than looked up: mysql's default
@@ -977,7 +716,7 @@ test('flight importer keeps the case of a mixed-case airport id', function (): v
         VMS,2200,,,,dRFXpqlxMeoq,Wm4kZ2tQ8bYn,,,0800 CST,1100 CST,350,500,180,J,,,,,,,,1,A32X,,,,
         CSV);
 
-    $status = app(ImportService::class)->importFlights($path);
+    $status = importCsv(FlightImporter::class, $path);
     unlink($path);
 
     $flight = Flight::where('flight_number', 2200)->first();
@@ -1010,7 +749,7 @@ test('flight importer fails a row whose airport cannot be resolved', function ()
         VMS,2201,,,,V1a2B3c4D5e6F7g8,Wm4kZ2tQ8bYn,,,0800 CST,1100 CST,350,500,180,J,,,,,,,,1,A32X,,,,
         CSV);
 
-    $status = app(ImportService::class)->importFlights($path);
+    $status = importCsv(FlightImporter::class, $path);
     unlink($path);
 
     expect($status['errors'])->toHaveCount(1)

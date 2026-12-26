@@ -20,12 +20,15 @@ use App\Features\Inbox\Notifications\TourExpired;
 use App\Features\Tour\Enums\TourStatus;
 use App\Features\Tour\Events\TourCompleted;
 use App\Features\Tour\Models\UserTour;
+use App\Filament\Imports\FlightImporter;
 use App\Filament\Resources\Users\Pages\EditUser;
 use App\Models\Aircraft;
+use App\Models\Airline;
 use App\Models\Airport;
 use App\Models\Award;
 use App\Models\Bid;
 use App\Models\Flight;
+use App\Models\FlightBundle;
 use App\Models\Pirep;
 use App\Models\Rank;
 use App\Models\Subfleet;
@@ -34,7 +37,6 @@ use App\Models\UserAward;
 use App\Services\Awards\Constraints\Operators\TourOperator;
 use App\Services\BidService;
 use App\Services\FlightService;
-use App\Services\ImportService;
 use App\Services\PirepService;
 use App\Services\UserService;
 use Database\Seeders\RolesPermissionsSeeder;
@@ -335,6 +337,15 @@ it('leaves a PIREP in progress on a deleted flight as it was, and it can still b
         ->and(itemsFor($pilot))->toBe([BidFlightDeleted::class]);
 });
 
+function csvWithOneNewFlight(): string
+{
+    $airline = Airline::factory()->create();
+    $airport = Airport::factory()->create();
+    FlightBundle::query()->firstOrCreate(['name' => 'Default']);
+
+    return "airline,flight_number,dpt_airport,arr_airport,flight_type\n{$airline->icao},9,{$airport->icao},{$airport->icao},J\n";
+}
+
 it('notifies once for each bid on the cron and CSV import paths, and not at all for a bundle', function (?string $delete): void {
     $flight = Flight::factory()->create(match ($delete) {
         // A reposition flight with no diverted PIREP left behind it
@@ -351,8 +362,8 @@ it('notifies once for each bid on the cron and CSV import paths, and not at all 
         app(FlightService::class)->removeExpiredRepositionFlights();
     } else {
         $csv = tempnam(sys_get_temp_dir(), 'flights');
-        file_put_contents($csv, "airline,flight_number,dpt_airport,arr_airport\n");
-        app(ImportService::class)->importFlights($csv, $delete);
+        file_put_contents($csv, csvWithOneNewFlight());
+        importCsv(FlightImporter::class, $csv, ['deletePrevious' => $delete]);
         unlink($csv);
     }
 
@@ -364,9 +375,9 @@ it('keeps every bid when the import form says to delete none', function (): void
     $flight = Flight::factory()->create();
     $pilot = bidOn($flight);
     $csv = tempnam(sys_get_temp_dir(), 'flights');
-    file_put_contents($csv, "airline,flight_number,dpt_airport,arr_airport\n");
+    file_put_contents($csv, csvWithOneNewFlight());
 
-    app(ImportService::class)->importFlights($csv, 'none');
+    importCsv(FlightImporter::class, $csv, ['deletePrevious' => 'none']);
     unlink($csv);
 
     expect(Bid::query()->count())->toBe(1)->and(itemsFor($pilot))->toBe([]);

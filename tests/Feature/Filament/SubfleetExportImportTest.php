@@ -18,7 +18,7 @@ it('exports the subfleet hub as its icao', function (): void {
     $labels = array_map(fn (ExportColumn $column): ?string => $column->getLabel(), SubfleetExporter::getColumns());
     $row = array_combine($labels, SubfleetExporter::test()->export($subfleet->fresh()));
 
-    expect($row['Hub'])->toBe('KJFK');
+    expect($row['hub_id'])->toBe('KJFK');
 });
 
 it('imports the subfleet hub from its icao or its id', function (string $value): void {

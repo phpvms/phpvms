@@ -2,11 +2,10 @@
 
 namespace App\Filament\Imports;
 
+use App\Enums\FareType;
 use App\Models\Fare;
 use Filament\Actions\Imports\ImportColumn;
-use Filament\Actions\Imports\Importer;
-use Filament\Actions\Imports\Models\Import;
-use Illuminate\Support\Number;
+use Illuminate\Validation\Rule;
 use Override;
 
 /**
@@ -15,6 +14,8 @@ use Override;
 class FareImporter extends Importer
 {
     protected static ?string $model = Fare::class;
+
+    protected static ?string $naturalKey = 'code';
 
     public static function getColumns(): array
     {
@@ -46,38 +47,22 @@ class FareImporter extends Importer
             ImportColumn::make('type')
                 ->requiredMapping()
                 ->numeric()
-                ->rules(['required', 'integer']),
+                ->rules(['required', 'integer', Rule::enum(FareType::class)]),
             ImportColumn::make('notes'),
             ImportColumn::make('active')
                 ->requiredMapping()
                 ->boolean()
-                ->rules(['required', 'boolean']),
+                // Older exports wrote false as a blank cell.
+                ->rules(['nullable', 'boolean'])
+                ->fillRecordUsing(fn (Fare $record, ?bool $state): bool => $record->active = (bool) $state),
         ];
     }
 
     #[Override]
     public function resolveRecord(): Fare
     {
-        return Fare::withTrashed()->firstOrNew([
-            'code' => $this->data['code'],
+        return $this->findOrNew([
+            'code' => $this->data['code'] ?? null,
         ]);
-    }
-
-    protected function beforeUpdate(): void
-    {
-        if ($this->record->trashed()) {
-            $this->record->restore();
-        }
-    }
-
-    public static function getCompletedNotificationBody(Import $import): string
-    {
-        $body = 'Your fare import has completed and '.Number::format($import->successful_rows).' '.str('row')->plural($import->successful_rows).' imported.';
-
-        if (($failedRowsCount = $import->getFailedRowsCount()) !== 0) {
-            $body .= ' '.Number::format($failedRowsCount).' '.str('row')->plural($failedRowsCount).' failed to import.';
-        }
-
-        return $body;
     }
 }

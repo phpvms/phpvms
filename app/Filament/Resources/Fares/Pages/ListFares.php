@@ -2,9 +2,8 @@
 
 namespace App\Filament\Resources\Fares\Pages;
 
-use App\Enums\ImportExportType;
-use App\Filament\Actions\ExportAction as OldExportAction;
-use App\Filament\Actions\ImportAction as OldImportAction;
+use App\Filament\Actions\ExportAction;
+use App\Filament\Actions\ImportAction;
 use App\Filament\Exports\FareExporter;
 use App\Filament\Imports\FareImporter;
 use App\Filament\Resources\Fares\FareResource;
@@ -12,8 +11,6 @@ use App\Models\Flight;
 use Filafly\Icons\Phosphor\Enums\Phosphor;
 use Filament\Actions\Action;
 use Filament\Actions\CreateAction;
-use Filament\Actions\ExportAction;
-use Filament\Actions\ImportAction;
 use Filament\Forms\Components\Select;
 use Filament\Resources\Pages\ListRecords;
 use Filament\Schemas\Components\Utilities\Get;
@@ -30,18 +27,10 @@ class ListFares extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
-            OldExportAction::make('old-export')
-                ->arguments(['resourceTitle' => 'fares', 'exportType' => ImportExportType::FARES]),
-
-            OldImportAction::make('old-import')
-                ->arguments(['resourceTitle' => 'fares', 'importType' => ImportExportType::FARES]),
-
             ImportAction::make('import')
-                ->visible(config('phpvms.use_queued_filament_imports'))
                 ->importer(FareImporter::class),
 
             ExportAction::make('export')
-                ->visible(config('phpvms.use_queued_filament_imports'))
                 ->exporter(FareExporter::class),
 
             CreateAction::make()

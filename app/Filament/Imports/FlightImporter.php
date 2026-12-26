@@ -2,25 +2,32 @@
 
 namespace App\Filament\Imports;
 
-use App\Models\Airport;
+use App\Enums\FlightType;
+use App\Filament\Resources\FlightBundles\Resources\Flight\Schemas\FlightForm;
+use App\Models\Airline;
 use App\Models\Fare;
 use App\Models\Flight;
 use App\Models\FlightBundle;
 use App\Models\Subfleet;
 use App\Services\AirportService;
+use App\Services\BidService;
 use App\Services\FareService;
 use App\Services\FlightService;
 use App\Support\Days;
 use App\Support\FlightTimeParser;
 use App\Support\Units\Distance;
 use App\Support\Utils;
+use Closure;
 use Filament\Actions\Imports\Exceptions\RowImportFailedException;
 use Filament\Actions\Imports\ImportColumn;
-use Filament\Actions\Imports\Importer;
-use Filament\Actions\Imports\Models\Import;
+use Filament\Forms\Components\Field;
 use Filament\Forms\Components\Select;
+use Filament\Resources\RelationManagers\RelationManager;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Number;
+use Illuminate\Validation\Rule;
+use Livewire\Component;
 use Override;
 
 /**
@@ -35,7 +42,7 @@ class FlightImporter extends Importer
         return [
             ImportColumn::make('airline')
                 ->requiredMapping()
-                ->relationship(resolveUsing: 'icao')
+                ->relationship(resolveUsing: fn (?string $state): ?Airline => self::airline($state))
                 ->rules(['required']),
 
             ImportColumn::make('flight_number')
@@ -56,40 +63,31 @@ class FlightImporter extends Importer
             ImportColumn::make('dpt_airport')
                 ->requiredMapping()
                 ->fillRecordUsing(function (Flight $record, string $state): void {
-                    $record->dpt_airport_id = self::processAirport($state)->id;
+                    $record->dpt_airport_id = self::airport($state)->id;
                 })
                 ->rules(['required']),
 
             ImportColumn::make('arr_airport')
                 ->requiredMapping()
                 ->fillRecordUsing(function (Flight $record, string $state): void {
-                    $record->arr_airport_id = self::processAirport($state)->id;
+                    $record->arr_airport_id = self::airport($state)->id;
                 })
                 ->rules(['required']),
 
             ImportColumn::make('bundle_id')
                 ->numeric()
                 ->rules(['nullable', 'integer', 'exists:flight_bundles,id'])
-                ->fillRecordUsing(function (Flight $record, ?string $state, FlightImporter $importer): void {
+                ->fillRecordUsing(function (Flight $record, ?string $state): void {
+                    // A blank cell keeps the flight where it is; beforeSave() places new ones.
                     if ($state !== null && $state !== '') {
                         $record->bundle_id = (int) $state;
-
-                        return;
                     }
-
-                    $fallback = $importer->getImportBundleId();
-
-                    if ($fallback === null) {
-                        throw new RowImportFailedException('No flight bundle resolved for row; ensure a bundle named "Default" exists or select one in the import options.');
-                    }
-
-                    $record->bundle_id = $fallback;
                 }),
 
             ImportColumn::make('alt_airport')
                 ->fillRecordUsing(function (Flight $record, ?string $state): void {
                     if ($state) {
-                        $record->alt_airport_id = self::processAirport($state)->id;
+                        $record->alt_airport_id = self::airport($state)->id;
                     }
                 }),
 
@@ -126,7 +124,7 @@ class FlightImporter extends Importer
 
             ImportColumn::make('flight_type')
                 ->requiredMapping()
-                ->rules(['required', 'max:1']),
+                ->rules(['required', Rule::enum(FlightType::class)]),
 
             ImportColumn::make('load_factor')
                 ->numeric()
@@ -138,7 +136,7 @@ class FlightImporter extends Importer
 
             ImportColumn::make('route')
                 ->fillRecordUsing(function (Flight $record, ?string $state): void {
-                    $record->route = strtoupper($state);
+                    $record->route = strtoupper((string) $state);
                 }),
 
             ImportColumn::make('pilot_pay')
@@ -159,14 +157,21 @@ class FlightImporter extends Importer
                 ->rules(['nullable', 'date']),
 
             ImportColumn::make('enabled')
-                ->requiredMapping()
+                ->guess(['active'])
+                ->fillRecordUsing(function (Flight $record, ?bool $state): void {
+                    if ($state !== null) {
+                        $record->enabled = $state;
+                    }
+                })
                 ->boolean()
-                ->rules(['required', 'boolean']),
+                ->rules(['nullable', 'boolean']),
 
             ImportColumn::make('event')
+                ->guess(['event_id'])
                 ->relationship(),
 
             ImportColumn::make('user')
+                ->guess(['user_id'])
                 ->relationship(),
 
             ImportColumn::make('owner_type')
@@ -189,32 +194,101 @@ class FlightImporter extends Importer
     #[Override]
     public function resolveRecord(): Flight
     {
-        return Flight::withTrashed()->firstOrNew([
-            'flight_number'  => $this->data['flight_number'],
-            'dpt_airport_id' => $this->data['dpt_airport'],
-            'arr_airport_id' => $this->data['arr_airport'],
-            'route_code'     => $this->data['route_code'],
-            'route_leg'      => $this->data['route_leg'],
-            'days'           => self::setDays($this->data['days']),
-        ]);
-    }
+        $airline = self::airline($this->data['airline'] ?? null);
 
-    public static function getCompletedNotificationBody(Import $import): string
-    {
-        $body = 'Your flight import has completed and '.Number::format($import->successful_rows).' '.str('row')->plural($import->successful_rows).' imported.';
-
-        if (($failedRowsCount = $import->getFailedRowsCount()) !== 0) {
-            $body .= ' '.Number::format($failedRowsCount).' '.str('row')->plural($failedRowsCount).' failed to import.';
+        // Missing a required value: validation reports it.
+        if (!$airline instanceof Airline || blank($this->data['dpt_airport'] ?? null) || blank($this->data['arr_airport'] ?? null)) {
+            return new Flight();
         }
 
-        return $body;
+        $match = [
+            'airline_id'     => $airline->id,
+            'flight_number'  => $this->data['flight_number'] ?? null,
+            'dpt_airport_id' => self::airport($this->data['dpt_airport'])->id,
+            'arr_airport_id' => self::airport($this->data['arr_airport'])->id,
+        ];
+
+        // Every identifying column the file has is part of the match; one it
+        // lacks is not, so a partial file can still update.
+        foreach (['route_code', 'route_leg', 'days', 'owner_type', 'owner_id'] as $column) {
+            if (blank($this->columnMap[$column] ?? null)) {
+                continue;
+            }
+
+            $value = $this->data[$column] ?? null;
+            $match[$column] = $column === 'days' ? self::setDays($value) : (filled($value) ? $value : null);
+        }
+
+        // A blank bundle_id is a placement for new flights, not an identity.
+        if (filled($this->data['bundle_id'] ?? null)) {
+            $match['bundle_id'] = (int) $this->data['bundle_id'];
+        }
+
+        if (Flight::withTrashed()->where($match)->count() > 1) {
+            throw new RowImportFailedException('More than one flight matches; add the route_code, route_leg and days columns.');
+        }
+
+        /** @var Flight */
+        return $this->findOrNew($match);
     }
 
-    protected function beforeUpdate(): void
+    protected function beforeSave(): void
     {
-        if ($this->record->trashed()) {
-            $this->record->restore();
+        if (blank($this->record->bundle_id)) {
+            $this->record->bundle_id = $this->getImportBundleId()
+                ?? throw new RowImportFailedException('No flight bundle for this row; create one named "Default" or pick one in the import options.');
         }
+
+        if (!$this->record->exists) {
+            $this->record->enabled ??= false;
+        }
+
+        if (blank($this->record->getAttributes()['distance'] ?? null)) {
+            $this->record->distance = app(AirportService::class)->calculateDistance($this->record->dpt_airport_id, $this->record->arr_airport_id);
+        }
+    }
+
+    #[Override]
+    public static function deleteExisting(mixed $choice): ?Closure
+    {
+        $flights = Flight::query()
+            ->whereHas('bids')
+            ->when($choice === 'core', fn ($query) => $query->whereNull('owner_type'))
+            ->with('airline')
+            ->get();
+
+        // Neither delete fires model events, so FlightObserver never sees them.
+        if ($choice === 'all') {
+            foreach (['flight_subfleet', 'flights', 'flight_field_values'] as $table) {
+                DB::table($table)->delete();
+            }
+        } else {
+            Flight::whereNull('owner_type')->delete();
+        }
+
+        // After the commit: pilots are told only about flights that are gone.
+        return fn () => app(BidService::class)->removeBidsForFlights($flights);
+    }
+
+    #[Override]
+    protected static function unitNote(): ?string
+    {
+        return __('filament.import_units_flights', ['distance' => setting('units.distance')]);
+    }
+
+    #[Override]
+    protected static function deleteField(): Field
+    {
+        return Select::make('deletePrevious')
+            ->label('Delete Existing Data')
+            ->options(['none' => 'None', 'all' => 'All', 'core' => 'Core'])
+            ->visible(fn (): bool => Gate::allows('deleteAny', Flight::class))
+            ->live()
+            ->helperText(fn (?string $state): ?string => in_array($state, ['all', 'core'], true)
+                ? FlightForm::deleteWarning(Flight::query()
+                    ->when($state === 'core', fn ($query) => $query->whereNull('owner_type'))
+                    ->select('id'))
+                : null);
     }
 
     protected function afterSave(): void
@@ -335,17 +409,6 @@ class FlightImporter extends Importer
         app(FlightService::class)->updateCustomFields($flight, $pass_fields);
     }
 
-    private static function processAirport(string $id): Airport
-    {
-        $airport = app(AirportService::class)->lookupAirportIfNotFound($id);
-
-        if (!$airport) {
-            throw new RowImportFailedException('Could not find airport '.$id);
-        }
-
-        return $airport;
-    }
-
     /**
      * Filament import-options form: lets the admin pick a target bundle for rows
      * whose `bundle_id` column is empty. Defaults to the seeded "Default" bundle.
@@ -354,10 +417,13 @@ class FlightImporter extends Importer
     public static function getOptionsFormComponents(): array
     {
         return [
+            ...parent::getOptionsFormComponents(),
             Select::make('bundle_id')
                 ->label(__('filament.flights.fields.bundle'))
                 ->relationship('bundle', 'name', modifyQueryUsing: fn ($query) => $query->orderBy('name'))
-                ->default(fn (): ?int => FlightBundle::query()->where('name', 'Default')->value('id'))
+                ->default(fn (Component $livewire): ?int => $livewire instanceof RelationManager && $livewire->getOwnerRecord() instanceof FlightBundle
+                    ? $livewire->getOwnerRecord()->getKey()
+                    : FlightBundle::query()->where('name', 'Default')->value('id'))
                 ->preload()
                 ->required(),
         ];

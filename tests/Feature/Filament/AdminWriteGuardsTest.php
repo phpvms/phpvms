@@ -29,7 +29,7 @@ use Livewire\Livewire;
  * nothing. A new action fails this test until it checks a permission.
  */
 const READ_ONLY_ACTIONS = [
-    'checkUpdates', 'export', 'old-export', 'exportCsv', 'download', 'view', 'view_file', 'peek',
+    'checkUpdates', 'export', 'exportAllAircraft', 'exportAllFlights', 'exportCsv', 'download', 'view', 'view_file', 'peek',
     'repository', 'probe', 'overrides', 'userfields', 'invites', 'details', 'pirepfields',
     'cancel', 'openDocs', 'preview', 'reorderRecords', 'filter', 'applyFilters', 'resetFilters',
     'openColumnManager', 'applyTableColumnManager',
