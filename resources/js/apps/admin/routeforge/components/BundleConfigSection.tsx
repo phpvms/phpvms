@@ -192,8 +192,8 @@ function BundlePicker({
           }
           setSearchError(
             err instanceof ApiError
-              ? `Bundle search failed (${err.status}).`
-              : "Bundle search failed.",
+              ? t("bundle.search_failed_status", { status: err.status })
+              : t("bundle.search_failed"),
           );
         }
       })();
@@ -235,7 +235,7 @@ function BundlePicker({
       htmlFor={PICKER_INPUT_ID}
       hint={t("bundle.picker_hint")}
       required
-      tooltip="Pick a Flight Bundle from the dropdown to append these new flights to it (description / dates / enabled flag come from the existing bundle). Or type a fresh name to create a new bundle from this batch."
+      tooltip={t("bundle.picker_tooltip")}
     >
       <div class="relative">
         <input
@@ -394,7 +394,7 @@ function ExistingBundleSummary({
             <p class="text-base font-semibold text-(--ink)">{name}</p>
           </div>
           {locked ? (
-            <span class="text-xs text-(--ink-3)">Set from the bundle page</span>
+            <span class="text-xs text-(--ink-3)">{t("bundle.locked")}</span>
           ) : (
             <button
               type="button"
@@ -456,7 +456,11 @@ function NewBundleFields({ b, patch }: NewBundleFieldsProps) {
 
   return (
     <>
-      <Field label="Description" htmlFor="rf-bundle-desc" hint="Optional. Plain text.">
+      <Field
+        label={t("bundle.field_description")}
+        htmlFor="rf-bundle-desc"
+        hint={t("bundle.description_hint")}
+      >
         <textarea
           id="rf-bundle-desc"
           class={INPUT_CLASS}
@@ -469,16 +473,17 @@ function NewBundleFields({ b, patch }: NewBundleFieldsProps) {
       <div class="mb-3">
         <label class="inline-flex cursor-pointer items-center gap-2 text-sm text-(--ink-2)">
           <input type="checkbox" class="h-4 w-4" checked={b.enabled} onChange={changeEnabled} />
-          <span class="font-medium">Activate this Flight Bundle on save</span>
+          <span class="font-medium">{t("bundle.activate")}</span>
         </label>
-        <p class="mt-1 text-xs text-(--ink-3)">
-          When checked, flights are visible to pilots immediately after commit. Leave unchecked to
-          commit as a draft bundle.
-        </p>
+        <p class="mt-1 text-xs text-(--ink-3)">{t("bundle.activate_hint")}</p>
       </div>
 
       <div class="grid grid-cols-2 gap-2">
-        <Field label="Start date" htmlFor="rf-bundle-start" hint="Optional window start.">
+        <Field
+          label={t("bundle.field_start_date")}
+          htmlFor="rf-bundle-start"
+          hint={t("bundle.start_date_hint")}
+        >
           <input
             id="rf-bundle-start"
             type="date"
@@ -489,9 +494,9 @@ function NewBundleFields({ b, patch }: NewBundleFieldsProps) {
           />
         </Field>
         <Field
-          label="End date"
+          label={t("bundle.field_end_date")}
           htmlFor="rf-bundle-end"
-          hint="Optional window end."
+          hint={t("bundle.end_date_hint")}
           error={dateError}
         >
           <input
@@ -506,9 +511,9 @@ function NewBundleFields({ b, patch }: NewBundleFieldsProps) {
       </div>
 
       <Field
-        label="Fare adjustment"
+        label={t("bundle.fare_adjustment")}
         htmlFor="rf-bundle-fare"
-        hint='e.g. "+10%", "-5%", "20%". Empty = inherit subfleet fares unchanged. Affects price only.'
+        hint={t("bundle.fare_adjustment_hint")}
         error={fareError}
       >
         <input

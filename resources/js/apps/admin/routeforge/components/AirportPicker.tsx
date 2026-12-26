@@ -193,11 +193,9 @@ export function AirportPicker({ mode, disabled = false, hint: hintOverride }: Ai
     form.value = mode === "origin" ? { ...f, origins: next } : { ...f, destinations: next };
   }
 
-  const label = mode === "origin" ? "Origins" : "Destinations";
+  const label = t(mode === "origin" ? "form.origins" : "form.destinations");
   const defaultHint =
-    mode === "origin"
-      ? "Click to browse or type to filter. Tick to add."
-      : "Click to browse or type to filter. Already-selected origins are hidden.";
+    mode === "origin" ? t("airport_picker.origins_hint") : t("airport_picker.destinations_hint");
   const hint = hintOverride ?? defaultHint;
   const inputId = `rf-airport-${mode}`;
 
@@ -218,7 +216,7 @@ export function AirportPicker({ mode, disabled = false, hint: hintOverride }: Ai
                   {!disabled && (
                     <button
                       type="button"
-                      aria-label={`Remove ${icao}`}
+                      aria-label={t("remove", { name: icao })}
                       class="hover:text-(--bad)"
                       onClick={() => removeAirport(icao)}
                     >
@@ -286,11 +284,11 @@ export function AirportPicker({ mode, disabled = false, hint: hintOverride }: Ai
           {open && (
             <div class="absolute z-10 mt-1 max-h-72 w-full overflow-auto rounded border border-(--line-strong) bg-(--surface) shadow-lg">
               {loading && results.length === 0 && (
-                <div class="px-3 py-2 text-xs text-(--ink-3)">Loading…</div>
+                <div class="px-3 py-2 text-xs text-(--ink-3)">{t("loading")}</div>
               )}
               {!loading && visibleResults.length === 0 && (
                 <div class="px-3 py-2 text-xs text-(--ink-3)">
-                  {query.trim() === "" ? "No airports available." : "No matches."}
+                  {query.trim() === "" ? t("airport_picker.none") : t("no_matches")}
                 </div>
               )}
               {visibleResults.map((a) => {
@@ -311,7 +309,11 @@ export function AirportPicker({ mode, disabled = false, hint: hintOverride }: Ai
                     {a.country !== null && (
                       <span class="text-xs text-(--ink-4)">· {a.country}</span>
                     )}
-                    {a.hub && <span class="ml-auto chip chip--info chip--plain">HUB</span>}
+                    {a.hub && (
+                      <span class="ml-auto chip chip--info chip--plain">
+                        {t("airport_picker.hub")}
+                      </span>
+                    )}
                   </label>
                 );
               })}

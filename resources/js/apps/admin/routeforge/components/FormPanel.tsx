@@ -45,43 +45,39 @@ export function FormPanel() {
 
   return (
     <div class="space-y-6">
-      <SectionShell title="Topology & presets">
+      <SectionShell title={t("sections.topology")}>
         <TopologyPicker />
         <PresetPicker kind="route" />
       </SectionShell>
 
-      <SectionShell title="Bundle">
+      <SectionShell title={t("sections.bundle")}>
         <BundleConfigSection />
       </SectionShell>
 
-      <SectionShell title="Airline & subfleets">
+      <SectionShell title={t("sections.airline")}>
         <AirlineSelect />
         <SubfleetPicker />
         <FlightTypeSelect />
         <EventPlaceholder />
       </SectionShell>
 
-      <SectionShell title="Airports">
+      <SectionShell title={t("sections.airports")}>
         <AirportPicker mode="origin" />
         <AirportPicker
           mode="destination"
           disabled={destinationsDisabled}
-          hint={
-            destinationsDisabled
-              ? "Not used for Tour topology — rows traverse Origins sequentially (A→B→C)."
-              : undefined
-          }
+          hint={destinationsDisabled ? t("form_hint.destinations_tour") : undefined}
         />
         <ReturnFlightsToggle />
       </SectionShell>
 
-      <SectionShell title="Schedule">
+      <SectionShell title={t("sections.schedule")}>
         <PresetPicker kind="frequency" />
         <DaysPicker />
         <TimeStrategyControls />
       </SectionShell>
 
-      <SectionShell title="Flight numbers">
+      <SectionShell title={t("sections.flight_numbers")}>
         <FlightNumberStrategyPicker />
       </SectionShell>
     </div>
@@ -124,12 +120,7 @@ function AirlineSelect() {
   }
 
   return (
-    <Field
-      label={t("form.airline")}
-      htmlFor="rf-airline"
-      hint="Scopes the subfleet list and stamps every generated flight."
-      required
-    >
+    <Field label={t("form.airline")} htmlFor="rf-airline" hint={t("form_hint.airline")} required>
       <select
         id="rf-airline"
         class={SELECT_CLASS}
@@ -168,18 +159,14 @@ function FlightTypeSelect() {
   }
 
   return (
-    <Field
-      label={t("form.flight_type")}
-      htmlFor="rf-flight-type"
-      hint="Single batch-wide service type (24-case enum). Route presets pre-fill."
-    >
+    <Field label={t("form.flight_type")} htmlFor="rf-flight-type" hint={t("form_hint.flight_type")}>
       <select
         id="rf-flight-type"
         class={SELECT_CLASS}
         value={f.flight_type ?? ""}
         onChange={handleChange}
       >
-        <option value="">— None —</option>
+        <option value="">{t("flight_type_none")}</option>
         {flightTypeCodes.map((code) => (
           <option key={code} value={code}>
             {code} — {t(`flight_types.${code}`)}
@@ -192,9 +179,9 @@ function FlightTypeSelect() {
 
 function EventPlaceholder() {
   return (
-    <Field label={t("form.event")} hint="Event picker deferred to v2 (no /events endpoint yet).">
+    <Field label={t("form.event")} hint={t("form_hint.event")}>
       <select class={SELECT_CLASS} disabled>
-        <option>— Events backend pending —</option>
+        <option>{t("event_pending")}</option>
       </select>
     </Field>
   );

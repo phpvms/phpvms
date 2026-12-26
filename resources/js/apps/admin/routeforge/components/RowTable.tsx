@@ -41,6 +41,7 @@
 
 import { useEffect, useRef, useState } from "preact/hooks";
 
+import { t } from "../lib/i18n";
 import { computeArrTime } from "../lib/timezone";
 import { rows } from "../state/store";
 import type { Row } from "../state/types";
@@ -65,10 +66,13 @@ export function RowTable() {
   const [editing, setEditing] = useState<EditingCell>(null);
 
   if (list.length === 0) {
+    const [beforeButton, afterButton] = t("table.empty").split(":button");
+
     return (
       <div class="rounded border border-dashed border-(--line-strong) bg-(--surface-2) px-6 py-12 text-center text-sm text-(--ink-3)">
-        No rows yet. Click <span class="font-medium">Generate</span> to materialize from the form
-        above.
+        {beforeButton}
+        <span class="font-medium">{t("preview.generate")}</span>
+        {afterButton}
       </div>
     );
   }
@@ -165,16 +169,16 @@ export function RowTable() {
         <div role="columnheader">
           <input
             type="checkbox"
-            aria-label="Select all rows"
+            aria-label={t("table.select_all")}
             checked={allChecked}
             indeterminate={someChecked && !allChecked}
             onChange={(e) => toggleAll((e.currentTarget as HTMLInputElement).checked)}
           />
         </div>
         <div role="columnheader">#</div>
-        <div role="columnheader">Flight / Route / Schedule</div>
+        <div role="columnheader">{t("table.heading")}</div>
         <div role="columnheader" class="text-right">
-          Lint
+          {t("table.lint")}
         </div>
       </div>
 
@@ -221,7 +225,9 @@ function RowItem({
     row.arr_day_shift === 0 ? row.arrival_time : `${row.arrival_time} +${row.arr_day_shift}d`;
   const dayLabel = formatDaysMask(row.days_mask);
   const directionBadge =
-    row.direction === "return" ? <span class="ml-1 chip chip--mute chip--plain">RET</span> : null;
+    row.direction === "return" ? (
+      <span class="ml-1 chip chip--mute chip--plain">{t("table.return")}</span>
+    ) : null;
 
   return (
     <div
@@ -233,7 +239,7 @@ function RowItem({
       <div role="gridcell" class="pt-0.5">
         <input
           type="checkbox"
-          aria-label={`Enable row ${row.index + 1}`}
+          aria-label={t("table.enable_row", { row: row.index + 1 })}
           checked={row.enabled}
           onChange={(e) => onToggleEnabled((e.currentTarget as HTMLInputElement).checked)}
         />
@@ -264,7 +270,7 @@ function RowItem({
                 type="button"
                 onClick={() => onStartEdit("flight_number")}
                 class={`${CLICKABLE_CELL} font-medium text-(--ink)`}
-                aria-label={`Edit flight number (currently ${row.flight_number})`}
+                aria-label={t("table.edit_flight_number", { value: row.flight_number })}
               >
                 {row.flight_number}
               </button>
@@ -285,7 +291,9 @@ function RowItem({
                     type="button"
                     onClick={() => onStartEdit("route_leg")}
                     class={`${CLICKABLE_CELL} text-sm text-(--ink-2)`}
-                    aria-label={`Edit route leg (currently ${row.route_leg ?? "none"})`}
+                    aria-label={t("table.edit_route_leg", {
+                      value: row.route_leg ?? t("table.no_leg"),
+                    })}
                   >
                     {row.route_leg}
                   </button>
@@ -304,7 +312,9 @@ function RowItem({
         {/* Line 2: schedule + distance + days */}
         <div class="flex flex-wrap items-baseline gap-x-3 font-mono text-xs text-(--ink-3)">
           <span class="inline-flex items-baseline gap-1">
-            <span class="text-[10px] uppercase tracking-wide text-(--ink-4)">Dpt</span>
+            <span class="text-[10px] uppercase tracking-wide text-(--ink-4)">
+              {t("table.departure")}
+            </span>
             {editing === "departure_time" ? (
               <DepartureTimeEditor
                 initial={row.departure_time}
@@ -316,14 +326,16 @@ function RowItem({
                 type="button"
                 onClick={() => onStartEdit("departure_time")}
                 class={CLICKABLE_CELL}
-                aria-label={`Edit departure time (currently ${row.departure_time})`}
+                aria-label={t("table.edit_departure_time", { value: row.departure_time })}
               >
                 {row.departure_time}
               </button>
             )}
           </span>
           <span class="inline-flex items-baseline gap-1">
-            <span class="text-[10px] uppercase tracking-wide text-(--ink-4)">Arr</span>
+            <span class="text-[10px] uppercase tracking-wide text-(--ink-4)">
+              {t("table.arrival")}
+            </span>
             <span>{arrLabel}</span>
           </span>
           <span aria-hidden="true">·</span>

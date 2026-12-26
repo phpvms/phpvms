@@ -113,7 +113,7 @@ export function TopologyPicker() {
         hint={t(`topology_helper.${f.topology}`)}
         required
         onHelpClick={() => setHelpOpen(true)}
-        helpAriaLabel="About topologies"
+        helpAriaLabel={t("help.topologies")}
       >
         <select id="rf-topology" class={SELECT_CLASS} value={f.topology} onChange={handleChange}>
           {TOPOLOGY_ORDER.map((topo) => (
@@ -126,7 +126,7 @@ export function TopologyPicker() {
       <HelpModal
         open={helpOpen}
         title={t("form.topology")}
-        subtitle="How origins and destinations combine into rows."
+        subtitle={t("help.topologies_subtitle")}
         items={helpItems}
         currentKey={f.topology}
         onClose={() => setHelpOpen(false)}

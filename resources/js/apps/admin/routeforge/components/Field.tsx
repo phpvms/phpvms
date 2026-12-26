@@ -13,6 +13,7 @@
 
 import type { ComponentChildren } from "preact";
 
+import { t } from "../lib/i18n";
 import { Tooltip } from "./Tooltip";
 
 export type FieldProps = {
@@ -97,7 +98,7 @@ export function Field({
         <span>
           {label}
           {required === true && (
-            <span class="ml-0.5 text-(--bad)" aria-label="required">
+            <span class="ml-0.5 text-(--bad)" aria-label={t("required")}>
               *
             </span>
           )}
@@ -105,7 +106,7 @@ export function Field({
         {onHelpClick !== undefined ? (
           <button
             type="button"
-            aria-label={helpAriaLabel ?? "Help"}
+            aria-label={helpAriaLabel ?? t("help.label")}
             onClick={onHelpClick}
             class={`${helpIconClass} cursor-pointer border-0 p-0`}
           >
