@@ -3,7 +3,8 @@
 declare(strict_types=1);
 
 return [
-    'type' => [
+    'expense' => 'Gider',
+    'type'    => [
         'flight'  => 'Uçuş Başına',
         'daily'   => 'Günlük',
         'monthly' => 'Aylık',
