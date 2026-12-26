@@ -20,6 +20,7 @@ use App\Models\PirepEvent;
 use App\Models\PirepPosition;
 use App\Services\GeoService;
 use App\Services\Pirep\EventClassifier;
+use App\Support\LiveMapResponse;
 use Carbon\Carbon;
 use DateTime;
 use Illuminate\Auth\AuthenticationException;
@@ -65,15 +66,15 @@ class AcarsController extends Controller
 
     /**
      * Get all the active PIREPs
-     *
-     * @return mixed
      */
-    public function live_flights()
+    public function live_flights(Request $request): JsonResponse
     {
         // No filtering: the join is the whole membership test.
-        $pireps = Pirep::onLiveMap()->with('alt_airport')->get();
+        $build = fn (): JsonResponse => PirepResource::collection(Pirep::onLiveMap()->with('alt_airport')->get())
+            ->response($request);
 
-        return PirepResource::collection($pireps);
+        // The pilot fields depend on who asks, so only the anonymous payload is shared.
+        return $request->user() === null ? LiveMapResponse::remember('acars', $build) : $build();
     }
 
     /**
@@ -81,12 +82,9 @@ class AcarsController extends Controller
      */
     public function pireps_geojson(Request $request): JsonResponse
     {
-        $pireps = Pirep::onLiveMap()->get();
-        $positions = $this->geoSvc->getFeatureForLiveFlights($pireps);
-
-        return response()->json([
-            'data' => $positions,
-        ]);
+        return LiveMapResponse::remember('acars.geojson', fn (): JsonResponse => response()->json([
+            'data' => $this->geoSvc->getFeatureForLiveFlights(Pirep::onLiveMap()->get()),
+        ]));
     }
 
     /**

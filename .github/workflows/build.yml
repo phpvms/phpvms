@@ -362,7 +362,7 @@ jobs:
         run: pnpm run build
 
       - name: Run Composer post-autoload scripts
-        run: composer dump-autoload
+        run: composer dump-autoload -o
 
       - name: Get version
         run: .github/scripts/version.sh

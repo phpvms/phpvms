@@ -12,6 +12,7 @@ use Illuminate\Container\Container;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Facade;
+use Illuminate\Support\ServiceProvider;
 use Livewire\ComponentHookRegistry;
 use ReflectionProperty;
 use RuntimeException;
@@ -46,8 +47,7 @@ final class Optimize implements Step
                 Cache::store(SetupCache::$realStore)->flush();
             }
 
-            // Not `optimize`: it would re-run addons:cache, which the addon_cache step just did.
-            foreach (['config:cache', 'route:cache', 'view:cache', 'event:cache'] as $command) {
+            foreach (self::cacheCommands() as $command) {
                 $this->call($command);
             }
         } finally {
@@ -61,6 +61,21 @@ final class Optimize implements Step
         if (!is_file($app->getCachedConfigPath())) {
             throw new RuntimeException('The config cache was not written');
         }
+    }
+
+    /**
+     * What `optimize` runs, so every cache `optimize:clear` dropped is rebuilt,
+     * the packages' own (Filament, blade-icons...) included. Not `optimize`
+     * itself: it hides a failing command, and it would re-run addons:cache,
+     * which the addon_cache step just did.
+     *
+     * @return list<string>
+     */
+    public static function cacheCommands(): array
+    {
+        $packages = array_diff(ServiceProvider::$optimizeCommands, ['addons:cache']);
+
+        return ['config:cache', 'route:cache', 'view:cache', 'event:cache', ...array_values($packages)];
     }
 
     private function call(string $command): void

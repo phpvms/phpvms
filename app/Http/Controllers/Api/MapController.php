@@ -16,8 +16,10 @@ use App\Models\Acars;
 use App\Models\Pirep;
 use App\Models\PirepEvent;
 use App\Models\PirepPosition;
+use App\Support\LiveMapResponse;
 use App\Support\MapTrackSimplifier;
 use Illuminate\Auth\AuthenticationException;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Auth;
 
 /**
@@ -58,17 +60,19 @@ class MapController extends Controller
      * so every row already has a position — `MapLiveFlightData::fromModel()`
      * still filters defensively rather than trust that join alone. Capped at
      * `$maxLiveFlights`, most-recently-updated first (the scope's own
-     * ordering), so a truncation drops the stalest positions first.
-     *
-     * @return list<MapLiveFlightData>
+     * ordering), so a truncation drops the stalest positions first. The
+     * same for every visitor, so one build serves every poll for a few
+     * seconds (`LiveMapResponse`).
      */
-    public function live(): array
+    public function live(): JsonResponse
     {
-        return Pirep::onLiveMap()->limit($this->maxLiveFlights)->get()
-            ->map(static fn (Pirep $p): ?MapLiveFlightData => MapLiveFlightData::fromModel($p))
-            ->filter()
-            ->values()
-            ->all();
+        return LiveMapResponse::remember('map.live', fn (): JsonResponse => response()->json(
+            Pirep::onLiveMap()->limit($this->maxLiveFlights)->get()
+                ->map(static fn (Pirep $p): ?MapLiveFlightData => MapLiveFlightData::fromModel($p))
+                ->filter()
+                ->values()
+                ->all(),
+        ));
     }
 
     /**
@@ -129,12 +133,17 @@ class MapController extends Controller
      */
     private function rawFlownPoints(Pirep $pirep): array
     {
+        // Past the cap, the newest points are kept, so the track still reaches the aircraft.
+        // Points without a sim time sort last: Postgres would put them first in a descending order.
         return Acars::query()
             ->forPirep($pirep->id)
             ->flightPath()
-            ->orderedBySimTime()
+            ->orderByRaw('sim_time is null')
+            ->orderedBySimTime('desc')
             ->limit($this->maxTrackPoints)
-            ->get()
+            ->get(['lat', 'lon', 'altitude_msl', 'phase'])
+            ->reverse()
+            ->values()
             ->map(static fn (Acars $point): array => [
                 'lat'      => (float) $point->lat,
                 'lon'      => (float) $point->lon,
