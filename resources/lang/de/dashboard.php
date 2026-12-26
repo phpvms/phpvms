@@ -10,4 +10,6 @@ return [
     'fileonenow'       => 'Bericht ablegen',
     'weatherat'        => 'Wetter in :ICAO',
     'recentreports'    => 'Aktuelle Berichte',
+    'on_leave_notice'  => 'Du bist im Urlaub! Reiche einen PIREP ein, um deinen Status auf aktiv zu setzen!',
+    'nav_display'      => 'Navigationsanzeige',
 ];
