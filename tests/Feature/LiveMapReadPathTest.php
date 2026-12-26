@@ -231,3 +231,33 @@ test('a capped trail keeps the newest breadcrumbs and still ends at the live pos
     // The oldest breadcrumb is dropped, the two newest stay in order, then the live position.
     expect($coords)->toBe([[-88.0, 35.0], [-85.0, 37.0], [-80.0, 40.0]]);
 });
+
+dataset('polled live map endpoints', [
+    'flight list'    => ['/api/acars', 'data'],
+    'flight markers' => ['/api/acars/geojson', 'data.features'],
+    'live map index' => ['/api/map/live', null],
+]);
+
+test('a polled live map endpoint is built once for a few seconds', function (string $uri, ?string $path): void {
+    flightOnLiveMap();
+    expect(test()->getJson($uri)->assertOk()->json($path))->toHaveCount(1);
+
+    // Inside the window, every visitor gets the payload already built.
+    flightOnLiveMap();
+    expect(test()->getJson($uri)->assertOk()->json($path))->toHaveCount(1);
+
+    test()->travel(config('cache.keys.LIVE_MAP.time') + 1)->seconds();
+
+    expect(test()->getJson($uri)->assertOk()->json($path))->toHaveCount(2);
+})->with('polled live map endpoints');
+
+test('a signed-in caller gets a flight list built for them', function (): void {
+    flightOnLiveMap();
+    test()->getJson('/api/acars')->assertOk();
+
+    // The pilot fields depend on who asks, so the anonymous payload is not reused.
+    flightOnLiveMap();
+    test()->actingAs(User::factory()->create());
+
+    expect(test()->getJson('/api/acars')->assertOk()->json('data'))->toHaveCount(2);
+});
