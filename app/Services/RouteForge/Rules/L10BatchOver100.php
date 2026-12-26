@@ -36,7 +36,7 @@ final class L10BatchOver100 implements LintRule
             new LintIssue(
                 ruleId: self::ID,
                 severity: self::SEVERITY,
-                message: __('filament.routeforge.lint.l10_batch_over_hard_cap', [
+                message: __('filament.routeforge.lint.l10_batch_over_100', [
                     'count' => $count,
                     'cap'   => $cap,
                 ]),
