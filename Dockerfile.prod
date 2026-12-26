@@ -91,6 +91,8 @@ RUN apt-get update; \
 # pg_dump must not be older than the server, and Debian's is. The official image's
 # binary runs on the libpq already installed here.
 COPY --from=postgres:18-trixie /usr/lib/postgresql/18/bin/pg_dump /usr/local/bin/pg_dump
+# Fail the build, not the backup, if the copied binary cannot load.
+RUN pg_dump --version
 
 COPY --chmod=755 ./resources/docker/run-dump-autoload.sh /etc/entrypoint.d/20-run-dump-autoload.sh
 COPY --chmod=755 ./resources/docker/run-phpvms-update.sh /etc/entrypoint.d/25-run-phpvms-update.sh
