@@ -50,6 +50,11 @@ jobs:
       - name: Install Composer dependencies (no scripts)
         run: composer install --dev --no-interaction --no-scripts --verbose
 
+      # Must stay before the asset build: a first `composer install` runs these
+      # scripts with no .env and no compiled frontend files.
+      - name: Run Composer install scripts on a clean checkout
+        run: composer run-script post-install-cmd
+
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
@@ -363,6 +368,9 @@ jobs:
 
       - name: Run Composer post-autoload scripts
         run: composer dump-autoload
+
+      - name: Publish Filament assets
+        run: php artisan filament:assets
 
       - name: Get version
         run: .github/scripts/version.sh

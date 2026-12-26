@@ -114,9 +114,10 @@ pnpm is required, run:
 ```shellscript
 pnpm install
 pnpm run build
+php artisan filament:assets
 ```
 
-This will build all the assets with Vite.
+This will build all the assets with Vite, then publish the admin panel's components to `public/`.
 
 ### Laravel Boost
 
