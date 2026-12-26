@@ -95,8 +95,8 @@ class AddonQuarantine
             }
 
             Notification::make()
-                ->title(sprintf('Addon "%s" was disabled', $row->name))
-                ->body(sprintf('%s failed: %s Fix the addon, then enable it again.', $source, $failure->getMessage()))
+                ->title(__('notifications.addons.disabled', ['name' => $row->name]))
+                ->body(__('notifications.addons.disabled_body', ['source' => $source, 'error' => $failure->getMessage()]))
                 ->danger()
                 ->persistent()
                 ->sendToDatabase($admins);

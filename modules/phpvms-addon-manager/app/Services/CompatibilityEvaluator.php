@@ -27,18 +27,18 @@ class CompatibilityEvaluator
 
         $minPhp = (string) ($entry['min_php'] ?? '');
         if ($minPhp !== '' && !$this->satisfies(PHP_VERSION, $minPhp)) {
-            $reasons[] = sprintf('php ≥ %s — you run %s', $minPhp, $this->short(PHP_VERSION));
+            $reasons[] = __('addon-manager::addons.requires_php', ['required' => $minPhp, 'current' => $this->short(PHP_VERSION)]);
         }
 
         $minPhpvms = (string) ($entry['min_phpvms'] ?? '');
-        $running = $this->versions->getCurrentVersion(false);
+        $running = $this->versions->getCurrentVersion();
         if ($minPhpvms !== '' && !$this->satisfies($running, $minPhpvms)) {
-            $reasons[] = sprintf('phpvms ≥ %s — you run %s', $minPhpvms, $this->short($running));
+            $reasons[] = __('addon-manager::addons.requires_phpvms', ['required' => $minPhpvms, 'current' => $this->short($running)]);
         }
 
         return [
             'compatible' => $reasons === [],
-            'reason'     => $reasons === [] ? null : 'requires '.implode(', ', $reasons),
+            'reason'     => $reasons === [] ? null : __('addon-manager::addons.requires_list', ['requirements' => implode(', ', $reasons)]),
         ];
     }
 

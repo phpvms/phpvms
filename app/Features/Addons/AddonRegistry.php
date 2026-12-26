@@ -173,10 +173,10 @@ class AddonRegistry
 
         // The path too, so a row that lost its flag is still refused.
         if ($addon->isBundled() || AddonRoots::isBundledPath($addon->getPath())) {
-            throw new RuntimeException(sprintf('The "%s" addon is bundled with phpVMS and cannot be deleted.', $name));
+            throw new RuntimeException(__('addons.errors.bundled_delete', ['name' => $name]));
         }
 
-        $this->assertNotActiveTheme($addon, 'deleted');
+        $this->assertNotActiveTheme($addon, 'delete');
 
         // A linked addon (a dev checkout linked in by hand) cannot be removed
         // from disk here: its files are not in the addon root. Deleting
@@ -491,13 +491,13 @@ class AddonRegistry
             // comparing $safeName against them would miss the duplicate.
             // registry_id is the identity discovery itself de-duplicates on.
             if (Addon::query()->where('registry_id', $manifest->registryId)->exists()) {
-                throw new AddonInstallException(sprintf('Addon already installed: %s', $manifest->name));
+                throw new AddonInstallException(__('addons.errors.already_installed', ['name' => $manifest->name]));
             }
 
             // Belt and braces for a directory with no row behind it, e.g. a
             // previous install that failed after placing files.
             if (File::exists($dest)) {
-                throw new AddonInstallException(sprintf('Addon already installed: %s', $manifest->name));
+                throw new AddonInstallException(__('addons.errors.already_installed', ['name' => $manifest->name]));
             }
 
             File::ensureDirectoryExists($root);
@@ -549,7 +549,7 @@ class AddonRegistry
         $existing = $this->find($name);
 
         if (!$existing instanceof Addon) {
-            throw new AddonInstallException(sprintf('Addon not installed: %s', $name));
+            throw new AddonInstallException(__('addons.errors.not_installed', ['name' => $name]));
         }
 
         // Snapshot the prior DB state so it can be restored on failure.
@@ -574,7 +574,7 @@ class AddonRegistry
             $this->assertSameAddon($manifest, (string) $existing->registry_id);
 
             if (AddonVersions::isOlder($manifest->version, $existing->version)) {
-                throw new AddonInstallException(sprintf('Version %s is older than the installed %s.', $manifest->version, $existing->version));
+                throw new AddonInstallException(__('addons.errors.older_version', ['version' => $manifest->version, 'installed' => $existing->version]));
             }
 
             $this->assertThemeNameAvailable($manifest, $extracted);
@@ -584,10 +584,7 @@ class AddonRegistry
             // leave general.theme pointing at nothing and the site would fall
             // back to the default without anyone choosing it.
             if ($oldThemeName !== null && $oldThemeName !== $newThemeName && $oldThemeName === setting('general.theme', config('themes.default'))) {
-                throw new AddonInstallException(sprintf(
-                    'This update renames or removes the active theme "%s". Select another theme first.',
-                    $oldThemeName,
-                ));
+                throw new AddonInstallException(__('addons.errors.update_active_theme', ['theme' => $oldThemeName]));
             }
 
             $root = AddonRoots::root();
@@ -639,7 +636,7 @@ class AddonRegistry
 
             throw $throwable instanceof AddonInstallException
                 ? $throwable
-                : new AddonInstallException(sprintf('Update failed: %s', $throwable->getMessage()), (int) $throwable->getCode(), $throwable);
+                : new AddonInstallException(__('addons.errors.update_failed', ['error' => $throwable->getMessage()]), (int) $throwable->getCode(), $throwable);
         }
 
         File::deleteDirectory($staging);
@@ -806,7 +803,7 @@ class AddonRegistry
     private function assertSameAddon(AddonManifest $manifest, ?string $registryId): void
     {
         if ($registryId !== null && strcasecmp($manifest->registryId, $registryId) !== 0) {
-            throw new AddonInstallException(sprintf('The package holds the "%s" addon, not "%s".', $manifest->registryId, $registryId));
+            throw new AddonInstallException(__('addons.errors.other_addon', ['actual' => $manifest->registryId, 'expected' => $registryId]));
         }
     }
 
@@ -836,7 +833,7 @@ class AddonRegistry
         $safe = keyed_str(strtolower($manifest->name));
 
         if ($safe === '') {
-            throw new AddonInstallException(sprintf('Invalid addon name: %s', $manifest->name));
+            throw new AddonInstallException(__('addons.errors.invalid_name', ['name' => $manifest->name]));
         }
 
         return $safe;
@@ -870,11 +867,11 @@ class AddonRegistry
         }
 
         if (!$enabled && ($addon->isBundled() || AddonRoots::isBundledPath($addon->getPath()))) {
-            throw new RuntimeException(sprintf('The "%s" addon is bundled with phpVMS and cannot be disabled.', $name));
+            throw new RuntimeException(__('addons.errors.bundled_disable', ['name' => $name]));
         }
 
         if (!$enabled) {
-            $this->assertNotActiveTheme($addon, 'disabled');
+            $this->assertNotActiveTheme($addon, 'disable');
         }
 
         $addon->enabled = $enabled;
@@ -949,7 +946,7 @@ class AddonRegistry
         try {
             AddonAssetLinker::segment($name);
         } catch (InvalidArgumentException) {
-            throw new AddonInstallException(sprintf('Invalid theme name: "%s". Use letters, digits, "-" and "_".', $name));
+            throw new AddonInstallException(__('addons.errors.invalid_theme_name', ['name' => $name]));
         }
 
         // Case-insensitive: the asset link name is lowercased.
@@ -968,7 +965,7 @@ class AddonRegistry
         $configured = array_diff(array_map(strtolower(...), array_map(strval(...), array_keys((array) config('themes.themes', [])))), $addonEntries);
 
         if ($takenByAddon || in_array($wanted, ThemeAddonRegistrar::folderThemeNames(), true) || in_array($wanted, $configured, true)) {
-            throw new AddonInstallException(sprintf('A theme named "%s" already exists.', $name));
+            throw new AddonInstallException(__('addons.errors.theme_exists', ['name' => $name]));
         }
     }
 
@@ -997,11 +994,7 @@ class AddonRegistry
         $themeName = ThemeAddonRegistrar::themeName($addon->getPath(), $addon->getName());
 
         if ($themeName === setting('general.theme', config('themes.default'))) {
-            throw new RuntimeException(sprintf(
-                'The "%s" theme is the active theme and cannot be %s. Select another theme first.',
-                $themeName,
-                $action,
-            ));
+            throw new RuntimeException(__('addons.errors.active_theme_'.$action, ['theme' => $themeName]));
         }
     }
 
