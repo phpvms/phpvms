@@ -92,6 +92,7 @@ use App\Support\LegacyEnumAliases;
 use App\Support\LegacyModuleLinks;
 use App\Support\Logging\JsonLog;
 use App\Support\PirepView\PirepViewTabRegistry;
+use App\Support\PublicPath;
 use App\Support\Settings\SettingsCacheRefresher;
 use App\Support\Themes;
 use App\Support\Units\Time;
@@ -467,6 +468,11 @@ class AppServiceProvider extends ServiceProvider
         });
 
         PauseScheduleDuringSetup::register();
+
+        // Before any page renders, so the update page has its css after an upload.
+        if (!$this->app->runningInConsole()) {
+            rescue(fn () => PublicPath::sync($this->app, 300), fn (Throwable $e) => Log::error($e->getMessage()), false);
+        }
 
         // Post-upgrade tasks run in the order added; listeners only add().
         Event::listen(CollectingPostUpgradeTasks::class, static function (CollectingPostUpgradeTasks $event): void {

@@ -74,6 +74,18 @@ class MigrationPaths
     }
 
     /**
+     * Whether core tables may still miss columns the code writes.
+     */
+    public function corePending(): bool
+    {
+        try {
+            return $this->pending(app('migration.repository'), [database_path('migrations')]) !== [];
+        } catch (Throwable) {
+            return true;
+        }
+    }
+
+    /**
      * @return list<string>
      */
     public function pendingData(): array

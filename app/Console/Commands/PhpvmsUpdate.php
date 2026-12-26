@@ -46,6 +46,10 @@ class PhpvmsUpdate extends Command
             return self::SUCCESS;
         }
 
+        if (!$pending->freshInstall) {
+            $this->components->info('Web folder: '.public_path().' (set PHPVMS_PUBLIC_PATH in .env if the web server uses another one)');
+        }
+
         $outcome = $this->runWaiting($detect, $update, $pending->freshInstall, (int) $this->option('wait'));
 
         // Another process may have finished the run; check before calling the database current.

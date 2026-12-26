@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Features\Addons\Support;
 
 use App\Features\Addons\AddonRegistry;
+use App\Features\Setup\Support\MigrationPaths;
 use App\Models\Addon;
 use App\Models\Role;
 use App\Models\User;
@@ -47,6 +48,10 @@ class AddonQuarantine
         }
 
         try {
+            if (app(MigrationPaths::class)->corePending()) {
+                return false;
+            }
+
             $row = Addon::query()->where('namespace', $namespace)->first();
 
             if (!$row instanceof Addon) {

@@ -59,6 +59,9 @@ return [
 
     'url' => env('APP_URL', 'http://localhost'),
 
+    // The web server's folder, when it is not public/ and cron cannot find it.
+    'public_path' => env('PHPVMS_PUBLIC_PATH'),
+
     /*
     |--------------------------------------------------------------------------
     | Application Timezone

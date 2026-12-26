@@ -1,0 +1,40 @@
+<?php
+
+use App\Services\KvpService;
+use App\Settings\GeneralSettings;
+use App\Support\AdminNotice;
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Support\Facades\Log;
+
+/**
+ * Data migration: a custom phpvms 7 theme calls routes and views that are gone,
+ * so its pilot pages fail. The site moves to Seven and the theme stays installed.
+ */
+return new class() extends Migration
+{
+    // The themes 7.x and 8.x ship; a site on one of these is left alone.
+    private const array BUNDLED = ['airside', 'seven', 'beta', 'default'];
+
+    public function up(): void
+    {
+        if (!app(KvpService::class)->get('upgraded_from_7')) {
+            return;
+        }
+
+        $settings = app(GeneralSettings::class);
+        $theme = $settings->theme;
+
+        if ($theme === '' || in_array($theme, self::BUNDLED, true)) {
+            return;
+        }
+
+        $settings->theme = 'seven';
+        $settings->save();
+
+        Log::warning("The theme '{$theme}' was made for phpvms 7; the site now uses Seven.");
+        AdminNotice::send(
+            'The site now uses the Seven theme',
+            "Your theme '{$theme}' was made for phpvms 7 and can break pages. It is still installed: update it, then turn it on again under Theme.",
+        );
+    }
+};

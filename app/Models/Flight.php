@@ -231,6 +231,14 @@ class Flight extends Model
         'fares_count',
     ];
 
+    /**
+     * An unknown code from an ACARS client or an import would break every page that shows it.
+     */
+    protected function flightType(): Attribute
+    {
+        return Attribute::set(fn (mixed $value): string => ($value instanceof FlightType ? $value : FlightType::tryFrom((string) $value) ?? FlightType::SCHED_PAX)->value);
+    }
+
     #[Override]
     protected function casts(): array
     {
