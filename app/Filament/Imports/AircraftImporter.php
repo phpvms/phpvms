@@ -3,14 +3,15 @@
 namespace App\Filament\Imports;
 
 use App\Enums\AircraftState;
+use App\Enums\AircraftStatus;
 use App\Models\Aircraft;
+use App\Models\Airport;
+use App\Models\Subfleet;
 use App\Support\ICAO;
 use App\Support\Units\Fuel;
 use App\Support\Units\Mass;
 use Filament\Actions\Imports\ImportColumn;
-use Filament\Actions\Imports\Importer;
-use Filament\Actions\Imports\Models\Import;
-use Illuminate\Support\Number;
+use Illuminate\Validation\Rule;
 use Override;
 
 /**
@@ -20,12 +21,14 @@ class AircraftImporter extends Importer
 {
     protected static ?string $model = Aircraft::class;
 
+    protected static ?string $naturalKey = 'registration';
+
     public static function getColumns(): array
     {
         return [
             ImportColumn::make('subfleet')
                 ->requiredMapping()
-                ->relationship(resolveUsing: 'type')
+                ->relationship(resolveUsing: fn (?string $state): ?Subfleet => self::subfleet($state))
                 ->rules(['required']),
             ImportColumn::make('icao')
                 ->rules(['max:4']),
@@ -36,13 +39,15 @@ class AircraftImporter extends Importer
                 ->relationship(),
             ImportColumn::make('hub')
                 ->guess(['hub_id'])
-                ->relationship(),
+                ->relationship(resolveUsing: fn (?string $state): ?Airport => self::airport($state)),
             ImportColumn::make('landing_time')
                 ->rules(['nullable', 'datetime']),
             ImportColumn::make('name')
                 ->requiredMapping()
                 ->rules(['required']),
-            ImportColumn::make('registration'),
+            ImportColumn::make('registration')
+                ->requiredMapping()
+                ->rules(['required']),
             ImportColumn::make('fin'),
             ImportColumn::make('hex_code'),
             ImportColumn::make('selcal'),
@@ -81,19 +86,25 @@ class AircraftImporter extends Importer
                 ->rules(['nullable', 'integer']),
             ImportColumn::make('status')
                 ->requiredMapping()
-                ->rules(['required']),
+                ->rules(['required', Rule::enum(AircraftStatus::class)]),
             ImportColumn::make('state')
                 ->numeric()
-                ->rules(['required', 'integer']),
+                ->rules(['required', 'integer', Rule::enum(AircraftState::class)]),
         ];
     }
 
     #[Override]
     public function resolveRecord(): Aircraft
     {
-        return Aircraft::withTrashed()->firstOrNew([
-            'registration' => $this->data['registration'],
+        return $this->findOrNew([
+            'registration' => $this->data['registration'] ?? null,
         ]);
+    }
+
+    #[Override]
+    protected static function unitNote(): ?string
+    {
+        return __('filament.import_units_aircraft', ['weight' => setting('units.weight'), 'fuel' => setting('units.fuel')]);
     }
 
     protected function beforeSave(): void
@@ -105,23 +116,5 @@ class AircraftImporter extends Importer
         if (!array_key_exists('state', $this->data) || $this->data['state'] === null) {
             $this->record->state = AircraftState::PARKED;
         }
-    }
-
-    protected function beforeUpdate(): void
-    {
-        if ($this->record->trashed()) {
-            $this->record->restore();
-        }
-    }
-
-    public static function getCompletedNotificationBody(Import $import): string
-    {
-        $body = 'Your aircraft import has completed and '.Number::format($import->successful_rows).' '.str('row')->plural($import->successful_rows).' imported.';
-
-        if (($failedRowsCount = $import->getFailedRowsCount()) !== 0) {
-            $body .= ' '.Number::format($failedRowsCount).' '.str('row')->plural($failedRowsCount).' failed to import.';
-        }
-
-        return $body;
     }
 }

@@ -353,6 +353,33 @@ The seven layout is essentially identical but now loads assets via
 The importer for phpvms classic (`php artisan phpvms:importer`) is gone in 8.0.
 8.0 cannot import a classic (v2 or v5) database.
 
+### 3.12 CSV import and export run on the queue
+
+There is one CSV import and one CSV export for each type, and both are queued.
+The `USE_QUEUED_FILAMENT_IMPORTS` setting is gone.
+
+Site owners:
+
+- The cron (or a queue worker) must run, or an import or export stays pending.
+  The import window warns when the cron is not running.
+- Files use the site's distance, weight and fuel units.
+- "Delete existing data" checks the whole file. One wrong row deletes and
+  imports nothing. A file with no rows deletes nothing.
+- A value that is not allowed (text in a number column, an unknown type, status
+  or country) fails its row. A country is a two-letter code or its name.
+- An airline or subfleet that does not exist is created. A hub that does not
+  exist is looked up in the same way as a flight's airport.
+- Imports and exports older than a month are removed.
+
+Addon authors:
+
+- `App\Services\ImportService`, `App\Contracts\ImportExport`,
+  `App\Services\ImportExport\*` and the `ExportService::export*()` methods are
+  removed. `ExportService::openCsv()` stays.
+- The importers and exporters are in `App\Filament\Imports` and
+  `App\Filament\Exports`. No single call replaces
+  `ImportService::importFlights($path)`.
+
 ---
 
 ## 4. Verified answers to the original open questions

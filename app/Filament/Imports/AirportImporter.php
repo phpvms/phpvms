@@ -4,11 +4,8 @@ namespace App\Filament\Imports;
 
 use App\Models\Airport;
 use App\Support\Countries;
+use Closure;
 use Filament\Actions\Imports\ImportColumn;
-use Filament\Actions\Imports\Importer;
-use Filament\Actions\Imports\Models\Import;
-use Illuminate\Support\Number;
-use Illuminate\Validation\Rule;
 use Override;
 
 /**
@@ -34,22 +31,29 @@ class AirportImporter extends Importer
             ImportColumn::make('location'),
             ImportColumn::make('region'),
             ImportColumn::make('country')
-                ->fillRecordUsing(function (Airport $record, string $state): void {
-                    $record->country = strtolower($state);
-                })
-                ->rules([Rule::in([...array_map(strtoupper(...), Countries::codes()), ...Countries::codes()])]),
+                // Old exports hold names. Unknown text stays as it is, for the rule to refuse.
+                ->castStateUsing(fn (?string $state): ?string => blank($state) ? null : Countries::codeFor($state) ?? $state)
+                ->rules(['nullable', function (string $attribute, mixed $value, Closure $fail): void {
+                    if (Countries::codeFor((string) $value) === null) {
+                        $fail("Unknown country \"{$value}\": use a two-letter code or the country name.");
+                    }
+                }]),
             ImportColumn::make('timezone'),
             ImportColumn::make('hub')
-                ->requiredMapping()
+                ->fillRecordUsing(function (Airport $record, ?bool $state): void {
+                    $record->hub = (bool) $state;
+                })
                 ->boolean()
-                ->rules(['required', 'boolean']),
+                ->rules(['nullable', 'boolean']),
             ImportColumn::make('notes'),
             ImportColumn::make('lat')
-                ->numeric(decimalPlaces: 5)
-                ->rules(['numeric']),
+                ->requiredMapping()
+                ->numeric()
+                ->rules(['required', 'numeric']),
             ImportColumn::make('lon')
-                ->numeric(decimalPlaces: 5)
-                ->rules(['numeric']),
+                ->requiredMapping()
+                ->numeric()
+                ->rules(['required', 'numeric']),
             ImportColumn::make('elevation')
                 ->integer()
                 ->rules(['integer', 'nullable']),
@@ -69,32 +73,21 @@ class AirportImporter extends Importer
     }
 
     #[Override]
+    public function getValidationRules(): array
+    {
+        // Filament skips the rules of an unmapped column; a row without a position is not an airport.
+        return [...parent::getValidationRules(), 'lat' => ['required', 'numeric'], 'lon' => ['required', 'numeric']];
+    }
+
+    #[Override]
     public function resolveRecord(): Airport
     {
         // Upper-cased here because the id is matched and stored as given: the
         // `icao` mutator no longer writes the id for us, so a lower-case code
         // in the CSV would otherwise miss the existing row and import a second
         // airport under a differently cased id.
-        return Airport::withTrashed()->firstOrNew([
-            'id' => strtoupper(trim($this->data['icao'])),
+        return $this->findOrNew([
+            'id' => strtoupper(trim((string) ($this->data['icao'] ?? ''))),
         ]);
-    }
-
-    protected function beforeUpdate(): void
-    {
-        if ($this->record->trashed()) {
-            $this->record->restore();
-        }
-    }
-
-    public static function getCompletedNotificationBody(Import $import): string
-    {
-        $body = 'Your airport import has completed and '.Number::format($import->successful_rows).' '.str('row')->plural($import->successful_rows).' imported.';
-
-        if (($failedRowsCount = $import->getFailedRowsCount()) !== 0) {
-            $body .= ' '.Number::format($failedRowsCount).' '.str('row')->plural($failedRowsCount).' failed to import.';
-        }
-
-        return $body;
     }
 }

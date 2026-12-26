@@ -887,4 +887,8 @@ return [
         'errors'  => '{1} :count error|[2,*] :count errors',
     ],
     'files_description' => 'Documents pilots can download.',
+
+    'import_queue_not_running' => 'Nothing is processing the queue: the cron has not run in the last 12 hours. The import will wait until it does.',
+    'import_units_aircraft'    => 'Weights must be in :weight and fuel in :fuel, as set for this site.',
+    'import_units_flights'     => 'Distances must be in :distance, as set for this site.',
 ];

@@ -168,11 +168,6 @@ return [
     'use_prefetching_in_admin' => env('USE_PREFETCHING_IN_ADMIN', true),
 
     /**
-     * Whether to use the built-in filament import system (relies on laravel queue worker)
-     */
-    'use_queued_filament_imports' => env('USE_QUEUED_FILAMENT_IMPORTS', false),
-
-    /**
      * The cron runs queued jobs. Set to false when a queue worker (queue:work) runs.
      * When unset, the 7.x QUEUE_WORKER=true also turns it off.
      */

@@ -19,7 +19,7 @@ class FlightExporter extends Exporter
     #[Override]
     public static function modifyQuery(Builder $query): Builder
     {
-        return $query->with(['fares', 'subfleets.fares', 'subfleets.ranks']);
+        return $query->with(['fares', 'subfleets.fares', 'subfleets.ranks', 'field_values']);
     }
 
     public static function getColumns(): array
@@ -126,7 +126,8 @@ class FlightExporter extends Exporter
     private static function getFares(Flight $flight): string
     {
         $fares = [];
-        foreach ($flight->fares as $fare) {
+        // Sorted so the same flight always exports the same text.
+        foreach ($flight->fares->sortBy('id') as $fare) {
             $fare_export = [];
             if ($fare->pivot->price) {
                 $fare_export['price'] = $fare->pivot->price;
@@ -165,7 +166,7 @@ class FlightExporter extends Exporter
     private static function getSubfleets(Flight $flight): string
     {
         $subfleets = [];
-        foreach ($flight->subfleets as $subfleet) {
+        foreach ($flight->subfleets->sortBy('id') as $subfleet) {
             $subfleets[] = $subfleet->type;
         }
 

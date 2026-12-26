@@ -5,11 +5,16 @@ declare(strict_types=1);
 namespace App\Filament\Resources\FlightBundles\Pages;
 
 use App\Filament\Actions\Drawer;
+use App\Filament\Actions\ExportAction;
+use App\Filament\Exports\FlightExporter;
 use App\Filament\Resources\FlightBundles\FlightBundleResource;
 use App\Filament\Resources\FlightBundles\Schemas\FlightBundleForm;
+use App\Models\Flight;
 use Filafly\Icons\Phosphor\Enums\Phosphor;
 use Filament\Actions\CreateAction;
 use Filament\Resources\Pages\ListRecords;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Gate;
 use Override;
 
 class ListFlightBundles extends ListRecords
@@ -23,6 +28,15 @@ class ListFlightBundles extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
+            ExportAction::make('exportAllFlights')
+                ->label('Export all flights to CSV')
+                ->modalHeading('Export all flights to CSV')
+                ->exporter(FlightExporter::class)
+                ->visible(!static::$forTours)
+                ->authorize(fn (): bool => Gate::allows('viewAny', Flight::class))
+                // Without this the action would export the bundle table.
+                ->modifyQueryUsing(fn (): Builder => FlightExporter::modifyQuery(Flight::query())),
+
             Drawer::configure(
                 CreateAction::make()
                     ->modal()

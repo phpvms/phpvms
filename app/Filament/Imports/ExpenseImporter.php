@@ -2,27 +2,30 @@
 
 namespace App\Filament\Imports;
 
+use App\Enums\ExpenseType;
+use App\Enums\FlightType;
 use App\Models\Aircraft;
+use App\Models\Airline;
 use App\Models\Airport;
 use App\Models\Expense;
 use App\Models\Subfleet;
 use Filament\Actions\Imports\Exceptions\RowImportFailedException;
 use Filament\Actions\Imports\ImportColumn;
-use Filament\Actions\Imports\Importer;
-use Filament\Actions\Imports\Models\Import;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Number;
+use Illuminate\Validation\Rule;
 use Override;
 
 class ExpenseImporter extends Importer
 {
     protected static ?string $model = Expense::class;
 
+    protected static ?string $naturalKey = 'name';
+
     public static function getColumns(): array
     {
         return [
             ImportColumn::make('airline')
-                ->relationship(resolveUsing: 'icao'),
+                ->relationship(resolveUsing: fn (?string $state): ?Airline => self::airline($state)),
             ImportColumn::make('name')
                 ->requiredMapping()
                 ->rules(['required']),
@@ -32,14 +35,25 @@ class ExpenseImporter extends Importer
                 ->rules(['required', 'numeric', 'min:0', 'max:9999999999.99']),
             ImportColumn::make('type')
                 ->requiredMapping()
-                ->rules(['required']),
-            ImportColumn::make('flight_type'),
+                ->rules(['required', Rule::enum(ExpenseType::class)]),
+            ImportColumn::make('flight_type')
+                ->fillRecordUsing(function (Expense $record, ?string $state): void {
+                    $types = array_values(array_filter(array_map(trim(...), explode(',', (string) $state)), filled(...)));
+
+                    foreach ($types as $type) {
+                        if (FlightType::tryFrom($type) === null) {
+                            throw new RowImportFailedException("Unknown flight type: {$type}");
+                        }
+                    }
+
+                    $record->setAttribute('flight_type', $types === [] ? null : $types);
+                }),
             ImportColumn::make('charge_to_user')
                 ->boolean()
                 ->rules(['boolean']),
             ImportColumn::make('multiplier')
-                ->boolean()
-                ->rules(['boolean']),
+                ->numeric()
+                ->rules(['nullable', 'numeric']),
             ImportColumn::make('active')
                 ->boolean()
                 ->rules(['boolean']),
@@ -51,8 +65,12 @@ class ExpenseImporter extends Importer
 
     protected function beforeFill(): void
     {
-        if (!array_key_exists('ref_model_type', $this->data) || $this->data['ref_model_type'] == '') {
+        $type = (string) ($this->data['ref_model_type'] ?? '');
+
+        // A general expense: blank, or the class name older exports wrote.
+        if ($type === '' || class_basename($type) === 'Expense') {
             $this->data['ref_model_type'] = Expense::class;
+            $this->data['ref_model_id'] = null;
 
             return;
         }
@@ -96,19 +114,8 @@ class ExpenseImporter extends Importer
     #[Override]
     public function resolveRecord(): Expense
     {
-        return Expense::firstOrNew([
-            'name' => $this->data['name'],
+        return $this->findOrNew([
+            'name' => $this->data['name'] ?? null,
         ]);
-    }
-
-    public static function getCompletedNotificationBody(Import $import): string
-    {
-        $body = 'Your expense import has completed and '.Number::format($import->successful_rows).' '.str('row')->plural($import->successful_rows).' imported.';
-
-        if (($failedRowsCount = $import->getFailedRowsCount()) !== 0) {
-            $body .= ' '.Number::format($failedRowsCount).' '.str('row')->plural($failedRowsCount).' failed to import.';
-        }
-
-        return $body;
     }
 }
