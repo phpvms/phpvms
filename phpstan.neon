@@ -69,11 +69,13 @@ parameters:
         # own scopes resolve at runtime with nothing on Relation to resolve
         # against. larastan has never modelled this (larastan/larastan#2219, open
         # since 2025), and the analyser versions in this change report it where
-        # the previous pair stayed quiet. Named per method so a typo still
-        # reports, and the eager-load closures these appear in are covered by
+        # the previous pair stayed quiet. A closure parameter typed as a bare
+        # Builder is the same case: nothing there says which model it queries.
+        # Named per method so a typo still reports, and the eager-load closures
+        # these appear in are covered by
         # tests/Feature/BundleSubfleetInheritanceScopeTest.php.
         - identifier: method.notFound
-          message: '#Call to an undefined method Illuminate\\Database\\Eloquent\\Relations\\(Relation<\*, \*, \*>|BelongsTo)::(withTrashed|allowedFor|withAccessibleSubfleets)\(\)#'
+          message: '#Call to an undefined method Illuminate\\Database\\Eloquent\\(Builder|Relations\\Relation(<\*, \*, \*>)?|Relations\\BelongsTo)::(withTrashed|allowedFor|withAccessibleSubfleets)\(\)#'
 
         # has() types its callback as taking Builder<Model>, so a callback written
         # against the concrete Builder<Pirep> reads as incompatible even though

@@ -116,7 +116,7 @@ class Airline extends Model
     /**
      * The journal type for the callback
      */
-    public $journal_type = JournalType::AIRLINE;
+    public JournalType $journal_type = JournalType::AIRLINE;
 
     protected $fillable = [
         'icao',
@@ -131,7 +131,7 @@ class Airline extends Model
         'low_cost',
     ];
 
-    public $sortable = [
+    public array $sortable = [
         'id',
         'name',
         'icao',
@@ -160,7 +160,7 @@ class Airline extends Model
     public function code(): Attribute
     {
         return Attribute::make(
-            get: function ($_, $attrs) {
+            get: function (mixed $_, array $attrs) {
                 if ($this->iata) {
                     return $this->iata;
                 }
@@ -176,7 +176,7 @@ class Airline extends Model
     public function iata(): Attribute
     {
         return Attribute::make(
-            set: fn ($iata) => Str::upper($iata)
+            set: fn (?string $iata) => Str::upper($iata)
         );
     }
 
@@ -206,7 +206,7 @@ class Airline extends Model
     public function logoUrl(): Attribute
     {
         return Attribute::make(
-            get: fn ($_, array $attrs): ?string => $this->logoAsset?->url()
+            get: fn (mixed $_, array $attrs): ?string => $this->logoAsset?->url()
                 ?? self::resolveExternalLogoUrl($attrs['logo'] ?? null)
         );
     }
@@ -270,7 +270,7 @@ class Airline extends Model
     public function icao(): Attribute
     {
         return Attribute::make(
-            set: fn ($icao) => Str::upper($icao)
+            set: fn (?string $icao) => Str::upper($icao)
         );
     }
 

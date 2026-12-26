@@ -18,6 +18,7 @@ use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model as EloquentModel;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
@@ -38,7 +39,7 @@ use UnexpectedValueException;
  * @property \Illuminate\Support\Carbon|null $created_at
  * @property \Illuminate\Support\Carbon|null $updated_at
  * @property-read Ledger|null $ledger
- * @property-read \Illuminate\Database\Eloquent\Model|\Eloquent|null $morphed
+ * @property-read EloquentModel|\Eloquent|null $morphed
  * @property-read Collection<int, JournalTransaction> $transactions
  * @property-read int|null $transactions_count
  *
@@ -104,10 +105,7 @@ class Journal extends Model
         return $this->hasMany(JournalTransaction::class);
     }
 
-    /**
-     * @param string $currency
-     */
-    public function setCurrency($currency): void
+    public function setCurrency(string $currency): void
     {
         $this->currency = $currency;
     }
@@ -130,10 +128,9 @@ class Journal extends Model
     }
 
     /**
-     * @param  Journal $object
-     * @return HasMany
+     * @param Journal $object
      */
-    public function transactionsReferencingObjectQuery($object)
+    public function transactionsReferencingObjectQuery(EloquentModel $object): HasMany
     {
         return $this
             ->transactions()

@@ -68,7 +68,7 @@ class UserField extends Model
     public function slug(): Attribute
     {
         return Attribute::make(
-            get: fn ($_, $attrs) => Str::slug($attrs['name'], '_')
+            get: fn (mixed $_, array $attrs) => Str::slug($attrs['name'], '_')
         );
     }
 

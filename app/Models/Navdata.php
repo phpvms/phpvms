@@ -61,7 +61,7 @@ class Navdata extends Model
     public function id(): Attribute
     {
         return Attribute::make(
-            set: fn ($id): string => strtoupper((string) $id)
+            set: fn (?string $id): string => strtoupper((string) $id)
         );
     }
 

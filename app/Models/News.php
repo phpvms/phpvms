@@ -130,7 +130,7 @@ class News extends Model
         ];
     }
 
-    public $sortable = [
+    public array $sortable = [
         'id',
         'subject',
         'user_id',
