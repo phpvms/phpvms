@@ -15,6 +15,7 @@ use Filafly\Icons\Phosphor\Enums\Phosphor;
 use Filament\Pages\Concerns\InteractsWithFormActions;
 use Filament\Pages\Page;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Lang;
 use Illuminate\Support\Str;
 use Override;
 use UnitEnum;
@@ -70,13 +71,15 @@ class Settings extends Page
         app(SettingService::class)->storeMany($values, skipNull: false);
 
         return app(UnitsSettings::class)->currency !== $previousCurrency
-            ? 'The journals are being moved to the new currency. You will be notified when it is done.'
+            ? __('filament.settings_journals_moving')
             : null;
     }
 
     protected function sectionLabel(string $section): string
     {
-        return Str::headline($section);
+        $key = 'filament.settings_sections.'.$section;
+
+        return Lang::has($key) ? __($key) : Str::headline($section);
     }
 
     protected function cancelUrl(): string

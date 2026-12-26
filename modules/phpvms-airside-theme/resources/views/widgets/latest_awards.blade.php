@@ -1,10 +1,10 @@
 @if ($awards->count() > 0)
     <div class="vms-widget">
         <x-ts-table compact :rows="$awards" :headers="[
-            ['index' => 'ident', 'label' => 'Ident'],
-            ['index' => 'name', 'label' => 'Name'],
-            ['index' => 'award', 'label' => 'Award'],
-            ['index' => 'created_at', 'label' => 'Date'],
+            ['index' => 'ident', 'label' => __('airside.awards.ident')],
+            ['index' => 'name', 'label' => __('common.name')],
+            ['index' => 'award', 'label' => __('airside.awards.award')],
+            ['index' => 'created_at', 'label' => __('airside.awards.date')],
         ]">
             @interact('column_ident', $a)
                 <span class="font-mono">{{ $a->user?->ident }}</span>

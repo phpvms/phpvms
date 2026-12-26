@@ -36,12 +36,12 @@ class PirepAggregateOperator extends PirepOperator
 
     public const string VALUE_NAME = 'value';
 
-    /** @var array<string, string> */
+    /** @var array<string, string> Lang keys by aggregate function */
     protected const array AGGREGATES = [
-        'sum' => 'Sum',
-        'avg' => 'Average',
-        'min' => 'Minimum',
-        'max' => 'Maximum',
+        'sum' => 'awards.operators.aggregate.sum',
+        'avg' => 'awards.operators.aggregate.avg',
+        'min' => 'awards.operators.aggregate.min',
+        'max' => 'awards.operators.aggregate.max',
     ];
 
     #[Override]
@@ -53,7 +53,7 @@ class PirepAggregateOperator extends PirepOperator
     #[Override]
     public function getLabel(): string
     {
-        return $this->isInverse() ? 'aggregate is not' : 'aggregate is';
+        return $this->isInverse() ? __('awards.operators.aggregate_is_not') : __('awards.operators.aggregate_is');
     }
 
     #[Override]
@@ -61,14 +61,12 @@ class PirepAggregateOperator extends PirepOperator
     {
         $value = $this->getNumericSetting(static::VALUE_NAME);
 
-        return trim(sprintf(
-            '%s of %s over PIREPs is %s%s %s',
-            static::AGGREGATES[$this->getAggregate() ?? ''] ?? '',
-            $this->getColumnOptions()[$this->getColumn() ?? ''] ?? '',
-            $this->isInverse() ? 'not ' : '',
-            strtolower($this->getComparisonLabel() ?? ''),
-            $value === null ? '' : (string) $value,
-        ));
+        return trim((string) __($this->isInverse() ? 'awards.operators.aggregate_summary_inverse' : 'awards.operators.aggregate_summary', [
+            'aggregate'  => $this->getAggregateOptions()[$this->getAggregate() ?? ''] ?? '',
+            'column'     => $this->getColumnOptions()[$this->getColumn() ?? ''] ?? '',
+            'comparison' => mb_strtolower($this->getComparisonLabel() ?? ''),
+            'value'      => $value === null ? '' : (string) $value,
+        ]));
     }
 
     /**
@@ -80,8 +78,8 @@ class PirepAggregateOperator extends PirepOperator
         return [
             $this->getInnerRulesComponent(),
             Select::make(static::AGGREGATE_NAME)
-                ->label('Aggregate')
-                ->options(static::AGGREGATES)
+                ->label(__('awards.operators.aggregate_field'))
+                ->options($this->getAggregateOptions())
                 ->default(array_key_first(static::AGGREGATES))
                 // Having no placeholder, this renders its first option whether
                 // or not the state holds one -- and switching an existing rule
@@ -94,12 +92,12 @@ class PirepAggregateOperator extends PirepOperator
                 ->selectablePlaceholder(false)
                 ->required(),
             Select::make(static::COLUMN_NAME)
-                ->label('Of')
+                ->label(__('awards.operators.of'))
                 ->options($this->getColumnOptions())
                 ->required(),
             $this->getComparisonComponent(),
             TextInput::make(static::VALUE_NAME)
-                ->label('Value')
+                ->label(__('awards.operators.value'))
                 ->numeric()
                 ->required(),
             $this->getTriggeringPirepScopeComponent(),
@@ -143,6 +141,12 @@ class PirepAggregateOperator extends PirepOperator
             "({$subQuery->toSql()}) {$comparison} ?",
             [...$subQuery->getBindings(), $value],
         );
+    }
+
+    /** @return array<string, string> */
+    protected function getAggregateOptions(): array
+    {
+        return array_map(fn (string $key): string => __($key), static::AGGREGATES);
     }
 
     /**

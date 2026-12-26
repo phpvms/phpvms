@@ -13,7 +13,7 @@ class UserBidLimit extends AbstractHttpException
     ) {
         parent::__construct(
             409,
-            'User '.$user->ident.' has the maximum number of bids'
+            __('bids.user_limit', ['ident' => $user->ident])
         );
     }
 

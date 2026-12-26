@@ -11,6 +11,7 @@ use Filament\QueryBuilder\Constraints\DateConstraint;
 use Filament\QueryBuilder\Constraints\NumberConstraint;
 use Filament\QueryBuilder\Constraints\SelectConstraint;
 use Filament\QueryBuilder\Constraints\TextConstraint;
+use Illuminate\Support\Facades\Lang;
 use Illuminate\Support\Facades\Schema;
 
 /**
@@ -47,9 +48,10 @@ class SchemaConstraints
             }
 
             $constraint = self::fromColumn($column);
+            $label = "awards.columns.{$table}.{$name}";
 
             if ($constraint instanceof Constraint) {
-                $constraints[] = $constraint;
+                $constraints[] = Lang::has($label) ? $constraint->label(__($label)) : $constraint;
             }
         }
 

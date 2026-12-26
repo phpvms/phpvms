@@ -29,7 +29,7 @@ class DistanceStatWidget extends DashboardStatWidget
             'label'    => static::getWidgetLabel(),
             'value'    => number_format($distance),
             'suffix'   => 'nm',
-            'note'     => number_format($legsCount > 0 ? (int) round($distance / $legsCount) : 0).' nm average leg',
+            'note'     => __('filament.dashboard.distance_note', ['distance' => number_format($legsCount > 0 ? (int) round($distance / $legsCount) : 0)]),
             'icon'     => 'phosphor-ruler-light',
             'accent'   => 'teal',
             'noteIcon' => null,

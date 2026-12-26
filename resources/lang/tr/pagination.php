@@ -16,5 +16,6 @@ return [
 
     'previous' => '&laquo; Önceki',
     'next'     => 'Sonraki &raquo;',
+    'showing'  => ':total sonuçtan :first - :last arası gösteriliyor',
 
 ];

@@ -12,6 +12,7 @@
  * the accessible canonical view; this is a glanceable row hint.
  */
 
+import { t } from "../lib/i18n";
 import { lintReport } from "../state/store";
 import type { LintIssue } from "../state/types";
 
@@ -37,8 +38,10 @@ export function RowLintIcon({ rowIndex }: RowLintIconProps) {
   const colourClass = hasError ? "text-(--bad)" : "text-(--warn)";
   const glyph = hasError ? "⚠" : "⚡";
   const summary = hasError
-    ? `${issues.filter((i) => i.severity === "error").length} error(s)`
-    : `${issues.length} warning(s)`;
+    ? t("lint_dialog_extra.error_count", {
+        count: issues.filter((i) => i.severity === "error").length,
+      })
+    : t("lint_dialog_extra.warning_count", { count: issues.length });
 
   return (
     <span class={`group relative inline-block ${colourClass}`} tabIndex={0} aria-label={summary}>
@@ -53,7 +56,7 @@ export function RowLintIcon({ rowIndex }: RowLintIconProps) {
           <div key={`${i.rule}-${idx}`} class="mb-1 last:mb-0">
             <span class="font-mono font-bold">{i.rule}</span>{" "}
             <span class={i.severity === "error" ? "text-red-300" : "text-yellow-300"}>
-              ({i.severity})
+              ({t(`severity.${i.severity}`)})
             </span>
             <div>{i.message}</div>
           </div>

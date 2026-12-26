@@ -19,7 +19,7 @@ https://api.checkwx.com/#metar-decoded
     aria-labelledby="offcanvas{{ $randomId }}Label">
     <div class="offcanvas-header">
         <h5 class="offcanvas-title" id="offcanvas{{ $randomId }}Label">@lang('dashboard.weatherat', ['ICAO' => $config['icao']])</h5>
-        <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+        <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="{{ __('common.close') }}"></button>
     </div>
     <div class="offcanvas-body">
         <table class="table table-striped">
@@ -32,7 +32,7 @@ https://api.checkwx.com/#metar-decoded
                     <td>@lang('widgets.weather.wind')</td>
                     <td>
                         @if ($metar['wind_speed'] < '1')
-                            Calm
+                            {{ __('widgets.weather.calm') }}
                         @else
                             {{ $metar['wind_speed'] }} kts @lang('common.from') {{ $metar['wind_direction_label'] }}
                             ({{ $metar['wind_direction'] }}&deg;)
@@ -44,13 +44,13 @@ https://api.checkwx.com/#metar-decoded
                 </tr>
                 @if ($metar['visibility'])
                     <tr>
-                        <td>Visibility</td>
+                        <td>{{ __('widgets.weather.visibility_label') }}</td>
                         <td>{{ $metar['visibility'][$unit_dist] }} {{ $unit_dist }}</td>
                     </tr>
                 @endif
                 @if ($metar['runways_visual_range'])
                     <tr>
-                        <td>Runway Visual Range</td>
+                        <td>{{ __('widgets.weather.runway_visual_range') }}</td>
                         <td>
                             @foreach ($metar['runways_visual_range'] as $rvr)
                                 <b>RWY{{ $rvr['runway'] }}</b>; {{ $rvr['report'] }}<br>
@@ -60,7 +60,7 @@ https://api.checkwx.com/#metar-decoded
                 @endif
                 @if ($metar['present_weather_report'] && $metar['present_weather_report'] != 'Dry')
                     <tr>
-                        <td>Phenomena</td>
+                        <td>{{ __('widgets.weather.phenomena') }}</td>
                         <td>{{ $metar['present_weather_report'] }}</td>
                     </tr>
                 @endif
@@ -74,7 +74,7 @@ https://api.checkwx.com/#metar-decoded
                                 {{ $metar['clouds_report'] }}
                             @endif
                             @if ($metar['cavok'] == 1)
-                                Ceiling and Visibility OK
+                                {{ __('widgets.weather.cavok') }}
                             @endif
                         </td>
                     </tr>
@@ -110,13 +110,13 @@ https://api.checkwx.com/#metar-decoded
                 @endif
                 @if ($metar['recent_weather_report'])
                     <tr>
-                        <td>Recent Phenomena</td>
+                        <td>{{ __('widgets.weather.recent_phenomena') }}</td>
                         <td>{{ $metar['recent_weather_report'] }}</td>
                     </tr>
                 @endif
                 @if ($metar['runways_report'])
                     <tr>
-                        <td>Runway Condition</td>
+                        <td>{{ __('widgets.weather.runway_condition') }}</td>
                         <td>
                             @foreach ($metar['runways_report'] as $runway)
                                 <b>RWY{{ $runway['runway'] }}</b>; {{ $runway['report'] }}<br>

@@ -1,8 +1,8 @@
 @props([
     'items' => [],
-    'placeholder' => 'Select an option',
-    'searchPlaceholder' => 'Search',
-    'emptyText' => 'Nothing matches this search.',
+    'placeholder' => __('airside.common.select_option'),
+    'searchPlaceholder' => __('ui.search'),
+    'emptyText' => __('airside.common.nothing_matches'),
     'disabled' => false,
 ])
 

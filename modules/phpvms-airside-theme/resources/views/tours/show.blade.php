@@ -6,15 +6,15 @@
     $format = fn (string $date): string => \Illuminate\Support\Carbon::parse($date)->format('M j, Y');
     $window = match (true) {
         $tour->startDate && $tour->endDate => $format($tour->startDate).' – '.$format($tour->endDate),
-        (bool) $tour->startDate => 'From '.$format($tour->startDate),
-        (bool) $tour->endDate => 'Until '.$format($tour->endDate),
+        (bool) $tour->startDate => __('airside.tours.from_date', ['date' => $format($tour->startDate)]),
+        (bool) $tour->endDate => __('airside.tours.until_date', ['date' => $format($tour->endDate)]),
         default => null,
     };
     $status = match ($tour->status) {
-        'in_progress' => ['info', 'In progress · '.$tour->legsCompleted.' of '.count($tour->legs).' legs'],
-        'completed' => ['success', 'Completed'],
-        'cancelled' => ['gray', 'Cancelled'],
-        'expired' => ['warning', 'Expired'],
+        'in_progress' => ['info', __('tours.in_progress', ['completed' => $tour->legsCompleted, 'total' => count($tour->legs)])],
+        'completed' => ['success', __('tours.completed')],
+        'cancelled' => ['gray', __('airside.tours.cancelled')],
+        'expired' => ['warning', __('airside.tours.expired')],
         default => null,
     };
 @endphp
@@ -33,7 +33,7 @@
             @if ($status)
                 <x-ts-badge :color="\Modules\PhpvmsAirsideTheme\Support\StateColor::tallstack($status[0])" light :data-state="$status[0]">{{ $status[1] }}</x-ts-badge>
             @endif
-            <a href="{{ route('frontend.tours.index') }}" class="text-xs font-semibold hover:underline" wire:navigate><span aria-hidden="true">← </span>All tours</a>
+            <a href="{{ route('frontend.tours.index') }}" class="text-xs font-semibold hover:underline" wire:navigate><span aria-hidden="true">← </span>{{ __('airside.tours.all_tours') }}</a>
         </x-slot:links>
     </x-vms::page.header>
 
@@ -41,14 +41,14 @@
         <img src="{{ $tour->image }}" alt="{{ $tour->name }}" class="max-h-[280px] w-full rounded-md object-cover" />
     @endif
 
-    <x-ts-card header="Legs">
+    <x-ts-card :header="__('airside.tours.legs')">
         @if (count($tour->legs))
             <x-vms::tours.leg-timeline :tour="$tour" />
         @else
-            <p class="text-sm">This tour's legs are still being set up.</p>
+            <p class="text-sm">{{ __('airside.tours.legs_not_ready') }}</p>
         @endif
     </x-ts-card>
 
-    <p class="text-sm"><a href="{{ route('frontend.flights.bids') }}" class="hover:underline" wire:navigate>Back to my bids</a></p>
+    <p class="text-sm"><a href="{{ route('frontend.flights.bids') }}" class="hover:underline" wire:navigate>{{ __('airside.tours.back_to_bids') }}</a></p>
 </x-vms::page>
 @endsection

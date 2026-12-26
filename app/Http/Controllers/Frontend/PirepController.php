@@ -53,7 +53,7 @@ class PirepController extends Controller
         private readonly SaveManualPirep $saveManualPirep,
     ) {
         $this->middleware(function (Request $request, Closure $next) {
-            abort_if(setting('pireps.disable_manual', false), 405, 'Manual PIREP filing is disabled.');
+            abort_if(setting('pireps.disable_manual', false), 405, __('pireps.manual_disabled'));
 
             return $next($request);
         })->only(['create', 'store']);
@@ -173,7 +173,7 @@ class PirepController extends Controller
 
         $pirep = Pirep::with($with)->find($id);
         if (empty($pirep)) {
-            Flash::error('Pirep not found');
+            Flash::error(__('pireps.pirep_not_found'));
 
             return redirect(route('frontend.pireps.index'));
         }
@@ -302,9 +302,9 @@ class PirepController extends Controller
         }
 
         if ($submit === 'save') {
-            Flash::success('PIREP saved successfully.');
+            Flash::success(__('pireps.pirep_saved'));
         } elseif ($submit === 'submit') {
-            Flash::success('PIREP submitted!');
+            Flash::success(__('pireps.pirep_submitted'));
         }
 
         return redirect(route('frontend.pireps.show', [$pirep->id]));
@@ -319,13 +319,13 @@ class PirepController extends Controller
         $pirep = Pirep::with(['dpt_airport', 'arr_airport', 'alt_airport', 'fares'])->find($id);
 
         if (!$pirep) {
-            Flash::error('Pirep not found');
+            Flash::error(__('pireps.pirep_not_found'));
 
             return redirect(route('frontend.pireps.index'));
         }
 
         if ($pirep->user_id !== Auth::id()) {
-            Flash::error("Cannot edit someone else's PIREP!");
+            Flash::error(__('pireps.not_owner'));
 
             return redirect(PirepResource::getUrl());
         }
@@ -389,13 +389,13 @@ class PirepController extends Controller
         /** @var ?Pirep $pirep */
         $pirep = Pirep::find($id);
         if (!$pirep) {
-            Flash::error('Pirep not found');
+            Flash::error(__('pireps.pirep_not_found'));
 
             return redirect(PirepResource::getUrl());
         }
 
         if ($user->id !== $pirep->user_id) {
-            Flash::error("Cannot edit someone else's PIREP!");
+            Flash::error(__('pireps.not_owner'));
 
             return redirect(PirepResource::getUrl());
         }
@@ -403,11 +403,11 @@ class PirepController extends Controller
         $outcome = $this->saveManualPirep->update($pirep, $request->all(), (string) $request->input('submit'));
 
         if ($outcome === 'save') {
-            Flash::success('PIREP saved successfully.');
+            Flash::success(__('pireps.pirep_saved'));
         } elseif ($outcome === 'submit') {
-            Flash::success('PIREP submitted!');
+            Flash::success(__('pireps.pirep_submitted'));
         } elseif ($outcome === 'delete' || $outcome === 'cancel') {
-            Flash::success('PIREP deleted!');
+            Flash::success(__('pireps.pirep_deleted'));
 
             return redirect(route('frontend.pireps.index'));
         }
@@ -425,20 +425,20 @@ class PirepController extends Controller
     {
         $pirep = Pirep::find($id);
         if (empty($pirep)) {
-            Flash::error('PIREP not found');
+            Flash::error(__('pireps.not_found'));
 
             return redirect(PirepResource::getUrl());
         }
 
         if ($pirep->user_id !== Auth::id()) {
-            Flash::error("Cannot edit someone else's PIREP!");
+            Flash::error(__('pireps.not_owner'));
 
             return redirect(PirepResource::getUrl());
         }
 
         // The same rules as the form
         if ($pirep->read_only) {
-            Flash::error('This PIREP has already been finalized and cannot be submitted again!');
+            Flash::error(__('pireps.already_finalized'));
 
             return redirect(route('frontend.pireps.show', [$pirep->id]));
         }

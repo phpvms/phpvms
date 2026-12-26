@@ -35,4 +35,15 @@ return [
         'scrapped'    => 'Scrapped',
         'written'     => 'Written Off',
     ],
+    'state' => [
+        'parked' => 'On Ground',
+        'in_use' => 'In Use',
+        'in_air' => 'In Air',
+    ],
+    'airframe_source' => [
+        'internal' => 'Custom',
+    ],
+    'held_by_holder'      => 'This aircraft is held by :holder',
+    'held_by_another'     => 'This aircraft is held by another holder',
+    'release_hold_denied' => 'Only the super admin can release an aircraft hold.',
 ];

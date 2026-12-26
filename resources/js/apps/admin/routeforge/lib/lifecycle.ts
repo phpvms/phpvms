@@ -48,6 +48,7 @@ import { effect, signal } from "@preact/signals";
 
 import { ApiError, postLint } from "./api";
 import { generate } from "./generator";
+import { t } from "./i18n";
 import { getBootOrThrow } from "../state/boot";
 import {
   airlineStats,
@@ -233,11 +234,11 @@ function scheduleLint(payload: LintPayload): void {
           return;
         }
         if (err instanceof ApiError) {
-          lintError.value = `Lint check unavailable (HTTP ${err.status}).`;
+          lintError.value = t("lint_unavailable.status", { status: err.status });
         } else if (err instanceof Error) {
-          lintError.value = `Lint check unavailable: ${err.message}`;
+          lintError.value = t("lint_unavailable.message", { message: err.message });
         } else {
-          lintError.value = "Lint check unavailable.";
+          lintError.value = t("lint_unavailable.unknown");
         }
         lintReport.value = null;
       })

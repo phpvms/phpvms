@@ -30,6 +30,7 @@
 
 import { useEffect, useRef, useState } from "preact/hooks";
 
+import { t } from "../lib/i18n";
 import { ApiError, getSubfleets } from "../lib/api";
 import { form, subfleetCache } from "../state/store";
 import type { SubfleetSummary } from "../state/types";
@@ -92,8 +93,8 @@ export function SubfleetPicker() {
         }
         const message =
           err instanceof ApiError
-            ? `Failed to load subfleets (HTTP ${err.status}).`
-            : "Failed to load subfleets.";
+            ? t("subfleet_picker.load_failed_status", { status: err.status })
+            : t("subfleet_picker.load_failed");
         setState({ kind: "error", message });
       });
     return () => {
@@ -140,12 +141,16 @@ export function SubfleetPicker() {
   // Early-return branches that don't render the searchable dropdown.
   if (airlineId === null) {
     return (
-      <Field label="Subfleets" htmlFor="rf-subfleets" hint="Pick an airline first.">
+      <Field
+        label={t("form.subfleets")}
+        htmlFor="rf-subfleets"
+        hint={t("subfleet_picker.airline_first")}
+      >
         <input
           id="rf-subfleets"
           type="search"
           disabled
-          placeholder="Pick an airline first…"
+          placeholder={t("subfleet_picker.airline_first_placeholder")}
           class={INPUT_CLASS}
         />
       </Field>
@@ -154,7 +159,7 @@ export function SubfleetPicker() {
 
   if (state.kind === "error") {
     return (
-      <Field label="Subfleets" htmlFor="rf-subfleets" error={state.message}>
+      <Field label={t("form.subfleets")} htmlFor="rf-subfleets" error={state.message}>
         <input id="rf-subfleets" type="search" disabled class={INPUT_CLASS} />
       </Field>
     );
@@ -174,11 +179,10 @@ export function SubfleetPicker() {
   const noSubfleetsAtAll = state.kind === "loaded" && subfleets.length === 0;
   const selected = f.subfleet_ids;
 
-  const hint =
-    "Click to browse or type to filter. Tick to add. Lint warns about range or type mismatches after generation.";
+  const hint = t("subfleet_picker.hint");
 
   return (
-    <Field label="Subfleets" htmlFor="rf-subfleets" hint={hint}>
+    <Field label={t("form.subfleets")} htmlFor="rf-subfleets" hint={hint}>
       {/* Selected chips — render from cache so they survive load transitions. */}
       {selected.length > 0 && (
         <div class="mb-2 flex flex-wrap gap-1.5">
@@ -190,7 +194,7 @@ export function SubfleetPicker() {
                 <span>{display}</span>
                 <button
                   type="button"
-                  aria-label={`Remove ${display}`}
+                  aria-label={t("remove", { name: display })}
                   class="hover:text-(--bad)"
                   onClick={() => removeSubfleet(id)}
                 >
@@ -208,7 +212,7 @@ export function SubfleetPicker() {
           id="rf-subfleets"
           type="search"
           autocomplete="off"
-          placeholder={loading ? "Loading subfleets…" : "Subfleet name or type…"}
+          placeholder={loading ? t("subfleet_picker.loading") : t("subfleet_picker.placeholder")}
           disabled={loading}
           class={INPUT_CLASS}
           value={query}
@@ -244,12 +248,10 @@ export function SubfleetPicker() {
         {open && !loading && (
           <div class="absolute z-10 mt-1 max-h-72 w-full overflow-auto rounded border border-(--line-strong) bg-(--surface) shadow-lg">
             {noSubfleetsAtAll && (
-              <div class="px-3 py-2 text-xs text-(--ink-3)">
-                No subfleets attached to this airline.
-              </div>
+              <div class="px-3 py-2 text-xs text-(--ink-3)">{t("subfleet_picker.none")}</div>
             )}
             {!noSubfleetsAtAll && filteredResults.length === 0 && (
-              <div class="px-3 py-2 text-xs text-(--ink-3)">No matches.</div>
+              <div class="px-3 py-2 text-xs text-(--ink-3)">{t("no_matches")}</div>
             )}
             {filteredResults.map((s) => {
               const isSelected = selected.includes(s.id);
@@ -267,7 +269,7 @@ export function SubfleetPicker() {
                   <span class="font-mono text-xs text-(--ink-3)">{s.type}</span>
                   <span>{s.name}</span>
                   <span class="ml-auto text-xs text-(--ink-3)">
-                    {s.aircraft_count} ac
+                    {t("subfleet_picker.aircraft_count", { count: s.aircraft_count })}
                     {s.max_range_nm !== null ? ` · ${s.max_range_nm}nm` : ""}
                   </span>
                 </label>

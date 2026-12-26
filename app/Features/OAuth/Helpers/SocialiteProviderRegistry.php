@@ -95,14 +95,14 @@ final readonly class SocialiteProviderRegistry
         $definition = $this->find($provider);
 
         if ($definition === null) {
-            return 'Unknown social login provider ['.$provider.'].';
+            return __('social_login.errors.unknown_provider', ['provider' => $provider]);
         }
 
         if ($definition['installed']) {
             return null;
         }
 
-        return 'Social login provider ['.$provider.'] requires the Composer package ['.$definition['package'].'].';
+        return __('social_login.errors.package_required', ['provider' => $provider, 'package' => $definition['package']]);
     }
 
     /**
@@ -122,22 +122,22 @@ final readonly class SocialiteProviderRegistry
         $credentials = [
             [
                 'key'      => 'client_id',
-                'label'    => 'Client ID',
+                'label'    => __('social_login.fields.client_id'),
                 'type'     => 'text',
                 'required' => true,
                 'rules'    => ['string', 'max:2048'],
             ],
             [
                 'key'        => 'client_secret',
-                'label'      => 'Client Secret',
+                'label'      => __('social_login.fields.client_secret'),
                 'type'       => 'password',
                 'required'   => true,
-                'helperText' => 'Leave blank when editing to keep the saved secret.',
+                'helperText' => __('social_login.fields.client_secret_helper'),
                 'rules'      => ['string', 'max:8192'],
             ],
             [
                 'key'      => 'scopes',
-                'label'    => 'Scopes',
+                'label'    => __('social_login.fields.scopes'),
                 'type'     => 'tags',
                 'required' => false,
                 'default'  => [],
@@ -152,38 +152,38 @@ final readonly class SocialiteProviderRegistry
         $oidcCredentials = $credentialsWithScopes(['openid', 'profile', 'email']);
         $logo = [
             'key'        => 'logo_url',
-            'label'      => 'Logo URL',
+            'label'      => __('social_login.fields.logo_url'),
             'type'       => 'url',
             'required'   => false,
-            'helperText' => 'Shown beside this provider on login and registration buttons.',
+            'helperText' => __('social_login.fields.logo_url_helper'),
             'rules'      => ['url:http,https', 'max:2048'],
         ];
         $buttonClass = [
             'key'         => 'button_class',
-            'label'       => 'Button CSS Classes',
+            'label'       => __('social_login.fields.button_class'),
             'type'        => 'text',
             'required'    => false,
             'placeholder' => 'bg-[#5865F2] text-white',
-            'helperText'  => "Appended to the class attribute of this provider's login and registration buttons.",
+            'helperText'  => __('social_login.fields.button_class_helper'),
             'rules'       => ['string', 'max:255'],
         ];
         $issuerEndpoint = [
             'key'         => 'base_url',
-            'label'       => 'Issuer Endpoint',
+            'label'       => __('social_login.fields.issuer_endpoint'),
             'type'        => 'url',
             'required'    => true,
             'placeholder' => 'https://auth.example.com',
-            'helperText'  => 'The issuer endpoint must publish an OpenID Connect discovery document.',
+            'helperText'  => __('social_login.fields.issuer_endpoint_helper'),
             'rules'       => ['url:http,https', 'max:2048'],
         ];
         $emailClaims = [
             'key'         => 'email_claims',
-            'label'       => 'Email Claims',
+            'label'       => __('social_login.fields.email_claims'),
             'type'        => 'tags',
             'required'    => false,
             'default'     => ['email'],
             'placeholder' => 'email',
-            'helperText'  => 'Claims checked for the user email, in order. The first non-empty value is used.',
+            'helperText'  => __('social_login.fields.email_claims_helper'),
             'rules'       => ['array'],
         ];
 

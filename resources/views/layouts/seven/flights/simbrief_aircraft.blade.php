@@ -1,17 +1,17 @@
 @extends('app')
-@section('title', 'SimBrief Flight Planning')
+@section('title', __('simbrief.flight_planning'))
 
 @section('content')
   <div class="row">
     <div class="col-md-12">
-      <h2>Select Aircraft for Flight</h2>
+      <h2>{{ __('simbrief.select_aircraft') }}</h2>
     </div>
   </div>
 
   <div class="row">
     <div class="col-md-12">
       <select id="aircraftselection" class="form-control select2" onchange="checkacselection()">
-        <option value="ZZZZZ">Please Select An Aircraft</option>
+        <option value="ZZZZZ">{{ __('simbrief.select_an_aircraft') }}</option>
           @foreach($aircrafts as $ac)
             <option value="{{ $ac->id }}">[{{ $ac->icao }}] {{ $ac->registration }} @if($ac->registration != $ac->name)'{{ $ac->name }}'@endif</option>
           @endforeach
@@ -20,7 +20,7 @@
     <div class="col-md-12 text-right">
       <a id="generate_link" style="visibility: hidden"
          href="{{ route('frontend.simbrief.generate') }}?flight_id={{ $flight->id }}"
-         class="btn btn-primary">Proceed To Flight Planning</a>
+         class="btn btn-primary">{{ __('simbrief.proceed_to_planning') }}</a>
     </div>
   </div>
 @endsection

@@ -17,7 +17,7 @@
     <script type="application/json">{!! json_encode($island, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) !!}</script>
 
     <div class="grid grid-cols-1 gap-4 {{ $config['table'] === true ? 'min-[721px]:grid-cols-[minmax(16rem,20rem)_minmax(0,1fr)]' : '' }}">
-        <aside data-live-list @class(['max-h-[40vh] min-w-0 overflow-y-auto rounded-lg p-3', 'hidden' => $config['table'] !== true]) aria-label="Live flights"></aside>
+        <aside data-live-list @class(['max-h-[40vh] min-w-0 overflow-y-auto rounded-lg p-3', 'hidden' => $config['table'] !== true]) aria-label="{{ __('airside.live_map.live_flights') }}"></aside>
 
         <div class="relative min-w-0 overflow-hidden rounded-lg">
             <div data-live-map style="height: {{ $config['height'] }}"></div>
@@ -25,7 +25,7 @@
         </div>
     </div>
 
-    <span data-live-count class="sr-only">0 flights</span>
+    <span data-live-count class="sr-only">{{ trans_choice('airside.live_map.flight_count', 0) }}</span>
 
     <x-vms::livemap.templates>
         <x-slot:empty>

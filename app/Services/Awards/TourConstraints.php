@@ -73,7 +73,7 @@ class TourConstraints
             // `PirepOperator` forces ACCEPTED (design D10: the vocabulary
             // stands alone for report tables).
             'status' => SelectConstraint::make('status')
-                ->label('Status')
+                ->label(__('awards.columns.user_tours.status'))
                 ->options(TourStatus::class)
                 ->multiple(),
 
@@ -81,7 +81,7 @@ class TourConstraints
             // "completed *this* tour" -- so it exists despite the `*_id`
             // numeric-FK rule excluding it by default.
             'bundle_id' => SelectConstraint::make('bundle_id')
-                ->label('Tour')
+                ->label(__('awards.columns.user_tours.bundle_id'))
                 ->searchable()
                 ->native(false)
                 ->getSearchResultsUsing(fn (string $search): array => FlightBundle::query()
@@ -108,11 +108,11 @@ class TourConstraints
                 }),
 
             'legs_total' => NumberConstraint::make('legs_total')
-                ->label('Legs In Tour')
+                ->label(__('awards.columns.user_tours.legs_total'))
                 ->integer(),
 
             'legs_completed' => NumberConstraint::make('legs_completed')
-                ->label('Legs Completed')
+                ->label(__('awards.columns.user_tours.legs_completed'))
                 ->integer(),
         ];
     }

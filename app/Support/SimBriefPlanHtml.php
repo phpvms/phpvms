@@ -90,7 +90,7 @@ final class SimBriefPlanHtml
         if ($starts === []) {
             $html = self::sanitize($body);
 
-            return $html === '' ? [] : [['title' => 'Text OFP', 'html' => $html]];
+            return $html === '' ? [] : [['title' => __('airside.ofp.text_ofp'), 'html' => $html]];
         }
 
         $sections = [];
@@ -106,7 +106,7 @@ final class SimBriefPlanHtml
             }
 
             $sections[] = [
-                'title' => $section['title'] === '' ? 'Section '.($i + 1) : $section['title'],
+                'title' => $section['title'] === '' ? __('simbrief.section', ['number' => $i + 1]) : $section['title'],
                 'html'  => $html,
             ];
         }

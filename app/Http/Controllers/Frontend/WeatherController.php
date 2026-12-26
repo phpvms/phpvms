@@ -65,7 +65,7 @@ class WeatherController extends Controller
         if ($icao === '' || !preg_match('/^[A-Z0-9]{3,4}$/', $icao)) {
             return response()->json([
                 'error'   => true,
-                'message' => 'Invalid ICAO code.',
+                'message' => __('airports.weather.invalid_icao'),
                 'icao'    => $icao,
             ], 400);
         }
@@ -76,7 +76,7 @@ class WeatherController extends Controller
         } catch (Throwable) {
             return response()->json([
                 'error'   => true,
-                'message' => 'METAR unavailable.',
+                'message' => __('airports.weather.unavailable'),
                 'icao'    => $icao,
             ], 503);
         }
@@ -84,7 +84,7 @@ class WeatherController extends Controller
         if (!$metar instanceof Metar && !$taf instanceof Metar) {
             return response()->json([
                 'error'   => true,
-                'message' => 'No weather data available for '.$icao.'. The weather provider may be unavailable or the ICAO code may not have a reporting station.',
+                'message' => __('airports.weather.no_data', ['icao' => $icao]),
                 'icao'    => $icao,
             ], 503);
         }
@@ -143,11 +143,11 @@ class WeatherController extends Controller
                 $base = isset($first['base_feet_agl']) ? (int) $first['base_feet_agl'].'ft' : null;
 
                 return match ($cover) {
-                    'CLR', 'SKC', 'NSC', 'NCD' => 'Clear',
-                    'FEW'                      => 'Few Clouds'.($base ? " at {$base}" : ''),
-                    'SCT'                      => 'Scattered Clouds'.($base ? " at {$base}" : ''),
-                    'BKN'                      => 'Broken Clouds'.($base ? " at {$base}" : ''),
-                    'OVC'                      => 'Overcast'.($base ? " at {$base}" : ''),
+                    'CLR', 'SKC', 'NSC', 'NCD' => __('airports.weather.clear'),
+                    'FEW'                      => $this->cloudLabel('few', $base),
+                    'SCT'                      => $this->cloudLabel('sct', $base),
+                    'BKN'                      => $this->cloudLabel('bkn', $base),
+                    'OVC'                      => $this->cloudLabel('ovc', $base),
                     default                    => $cover,
                 };
             }
@@ -188,6 +188,13 @@ class WeatherController extends Controller
         return null;
     }
 
+    private function cloudLabel(string $cover, ?string $base): string
+    {
+        $clouds = __('airports.weather.'.$cover);
+
+        return $base === null ? $clouds : __('airports.weather.clouds_at', ['clouds' => $clouds, 'height' => $base]);
+    }
+
     /**
      * Extract wind as a formatted string.
      */
@@ -208,7 +215,7 @@ class WeatherController extends Controller
             $dirStr = ($dir !== null) ? $dir.'°' : 'VRB';
             $speedVal = $speed !== null ? round($speed->toUnit('kt')).' kt' : '—';
 
-            return "{$dirStr} at {$speedVal}";
+            return __('airports.weather.wind_at', ['direction' => $dirStr, 'speed' => $speedVal]);
         } catch (Throwable) {
             // Non-critical
         }

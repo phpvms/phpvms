@@ -208,7 +208,7 @@ export function PreviewPanel() {
             class="font-medium hover:underline"
             onClick={() => setState({ kind: "idle" })}
           >
-            Dismiss
+            {t("preview.dismiss")}
           </button>
         </div>
       )}
@@ -288,7 +288,6 @@ type LintCountButtonProps = {
  * Disabled when count is zero so muted text stays inert.
  */
 function LintCountButton({ tone, count, disabled, onClick }: LintCountButtonProps) {
-  const noun = tone === "error" ? "error" : "warning";
   const activeColor =
     tone === "error"
       ? "text-(--bad) underline-offset-2 hover:underline"
@@ -301,8 +300,7 @@ function LintCountButton({ tone, count, disabled, onClick }: LintCountButtonProp
       class={`bg-transparent p-0 ${disabled ? `cursor-default ${mutedColor}` : `cursor-pointer ${activeColor}`}`}
       onClick={onClick}
     >
-      {count} {noun}
-      {count === 1 ? "" : "s"}
+      {t(`preview.${tone}_${count === 1 ? "singular" : "plural"}`, { count })}
     </button>
   );
 }
@@ -317,16 +315,16 @@ function LintCountButton({ tone, count, disabled, onClick }: LintCountButtonProp
  */
 function describeGenerateBlocker(f: typeof form.value): string | null {
   if (f.airline_id === null) {
-    return "Pick an airline first.";
+    return t("subfleet_picker.airline_first");
   }
   if (f.origins.length === 0) {
-    return "Add at least one origin airport.";
+    return t("preview.origin_missing");
   }
   if (f.destinations.length === 0 && f.topology !== "tour") {
-    return "Add at least one destination airport.";
+    return t("preview.destination_missing");
   }
   if (f.topology === "tour" && f.origins.length < 2) {
-    return "Tour mode needs at least 2 origins (A → B).";
+    return t("preview.tour_origins");
   }
   return null;
 }
@@ -338,5 +336,5 @@ function describeError(err: unknown): string {
   if (err instanceof Error) {
     return err.message;
   }
-  return "Unknown error.";
+  return t("preview.unknown_error");
 }

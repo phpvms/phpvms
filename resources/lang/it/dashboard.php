@@ -10,4 +10,6 @@ return [
     'fileonenow'       => 'Inseriscine uno ora.',
     'weatherat'        => 'Tempo a :ICAO',
     'recentreports'    => 'Rapporti Recenti',
+    'on_leave_notice'  => 'Sei in congedo! Inserisci un PIREP per tornare allo stato attivo!',
+    'nav_display'      => 'Display di navigazione',
 ];

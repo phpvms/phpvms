@@ -64,16 +64,6 @@ export const DAYS_TTS = TUE | THU | SAT; // 42
 
 // ─── Route presets ────────────────────────────────────────────────────────
 
-export const ROUTE_PRESET_LABELS: Record<RoutePreset, string> = {
-  regional_spoke: "Regional spoke",
-  long_haul_daily: "Long-haul daily",
-  weekend_leisure: "Weekend leisure",
-  cargo_night: "Cargo night",
-  training: "Training routes",
-  positioning: "Positioning",
-  custom: "Custom",
-};
-
 export const ROUTE_PRESET_ORDER: RoutePreset[] = [
   "custom",
   "regional_spoke",
@@ -139,17 +129,6 @@ export function routePresetPatch(preset: RoutePreset): RoutePresetPatch {
 }
 
 // ─── Frequency presets ────────────────────────────────────────────────────
-
-export const FREQUENCY_PRESET_LABELS: Record<FrequencyPreset, string> = {
-  daily: "Daily",
-  weekdays: "Weekdays",
-  weekends: "Weekends",
-  three_weekly: "3× weekly (M/W/F)",
-  tue_thu_sat: "Tue/Thu/Sat",
-  nightly_weekdays: "Nightly weekdays",
-  training_always: "Training (always visible)",
-  custom: "Custom",
-};
 
 export const FREQUENCY_PRESET_ORDER: FrequencyPreset[] = [
   "custom",

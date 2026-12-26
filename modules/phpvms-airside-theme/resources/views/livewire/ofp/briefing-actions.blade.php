@@ -3,7 +3,7 @@
     $briefing = $this->briefing;
     $prefileLinks = array_filter($briefing->prefileLinks);
 @endphp
-<x-ts-card header="Actions" class="min-w-0" aria-label="Actions">
+<x-ts-card :header="__('airside.ofp.actions')" class="min-w-0" :aria-label="__('airside.ofp.actions')">
     <div class="grid content-start gap-3">
         @if ($failure)
             <x-ts-alert color="red" light shadowless role="alert">{{ $failure }}</x-ts-alert>
@@ -16,11 +16,11 @@
 
         <div class="grid gap-2" x-data="{ editorOpen: false, editorLoading: true }">
             @if ($briefing->editorUrl)
-                <x-ts-button type="button" class="w-full" x-on:click="editorLoading = true; $tsui.open.modal('ofp-editor')">Edit OFP</x-ts-button>
+                <x-ts-button type="button" class="w-full" x-on:click="editorLoading = true; $tsui.open.modal('ofp-editor')">{{ __('airside.ofp.edit') }}</x-ts-button>
             @endif
 
             @if ($briefing->canRegenerate)
-                <x-ts-button type="button" color="slate" light class="w-full" wire:click="regenerate" wire:loading.attr="disabled" wire:target="regenerate">Regenerate OFP</x-ts-button>
+                <x-ts-button type="button" color="slate" light class="w-full" wire:click="regenerate" wire:loading.attr="disabled" wire:target="regenerate">{{ __('airside.ofp.regenerate') }}</x-ts-button>
             @endif
 
             @if ($briefing->canCancel)
@@ -29,24 +29,24 @@
                     color="red"
                     light
                     class="w-full"
-                    data-prompt="Cancel this unused briefing? This cannot be undone."
-                    data-confirm="Confirm cancellation"
-                    data-keep="Keep briefing"
+                    :data-prompt="__('airside.ofp.cancel_prompt')"
+                    :data-confirm="__('airside.ofp.cancel_confirm')"
+                    :data-keep="__('airside.ofp.keep_briefing')"
                     x-on:click="$tsui.interaction('dialog').wireable($wire.$id).question($escapeHtml($el.dataset.prompt)).confirm($el.dataset.confirm, 'cancel').cancel($el.dataset.keep).send()"
-                >Cancel unused briefing</x-ts-button>
+                >{{ __('airside.ofp.cancel_unused') }}</x-ts-button>
             @endif
 
             @if (count($briefing->downloads))
-                <x-vms::ui.drawer name="ofp-downloads" title="Downloads" description="Files generated with this SimBrief briefing.">
+                <x-vms::ui.drawer name="ofp-downloads" :title="trans_choice('common.download', 2)" :description="__('airside.ofp.downloads_description')">
                     <x-slot:trigger>
                         <x-ts-button type="button" color="slate" light class="w-full">
                             <x-vms::ui.icon name="arrow-down-tray" />
-                            Downloads
+                            {{ trans_choice('common.download', 2) }}
                         </x-ts-button>
                     </x-slot:trigger>
 
-                    <section class="grid gap-2" aria-label="Downloads">
-                        <p>Briefing downloads</p>
+                    <section class="grid gap-2" aria-label="{{ trans_choice('common.download', 2) }}">
+                        <p>{{ __('airside.ofp.briefing_downloads') }}</p>
                         @foreach ($briefing->downloads as $download)
                             <a class="text-sm hover:underline" href="{{ $download['url'] }}" target="_blank" rel="noopener">{{ $download['name'] }}</a>
                         @endforeach
@@ -57,28 +57,28 @@
             @if ($briefing->editorUrl)
                 {{-- x-ts-modal teleports itself; editorOpen follows it so closing unloads the iframe. --}}
                 <x-ts-modal id="ofp-editor" size="5xl" paddingless
-                    :title="'Edit OFP · '.$briefing->flight->summary->callsign.' · '.($briefing->flight->summary->dpt ?? '—').' → '.($briefing->flight->summary->arr ?? '—')"
+                    :title="__('airside.ofp.edit').' · '.$briefing->flight->summary->callsign.' · '.($briefing->flight->summary->dpt ?? '—').' → '.($briefing->flight->summary->arr ?? '—')"
                     x-on:open="editorOpen = true"
                     x-on:close="editorOpen = false">
-                    <p class="px-5 pt-1 pb-3 text-[13px]">Changes are made securely in SimBrief and remain subject to its own session and controls.</p>
+                    <p class="px-5 pt-1 pb-3 text-[13px]">{{ __('airside.ofp.editor_notice') }}</p>
                     <div class="relative h-[min(760px,78dvh)]">
                         <div x-show="editorLoading" class="absolute inset-0 z-10 grid place-items-center" role="status" aria-live="polite">
                             <div class="grid justify-items-center gap-1 text-center">
                                 <div class="inline-flex min-w-0 items-center"><x-ts-spinner sm /></div>
-                                <strong>Opening SimBrief editor</strong>
-                                <p class="text-[13px]">The editor is loading in a protected embedded window.</p>
+                                <strong>{{ __('airside.ofp.editor_opening') }}</strong>
+                                <p class="text-[13px]">{{ __('airside.ofp.editor_loading') }}</p>
                             </div>
                         </div>
                         <template x-if="editorOpen">
-                            <iframe class="size-full border-0" src="{{ $briefing->editorUrl }}" title="SimBrief OFP editor" x-on:load="editorLoading = false"></iframe>
+                            <iframe class="size-full border-0" src="{{ $briefing->editorUrl }}" title="{{ __('airside.ofp.editor_title') }}" x-on:load="editorLoading = false"></iframe>
                         </template>
                     </div>
 
                     <x-slot:footer unwrapped class="flex flex-wrap items-center justify-between gap-3">
-                        <p class="max-w-md text-xs">The embedded editor is operated by SimBrief. phpVMS cannot inspect or control its cross-origin content.</p>
+                        <p class="max-w-md text-xs">{{ __('airside.ofp.editor_disclaimer') }}</p>
                         <div class="flex flex-wrap gap-2">
-                            <x-ts-button type="button" color="slate" light x-on:click="$tsui.close.modal('ofp-editor')">Close</x-ts-button>
-                            <x-ts-button type="button" x-on:click="$wire.syncEdited().then((ready) => { if (ready) $tsui.close.modal('ofp-editor') })" wire:loading.attr="disabled" wire:target="syncEdited">Return to briefing / Download updated OFP</x-ts-button>
+                            <x-ts-button type="button" color="slate" light x-on:click="$tsui.close.modal('ofp-editor')">{{ __('common.close') }}</x-ts-button>
+                            <x-ts-button type="button" x-on:click="$wire.syncEdited().then((ready) => { if (ready) $tsui.close.modal('ofp-editor') })" wire:loading.attr="disabled" wire:target="syncEdited">{{ __('airside.ofp.return_to_briefing') }}</x-ts-button>
                         </div>
                     </x-slot:footer>
                 </x-ts-modal>
@@ -86,7 +86,7 @@
         </div>
 
         @if (count($prefileLinks))
-            <p>Network prefile</p>
+            <p>{{ __('airside.ofp.network_prefile') }}</p>
             @foreach ($prefileLinks as $name => $url)
                 <a class="text-sm hover:underline" href="{{ $url }}" target="_blank" rel="noopener">{{ $name }}</a>
             @endforeach

@@ -37,6 +37,6 @@
     </div>
 @else
     <div class="grid min-h-[180px] place-items-center rounded-md p-6 text-center" role="status">
-        Route map unavailable because airport coordinates are missing.
+        {{ __('airside.flights.map_unavailable') }}
     </div>
 @endif

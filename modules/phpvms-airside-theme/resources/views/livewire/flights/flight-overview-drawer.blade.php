@@ -7,25 +7,25 @@
     $clock = fn (?string $time): ?string => $time === null ? null : (preg_match('/^\d{1,2}:?\d{2}$/', $time) ? $time.' UTC' : $time);
 @endphp
 
-<x-vms::ui.drawer name="flight-overview" title="Flight details" event="flight-overview" subject="flightId" wire:model="open">
+<x-vms::ui.drawer name="flight-overview" :title="__('airside.flights.details_title')" event="flight-overview" subject="flightId" wire:model="open">
     <x-slot:header>
         @unless ($flight)
-            <p>FLIGHT DETAILS</p>
-            <span>Loading flight</span>
+            <p>{{ __('airside.flights.details_title_upper') }}</p>
+            <span>{{ __('airside.flights.loading_flight') }}</span>
         @endunless
     </x-slot:header>
 
-    <section class="grid gap-4" aria-label="Flight details">
+    <section class="grid gap-4" aria-label="{{ __('airside.flights.details_title') }}">
         <div x-show="opening" x-cloak class="grid gap-2 py-6">
-            <div class="inline-flex min-w-0 items-center" role="status" aria-live="polite" aria-label="Loading flight"><x-ts-spinner sm text="Loading flight" /></div>
+            <div class="inline-flex min-w-0 items-center" role="status" aria-live="polite" aria-label="{{ __('airside.flights.loading_flight') }}"><x-ts-spinner sm :text="__('airside.flights.loading_flight')" /></div>
         </div>
 
         <div x-show="! opening" class="grid gap-4">
             @if ($state === 'error')
                 <div class="grid gap-2 py-4" role="alert">
-                    <strong>Flight data unavailable</strong>
+                    <strong>{{ __('airside.flights.data_unavailable') }}</strong>
                     <p class="text-[13px]">{{ $failureMessage }}</p>
-                    <div><x-ts-button type="button" sm wire:click="load">Try again</x-ts-button></div>
+                    <div><x-ts-button type="button" sm wire:click="load">{{ __('airside.bids.try_again') }}</x-ts-button></div>
                 </div>
             @elseif ($state === 'details' && $flight)
                 @php
@@ -35,8 +35,8 @@
                     $canPlanOfp = $policy->simbriefEnabled && ! $policy->simbriefRequiresBid;
                     $routeMap = $this->routeMap;
                     $legs = [
-                        ['key' => 'dpt', 'airport' => $flight->departure, 'icao' => $summary->dpt, 'time' => $flight->scheduledDeparture, 'weather' => $flight->departureWeather, 'label' => 'Departure weather'],
-                        ['key' => 'arr', 'airport' => $flight->arrival, 'icao' => $summary->arr, 'time' => $flight->scheduledArrival, 'weather' => $flight->arrivalWeather, 'label' => 'Arrival weather'],
+                        ['key' => 'dpt', 'airport' => $flight->departure, 'icao' => $summary->dpt, 'time' => $flight->scheduledDeparture, 'weather' => $flight->departureWeather, 'label' => __('airside.weather.departure')],
+                        ['key' => 'arr', 'airport' => $flight->arrival, 'icao' => $summary->arr, 'time' => $flight->scheduledArrival, 'weather' => $flight->arrivalWeather, 'label' => __('airside.weather.arrival')],
                     ];
                 @endphp
                 <div class="vms-flight-detail grid gap-5">
@@ -47,7 +47,7 @@
                     @foreach ($legs as $leg)
                         @if ($leg['key'] === 'arr' && $flight->route)
                             <div class="vms-detail-route grid gap-1">
-                                <h4 class="m-0 text-xs font-semibold">Route</h4>
+                                <h4 class="m-0 text-xs font-semibold">{{ __('flights.route') }}</h4>
                                 <p class="m-0 break-words font-mono text-xs leading-relaxed">{{ $flight->route }}</p>
                             </div>
                         @endif
@@ -66,10 +66,10 @@
                         @if ($canBid || $canPlanOfp)
                             <div class="grid auto-cols-fr grid-flow-col gap-2.5">
                                 @if ($canBid)
-                                    <x-ts-button type="button" block :light="$hasBid" wire:click="startBid">{{ $hasBid ? 'View bid' : 'Add to bids' }}</x-ts-button>
+                                    <x-ts-button type="button" block :light="$hasBid" wire:click="startBid">{{ $hasBid ? __('airside.flights.view_bid') : __('airside.flights.add_to_bids') }}</x-ts-button>
                                 @endif
                                 @if ($canPlanOfp)
-                                    <x-ts-button :href="$flight->ofpPlanningUrl" wire:navigate block light>Generate OFP</x-ts-button>
+                                    <x-ts-button :href="$flight->ofpPlanningUrl" wire:navigate block light>{{ __('airside.ofp.generate') }}</x-ts-button>
                                 @endif
                             </div>
                         @endif

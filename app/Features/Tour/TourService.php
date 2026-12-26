@@ -69,7 +69,7 @@ class TourService extends Service
         $bundle = $anyLeg->bundle;
         if ($bundle === null) {
             throw ValidationException::withMessages([
-                'flightId' => 'This tour has no legs and cannot be bid.',
+                'flightId' => __('tours.errors.no_legs'),
             ]);
         }
 
@@ -78,9 +78,9 @@ class TourService extends Service
         if (!$sequence['valid']) {
             throw ValidationException::withMessages([
                 'flightId' => match ($sequence['problem']) {
-                    'missing'   => 'This tour is missing leg '.$sequence['leg'].' and cannot be bid.',
-                    'duplicate' => 'This tour has more than one leg '.$sequence['leg'].' and cannot be bid.',
-                    default     => 'This tour has no legs and cannot be bid.',
+                    'missing'   => __('tours.errors.missing_leg', ['leg' => $sequence['leg']]),
+                    'duplicate' => __('tours.errors.duplicate_leg', ['leg' => $sequence['leg']]),
+                    default     => __('tours.errors.no_legs'),
                 },
             ]);
         }
@@ -146,7 +146,7 @@ class TourService extends Service
 
             if ((bool) setting('operations.block_aircraft', false) && $lockedAircraft === null) {
                 throw ValidationException::withMessages([
-                    'aircraftId' => 'Select an eligible aircraft before starting this tour.',
+                    'aircraftId' => __('tours.errors.select_aircraft'),
                 ]);
             }
 
@@ -582,7 +582,7 @@ class TourService extends Service
         }
 
         throw ValidationException::withMessages([
-            'flightId' => 'You have already flown this leg of the tour.',
+            'flightId' => __('tours.errors.leg_flown'),
         ]);
     }
 }

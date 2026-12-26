@@ -21,7 +21,7 @@
 
     <div class="row" style="margin-bottom: 20px;">
       <div class="col-xs-12 text-center">
-        <span class="small">version {{ $version }}</span>
+        <span class="small">{{ __('filament.legacy_menu.version', ['version' => $version]) }}</span>
       </div>
     </div>
   </div>

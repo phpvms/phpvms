@@ -46,7 +46,7 @@
             </div>
             {{-- Desktop only: the wrapper carries the breakpoint so the button keeps TallStackUI's own display. --}}
             <div class="hidden shrink-0 md:flex">
-                <x-ts-button color="secondary" flat round xs type="button" x-show="$store['tsui.side-bar'].collapsible" x-cloak x-on:click="$store['tsui.side-bar'].toggle()" x-bind:aria-expanded="! $store['tsui.side-bar'].collapsed" aria-label="Toggle sidebar" class="vms-shell-item size-10">
+                <x-ts-button color="secondary" flat round xs type="button" x-show="$store['tsui.side-bar'].collapsible" x-cloak x-on:click="$store['tsui.side-bar'].toggle()" x-bind:aria-expanded="! $store['tsui.side-bar'].collapsed" :aria-label="__('airside.shell.toggle_sidebar')" class="vms-shell-item size-10">
                     <x-vms::ui.icon name="sidebar-simple" class="vms-shell-icon size-5" />
                 </x-ts-button>
             </div>

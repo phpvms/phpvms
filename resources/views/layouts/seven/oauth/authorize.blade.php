@@ -15,7 +15,7 @@
                         <p>@lang('oauth.scopes'):</p>
                         <ul>
                             @foreach ($scopes as $scope)
-                                <li>{{ $scope->description }}</li>
+                                <li>{{ \App\Support\ApiScope::tryFrom($scope->id)?->description() ?? $scope->description }}</li>
                             @endforeach
                         </ul>
                     @endif

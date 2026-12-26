@@ -12,7 +12,7 @@
           @if(isset($link))
             <a href="{{ $link }}">
               @endif
-              {{$pending}} pending
+              {{ __('filament.legacy_menu.pending', ['count' => $pending]) }}
               @if(isset($link))
             </a>
           @endif
@@ -23,7 +23,7 @@
       <hr>
       @if(isset($total))
         <div class="stats">
-          <i class="ti-medall"></i> {{$total}} total
+          <i class="ti-medall"></i> {{ __('filament.legacy_menu.total', ['count' => $total]) }}
         </div>
       @endif
     </div>

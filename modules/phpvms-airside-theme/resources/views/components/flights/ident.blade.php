@@ -32,7 +32,7 @@
         <span @class(['flex min-w-0 leading-tight', $stacked ? 'flex-col items-start' : 'items-baseline gap-2'])>
             <span @class(['font-mono font-bold', $lg ? 'text-2xl' : '', 'max-w-full truncate' => $stacked, 'shrink-0' => ! $stacked])>{{ $callsign }}</span>
             <span @class(['inline-flex min-w-0 items-baseline gap-1.5 truncate font-mono', $lg ? 'text-2xl' : '', $stacked ? 'mt-0.5 font-medium' : 'font-bold'])>
-                <span>{{ $dpt ?? '—' }}</span><span aria-hidden="true">→</span><span class="sr-only">to</span><span>{{ $arr ?? '—' }}</span>
+                <span>{{ $dpt ?? '—' }}</span><span aria-hidden="true">→</span><span class="sr-only">{{ __('common.to') }}</span><span>{{ $arr ?? '—' }}</span>
             </span>
         </span>
         @if ($airline)

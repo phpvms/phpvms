@@ -87,8 +87,10 @@ class ImportCsv extends FilamentImportCsv
     protected function logFailedRow(array $data, ?string $validationError = null): void
     {
         // Only a delete-first job holds the whole file, so only it knows the line.
-        $prefix = Importer::isReplacing($this->options) ? "Line {$this->line}: " : '';
+        $error = $validationError ?? __('filament.import_errors.unexpected');
 
-        parent::logFailedRow($data, $prefix.($validationError ?? 'Unexpected error.'));
+        parent::logFailedRow($data, Importer::isReplacing($this->options)
+            ? __('filament.import_errors.line', ['line' => $this->line, 'error' => $error])
+            : $error);
     }
 }

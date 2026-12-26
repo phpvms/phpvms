@@ -104,8 +104,8 @@ class CheckPilotIdRange extends Listener
         );
 
         Notification::make()
-            ->title('Pilot ID range utilization at '.round($utilization).'%')
-            ->body(sprintf('%d of %d pilot IDs are in use (range %d-%d).', $taken, $rangeSize, $floor, $ceil))
+            ->title(__('notifications.pilot_id_range.title', ['percent' => round($utilization)]))
+            ->body(__('notifications.pilot_id_range.body', ['taken' => $taken, 'total' => $rangeSize, 'start' => $floor, 'end' => $ceil]))
             ->warning()
             ->sendToDatabase($admins);
     }

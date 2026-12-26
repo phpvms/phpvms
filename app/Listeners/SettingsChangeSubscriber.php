@@ -55,7 +55,7 @@ final class SettingsChangeSubscriber
     {
         if ($event->settings instanceof BidsSettings && $event->properties->get('expire_time') < 0) {
             throw ValidationException::withMessages([
-                'bids.expire_time' => 'Bid expiry cannot be negative.',
+                'bids.expire_time' => __('settings.errors.bid_expiry_negative'),
             ]);
         }
 

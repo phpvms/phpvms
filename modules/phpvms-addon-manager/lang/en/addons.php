@@ -127,4 +127,26 @@ return [
     'link_not_found_body'           => 'The registry catalog does not list :id.',
     'link_version_unavailable'      => 'Only the current version can be installed',
     'link_version_unavailable_body' => 'The registry offers :name v:version, not the version in the link.',
+
+    // Install job: progress steps, notifications and failures
+    'requesting_download'    => 'Requesting a download from the registry…',
+    'installing'             => 'Installing…',
+    'updating'               => 'Updating…',
+    'running_migrations'     => 'Running migrations…',
+    'installed_done'         => 'Installed.',
+    'addon_ready'            => ':name is ready.',
+    'addon_install_failed'   => 'Addon install failed',
+    'migration_failed'       => 'Migration failed: :error',
+    'registry_incomplete'    => 'The registry response was incomplete.',
+    'registry_other_addon'   => 'The registry answered for a different addon.',
+    'registry_other_version' => 'The registry answered for a different version.',
+    'registry_expired'       => 'The registry answer has expired.',
+    'release_unavailable'    => 'This release is no longer available (it may have been yanked).',
+    'release_not_ready'      => 'This release is not ready to download yet — try again shortly.',
+    'mint_failed'            => 'The registry could not mint a download (HTTP :status).',
+
+    // Compatibility
+    'requires_list'   => 'requires :requirements',
+    'requires_php'    => 'php ≥ :required — you run :current',
+    'requires_phpvms' => 'phpvms ≥ :required — you run :current',
 ];

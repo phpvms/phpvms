@@ -54,28 +54,28 @@ class FlightManifest extends Component
     ];
 
     /**
-     * The label each active filter chip carries.
+     * The translation key of the label each active filter chip carries.
      *
      * @var array<string, string>
      */
     public const array LABELS = [
-        'airlineId'           => 'Airline',
-        'flightNumber'        => 'Flight',
-        'flightType'          => 'Type',
-        'routeCode'           => 'Route code',
-        'depIcao'             => 'Departure',
-        'arrIcao'             => 'Arrival',
-        'distanceGreaterThan' => 'Min distance',
-        'distanceLessThan'    => 'Max distance',
-        'timeGreaterThan'     => 'Min time',
-        'timeLessThan'        => 'Max time',
-        'subfleetId'          => 'Subfleet',
-        'typeRatingId'        => 'Type rating',
-        'icaoType'            => 'ICAO type',
-        'search'              => 'Search',
-        'orderBy'             => 'Sort',
-        'sortedBy'            => 'Direction',
-        'limit'               => 'Page size',
+        'airlineId'           => 'common.airline',
+        'flightNumber'        => 'common.flight',
+        'flightType'          => 'common.type',
+        'routeCode'           => 'airside.flights.route_code',
+        'depIcao'             => 'common.departure',
+        'arrIcao'             => 'common.arrival',
+        'distanceGreaterThan' => 'flights.filter.min_distance',
+        'distanceLessThan'    => 'flights.filter.max_distance',
+        'timeGreaterThan'     => 'flights.filter.min_time',
+        'timeLessThan'        => 'flights.filter.max_time',
+        'subfleetId'          => 'common.subfleet',
+        'typeRatingId'        => 'airside.flights.type_rating',
+        'icaoType'            => 'airside.flights.icao_type',
+        'search'              => 'ui.search',
+        'orderBy'             => 'flights.filter.sort',
+        'sortedBy'            => 'airside.flights.direction',
+        'limit'               => 'airside.flights.page_size',
     ];
 
     #[Url(as: 'airline_id')]
@@ -151,7 +151,7 @@ class FlightManifest extends Component
         $this->page = 1;
         $this->searchError = $this->searches()->sanitize($this->filters())['invalid'] === []
             ? null
-            : 'The schedule could not be updated. The current results are still available.';
+            : __('flights.schedule_update_failed');
     }
 
     /**
@@ -223,7 +223,7 @@ class FlightManifest extends Component
             $value = $this->{$property};
 
             if ($value !== null && $value !== '') {
-                $chips[] = $label.': '.$value;
+                $chips[] = trans_choice($label, 1).': '.$value;
             }
         }
 

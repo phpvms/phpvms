@@ -27,8 +27,8 @@ enum NavigationTarget: int implements HasLabel
     public function getLabel(): string
     {
         return match ($this) {
-            self::PAGE  => 'Page',
-            self::ROUTE => 'Route',
+            self::PAGE  => __('filament.navigation_items.target_page'),
+            self::ROUTE => __('flights.route'),
             self::URL   => 'URL',
         };
     }

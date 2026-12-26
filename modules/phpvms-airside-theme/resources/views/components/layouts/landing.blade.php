@@ -28,7 +28,7 @@
             <span>{{ $shell->appName() }}</span>
         </a>
 
-        <nav class="vms-landing-links flex items-center gap-8" aria-label="Main">
+        <nav class="vms-landing-links flex items-center gap-8" aria-label="{{ __('airside.common.main_navigation') }}">
             @foreach ($rows as $row)
                 @php($item = $row['item'])
                 @if ($item['new_window'] ?? false)
@@ -62,7 +62,7 @@
 
     <footer class="vms-landing-footer flex flex-wrap items-center justify-between gap-4 px-6 py-6">
         <span>{{ $shell->appName() }}</span>
-        <span>&copy; {{ date('Y') }}@unless(theme_option('hide_branding')) &middot; Powered by <a href="https://www.phpvms.net" target="_blank" rel="noopener">phpvms</a>@endunless</span>
+        <span>&copy; {{ date('Y') }}@unless(theme_option('hide_branding')) &middot; {{ __('airside.common.powered_by') }} <a href="https://www.phpvms.net" target="_blank" rel="noopener">phpvms</a>@endunless</span>
     </footer>
 
     <x-vms::shell.toasts :shell="$shell" />

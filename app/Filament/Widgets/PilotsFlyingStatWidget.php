@@ -49,9 +49,9 @@ class PilotsFlyingStatWidget extends DashboardStatWidget
         return [
             'label'  => static::getWidgetLabel(),
             'value'  => number_format($pilotsFlying),
-            'suffix' => 'of '.number_format(User::active()->count()),
+            'suffix' => __('filament.dashboard.of_total', ['total' => number_format(User::active()->count())]),
             'note'   => $flightCount > 0
-                ? $flightCount.' '.($flightCount === 1 ? 'flight' : 'flights').' on the map'
+                ? trans_choice('filament.dashboard.pilots_flying_note', $flightCount)
                 : null,
             'icon'     => 'phosphor-users-light',
             'accent'   => 'rose',

@@ -17,21 +17,21 @@
         ];
     @endphp
 
-    <x-vms::page name="roster" label="Pilot roster">
+    <x-vms::page name="roster" :label="__('airside.pilots.roster')">
         <x-vms::page.header :title="trans_choice('common.pilot', 2)">
             <x-slot:links>
-                <x-ts-badge color="slate" light :text="$users->total().' total'" />
+                <x-ts-badge color="slate" light :text="trans_choice('airside.pilots.total', $users->total())" />
             </x-slot:links>
         </x-vms::page.header>
 
         @if ($users->isEmpty())
-            <x-vms::ui.empty icon="users" :title="trans_choice('common.pilot', 2)" description="No pilots to show." />
+            <x-vms::ui.empty icon="users" :title="trans_choice('common.pilot', 2)" :description="__('airside.pilots.empty')" />
         @else
             <div class="overflow-x-auto rounded-md">
                 <table class="w-full text-[13px]" id="users-table">
                     <thead>
                         <tr>
-                            <th scope="col" class="w-12 px-4 py-2"><span class="sr-only">Avatar</span></th>
+                            <th scope="col" class="w-12 px-4 py-2"><span class="sr-only">{{ __('profile.avatar') }}</span></th>
                             @foreach ($columns as $column => $meta)
                                 @php
                                     $isActive = $activeColumn === $column;

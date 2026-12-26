@@ -28,7 +28,7 @@ enum SimType: int implements HasLabel
     public function getLabel(): string
     {
         return match ($this) {
-            self::UNSPECIFIED => 'Unspecified',
+            self::UNSPECIFIED => __('pireps.sim_type.unspecified'),
             self::PREPAR3D    => 'Prepar3D',
             self::XPLANE      => 'X-Plane',
             self::FSX         => 'FSX',

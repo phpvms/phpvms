@@ -91,7 +91,7 @@
                                     {{ $display }}
                                 </span>
                             @else
-                                Any Subfleet
+                                {{ __('flights.any_subfleet') }}
                             @endif
                         </div>
                     </div>
@@ -105,10 +105,9 @@
             @if (!setting('operations.only_flights_from_current') || $flight->dpt_airport_id === $user->curr_airport_id)
               @if ($acars_plugin)
                 @if (isset($saved[$flight->id]))
-                  <a href="vmsacars:bid/{{ $saved[$flight->id] }}" class="btn btn-sm btn-primary">Load in
-                    vmsACARS</a>
+                  <a href="vmsacars:bid/{{ $saved[$flight->id] }}" class="btn btn-sm btn-primary">{{ __('flights.load_in_vmsacars') }}</a>
                 @else
-                  <a href="vmsacars:flight/{{ $flight->id }}" class="btn btn-sm btn-primary">Load in vmsACARS</a>
+                  <a href="vmsacars:flight/{{ $flight->id }}" class="btn btn-sm btn-primary">{{ __('flights.load_in_vmsacars') }}</a>
                 @endif
                @endif
               @if ($simbrief !== false)

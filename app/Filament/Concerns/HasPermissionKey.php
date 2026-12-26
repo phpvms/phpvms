@@ -63,7 +63,7 @@ trait HasPermissionKey
         $abilities = array_map(static fn (Ability $ability): array => [
             'name'    => $ability->permission($key),
             'ability' => $ability->value,
-            'label'   => Str::headline($ability->value),
+            'label'   => $ability->getLabel(),
         ], static::getPermissionAbilities());
 
         return [...$abilities, ...static::extraPermissions()];

@@ -109,7 +109,7 @@ final readonly class OAuthConnectionService
         if (in_array($connection->provider, ['openidconnect', 'vacentral'], true)
             && config('session.driver') === 'cookie') {
             throw ValidationException::withMessages([
-                'session_driver' => 'OpenID Connect social login requires a server-side session driver; SESSION_DRIVER=cookie cannot be revoked.',
+                'session_driver' => __('social_login.errors.session_driver'),
             ]);
         }
     }
@@ -141,7 +141,7 @@ final readonly class OAuthConnectionService
     {
         if ($connection->managed_by !== $manager) {
             throw ValidationException::withMessages([
-                'managed_by' => 'This connection is managed by ['.$connection->managed_by.'].',
+                'managed_by' => __('social_login.errors.managed_by', ['manager' => $connection->managed_by]),
             ]);
         }
 
@@ -164,7 +164,7 @@ final readonly class OAuthConnectionService
     {
         if ($connection->managed_by !== null) {
             throw ValidationException::withMessages([
-                'connection_id' => 'Managed social login connections must be removed by ['.$connection->managed_by.'].',
+                'connection_id' => __('social_login.errors.managed_remove', ['manager' => $connection->managed_by]),
             ]);
         }
 
@@ -312,7 +312,7 @@ final readonly class OAuthConnectionService
             && array_key_exists('connection_id', $attributes)
             && $attributes['connection_id'] !== $connection->connection_id) {
             throw ValidationException::withMessages([
-                'connection_id' => 'The connection ID cannot be changed.',
+                'connection_id' => __('social_login.errors.connection_id_locked'),
             ]);
         }
 
@@ -420,7 +420,7 @@ final readonly class OAuthConnectionService
 
         if ($exists) {
             throw ValidationException::withMessages([
-                'provider' => 'Only one ['.$provider.'] connection can be configured.',
+                'provider' => __('social_login.errors.single_connection', ['provider' => $provider]),
             ]);
         }
     }
@@ -438,7 +438,7 @@ final readonly class OAuthConnectionService
         $blocked = array_diff(array_keys($attributes), $allowed);
         if ($blocked !== []) {
             throw ValidationException::withMessages([
-                'connection_id' => 'Managed connection settings must be changed by the managing addon.',
+                'connection_id' => __('social_login.errors.managed_settings'),
             ]);
         }
     }
@@ -452,7 +452,7 @@ final readonly class OAuthConnectionService
 
         if ($connection->provider !== $attributes['provider']) {
             throw ValidationException::withMessages([
-                'provider' => 'The provider cannot be changed after identities have been linked.',
+                'provider' => __('social_login.errors.provider_locked'),
             ]);
         }
 
@@ -461,7 +461,7 @@ final readonly class OAuthConnectionService
 
         if ($currentIssuer !== $updatedIssuer) {
             throw ValidationException::withMessages([
-                'base_url' => 'The issuer URL cannot be changed after identities have been linked.',
+                'base_url' => __('social_login.errors.issuer_locked'),
             ]);
         }
     }

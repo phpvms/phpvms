@@ -112,7 +112,7 @@ final class WeatherSummary
                 ? round($speed->toUnit('kt')).' kt'
                 : ($speed !== null ? (string) $speed : '—');
 
-            return sprintf('%s at %s', $dirStr, $speedVal);
+            return __('airports.weather.wind_at', ['direction' => $dirStr, 'speed' => $speedVal]);
         } catch (Throwable) {
             // Non-critical
         }

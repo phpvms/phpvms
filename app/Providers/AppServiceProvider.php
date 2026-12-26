@@ -90,6 +90,7 @@ use App\Support\InstallMarker;
 use App\Support\LegacyAbility;
 use App\Support\LegacyEnumAliases;
 use App\Support\LegacyModuleLinks;
+use App\Support\LocaleAliases;
 use App\Support\Logging\JsonLog;
 use App\Support\PirepView\PirepViewTabRegistry;
 use App\Support\PublicPath;
@@ -100,6 +101,7 @@ use Barryvdh\LaravelIdeHelper\IdeHelperServiceProvider;
 use Closure;
 use Filafly\Icons\Phosphor\Enums\Phosphor;
 use Filament\Actions\ExportAction;
+use Filament\Actions\Imports\ImportColumn;
 use Filament\Forms\Components\DateTimePicker;
 use Hidehalo\Nanoid\Client as NanoidClient;
 use Igaster\LaravelTheme\Facades\Theme;
@@ -124,6 +126,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Lang;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\RateLimiter;
@@ -157,6 +160,8 @@ class AppServiceProvider extends ServiceProvider
     {
         Schema::defaultStringLength(191);
 
+        LocaleAliases::register($this->app->make('translator'), $this->app->make(Dispatcher::class));
+
         // Far above what an ACARS client sends, also when it replays a backlog. The IP
         // limit is high because every user can share one address behind a proxy.
         RateLimiter::for('api', function (Request $request): array {
@@ -182,6 +187,16 @@ class AppServiceProvider extends ServiceProvider
         // sibling doesn't, so uncolored export buttons would fall back to
         // primary and fill dark on the hero band.
         ExportAction::configureUsing(static fn (ExportAction $action): ExportAction => $action->defaultColor('gray'));
+
+        // Core import columns are named after their CSV header. A column the lang
+        // file does not know (an addon's) keeps Filament's name-based label.
+        ImportColumn::configureUsing(static fn (ImportColumn $column): ImportColumn => $column->label(
+            static function (ImportColumn $column): ?string {
+                $key = 'filament.import_columns.'.$column->getName();
+
+                return Lang::has($key) ? __($key) : null;
+            },
+        ));
 
         // Every date-bearing picker carries a calendar glyph at the right
         // edge of the field (mockup flight-edit.html's native date inputs).
@@ -369,11 +384,11 @@ class AppServiceProvider extends ServiceProvider
 
         Gate::define('access_admin', static fn (?User $user): Response => $user?->hasAdminAccess()
             ? Response::allow()
-            : Response::deny('You do not have permission to access this page.'));
+            : Response::deny(__('errors.page_forbidden')));
 
         Gate::define('viewLogViewer', static fn (?User $user): Response => $user?->can('view-logs')
             ? Response::allow()
-            : Response::deny('You do not have permission to access this page.'));
+            : Response::deny(__('errors.page_forbidden')));
 
         Gate::policy(Activity::class, ActivityPolicy::class);
 

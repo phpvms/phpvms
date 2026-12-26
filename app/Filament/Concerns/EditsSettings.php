@@ -124,7 +124,7 @@ trait EditsSettings
         abort_unless(static::canEdit(), 403);
 
         try {
-            $this->saveValues(trans_choice('common.setting', 2).' saved successfully', Arr::dot($this->form->getState()));
+            $this->saveValues(__('filament.settings_saved'), Arr::dot($this->form->getState()));
         } catch (Halt) {
             return;
         }
@@ -145,7 +145,7 @@ trait EditsSettings
                 ->map(fn (SettingDefinition $definition): string => $definition->key)
                 ->all();
 
-            $this->saveValues($this->sectionLabel($section).' settings saved', Arr::only(Arr::dot($this->form->getState()), $keys));
+            $this->saveValues(__('filament.settings_section_saved', ['section' => $this->sectionLabel($section)]), Arr::only(Arr::dot($this->form->getState()), $keys));
         } catch (Halt) {
             return;
         }

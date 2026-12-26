@@ -15,18 +15,12 @@
  * `jitter` config so kind-switching feels continuous rather than a reset.
  */
 
+import { t } from "../lib/i18n";
 import { form } from "../state/store";
 import type { JitterConfig, TimeStrategy } from "../state/types";
 import { Field, INPUT_CLASS } from "./Field";
 
 type StrategyKind = TimeStrategy["kind"];
-
-const KIND_LABELS: Record<StrategyKind, string> = {
-  fixed: "Fixed",
-  spread: "Spread",
-  banked: "Banked",
-  redeye: "Red-eye",
-};
 
 const KIND_ORDER: StrategyKind[] = ["fixed", "spread", "banked", "redeye"];
 
@@ -68,7 +62,7 @@ export function TimeStrategyControls() {
 
   return (
     <div class="mb-3">
-      <span class="mb-1 block text-sm font-medium text-(--ink-2)">Time strategy</span>
+      <span class="mb-1 block text-sm font-medium text-(--ink-2)">{t("form.time_strategy")}</span>
 
       {/* Segmented control */}
       <div class="mb-3 inline-flex rounded border border-(--line-strong)" role="group">
@@ -90,14 +84,18 @@ export function TimeStrategyControls() {
               }
               onClick={() => changeKind(k)}
             >
-              {KIND_LABELS[k]}
+              {t(`time_strategy.${k}`)}
             </button>
           );
         })}
       </div>
 
       {/* Base time — every strategy has one */}
-      <Field label="Base departure time" htmlFor="rf-time-base" hint="HH:MM in origin local time.">
+      <Field
+        label={t("time_strategy.base_time")}
+        htmlFor="rf-time-base"
+        hint={t("time_strategy.base_time_hint")}
+      >
         <input
           id="rf-time-base"
           type="time"
@@ -110,9 +108,9 @@ export function TimeStrategyControls() {
       {/* Kind-specific sub-fields */}
       {ts.kind === "spread" && (
         <Field
-          label="Interval (minutes)"
+          label={t("time_strategy.interval")}
           htmlFor="rf-time-interval"
-          hint="Gap between successive departures, per origin."
+          hint={t("time_strategy.interval_hint")}
         >
           <input
             id="rf-time-interval"
@@ -137,9 +135,9 @@ export function TimeStrategyControls() {
       {ts.kind === "banked" && (
         <>
           <Field
-            label="Bank count"
+            label={t("time_strategy.bank_count")}
             htmlFor="rf-time-bank-count"
-            hint="Number of departure banks per origin per day."
+            hint={t("time_strategy.bank_count_hint")}
           >
             <input
               id="rf-time-bank-count"
@@ -160,9 +158,9 @@ export function TimeStrategyControls() {
             />
           </Field>
           <Field
-            label="Bank spacing (minutes)"
+            label={t("time_strategy.bank_spacing")}
             htmlFor="rf-time-bank-spacing"
-            hint="Gap between successive banks."
+            hint={t("time_strategy.bank_spacing_hint")}
           >
             <input
               id="rf-time-bank-spacing"
@@ -187,9 +185,9 @@ export function TimeStrategyControls() {
 
       {ts.kind === "redeye" && (
         <Field
-          label="Window (minutes)"
+          label={t("time_strategy.window")}
           htmlFor="rf-time-window"
-          hint="Total late-night window across which rows distribute."
+          hint={t("time_strategy.window_hint")}
         >
           <input
             id="rf-time-window"
@@ -222,11 +220,15 @@ export function TimeStrategyControls() {
               changeJitter({ enabled: (e.currentTarget as HTMLInputElement).checked })
             }
           />
-          Jitter
+          {t("time_strategy.jitter")}
         </label>
         {ts.jitter.enabled && (
           <div class="grid grid-cols-2 gap-2">
-            <Field label="±Minutes" htmlFor="rf-jitter-minutes" hint="Max random offset per row.">
+            <Field
+              label={t("time_strategy.jitter_minutes")}
+              htmlFor="rf-jitter-minutes"
+              hint={t("time_strategy.jitter_minutes_hint")}
+            >
               <input
                 id="rf-jitter-minutes"
                 type="number"
@@ -244,7 +246,11 @@ export function TimeStrategyControls() {
                 }
               />
             </Field>
-            <Field label="Seed" htmlFor="rf-jitter-seed" hint="Deterministic across regenerations.">
+            <Field
+              label={t("time_strategy.jitter_seed")}
+              htmlFor="rf-jitter-seed"
+              hint={t("time_strategy.jitter_seed_hint")}
+            >
               <input
                 id="rf-jitter-seed"
                 type="number"

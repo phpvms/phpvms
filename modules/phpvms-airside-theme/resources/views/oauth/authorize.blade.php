@@ -11,7 +11,7 @@
                 <p>@lang('oauth.scopes')</p>
                 <ul class="grid gap-1 text-[13px]">
                     @foreach ($scopes as $scope)
-                        <li class="rounded-md px-3 py-1.5">{{ $scope->description }}</li>
+                        <li class="rounded-md px-3 py-1.5">{{ \App\Support\ApiScope::tryFrom($scope->id)?->description() ?? $scope->description }}</li>
                     @endforeach
                 </ul>
             </div>

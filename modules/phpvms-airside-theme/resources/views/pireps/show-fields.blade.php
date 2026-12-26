@@ -3,7 +3,7 @@
     @if (count($pirep->fields) > 0)
         <x-ts-card scope="airside.widget" role="region" aria-labelledby="pirep-fields-title" class="p-0!">
             <div class="flex items-center justify-between gap-3 border-b border-gray-200 px-5 py-3.5 dark:border-dark-700">
-                <h2 id="pirep-fields-title" class="m-0 text-base font-extrabold tracking-tight">PIREP fields</h2>
+                <h2 id="pirep-fields-title" class="m-0 text-base font-extrabold tracking-tight">{{ __('airside.pireps.fields') }}</h2>
                 <span class="text-xs text-dark-500 tabular-nums dark:text-dark-400">{{ count($pirep->fields) }}</span>
             </div>
             <dl class="vms-pirep-fields m-0 grid sm:grid-cols-2">
@@ -16,6 +16,6 @@
             </dl>
         </x-ts-card>
     @else
-        <x-vms::ui.empty icon="list" title="No PIREP fields" description="This flight was filed without custom fields." />
+        <x-vms::ui.empty icon="list" :title="__('airside.pireps.no_fields_title')" :description="__('airside.pireps.no_fields_description')" />
     @endif
 </div>

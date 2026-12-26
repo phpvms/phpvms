@@ -41,8 +41,7 @@
                     <div class="card-footer d-grid gap-2">
                         @if (isset($acars) && $acars === true)
                             <a href="{{ route('frontend.profile.acars') }}" class="btn btn-info"
-                                onclick="alert('Copy or Save to \'My Documents/vmsacars/profiles\'')">ACARS
-                                Config</a>
+                                onclick="alert(@js(__('profile.acars_config_notice')))">{{ __('profile.acars_config') }}</a>
                             &nbsp;
                         @endif
                         <a href="{{ route('frontend.profile.edit', [$user->id]) }}"

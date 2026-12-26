@@ -15,7 +15,7 @@ class BidExistsForAircraft extends AircraftAlreadyHeld
 {
     public function __construct(Aircraft $aircraft)
     {
-        parent::__construct($aircraft, 'A bid already exists for this aircraft');
+        parent::__construct($aircraft, __('bids.aircraft_taken'));
     }
 
     /**

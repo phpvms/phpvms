@@ -17,8 +17,8 @@ enum FareType: int implements HasLabel
     public function getLabel(): string
     {
         return match ($this) {
-            self::PASSENGER => 'Passenger',
-            self::CARGO     => 'Cargo',
+            self::PASSENGER => __('flights.fare_type.passenger'),
+            self::CARGO     => __('flights.fare_type.cargo'),
         };
     }
 }

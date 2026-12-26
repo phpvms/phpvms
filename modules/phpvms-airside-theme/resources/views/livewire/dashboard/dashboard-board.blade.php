@@ -3,11 +3,11 @@
 <div class="grid gap-3" x-data="dashboardLayout">
     @if (! $ready)
         <div class="grid place-items-center py-10">
-            <x-ts-spinner text="Loading dashboard…" />
+            <x-ts-spinner :text="__('airside.dashboard.loading')" />
         </div>
     @else
         <div class="vms-board-toolbar flex items-center justify-between gap-3 px-1.5 pt-4.5 pb-0.5">
-            <h2 class="vms-board-title m-0 text-[22px] font-extrabold tracking-tight">Your board</h2>
+            <h2 class="vms-board-title m-0 text-[22px] font-extrabold tracking-tight">{{ __('airside.dashboard.your_board') }}</h2>
 
             <div class="flex items-center gap-2">
                 @if ($editing)
@@ -64,7 +64,7 @@
                                 <x-slot:header>
                                     <div class="flex w-full items-center gap-2">
                                         @if ($editing)
-                                            <span wire:sort:handle class="inline-flex cursor-grab text-dark-400 active:cursor-grabbing" aria-label="Drag to reorder" title="Drag">
+                                            <span wire:sort:handle class="inline-flex cursor-grab text-dark-400 active:cursor-grabbing" aria-label="{{ __('airside.dashboard.drag_to_reorder') }}" title="{{ __('airside.dashboard.drag') }}">
                                                 <x-ts-icon name="phosphor.dots-six-vertical.light" sm />
                                             </span>
                                         @endif
@@ -77,7 +77,7 @@
                                         <div class="flex-1"></div>
                                         @if ($editing)
                                             <div wire:sort:ignore>
-                                                <x-ts-button xs flat color="red" icon="phosphor.x.light" aria-label="Remove widget" wire:click="removeWidget('{{ $id }}')" />
+                                                <x-ts-button xs flat color="red" icon="phosphor.x.light" :aria-label="__('airside.dashboard.remove_widget')" wire:click="removeWidget('{{ $id }}')" />
                                             </div>
                                         @endif
                                     </div>

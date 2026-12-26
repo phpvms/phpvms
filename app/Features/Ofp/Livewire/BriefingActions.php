@@ -128,12 +128,12 @@ class BriefingActions extends Component
         }
 
         if (!$briefing instanceof SimBrief) {
-            $this->failure = 'The updated OFP could not be retrieved yet. Keep editing or try again shortly.';
+            $this->failure = __('simbrief.update_not_ready');
 
             return false;
         }
 
-        Session::flash('success', 'The briefing was updated from SimBrief.');
+        Session::flash('success', __('simbrief.updated'));
         $this->redirect(route('frontend.ofp.briefing', $briefing->id));
 
         return true;
@@ -146,7 +146,7 @@ class BriefingActions extends Component
 
     private function firstError(ValidationException $exception): string
     {
-        return collect($exception->errors())->flatten()->first() ?? 'The briefing could not be updated.';
+        return collect($exception->errors())->flatten()->first() ?? __('simbrief.update_failed');
     }
 
     private function pilot(): User

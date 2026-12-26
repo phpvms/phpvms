@@ -567,8 +567,8 @@ class AddonDiscoveryService
             }
 
             if (AdminNotice::send(
-                'phpvms 7 modules were skipped',
-                'These modules need an 8.x version and are not loaded: '.implode(', ', $names).'. Their files and data are kept.',
+                __('notifications.addons.v7_skipped'),
+                __('notifications.addons.v7_skipped_body', ['modules' => implode(', ', $names)]),
             )) {
                 $kvp->save('phpvms7_modules', $names);
             }

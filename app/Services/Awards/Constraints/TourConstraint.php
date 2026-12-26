@@ -42,7 +42,7 @@ class TourConstraint extends Constraint
     {
         parent::setUp();
 
-        $this->label('Tours');
+        $this->label(__('ui.nav_tours'));
 
         $this->icon(Heroicon::Map);
 

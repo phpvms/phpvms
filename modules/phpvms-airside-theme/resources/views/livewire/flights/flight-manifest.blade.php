@@ -9,10 +9,10 @@
     $mono = fn (?string $value) => $value ?? '—';
 @endphp
 
-<x-vms::page name="flights" label="Flights" class="min-w-0">
+<x-vms::page name="flights" :label="__('ui.nav_flights')" class="min-w-0">
     <x-vms::page.header class="vms-flights-header">
-        <x-slot:title>Find a <span>flight.</span></x-slot:title>
-        <x-slot:links><span class="vms-flights-count">{{ count($active) }} active</span></x-slot:links>
+        <x-slot:title>{!! __('airside.flights.find_title', ['flight' => '<span>'.e(__('airside.flights.find_title_flight')).'</span>']) !!}</x-slot:title>
+        <x-slot:links><span class="vms-flights-count">{{ trans_choice('airside.flights.active_count', count($active)) }}</span></x-slot:links>
     </x-vms::page.header>
 
     <x-vms::flights.filters :options="$options" :active="$active" :search-error="$searchError" />
@@ -44,7 +44,7 @@
                 >
                     <x-vms::flights.summary :callsign="$flight->callsign" :airline="$flight->airline?->name" :logo="$flight->airline?->logo" class="md:w-60">
                         <x-slot:button>
-                            <x-ts-button flat color="slate" class="justify-start! rounded-sm p-0! text-left text-base! font-bold! text-inherit! hover:bg-transparent!" aria-label="Show {{ $flight->callsign }} details" x-on:click.stop="$dispatch('flight-overview.open', { flightId: '{{ $flightId }}' })">{{ $flight->callsign }}</x-ts-button>
+                            <x-ts-button flat color="slate" class="justify-start! rounded-sm p-0! text-left text-base! font-bold! text-inherit! hover:bg-transparent!" :aria-label="__('airside.flights.show_details_of', ['callsign' => $flight->callsign])" x-on:click.stop="$dispatch('flight-overview.open', { flightId: '{{ $flightId }}' })">{{ $flight->callsign }}</x-ts-button>
                         </x-slot:button>
                         @if ($flight->type)
                             <x-ts-badge color="secondary" light round class="vms-flight-pill">{{ $flight->type }}</x-ts-badge>
@@ -53,9 +53,9 @@
                             <x-ts-badge color="secondary" light round class="vms-flight-pill">{{ $flight->routeCode }}</x-ts-badge>
                         @endif
                         @if ($flight->primaryAction === 'overview')
-                            <x-ts-badge color="primary" light round class="vms-flight-pill vms-flight-pill--bid">In your schedule</x-ts-badge>
+                            <x-ts-badge color="primary" light round class="vms-flight-pill vms-flight-pill--bid">{{ __('airside.flights.in_your_schedule') }}</x-ts-badge>
                         @elseif ($flight->primaryAction === 'unavailable')
-                            <x-ts-badge color="amber" light round class="vms-flight-pill vms-flight-pill--off">Unavailable</x-ts-badge>
+                            <x-ts-badge color="amber" light round class="vms-flight-pill vms-flight-pill--off">{{ __('airside.flights.unavailable') }}</x-ts-badge>
                         @endif
                     </x-vms::flights.summary>
 
@@ -84,13 +84,13 @@
 
                     <div class="vms-flight-buttons grid gap-2 md:self-start">
                         @if ($flight->primaryAction === 'unavailable')
-                            <x-ts-button type="button" sm block color="gray" light disabled class="text-center whitespace-normal" x-on:click.stop>{{ $flight->availabilityReason ?? 'Unavailable' }}</x-ts-button>
-                            <x-ts-button :href="$flightUrl" wire:navigate sm block color="gray" light class="vms-flight-details" x-on:click.stop>Details</x-ts-button>
+                            <x-ts-button type="button" sm block color="gray" light disabled class="text-center whitespace-normal" x-on:click.stop>{{ $flight->availabilityReason ?? __('airside.flights.unavailable') }}</x-ts-button>
+                            <x-ts-button :href="$flightUrl" wire:navigate sm block color="gray" light class="vms-flight-details" x-on:click.stop>{{ __('airside.flights.details') }}</x-ts-button>
                         @elseif ($flight->primaryAction === 'overview')
-                            <x-ts-button :href="$flightUrl" wire:navigate sm block class="vms-flight-details" x-on:click.stop>View flight</x-ts-button>
+                            <x-ts-button :href="$flightUrl" wire:navigate sm block class="vms-flight-details" x-on:click.stop>{{ __('airside.flights.view_flight') }}</x-ts-button>
                         @else
-                            <x-ts-button type="button" sm block x-on:click.stop="$dispatch('assignment-drawer.open', { flightId: '{{ $flightId }}' })" x-on:keydown.stop>Bid on flight</x-ts-button>
-                            <x-ts-button :href="$flightUrl" wire:navigate sm block color="gray" light class="vms-flight-details" x-on:click.stop>Details</x-ts-button>
+                            <x-ts-button type="button" sm block x-on:click.stop="$dispatch('assignment-drawer.open', { flightId: '{{ $flightId }}' })" x-on:keydown.stop>{{ __('airside.flights.bid_on_flight') }}</x-ts-button>
+                            <x-ts-button :href="$flightUrl" wire:navigate sm block color="gray" light class="vms-flight-details" x-on:click.stop>{{ __('airside.flights.details') }}</x-ts-button>
                         @endif
                     </div>
 
@@ -106,21 +106,21 @@
         </ul>
 
         @if ($pager['last'] > 1)
-            <nav class="vms-flight-pager grid grid-cols-[110px_minmax(0,1fr)_110px] items-center gap-3 p-2 text-center max-[500px]:grid-cols-2" aria-label="Flight results pages">
+            <nav class="vms-flight-pager grid grid-cols-[110px_minmax(0,1fr)_110px] items-center gap-3 p-2 text-center max-[500px]:grid-cols-2" aria-label="{{ __('airside.flights.result_pages') }}">
                 @if ($pager['current'] > 1)
-                    <x-ts-button type="button" sm round light wire:click="previousPage">Previous</x-ts-button>
+                    <x-ts-button type="button" sm round light wire:click="previousPage">{{ __('inbox.previous') }}</x-ts-button>
                 @else
-                    <span class="px-3.5 py-2 text-left text-[13px] font-semibold" aria-disabled="true">Previous</span>
+                    <span class="px-3.5 py-2 text-left text-[13px] font-semibold" aria-disabled="true">{{ __('inbox.previous') }}</span>
                 @endif
-                <p class="m-0 text-xs tabular-nums max-[500px]:order-first max-[500px]:col-span-2">Page {{ $pager['current'] }} of {{ $pager['last'] }} · {{ $pager['total'] }} flights</p>
+                <p class="m-0 text-xs tabular-nums max-[500px]:order-first max-[500px]:col-span-2">{{ __('airside.flights.page_of', ['current' => $pager['current'], 'last' => $pager['last'], 'total' => $pager['total']]) }}</p>
                 @if ($pager['current'] < $pager['last'])
-                    <x-ts-button type="button" sm round light wire:click="nextPage" class="justify-self-end">Next</x-ts-button>
+                    <x-ts-button type="button" sm round light wire:click="nextPage" class="justify-self-end">{{ __('inbox.next') }}</x-ts-button>
                 @else
-                    <span class="px-3.5 py-2 text-right text-[13px] font-semibold" aria-disabled="true">Next</span>
+                    <span class="px-3.5 py-2 text-right text-[13px] font-semibold" aria-disabled="true">{{ __('inbox.next') }}</span>
                 @endif
             </nav>
         @endif
     @else
-        <x-vms::ui.empty class="vms-flights-empty" icon="paper-airplane" title="No flights found" description="Change or clear the active filters to see another part of the schedule." aria-live="polite" />
+        <x-vms::ui.empty class="vms-flights-empty" icon="paper-airplane" :title="__('airside.flights.empty_title')" :description="__('airside.flights.empty_description')" aria-live="polite" />
     @endif
 </x-vms::page>

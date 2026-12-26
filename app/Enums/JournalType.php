@@ -17,8 +17,8 @@ enum JournalType: int implements HasLabel
     public function getLabel(): string
     {
         return match ($this) {
-            self::AIRLINE => 'Airline',
-            self::USER    => 'User',
+            self::AIRLINE => __('common.airline'),
+            self::USER    => trans_choice('common.user', 1),
         };
     }
 }

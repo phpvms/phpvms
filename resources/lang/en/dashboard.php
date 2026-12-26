@@ -10,4 +10,6 @@ return [
     'fileonenow'       => 'File one now.',
     'weatherat'        => 'Weather at :ICAO',
     'recentreports'    => 'Recent Reports',
+    'on_leave_notice'  => 'You are on leave! File a PIREP to set your status to active!',
+    'nav_display'      => 'Nav display',
 ];

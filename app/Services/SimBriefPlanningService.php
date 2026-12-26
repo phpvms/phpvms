@@ -22,7 +22,8 @@ use Illuminate\Validation\ValidationException;
 final readonly class SimBriefPlanningService
 {
     // SimBrief answers a blank type with an opaque "Missing parameters!".
-    public const string MISSING_TYPE = 'This aircraft has no SimBrief type. Ask an admin to set the aircraft ICAO or the subfleet SimBrief type.';
+    /** Translation key: read it with __(). */
+    public const string MISSING_TYPE = 'simbrief.missing_type';
 
     public function __construct(
         private BidService $bidService,
@@ -42,7 +43,7 @@ final readonly class SimBriefPlanningService
         $aircraftId ??= $user->bids()->where('flight_id', $flight->id)->value('aircraft_id');
         if ($aircraftId === null) {
             throw ValidationException::withMessages([
-                'aircraftId' => 'Select an eligible aircraft before planning a SimBrief flight.',
+                'aircraftId' => __('simbrief.select_eligible_aircraft'),
             ]);
         }
 
@@ -52,12 +53,12 @@ final readonly class SimBriefPlanningService
             ->first();
         if (!$aircraft instanceof Aircraft) {
             throw ValidationException::withMessages([
-                'aircraftId' => 'This aircraft is no longer eligible. Refresh the aircraft list.',
+                'aircraftId' => __('bids.aircraft_ineligible'),
             ]);
         }
 
         if (blank($aircraft->subfleet->simbrief_type) && blank($aircraft->icao)) {
-            throw ValidationException::withMessages(['aircraftId' => self::MISSING_TYPE]);
+            throw ValidationException::withMessages(['aircraftId' => __(self::MISSING_TYPE)]);
         }
 
         $fares = $this->fareService->getFareWithOverrides($aircraft->subfleet->fares, $flight->fares);
@@ -121,7 +122,7 @@ final readonly class SimBriefPlanningService
     {
         $briefing = $this->briefingFor($user, $id);
         if ($briefing->pirep_id !== null) {
-            throw ValidationException::withMessages(['briefing' => 'A briefing attached to a PIREP cannot be cancelled.']);
+            throw ValidationException::withMessages(['briefing' => __('simbrief.cancel_attached')]);
         }
 
         $briefing->delete();
@@ -133,12 +134,12 @@ final readonly class SimBriefPlanningService
     {
         $briefing = $this->briefingFor($user, $id);
         if ($briefing->pirep_id !== null) {
-            throw ValidationException::withMessages(['briefing' => 'A briefing attached to a PIREP cannot be regenerated.']);
+            throw ValidationException::withMessages(['briefing' => __('simbrief.regenerate_attached')]);
         }
 
         // Planning 404s on such a flight, so deleting first would lose the plan.
         if (!app(VisibleFlights::class)->for($user)->whereKey($briefing->flight_id)->exists()) {
-            throw ValidationException::withMessages(['briefing' => 'This flight cannot be planned right now.']);
+            throw ValidationException::withMessages(['briefing' => __('simbrief.flight_unavailable')]);
         }
 
         $briefing->delete();
@@ -153,7 +154,7 @@ final readonly class SimBriefPlanningService
     {
         $briefing = $this->briefingFor($user, $id);
         if (!filled($briefing->static_id)) {
-            throw ValidationException::withMessages(['briefing' => 'This briefing cannot be refreshed from SimBrief.']);
+            throw ValidationException::withMessages(['briefing' => __('simbrief.refresh_unavailable')]);
         }
 
         $fares = $briefing->fare_data === null ? [] : json_decode($briefing->fare_data, true);
@@ -178,12 +179,12 @@ final readonly class SimBriefPlanningService
     public function assertAvailable(User $user, Flight $flight): void
     {
         if (!filled(setting('simbrief.api_key'))) {
-            throw ValidationException::withMessages(['simbrief' => 'SimBrief is not configured.']);
+            throw ValidationException::withMessages(['simbrief' => __('simbrief.not_configured')]);
         }
 
         if ((bool) setting('simbrief.only_bids', false)
             && !$user->bids()->where('flight_id', $flight->id)->exists()) {
-            throw ValidationException::withMessages(['simbrief' => 'Place a bid before planning a SimBrief flight.']);
+            throw ValidationException::withMessages(['simbrief' => __('simbrief.bid_first')]);
         }
     }
 

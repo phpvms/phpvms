@@ -1,12 +1,12 @@
 @component('mail::message')
-  # You have been invited to join {{ config('app.name') }}!
+  # {{ __('notifications.mail.invite.title', ['app' => config('app.name')]) }}
 
-  You can use the link below to register an account with this email address.
+  {{ __('notifications.mail.invite.body') }}
 
   @component('mail::button', ['url' => $invite->link])
-    Register now
+    {{ __('notifications.mail.invite.button') }}
   @endcomponent
 
-  Thanks,<br>
-  Management, {{ config('app.name') }}
+  {{ __('notifications.mail.thanks') }}<br>
+  {{ __('notifications.mail.management', ['app' => config('app.name')]) }}
 @endcomponent

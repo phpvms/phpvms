@@ -6,7 +6,7 @@
                 const bidModal = new bootstrap.Modal(document.getElementById('bidModal'));
                 let aircrafts = [{
                     id: 0,
-                    text: 'Loading Aircrafts...'
+                    text: @js(__('flights.loading_aircraft'))
                 }];
                 let sel = document.getElementById('aircraft_select');
 
@@ -67,8 +67,8 @@
                                 location.reload();
                             }).catch((error) => {
                                 if (error.response && error.response.data)
-                                    alert(`Error removing bid: ${error.response.data.details}`);
-                                else alert(`Error removing bid: ${error.message}`);
+                                    alert(@js(__('flights.error_removing_bid')).replace(':message', () => error.response.data.details));
+                                else alert(@js(__('flights.error_removing_bid')).replace(':message', () => error.message));
                             });
                         }
                     });
@@ -88,8 +88,8 @@
                         location.reload();
                     }).catch((error) => {
                         if (error.response && error.response.data)
-                            alert(`Error adding bid: ${error.response.data.details}`);
-                        else alert(`Error adding bid: ${error.message}`);
+                            alert(@js(__('flights.error_adding_bid')).replace(':message', () => error.response.data.details));
+                        else alert(@js(__('flights.error_adding_bid')).replace(':message', () => error.message));
                     });
                 });
 
@@ -102,8 +102,8 @@
                         location.reload();
                     }).catch((error) => {
                         if (error.response && error.response.data)
-                            alert(`Error adding bid: ${error.response.data.details}`);
-                        else alert(`Error adding bid: ${error.message}`);
+                            alert(@js(__('flights.error_adding_bid')).replace(':message', () => error.response.data.details));
+                        else alert(@js(__('flights.error_adding_bid')).replace(':message', () => error.message));
                     });
                 });
             });
@@ -127,8 +127,8 @@
 
                             }).catch((error) => {
                                 if (error.response && error.response.data)
-                                    alert(`Error adding bid: ${error.response.data.details}`);
-                                else alert(`Error adding bid: ${error.message}`);
+                                    alert(@js(__('flights.error_adding_bid')).replace(':message', () => error.response.data.details));
+                                else alert(@js(__('flights.error_adding_bid')).replace(':message', () => error.message));
                             });
                         } else {
                             phpvms.bids.removeBid(flight_id).then(() => {
@@ -136,8 +136,8 @@
                                 location.reload();
                             }).catch((error) => {
                                 if (error.response && error.response.data)
-                                    alert(`Error removing bid: ${error.response.data.details}`);
-                                else alert(`Error removing bid: ${error.message}`);
+                                    alert(@js(__('flights.error_removing_bid')).replace(':message', () => error.response.data.details));
+                                else alert(@js(__('flights.error_removing_bid')).replace(':message', () => error.message));
                             });
                         }
                     });
