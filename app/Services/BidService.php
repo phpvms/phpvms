@@ -6,6 +6,7 @@ namespace App\Services;
 
 use App\Contracts\Service;
 use App\Events\BidFlightDeleted;
+use App\Events\UserBidsChanged;
 use App\Exceptions\BidExistsForAircraft;
 use App\Features\AircraftHolds\Actions\HoldAircraft;
 use App\Features\AircraftHolds\Actions\ReleaseAircraft;
@@ -232,9 +233,9 @@ class BidService extends Service
     /**
      * Remove a bid from a given flight
      */
-    public function removeBid(Flight $flight, User $user): bool
+    public function removeBid(Flight $flight, User $user, bool $announce = true): bool
     {
-        return DB::transaction(function () use ($flight, $user): bool {
+        return DB::transaction(function () use ($flight, $user, $announce): bool {
             $lockedFlight = Flight::query()->whereKey($flight->id)->lockForUpdate()->first();
             if (!$lockedFlight instanceof Flight) {
                 return false;
@@ -246,6 +247,7 @@ class BidService extends Service
                     ->where('flight_id', $lockedFlight->id)
                     ->where('user_id', $user->id)
                     ->get(),
+                $announce,
             );
 
             // One model at a time, so SimBriefObserver frees each OFP's aircraft.
@@ -268,14 +270,15 @@ class BidService extends Service
      * Delete the bids and release the aircraft hold of each.
      *
      * @param EloquentCollection<int, Bid> $bids
+     * @param bool                         $announce false when the caller sends UserBidsChanged itself
      */
-    public function forgetBids(EloquentCollection $bids): int
+    public function forgetBids(EloquentCollection $bids, bool $announce = true): int
     {
         if ($bids->isEmpty()) {
             return 0;
         }
 
-        return DB::transaction(function () use ($bids): int {
+        return DB::transaction(function () use ($bids, $announce): int {
             // One check for the lot: many bids on one flight often hold nothing
             $anyHeld = Aircraft::withTrashed()
                 ->where('held_by_type', $bids->first()->getMorphClass())
@@ -288,6 +291,12 @@ class BidService extends Service
             if ($anyHeld) {
                 foreach ($bids as $bid) {
                     app(ReleaseAircraft::class)->handleAllHeldBy($bid);
+                }
+            }
+
+            if ($announce && $deleted > 0) {
+                foreach ($bids->pluck('user_id')->unique() as $userId) {
+                    UserBidsChanged::dispatch($userId);
                 }
             }
 

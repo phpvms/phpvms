@@ -7,6 +7,7 @@ namespace App\Features\Tour;
 use App\Contracts\Service;
 use App\Enums\PirepState;
 use App\Events\ProcessAward;
+use App\Events\UserBidsChanged;
 use App\Exceptions\BidExistsForAircraft;
 use App\Exceptions\BidExistsForFlight;
 use App\Exceptions\UserBidLimit;
@@ -202,6 +203,7 @@ class TourService extends Service
             }
 
             TourStarted::dispatch($tour);
+            UserBidsChanged::dispatch($lockedUser->id);
 
             return $this->bidFor($lockedUser, $anyLeg);
         }, 3);
@@ -340,9 +342,13 @@ class TourService extends Service
             $tour->aircraft()->associate($aircraft);
             $tour->save();
 
-            Bid::query()
+            $changed = Bid::query()
                 ->where('user_tour_id', $tour->id)
                 ->update(['aircraft_id' => $aircraft->id, 'aircraft_released_at' => null]);
+
+            if ($changed > 0) {
+                UserBidsChanged::dispatch($tour->user_id);
+            }
         });
     }
 
@@ -521,13 +527,18 @@ class TourService extends Service
 
             foreach ($bids as $bid) {
                 if ($bid->flight instanceof Flight && $bid->user instanceof User) {
-                    $this->bidSvc->removeBid($bid->flight, $bid->user);
+                    $this->bidSvc->removeBid($bid->flight, $bid->user, announce: false);
                 }
             }
 
             // A bid whose flight no longer resolves can't go through removeBid(),
             // and left behind it would hold an aircraft forever.
             Bid::query()->where('user_tour_id', $tour->id)->delete();
+
+            // Once for the run, not once per leg
+            if ($bids->isNotEmpty()) {
+                UserBidsChanged::dispatch($tour->user_id);
+            }
 
             // The aircraft last, as PlaceBid locks a leg's flight before the
             // aircraft: writing the aircraft before removeBid() locks the legs

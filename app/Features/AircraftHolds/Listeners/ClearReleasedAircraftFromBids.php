@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Features\AircraftHolds\Listeners;
 
+use App\Events\UserBidsChanged;
 use App\Features\AircraftHolds\Enums\AircraftReleaseReason;
 use App\Features\AircraftHolds\Events\AircraftReleased;
 use App\Features\Tour\Enums\TourStatus;
@@ -40,7 +41,7 @@ class ClearReleasedAircraftFromBids
         }
 
         DB::transaction(function () use ($event): void {
-            Bid::query()
+            $changed = Bid::query()
                 ->where('user_id', $event->forUserId)
                 ->where('aircraft_id', $event->aircraft->getKey())
                 ->update(['aircraft_id' => null, 'aircraft_released_at' => Carbon::now('UTC')]);
@@ -50,6 +51,10 @@ class ClearReleasedAircraftFromBids
                 ->where('aircraft_id', $event->aircraft->getKey())
                 ->where('status', TourStatus::InProgress)
                 ->update(['aircraft_id' => null]);
+
+            if ($changed > 0) {
+                UserBidsChanged::dispatch($event->forUserId);
+            }
         });
     }
 }

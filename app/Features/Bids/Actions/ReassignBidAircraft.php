@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Features\Bids\Actions;
 
+use App\Events\UserBidsChanged;
 use App\Features\AircraftHolds\Actions\ReleaseAircraft;
 use App\Features\AircraftHolds\Exceptions\AircraftAlreadyHeld;
 use App\Features\Tour\Enums\TourStatus;
@@ -74,6 +75,8 @@ final readonly class ReassignBidAircraft
             if ($previous instanceof Aircraft && !$previous->is($lockedAircraft)) {
                 $this->releaseAircraft->handle($previous, $lockedBid);
             }
+
+            UserBidsChanged::dispatch($lockedBid->user_id);
 
             return $lockedBid;
         }, 3);

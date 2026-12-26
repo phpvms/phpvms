@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Features\AircraftHolds\Actions;
 
 use App\Enums\PirepState;
+use App\Events\UserBidsChanged;
 use App\Features\AircraftHolds\Exceptions\AircraftAlreadyHeld;
 use App\Features\AircraftHolds\Support\HoldWriter;
 use App\Features\Tour\Enums\TourStatus;
@@ -272,7 +273,14 @@ final readonly class BackfillAircraftHolds
      */
     private function releaseBids($bids): void
     {
+        // Read first: after the update the query may no longer match its rows
+        $userIds = (clone $bids)->pluck('user_id')->unique();
+
         $bids->update(['aircraft_id' => null, 'aircraft_released_at' => Carbon::now('UTC')]);
+
+        foreach ($userIds as $userId) {
+            UserBidsChanged::dispatch($userId);
+        }
     }
 
     private function logConflict(Aircraft $aircraft, Model $holder): void
