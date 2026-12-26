@@ -32,9 +32,13 @@ class ExpenseExporter extends Exporter
             ExportColumn::make('type'),
             ExportColumn::make('flight_type')
                 ->state(fn (Expense $record): ?string => $record->flight_type?->pluck('value')->implode(',')),
-            ExportColumn::make('charge_to_user'),
-            ExportColumn::make('multiplier'),
-            ExportColumn::make('active'),
+            // As 0/1: a false from the database would be written blank, which the import refuses.
+            ExportColumn::make('charge_to_user')
+                ->formatStateUsing(fn (mixed $state): int => (int) $state),
+            ExportColumn::make('multiplier')
+                ->formatStateUsing(fn (mixed $state): int => (int) $state),
+            ExportColumn::make('active')
+                ->formatStateUsing(fn (mixed $state): int => (int) $state),
 
             ExportColumn::make('ref_model_type')
                 ->formatStateUsing(fn (Expense $record): string => $record->ref_model ? $record->ref_model_type : ''),

@@ -52,8 +52,8 @@ class ExpenseImporter extends Importer
                 ->boolean()
                 ->rules(['boolean']),
             ImportColumn::make('multiplier')
-                ->numeric()
-                ->rules(['nullable', 'numeric']),
+                ->boolean()
+                ->rules(['boolean']),
             ImportColumn::make('active')
                 ->boolean()
                 ->rules(['boolean']),

@@ -61,7 +61,7 @@ it('imports its own export back to the same data', function (string $model, stri
     'aircraft'  => [Aircraft::class, AircraftExporter::class, AircraftImporter::class, []],
     'airports'  => [Airport::class, AirportExporter::class, AirportImporter::class, ['id' => 'KORD', 'icao' => 'KORD', 'country' => 'us']],
     'blank hub' => [Airport::class, AirportExporter::class, AirportImporter::class, ['id' => 'KORD', 'icao' => 'KORD', 'hub' => false, 'country' => null]],
-    'expenses'  => [Expense::class, ExpenseExporter::class, ExpenseImporter::class, ['flight_type' => ['J', 'F'], 'multiplier' => 1.5]],
+    'expenses'  => [Expense::class, ExpenseExporter::class, ExpenseImporter::class, ['flight_type' => ['J', 'F'], 'multiplier' => true]],
     'fares'     => [Fare::class, FareExporter::class, FareImporter::class, []],
     'flights'   => [Flight::class, FlightExporter::class, FlightImporter::class, []],
     'subfleets' => [Subfleet::class, SubfleetExporter::class, SubfleetImporter::class, []],
