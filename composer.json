@@ -202,7 +202,7 @@
     "test:arch": "pest --filter=arch",
     "test:mysql": "bin/test-db.sh mysql",
     "test:pgsql": "bin/test-db.sh pgsql",
-    "test:type-coverage": "pest --type-coverage",
+    "test:type-coverage": "pest --type-coverage --min=100 --compact --memory-limit=2G",
     "test:unit": "pest --parallel --coverage",
     "tests": "composer run test",
     "test": [

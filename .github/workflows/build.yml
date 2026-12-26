@@ -105,6 +105,9 @@ jobs:
       - name: Run PHPStan
         run: vendor/bin/phpstan analyse --memory-limit=2G
 
+      - name: Check type coverage
+        run: vendor/bin/pest --type-coverage --min=100 --compact --memory-limit=2G
+
       - name: Run Rector (dry-run)
         if: false
         run: vendor/bin/rector process --dry-run
