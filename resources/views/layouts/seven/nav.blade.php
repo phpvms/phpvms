@@ -10,10 +10,10 @@
             lockup (`logo_blue_bg.svg`) -- so the unconfigured case keeps the
             original asset, and only an uploaded logo overrides it. --}}
             <img src="{{ $branding->hasLogo() ? $branding->logo() : public_asset('/assets/img/logo_blue_bg.svg') }}"
-                height="60px" alt="{{ $branding->name() }} Logo" />
+                height="60px" alt="{{ __('common.logo_of', ['name' => $branding->name()]) }}" />
         </a>
         <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent"
-            aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
+            aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="{{ __('common.toggle_navigation') }}">
             <span class="navbar-toggler-icon"></span>
         </button>
         <div class="collapse navbar-collapse" id="navbarSupportedContent">
@@ -146,7 +146,7 @@
                 <li class="nav-item dropdown my-0 my-md-auto">
                     <button class="btn btn-link nav-link py-2 px-0 px-lg-2 dropdown-toggle d-flex align-items-center"
                         id="bd-theme" type="button" aria-expanded="true" data-bs-toggle="dropdown"
-                        data-bs-display="static" aria-label="Toggle theme (light)">
+                        data-bs-display="static" aria-label="{{ __('common.toggle_theme_light') }}">
                         <i class="bi-sun-fill" id="theme-icon-active"></i>
                         <span class="d-lg-none ms-2" id="bd-theme-text">@lang('common.toggle_colors')</span>
                     </button>

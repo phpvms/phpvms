@@ -29,13 +29,11 @@
         <div class="d-none flex-sm-fill d-sm-flex align-items-sm-center justify-content-sm-between">
             <div>
                 <p class="small text-muted">
-                    {!! __('Showing') !!}
-                    <span class="fw-semibold">{{ $paginator->firstItem() }}</span>
-                    {!! __('to') !!}
-                    <span class="fw-semibold">{{ $paginator->lastItem() }}</span>
-                    {!! __('of') !!}
-                    <span class="fw-semibold">{{ $paginator->total() }}</span>
-                    {!! __('results') !!}
+                    {!! __('pagination.showing', [
+                        'first' => '<span class="fw-semibold">'.e($paginator->firstItem()).'</span>',
+                        'last'  => '<span class="fw-semibold">'.e($paginator->lastItem()).'</span>',
+                        'total' => '<span class="fw-semibold">'.e($paginator->total()).'</span>',
+                    ]) !!}
                 </p>
             </div>
 

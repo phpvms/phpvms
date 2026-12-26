@@ -96,8 +96,7 @@
         <footer class="py-3 mt-4 border-top">
             <div class="container d-flex flex-wrap">
                 <div class="justify-content-end">
-                    <span class="mb-3 mb-md-0 text-body-secondary">Copyright {{ date('Y') }}
-                        {{ $branding->name() }}</span>
+                    <span class="mb-3 mb-md-0 text-body-secondary">{{ __('common.copyright', ['year' => date('Y'), 'name' => $branding->name()]) }}</span>
                 </div>
             </div>
         </footer>

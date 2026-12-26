@@ -18,12 +18,12 @@
       @endphp
 
       <div class="alert alert-{{ $message['level'] }} d-flex align-items-center {{ $message['important'] ? 'alert-dismissible' : '' }}" role="alert">
-        <i class="bi bi-{{ $icon }} flex-shrink-0 me-2" role="img" aria-label="Info: "></i>
+        <i class="bi bi-{{ $icon }} flex-shrink-0 me-2" role="img" aria-label="{{ __('common.info') }}: "></i>
 
         {!! $message['message'] !!}
 
         @if ($message['important'])
-          <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+          <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="{{ __('common.close') }}"></button>
         @endif
       </div>
     @endif
