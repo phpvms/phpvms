@@ -55,7 +55,6 @@ use App\Features\Setup\Support\UpgradeCompleted;
 use App\Features\Themes\Support\ThemeViewFinder;
 use App\Filament\Support\WriteGuards;
 use App\Http\Composers\PageLinksComposer;
-use App\Http\Composers\VersionComposer;
 use App\Http\Middleware\AdminGate;
 use App\Http\Middleware\InstalledCheck;
 use App\Http\Middleware\SetupGate;
@@ -417,7 +416,6 @@ class AppServiceProvider extends ServiceProvider
         /**
          * Data automatically injected in views
          */
-        View::composer('admin.sidebar', VersionComposer::class);
 
         /** @noinspection LaravelUnknownViewInspection */
         View::composer('nav', PageLinksComposer::class);
