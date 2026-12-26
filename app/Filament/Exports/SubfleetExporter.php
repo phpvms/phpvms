@@ -4,7 +4,6 @@ namespace App\Filament\Exports;
 
 use App\Models\Subfleet;
 use App\Support\Utils;
-use Filament\Actions\Exports\ExportColumn;
 use Filament\Actions\Exports\Exporter;
 use Filament\Actions\Exports\Models\Export;
 use Illuminate\Database\Eloquent\Builder;
@@ -25,7 +24,8 @@ class SubfleetExporter extends Exporter
     {
         return [
             ExportColumn::make('airline.icao'),
-            ExportColumn::make('hub.icao'),
+            ExportColumn::make('hub.icao')
+                ->label('hub_id'),
             ExportColumn::make('type'),
             ExportColumn::make('simbrief_type'),
             ExportColumn::make('name'),

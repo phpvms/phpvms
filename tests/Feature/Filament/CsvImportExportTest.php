@@ -95,6 +95,12 @@ it('keeps the same schedule in two bundles apart', function (array $options): vo
     'add only'     => [[]],
 ]);
 
+it('heads the flight export with the old column names', function (): void {
+    $headers = str_getcsv((string) strtok(file_get_contents(exportCsv(FlightExporter::class, [])), "\n"), escape: '');
+
+    expect($headers)->toContain('airline', 'flight_number', 'dpt_airport', 'arr_airport', 'alt_airport', 'dpt_time', 'subfleets', 'event_id', 'user_id', 'bundle_id', 'owner_type');
+});
+
 function flightsCsv(string ...$rows): string
 {
     $path = tempnam(sys_get_temp_dir(), 'flights');

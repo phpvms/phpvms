@@ -363,6 +363,8 @@ Site owners:
 - The cron (or a queue worker) must run, or an import or export stays pending.
   The import window warns when the cron is not running.
 - Files use the site's distance, weight and fuel units.
+- A flight file from phpvms 7 has its distance in nautical miles. On a site with
+  another distance unit, convert it before the import.
 - "Delete existing data" checks the whole file. One wrong row deletes and
   imports nothing. A file with no rows deletes nothing.
 - A value that is not allowed (text in a number column, an unknown type, status
