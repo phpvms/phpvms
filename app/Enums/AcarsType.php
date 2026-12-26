@@ -18,9 +18,9 @@ enum AcarsType: int implements HasLabel
     public function getLabel(): string
     {
         return match ($this) {
-            self::FLIGHT_PATH => 'Flight Path',
-            self::ROUTE       => 'Route',
-            self::LOG         => 'Log',
+            self::FLIGHT_PATH => __('pireps.acars_type.flight_path'),
+            self::ROUTE       => __('pireps.acars_type.route'),
+            self::LOG         => __('pireps.acars_type.log'),
         };
     }
 }

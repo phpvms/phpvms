@@ -17,8 +17,8 @@ enum TemperatureUnit: string implements HasLabel
     public function getLabel(): string
     {
         return match ($this) {
-            self::FAHRENHEIT => 'Fahrenheit',
-            self::CELSIUS    => 'Celsius',
+            self::FAHRENHEIT => __('common.units.fahrenheit'),
+            self::CELSIUS    => __('common.units.celsius'),
         };
     }
 }

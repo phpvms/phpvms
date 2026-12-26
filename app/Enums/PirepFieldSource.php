@@ -18,9 +18,9 @@ enum PirepFieldSource: int implements HasLabel
     public function getLabel(): string
     {
         return match ($this) {
-            self::MANUAL => 'Manual',
-            self::ACARS  => 'Acars',
-            self::BOTH   => 'Manual & Acars',
+            self::MANUAL => __('pireps.field_source.manual'),
+            self::ACARS  => __('pireps.field_source.acars'),
+            self::BOTH   => __('pireps.field_source.both'),
         };
     }
 }

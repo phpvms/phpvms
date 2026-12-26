@@ -18,9 +18,9 @@ enum DistanceUnit: string implements HasLabel
     public function getLabel(): string
     {
         return match ($this) {
-            self::KILOMETERS     => 'kilometers',
-            self::MILES          => 'miles',
-            self::NAUTICAL_MILES => 'nautical miles',
+            self::KILOMETERS     => __('common.units.kilometers'),
+            self::MILES          => __('common.units.miles'),
+            self::NAUTICAL_MILES => __('common.units.nautical_miles'),
         };
     }
 }
