@@ -261,3 +261,28 @@ test('a signed-in caller gets a flight list built for them', function (): void {
 
     expect(test()->getJson('/api/acars')->assertOk()->json('data'))->toHaveCount(2);
 });
+
+test('breadcrumbs without a collection time never displace the newest ones from a capped trail', function (): void {
+    app()->instance(GeoService::class, new GeoService(maxTrailPoints: 2));
+    $pirep = flightOnLiveMap(positionAttrs: ['lat' => 40.0, 'lon' => -80.0]);
+
+    foreach ([[33.0, -90.0], [35.0, -88.0], [37.0, -85.0]] as $i => [$lat, $lon]) {
+        Acars::factory()->create([
+            'pirep_id'   => $pirep->id,
+            'type'       => AcarsType::FLIGHT_PATH,
+            'lat'        => $lat,
+            'lon'        => $lon,
+            'created_at' => Carbon::now('UTC')->subMinutes(10 - $i),
+        ]);
+    }
+
+    // Rows written through updateOrInsert carry no created_at; Postgres sorts those first in a descending order.
+    foreach ([[50.0, -70.0], [51.0, -71.0]] as [$lat, $lon]) {
+        $undated = Acars::factory()->create(['pirep_id' => $pirep->id, 'type' => AcarsType::FLIGHT_PATH, 'lat' => $lat, 'lon' => $lon]);
+        DB::table('acars')->where('id', $undated->id)->update(['created_at' => null]);
+    }
+
+    $coords = trailCoordinates(app(GeoService::class)->getFeatureFromAcars($pirep->fresh()));
+
+    expect($coords)->toBe([[-88.0, 35.0], [-85.0, 37.0], [-80.0, 40.0]]);
+});

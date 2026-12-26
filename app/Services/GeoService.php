@@ -221,8 +221,10 @@ class GeoService extends Service
         $route = new GeoJson();
 
         // Map refreshes reload this, so it is capped, newest points kept, with only the columns drawn.
+        // Rows without a created_at (written by updateOrInsert) sort last: Postgres would put them first.
         $actual_route = Acars::query()
             ->where(['pirep_id' => $pirep->id, 'type' => AcarsType::FLIGHT_PATH])
+            ->orderByRaw('created_at is null')
             ->orderBy('created_at', 'desc')
             ->limit($this->maxTrailPoints)
             ->get(['lat', 'lon', 'altitude_msl'])
