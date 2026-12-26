@@ -35,11 +35,11 @@ final class RequireAdminAccess
 
             // Livewire updates from a 7.x page (command palette, notifications) must render like the page did.
             if (Livewire::isLivewireRequest()) {
+                // $request is Livewire's stand-in here; the panel reads the real one, and reads it while booting.
+                app('request')->attributes->set('legacy_admin_page', true);
                 ServingFilament::dispatch();
                 Filament::setCurrentPanel(Filament::getDefaultPanel());
                 Filament::bootCurrentPanel();
-                // $request is Livewire's stand-in here; the panel reads the real one.
-                app('request')->attributes->set('legacy_admin_page', true);
             }
         }
 

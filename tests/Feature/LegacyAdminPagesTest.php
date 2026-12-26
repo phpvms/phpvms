@@ -12,6 +12,7 @@ use App\Services\ModuleService;
 use Filament\Facades\Filament;
 use Filament\Panel;
 use Filament\PanelRegistry;
+use Filament\Support\Facades\FilamentView;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Route;
 
@@ -62,14 +63,15 @@ test('a 7.x admin page applies the admin policies to limited staff', function ()
     // What the command palette sends back from the page: a Livewire request.
     Route::middleware('web')->get('admin/legacy-can', fn (): string => (UserResource::canViewAny() ? 'allowed' : 'denied')
         // The update must also render bare, like the page, or the command palette resets itself.
-        .(Filament::hasNavigation() ? ' with-nav' : ' bare'));
+        .(Filament::hasNavigation() ? ' with-nav' : ' bare')
+        .(FilamentView::hasSpaMode() ? ' spa' : ' no-spa'));
 
     Permission::firstOrCreate(['name' => 'view:dashboard']);
     $staff = User::factory()->create();
     $staff->givePermissionTo('view:dashboard');
 
     // The Livewire request goes first: a page render would already have switched Filament on.
-    $this->actingAs($staff)->withHeader('X-Livewire', 'true')->get('/admin/legacy-can')->assertSee('denied bare');
+    $this->actingAs($staff)->withHeader('X-Livewire', 'true')->get('/admin/legacy-can')->assertSee('denied bare no-spa');
     $this->actingAs($staff)->flushHeaders()->get('/admin/legacy-probe')->assertOk()->assertDontSee(url('/admin/users'));
 });
 
