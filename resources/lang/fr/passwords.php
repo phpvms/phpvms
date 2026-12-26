@@ -18,7 +18,7 @@ return [
     'reset'     => 'Votre mot de passe a été réinitialisé!',
     'sent'      => 'Si un compte existe pour cette adresse email, nous vous avons envoyé un lien de réinitialisation du mot de passe.',
     'token'     => 'Ce jeton de réinitialisation de mot de passe est invalide.',
-    'throttled' => 'Veuillez patienter avant de réessayer.',
     'user'      => "Nous ne trouvons pas d'utilisateurs avec cette adresse email.",
     'confirm'   => 'Confirmer votre mot de passe.',
+    'throttled' => 'Veuillez patienter avant de réessayer.',
 ];
