@@ -17,6 +17,7 @@ use App\Events\PirepFiled;
 use App\Events\PirepPrefiled;
 use App\Events\PirepRejected;
 use App\Events\ProcessAward;
+use App\Events\UserBidsChanged;
 use App\Events\UserStatsChanged;
 use App\Exceptions\AircraftInvalid;
 use App\Exceptions\AircraftNotAtAirport;
@@ -802,7 +803,13 @@ class PirepService extends Service
             PirepComment::where($w)->forceDelete();
             PirepFare::where($w)->forceDelete();
             PirepFieldValue::where($w)->forceDelete();
+            // A bulk delete skips SimBriefObserver, so read the pilots first
+            $briefPilots = SimBrief::where($w)->whereNotNull('flight_id')->pluck('user_id')->unique();
             SimBrief::where($w)->forceDelete();
+            foreach ($briefPilots as $briefPilot) {
+                UserBidsChanged::dispatch($briefPilot);
+            }
+
             $pirep->forceDelete();
         });
 
