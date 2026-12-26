@@ -7,6 +7,7 @@ use App\Filament\Imports\AirportImporter;
 use App\Models\Pirep;
 use App\Models\User;
 use App\Notifications\Messages\PirepFiled;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Lang;
 use Symfony\Component\Finder\Finder;
@@ -66,3 +67,24 @@ test('every translation key used in the code exists in English', function (): vo
 
     expect($missing)->toBe([]);
 });
+
+test('translations only use placeholders the English text has', function (string $locale): void {
+    $unknown = [];
+
+    foreach (glob(lang_path('en/*.php')) as $file) {
+        $group = basename($file, '.php');
+        $english = Arr::dot(Lang::get($group, [], 'en'));
+
+        foreach (Arr::dot((array) Lang::get($group, [], $locale)) as $key => $text) {
+            preg_match_all('/:[a-z_]+/i', is_string($text) && isset($english[$key]) ? $text : '', $matches);
+
+            foreach ($matches[0] as $placeholder) {
+                if (!str_contains(strtolower($english[$key]), strtolower($placeholder))) {
+                    $unknown[] = "{$group}.{$key}: {$placeholder}";
+                }
+            }
+        }
+    }
+
+    expect($unknown)->toBe([]);
+})->with(['de', 'es-es', 'fr', 'it', 'jp', 'pt-br', 'tr']);
