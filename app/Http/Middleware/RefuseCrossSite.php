@@ -7,6 +7,7 @@ namespace App\Http\Middleware;
 use App\Contracts\Middleware;
 use Closure;
 use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\Response;
 
 /**
  * For the GET routes that change something: themes link to them, so they can't become POST,
@@ -14,7 +15,7 @@ use Illuminate\Http\Request;
  */
 class RefuseCrossSite implements Middleware
 {
-    public function handle(Request $request, Closure $next)
+    public function handle(Request $request, Closure $next): Response
     {
         $site = $request->headers->get('Sec-Fetch-Site');
 

@@ -26,6 +26,7 @@ use Illuminate\Auth\AuthenticationException;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
@@ -65,10 +66,8 @@ class AcarsController extends Controller
 
     /**
      * Get all the active PIREPs
-     *
-     * @return mixed
      */
-    public function live_flights()
+    public function live_flights(): AnonymousResourceCollection
     {
         // No filtering: the join is the whole membership test.
         $pireps = Pirep::onLiveMap()->with('alt_airport')->get();

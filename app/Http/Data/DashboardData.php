@@ -12,6 +12,8 @@ use App\Models\Pirep;
 use App\Models\Rank;
 use App\Models\User;
 use App\Support\Units\Time;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Spatie\LaravelData\Data;
 use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 
@@ -48,10 +50,10 @@ final class DashboardData extends Data
 
         $lastPirep = $user->last_pirep_id
             ? Pirep::with([
-                'aircraft'    => fn ($q) => $q->withTrashed(),
-                'arr_airport' => fn ($q) => $q->withTrashed(),
+                'aircraft'    => fn (Relation $q) => $q->withTrashed(),
+                'arr_airport' => fn (Relation $q) => $q->withTrashed(),
                 'comments',
-                'dpt_airport' => fn ($q) => $q->withTrashed(),
+                'dpt_airport' => fn (Relation $q) => $q->withTrashed(),
             ])->find($user->last_pirep_id)
             : null;
 
@@ -152,7 +154,7 @@ final class DashboardData extends Data
             ->whereNotNull('scheduled_arrival_at')
             ->whereNotNull('block_on_time')
             ->withExists([
-                'field_values as has_diversion' => fn ($query) => $query
+                'field_values as has_diversion' => fn (Builder $query) => $query
                     ->where('slug', 'diversion-airport')
                     ->whereNotNull('value')
                     ->where('value', '!=', ''),
@@ -180,7 +182,7 @@ final class DashboardData extends Data
             return new RoutePointData(icao: $ap->icao, name: $ap->name, lat: (float) $ap->lat, lon: (float) $ap->lon);
         };
 
-        if ($lastPirep && $lastPirep->dpt_airport && $lastPirep->arr_airport) {
+        if ($lastPirep instanceof Pirep && $lastPirep->dpt_airport && $lastPirep->arr_airport) {
             return new RouteData(from: $point($lastPirep->dpt_airport), to: $point($lastPirep->arr_airport));
         }
 

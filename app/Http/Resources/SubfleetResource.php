@@ -18,7 +18,7 @@ use WeakMap;
 class SubfleetResource extends Resource
 {
     #[Override]
-    public function toArray(Request $request)
+    public function toArray(Request $request): array
     {
         // `aircraft` is set below, so don't serialise the relation twice.
         $res = $this->resource->withoutRelation('aircraft')->toArray();

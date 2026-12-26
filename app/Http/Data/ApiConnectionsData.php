@@ -6,6 +6,7 @@ namespace App\Http\Data;
 
 use App\Models\User;
 use App\Support\ApiScope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Laravel\Passport\Token;
 use Spatie\LaravelData\Data;
@@ -41,7 +42,7 @@ final class ApiConnectionsData extends Data
     {
         $tokens = $user->tokens()
             ->where('revoked', false)
-            ->where(function ($query): void {
+            ->where(function (Builder $query): void {
                 $query->whereNull('expires_at')->orWhere('expires_at', '>', now());
             })
             ->with('client')
@@ -49,7 +50,7 @@ final class ApiConnectionsData extends Data
             ->get()
             // A token whose client row is gone cannot be described or revoked
             // by client, so it is not shown -- same guard the Blade page uses.
-            ->filter(fn ($token): bool => $token->client !== null);
+            ->filter(fn (Token $token): bool => $token->client !== null);
 
         return new self(
             personalTokens: self::personalTokens($tokens),
@@ -65,8 +66,8 @@ final class ApiConnectionsData extends Data
     private static function personalTokens(Collection $tokens): array
     {
         return $tokens
-            ->filter(fn ($token): bool => $token->client->hasGrantType('personal_access'))
-            ->map(fn ($token): ApiTokenData => new ApiTokenData(
+            ->filter(fn (Token $token): bool => $token->client->hasGrantType('personal_access'))
+            ->map(fn (Token $token): ApiTokenData => new ApiTokenData(
                 id: (string) $token->id,
                 name: (string) ($token->name ?? 'Token'),
                 scopes: array_values((array) ($token->scopes ?? [])),
@@ -84,7 +85,7 @@ final class ApiConnectionsData extends Data
     private static function authorizedApps(Collection $tokens): array
     {
         return $tokens
-            ->reject(fn ($token): bool => $token->client->hasGrantType('personal_access'))
+            ->reject(fn (Token $token): bool => $token->client->hasGrantType('personal_access'))
             ->groupBy('client_id')
             ->map(function (Collection $clientTokens): AuthorizedAppData {
                 $first = $clientTokens->first();
@@ -95,13 +96,13 @@ final class ApiConnectionsData extends Data
                     // One client can hold several tokens with different grants;
                     // the drawer revokes all of them together, so show the union.
                     scopes: $clientTokens
-                        ->flatMap(fn ($token): array => array_values((array) ($token->scopes ?? [])))
+                        ->flatMap(fn (Token $token): array => array_values((array) ($token->scopes ?? [])))
                         ->unique()
                         ->values()
                         ->all(),
                     tokenCount: $clientTokens->count(),
                     lastAuthorizedAt: $clientTokens
-                        ->max(fn ($token) => $token->created_at)?->toIso8601String(),
+                        ->max(fn (Token $token) => $token->created_at)?->toIso8601String(),
                 );
             })
             ->values()

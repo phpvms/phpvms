@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Data;
 
 use App\Models\Pirep;
+use App\Models\PirepComment;
 use Spatie\LaravelData\Data;
 use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 
@@ -57,7 +58,7 @@ final class LastPirepData extends Data
                 name: $p->aircraft->name,
             ) : null,
             comments: $p->comments
-                ->map(fn ($c): PirepCommentData => new PirepCommentData(
+                ->map(fn (PirepComment $c): PirepCommentData => new PirepCommentData(
                     id: $c->id,
                     comment: $c->comment,
                     created_at: $c->created_at?->toIso8601String(),

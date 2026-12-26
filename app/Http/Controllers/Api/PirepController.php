@@ -324,11 +324,8 @@ class PirepController extends Controller
 
     /**
      * Cancel the PIREP
-     *
-     *
-     * @return mixed
      */
-    public function cancel(string $pirep_id, OwnPirepRequest $request)
+    public function cancel(string $pirep_id, OwnPirepRequest $request): JsonResponse
     {
         Log::info('PIREP Cancel, pirep_id: '.$pirep_id.', user_id: '.Auth::id());
 

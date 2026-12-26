@@ -11,6 +11,7 @@ use App\Features\Tour\Models\UserTour;
 use App\Http\Data\TourListItemData;
 use App\Models\FlightBundle;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 use Inertia\Response as InertiaResponse;
@@ -35,7 +36,7 @@ class TourController extends Controller
 
         $bundles = FlightBundle::query()
             ->where('type', BundleType::Tour)
-            ->where(fn ($query) => $query->where('enabled', true)->orWhereIn('id', $liveBundleIds))
+            ->where(fn (Builder $query) => $query->where('enabled', true)->orWhereIn('id', $liveBundleIds))
             ->orderBy('name')
             ->get();
 

@@ -6,6 +6,7 @@ use App\Contracts\Controller;
 use App\Http\Data\DashboardData;
 use App\Models\Pirep;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
 use Inertia\Response as InertiaResponse;
@@ -38,10 +39,10 @@ class DashboardController extends Controller
                 'current_airport' => $user->curr_airport_id ?? $user->home_airport_id,
                 'last_pirep'      => $user->last_pirep_id
                     ? Pirep::with([
-                        'aircraft'    => fn ($q) => $q->withTrashed(),
-                        'arr_airport' => fn ($q) => $q->withTrashed(),
+                        'aircraft'    => fn (Relation $q) => $q->withTrashed(),
+                        'arr_airport' => fn (Relation $q) => $q->withTrashed(),
                         'comments',
-                        'dpt_airport' => fn ($q) => $q->withTrashed(),
+                        'dpt_airport' => fn (Relation $q) => $q->withTrashed(),
                     ])->find($user->last_pirep_id)
                     : null,
             ],

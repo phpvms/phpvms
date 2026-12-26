@@ -16,7 +16,7 @@ use stdClass;
 class SimBriefResource extends Resource
 {
     #[Override]
-    public function toArray($request)
+    public function toArray($request): array
     {
         $data = [
             'id'          => $this->id,

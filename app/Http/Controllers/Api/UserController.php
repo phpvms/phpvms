@@ -87,12 +87,11 @@ class UserController extends Controller
      * Return all of the bids for the passed-in user
      *
      *
-     * @return mixed
      *
      * @throws ModelNotFoundException
      * @throws BidExistsForFlight
      */
-    public function bids(Request $request)
+    public function bids(Request $request): BidResource|AnonymousResourceCollection
     {
         $user_id = $this->getUserId($request);
         $user = $this->userSvc->getUser($user_id, false);

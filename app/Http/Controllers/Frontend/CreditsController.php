@@ -17,7 +17,7 @@ class CreditsController extends Controller
 
     public function index(): View
     {
-        $all_modules = $this->addonRegistry->all()->keyBy(fn ($addon): string => $addon->getName());
+        $all_modules = $this->addonRegistry->all()->keyBy(fn (Addon $addon): string => $addon->getName());
         $v7_defaults = ['Awards', 'Vacentral', 'Sample'];
         $modules = collect();
 
@@ -40,7 +40,7 @@ class CreditsController extends Controller
 
     // Read the addon manifest (manifest.json)
     // Return laravel collection
-    public function ReadModuleJson($module_name = null, ?Addon $module = null): ?stdClass
+    public function ReadModuleJson(?string $module_name = null, ?Addon $module = null): ?stdClass
     {
         $path = $module?->getPath() ?? (isset($module_name) ? addon_path($module_name) : null);
         $file = $path !== null ? ManifestParser::manifestPath($path) : null;

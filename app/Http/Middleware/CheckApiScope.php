@@ -10,6 +10,7 @@ use Illuminate\Contracts\Routing\ResponseFactory;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Laravel\Passport\HasApiTokens;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 /**
  * Enforce that the authenticated token is allowed to reach a route.
@@ -32,10 +33,8 @@ class CheckApiScope implements Middleware
 {
     /**
      * Handle an incoming request.
-     *
-     * @return mixed
      */
-    public function handle(Request $request, Closure $next, string ...$scopes)
+    public function handle(Request $request, Closure $next, string ...$scopes): SymfonyResponse
     {
         $user = $request->user();
 

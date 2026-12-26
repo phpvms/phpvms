@@ -20,8 +20,10 @@ use App\Services\FareService;
 use App\Services\FlightService;
 use Exception;
 use Illuminate\Contracts\Routing\ResponseFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
@@ -68,7 +70,7 @@ class FlightController extends Controller
                 'alt_airport',
                 'fares',
                 'field_values',
-                'simbrief' => fn ($query) => $query->with('aircraft')->where('user_id', $user->id),
+                'simbrief' => fn (Relation $query) => $query->with('aircraft')->where('user_id', $user->id),
             ])
             ->findOrFail($id);
 
@@ -94,7 +96,7 @@ class FlightController extends Controller
         $onlyActive = !$request->filled('flight_id');
 
         $query = $this->flightSearchQuery->build($request, $onlyActive)
-            ->whereHas('airline', function ($q): void {
+            ->whereHas('airline', function (Builder $q): void {
                 $q->where('active', true);
             });
 
@@ -121,7 +123,7 @@ class FlightController extends Controller
             'alt_airport',
             'fares',
             'field_values',
-            'simbrief' => fn ($q) => $q->with('aircraft')->where('user_id', $user->id),
+            'simbrief' => fn (Relation $q) => $q->with('aircraft')->where('user_id', $user->id),
         ];
 
         $withBid = $this->hasBidToken($request);
@@ -253,7 +255,7 @@ class FlightController extends Controller
     /**
      * Get a flight's aircrafts
      */
-    public function aircraft(string $id, Request $request)
+    public function aircraft(string $id, Request $request): EloquentCollection
     {
         /** @var Flight $flight */
         $flight = Flight::findOrFail($id);
@@ -267,11 +269,11 @@ class FlightController extends Controller
             ->where('status', AircraftStatus::ACTIVE)
             ->when(
                 $flight->subfleets()->exists(),
-                fn ($q) => $q->whereIn('subfleet_id', $flight->subfleets()->pluck('subfleets.id')),
+                fn (Builder $q) => $q->whereIn('subfleet_id', $flight->subfleets()->pluck('subfleets.id')),
             )
             ->withCount([
                 'bid',
-                'simbriefs' => fn ($q) => $q->whereNull('pirep_id'),
+                'simbriefs' => fn (Builder $q) => $q->whereNull('pirep_id'),
             ])
             ->orderBy('icao')
             ->orderBy('registration')
