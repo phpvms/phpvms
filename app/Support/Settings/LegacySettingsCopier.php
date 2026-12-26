@@ -7,6 +7,7 @@ namespace App\Support\Settings;
 use App\Features\Addons\Support\AddonSettingsRegistry;
 use App\Support\RenamedSettings;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
@@ -124,7 +125,7 @@ final readonly class LegacySettingsCopier
             ->whereNotNull('registry_id')
             ->get(['registry_id', 'key'])
             ->groupBy('registry_id')
-            ->each(function ($rows, string $registryId): void {
+            ->each(function (Collection $rows, string $registryId): void {
                 $undeclared = $rows
                     ->pluck('key')
                     ->reject(fn (string $key): bool => AddonSettingsRegistry::find($registryId, $key) instanceof SettingDefinition)

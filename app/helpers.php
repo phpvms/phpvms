@@ -37,7 +37,7 @@ if (!function_exists('in_mask')) {
     /**
      * Return true/false if a value exists in a mask
      */
-    function in_mask($mask, $value): bool
+    function in_mask(int|string|null $mask, int|string $value): bool
     {
         if (empty($mask)) {
             $mask = 0;
@@ -52,7 +52,7 @@ if (!function_exists('get_truth_state')) {
      * Check if the passed state matches any of the states that
      * we regard as being true or false
      */
-    function get_truth_state($state): bool
+    function get_truth_state(mixed $state): bool
     {
         $enabledStates = [
             'yes',
@@ -159,7 +159,7 @@ if (!function_exists('setting')) {
      * @param  mixed      $default Returned when the key is unknown or the store cannot be read
      * @return mixed|null
      */
-    function setting(string $key, $default = null)
+    function setting(string $key, mixed $default = null)
     {
         try {
             return app(SettingService::class)->retrieve($key);
@@ -180,7 +180,7 @@ if (!function_exists('setting_save')) {
      *
      * @throws ValidationException when the value cannot represent the setting's type
      */
-    function setting_save(string $key, $value)
+    function setting_save(string $key, mixed $value)
     {
         return app(SettingService::class)->save($key, $value) === null ? null : $value;
     }
@@ -200,7 +200,7 @@ if (!function_exists('addon_setting')) {
      * @param  mixed      $default Returned when the addon/key cannot be resolved
      * @return mixed|null
      */
-    function addon_setting(string $addon, string $key, $default = null)
+    function addon_setting(string $addon, string $key, mixed $default = null)
     {
         /** @var AddonSettingService $service */
         $service = app(AddonSettingService::class);
@@ -225,7 +225,7 @@ if (!function_exists('addon_setting_save')) {
      * @param  mixed      $value Value to store
      * @return mixed|null The stored value, or null when the addon/key is unknown
      */
-    function addon_setting_save(string $addon, string $key, $value): mixed
+    function addon_setting_save(string $addon, string $key, mixed $value): mixed
     {
         /** @var AddonSettingService $service */
         $service = app(AddonSettingService::class);
@@ -244,7 +244,7 @@ if (!function_exists('kvp')) {
      * @param  string|null $default
      * @return mixed|null
      */
-    function kvp(string $key, $default = null)
+    function kvp(string $key, mixed $default = null)
     {
         /** @var KvpService $kvpService */
         $kvpService = app(KvpService::class);
@@ -281,7 +281,7 @@ if (!function_exists('kvp_save')) {
 if (!function_exists('public_asset')) {
 
     #[Deprecated('use asset() instead')]
-    function public_asset($path, array $parameters = []): string
+    function public_asset(?string $path, array $parameters = []): string
     {
         $path = str_replace('//', '/', $path);
 
@@ -291,7 +291,7 @@ if (!function_exists('public_asset')) {
 
 if (!function_exists('public_mix')) {
     #[Deprecated('use asset() instead')]
-    function public_mix($path, array $parameters = []): string
+    function public_mix(?string $path, array $parameters = []): string
     {
         return public_asset($path, $parameters);
     }
@@ -326,7 +326,7 @@ if (!function_exists('addon_vite')) {
  */
 if (!function_exists('public_url')) {
     #[Deprecated('use url() instead')]
-    function public_url($path, array $parameters = []): string
+    function public_url(?string $path, array $parameters = []): string
     {
         $path = str_replace('//', '/', $path);
 
@@ -367,7 +367,7 @@ if (!function_exists('show_date')) {
      *
      * @param string $default_timezone Default timezone to use, defaults to UTC
      */
-    function show_date(Carbon $date, $default_timezone = 'UTC'): string
+    function show_date(Carbon $date, DateTimeZone|string|null $default_timezone = 'UTC'): string
     {
         $timezone = $default_timezone;
         if (Auth::check()) {
@@ -388,7 +388,7 @@ if (!function_exists('show_datetime_format')) {
      *
      * @param string $default_timezone A default timezone to use (UTC by default)
      */
-    function show_datetime_format(Carbon $date, string $format, $default_timezone = 'UTC'): string
+    function show_datetime_format(Carbon $date, string $format, DateTimeZone|string|null $default_timezone = 'UTC'): string
     {
         $timezone = $default_timezone;
         if (Auth::check()) {
@@ -403,7 +403,7 @@ if (!function_exists('secstohhmm')) {
     /**
      * Convert seconds to hhmm format
      */
-    function secstohhmm($seconds): void
+    function secstohhmm(int|float|string|null $seconds): void
     {
         $seconds = round((float) $seconds);
         $hhmm = sprintf('%02d%02d', $seconds / 3600, $seconds / 60 % 60);
@@ -415,11 +415,10 @@ if (!function_exists('_fmt')) {
     /**
      * Replace strings
      *
-     * @param        $line    "Hi, my name is :name"
-     * @param  array $replace ['name' => 'Nabeel']
-     * @return mixed
+     * @param string|null $line    "Hi, my name is :name"
+     * @param array       $replace ['name' => 'Nabeel']
      */
-    function _fmt($line, array $replace)
+    function _fmt(?string $line, array $replace): ?string
     {
         if ($replace === []) {
             return $line;
@@ -471,10 +470,8 @@ if (!function_exists('docs_link')) {
 if (!function_exists('check_module')) {
     /**
      * Check if a module is installed and active
-     *
-     * @param string $module_name
      */
-    function check_module($module_name): bool
+    function check_module(string $module_name): bool
     {
         /** @var Addon|null $phpvms_module */
         $phpvms_module = Addon::where('name', $module_name)->first();
@@ -502,7 +499,7 @@ if (!function_exists('decode_days')) {
      * @param  int    $flight_days
      * @return string Monday, Tuesday, Friday, Sunday
      */
-    function decode_days($flight_days): string
+    function decode_days(int|string|null $flight_days): string
     {
         $days = [];
 

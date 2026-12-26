@@ -75,7 +75,7 @@ class Dates
      * @param int $month
      * @param int $year
      */
-    public static function getDaysInMonth($month, $year): int
+    public static function getDaysInMonth(int|string $month, int|string $year): int
     {
         $month = (int) $month;
         $year = (int) $year;

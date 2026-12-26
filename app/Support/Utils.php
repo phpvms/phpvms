@@ -34,7 +34,7 @@ class Utils
     /**
      * Simple check on the first character if it's an object or not
      */
-    public static function isObject($obj): bool
+    public static function isObject(?string $obj): bool
     {
         if (!$obj) {
             return false;
@@ -67,10 +67,8 @@ class Utils
 
     /**
      * Is the installer enabled?
-     *
-     * @return bool
      */
-    public static function installerEnabled()
+    public static function installerEnabled(): bool
     {
         $installer = app(AddonRegistry::class)->find('installer');
 
@@ -213,9 +211,9 @@ class Utils
         return $ret;
     }
 
-    public static function kvpToArray($kvp_str, array &$arr): void
+    public static function kvpToArray(string $kvp_str, array &$arr): void
     {
-        $item = explode('=', (string) $kvp_str);
+        $item = explode('=', $kvp_str);
         if (\count($item) === 1) {  // just a list?
             $arr[] = trim($item[0]);
         } else {  // actually a key-value pair

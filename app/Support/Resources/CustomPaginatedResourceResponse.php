@@ -9,7 +9,7 @@ use Override;
 class CustomPaginatedResourceResponse extends PaginatedResourceResponse
 {
     #[Override]
-    protected function paginationLinks($paginated)
+    protected function paginationLinks($paginated): array
     {
         return [
             'first' => null,
@@ -20,7 +20,7 @@ class CustomPaginatedResourceResponse extends PaginatedResourceResponse
     }
 
     #[Override]
-    protected function meta($paginated)
+    protected function meta($paginated): array
     {
         $arr = Arr::except($paginated, [
             'data',
