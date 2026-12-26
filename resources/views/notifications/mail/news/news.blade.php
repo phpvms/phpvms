@@ -3,6 +3,6 @@
 
   {!! $news->body !!}
 
-  Thanks,<br>
+  {{ __('notifications.mail.thanks') }}<br>
   {{ config('app.name') }}
 @endcomponent

@@ -24,10 +24,15 @@ class PirepAccepted extends Notification implements ShouldQueue
     ) {
 
         $this->setMailable(
-            'PIREP Accepted!',
+            $this->mailSubject(),
             'notifications.mail.pirep.accepted',
             ['pirep' => $this->pirep]
         );
+    }
+
+    protected function mailSubject(): string
+    {
+        return __('notifications.mail.pirep_accepted.subject');
     }
 
     public function via($notifiable): array

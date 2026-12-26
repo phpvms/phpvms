@@ -23,7 +23,7 @@ class PilotIdRangeUtilization extends Notification implements ShouldQueue
         private readonly int $rangeEnd,
     ) {
         $this->setMailable(
-            'Pilot ID range utilization at '.round($utilization).'%',
+            $this->mailSubject(),
             'notifications.mail.admin.pilots.id_range_utilization',
             [
                 'taken'       => $taken,
@@ -33,6 +33,11 @@ class PilotIdRangeUtilization extends Notification implements ShouldQueue
                 'range_end'   => $rangeEnd,
             ]
         );
+    }
+
+    protected function mailSubject(): string
+    {
+        return __('notifications.mail.pilot_id_range.subject', ['percent' => round($this->utilization)]);
     }
 
     /**

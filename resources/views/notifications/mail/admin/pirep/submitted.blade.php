@@ -1,12 +1,12 @@
 @component('mail::message')
-  # New PIREP Submitted
+  # {{ __('notifications.mail.pirep_submitted.title') }}
 
-  A new PIREP has been submitted by {{ $pirep->user->ident }} {{ $pirep->user->name }}
+  {{ __('notifications.mail.pirep_submitted.body', ['pilot' => $pirep->user->ident.' '.$pirep->user->name]) }}
 
   @component('mail::button', ['url' => \App\Filament\Resources\Pireps\PirepResource::getUrl('edit', ['record' => $pirep])])
-    View PIREP
+    {{ __('pireps.view_pirep') }}
   @endcomponent
 
-  Thanks,<br>
+  {{ __('notifications.mail.thanks') }}<br>
   {{ config('app.name') }}
 @endcomponent

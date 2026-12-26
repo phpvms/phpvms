@@ -1,17 +1,17 @@
 @component('mail::message')
-  Your new login details for {{ config('app.name') }} follow:
+  {{ __('notifications.mail.new_login_details.intro', ['app' => config('app.name')]) }}
 
-  Do not share this information with anyone else! <br/>
-  <strong>E-Mail Address:</strong> {{ $user->email }}<br/>
-  <strong>Temporary Password:</strong> {{ $newpw }}<br/><br/>
+  {{ __('notifications.mail.new_login_details.do_not_share') }} <br/>
+  <strong>{{ __('notifications.mail.new_login_details.email') }}</strong> {{ $user->email }}<br/>
+  <strong>{{ __('notifications.mail.new_login_details.password') }}</strong> {{ $newpw }}<br/><br/>
 
-  Your account is now ready for use.<br/>
-  Upon first login, please reset your password.
+  {{ __('notifications.mail.new_login_details.ready') }}<br/>
+  {{ __('notifications.mail.new_login_details.reset_password') }}
 
   @component('mail::button', ['url' => url('/login')])
-    Login & Reset Password
+    {{ __('notifications.mail.new_login_details.button') }}
   @endcomponent
 
-  Thanks,<br/>
-  Management, {{ config('app.name') }}
+  {{ __('notifications.mail.thanks') }}<br/>
+  {{ __('notifications.mail.management', ['app' => config('app.name')]) }}
 @endcomponent

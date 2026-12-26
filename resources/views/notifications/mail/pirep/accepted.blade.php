@@ -1,12 +1,12 @@
 @component('mail::message')
-  # PIREP Accepted!
+  # {{ __('notifications.mail.pirep_accepted.title') }}
 
-  Your PIREP has been accepted
+  {{ __('notifications.mail.pirep_accepted.body') }}
 
   @component('mail::button', ['url' => route('frontend.pireps.show', [$pirep->id])])
-    View PIREP
+    {{ __('pireps.view_pirep') }}
   @endcomponent
 
-  Thanks,<br>
+  {{ __('notifications.mail.thanks') }}<br>
   {{ config('app.name') }}
 @endcomponent

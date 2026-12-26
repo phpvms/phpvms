@@ -27,6 +27,15 @@ trait MailChannel
     }
 
     /**
+     * Get the subject when the mail is built. A queued notification overrides
+     * this to translate its subject in the same locale as its template.
+     */
+    protected function mailSubject(): string
+    {
+        return $this->mailSubject;
+    }
+
+    /**
      * Get the mail representation of the notification.
      *
      * @param  mixed       $notifiable
@@ -36,7 +45,7 @@ trait MailChannel
     {
         return new MailMessage()
             ->from(config('mail.from.address', 'no-reply@phpvms.net'), config('mail.from.name'))
-            ->subject($this->mailSubject)
+            ->subject($this->mailSubject())
             ->markdown($this->mailTemplate, $this->mailTemplateArgs);
     }
 }

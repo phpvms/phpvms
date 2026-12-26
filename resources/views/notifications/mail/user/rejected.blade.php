@@ -1,9 +1,8 @@
 @component('mail::message')
-  # Hi {{ $user->name }},
+  # {{ __('notifications.mail.user_rejected.title', ['name' => $user->name]) }}
 
-  Your registration to our airline was denied. Please contact
-  an administrator with any questions you may have.
+  {{ __('notifications.mail.user_rejected.body') }}
 
-  Thanks,<br>
-  Management, {{ config('app.name') }}
+  {{ __('notifications.mail.thanks') }}<br>
+  {{ __('notifications.mail.management', ['app' => config('app.name')]) }}
 @endcomponent
