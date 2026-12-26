@@ -73,3 +73,17 @@ test('Acars::orderedBySimTime sorts rows in ascending sim time order', function 
 
     expect($results)->toBe(['ACARS-6', 'ACARS-7', 'ACARS-5']);
 });
+
+test('Acars::create stores the engine averages', function (): void {
+    $point = Acars::create([
+        'pirep_id'       => 'PIREP-A',
+        'type'           => AcarsType::FLIGHT_PATH,
+        'eng_n1_avg_pct' => 84.5,
+        'eng_n2_avg_pct' => 91.25,
+    ]);
+
+    $stored = $point->fresh();
+
+    expect($stored->eng_n1_avg_pct)->toBe(84.5)
+        ->and($stored->eng_n2_avg_pct)->toBe(91.25);
+});
