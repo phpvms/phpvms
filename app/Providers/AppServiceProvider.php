@@ -92,6 +92,7 @@ use App\Support\LegacyAbility;
 use App\Support\LegacyEnumAliases;
 use App\Support\LegacyModuleLinks;
 use App\Support\LegacyModules;
+use App\Support\LocaleAliases;
 use App\Support\Logging\JsonLog;
 use App\Support\PirepView\PirepViewTabRegistry;
 use App\Support\PublicPath;
@@ -160,6 +161,8 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Schema::defaultStringLength(191);
+
+        LocaleAliases::register($this->app->make('translator'), $this->app->make(Dispatcher::class));
 
         // Far above what an ACARS client sends, also when it replays a backlog. The IP
         // limit is high because every user can share one address behind a proxy.
