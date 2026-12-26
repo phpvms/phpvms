@@ -225,7 +225,7 @@ class FlightImporter extends Importer
         }
 
         if (Flight::withTrashed()->where($match)->count() > 1) {
-            throw new RowImportFailedException('More than one flight matches; add the route_code, route_leg and days columns.');
+            throw new RowImportFailedException(__('filament.import_errors.ambiguous_flight'));
         }
 
         /** @var Flight */
@@ -236,7 +236,7 @@ class FlightImporter extends Importer
     {
         if (blank($this->record->bundle_id)) {
             $this->record->bundle_id = $this->getImportBundleId()
-                ?? throw new RowImportFailedException('No flight bundle for this row; create one named "Default" or pick one in the import options.');
+                ?? throw new RowImportFailedException(__('filament.import_errors.no_flight_bundle'));
         }
 
         if (!$this->record->exists) {
@@ -280,8 +280,8 @@ class FlightImporter extends Importer
     protected static function deleteField(): Field
     {
         return Select::make('deletePrevious')
-            ->label('Delete Existing Data')
-            ->options(['none' => 'None', 'all' => 'All', 'core' => 'Core'])
+            ->label(__('filament.import_delete_existing'))
+            ->options(['none' => __('filament.import_delete_none'), 'all' => __('filament.import_delete_all'), 'core' => __('filament.import_delete_core')])
             ->visible(fn (): bool => Gate::allows('deleteAny', Flight::class))
             ->live()
             ->helperText(fn (?string $state): ?string => in_array($state, ['all', 'core'], true)

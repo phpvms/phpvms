@@ -15,8 +15,8 @@ class ExportAction extends FilamentExportAction
     {
         parent::setUp();
 
-        $this->label('Export to CSV');
-        $this->modalHeading('Export to CSV');
+        $this->label(__('filament.export_to_csv'));
+        $this->modalHeading(__('filament.export_to_csv'));
         $this->icon(Phosphor::FileArrowDownLight);
         $this->groupedIcon(Phosphor::FileArrowDownLight);
     }

@@ -35,12 +35,12 @@
         </div>
 
         <span class="pp-position">{{ $navigation['position'] }} / {{ $navigation['total'] }}</span>
-        <button type="button" class="pp-iconbtn" data-pirep-nav="previous" aria-label="Previous record" title="k"
+        <button type="button" class="pp-iconbtn" data-pirep-nav="previous" aria-label="{{ __('filament.previous_record') }}" title="k"
             @disabled($navigation['previous'] === null)
             @if ($navigation['previous'] !== null) wire:click="{{ $mountPeek($navigation['previous']) }}" @endif>
             @svg('phosphor-caret-up-light')
         </button>
-        <button type="button" class="pp-iconbtn" data-pirep-nav="next" aria-label="Next record" title="j"
+        <button type="button" class="pp-iconbtn" data-pirep-nav="next" aria-label="{{ __('filament.next_record') }}" title="j"
             @disabled($navigation['next'] === null)
             @if ($navigation['next'] !== null) wire:click="{{ $mountPeek($navigation['next']) }}" @endif>
             @svg('phosphor-caret-down-light')
@@ -50,7 +50,7 @@
 
         <a href="{{ $openUrl }}" class="pp-btn" data-pirep-open title="o">
             @svg('phosphor-arrow-square-out-light')
-            <span class="pp-open-label">Open full page</span>
+            <span class="pp-open-label">{{ __('filament.open_full_page') }}</span>
             <kbd>o</kbd>
         </a>
 
@@ -65,11 +65,11 @@
     </header>
 
     <div class="pp-body">
-        <section class="pp-flightstrip" aria-label="Route">
+        <section class="pp-flightstrip" aria-label="{{ __('flights.route') }}">
             <div class="pp-ap">
                 <b>{{ $record->dpt_airport->icao }}</b>
                 <span>{{ $record->dpt_airport?->name }}</span>
-                <small>{{ $record->block_off_time ? 'Off '.$record->block_off_time->format('H:i').'Z' : $dash }}</small>
+                <small>{{ $record->block_off_time ? __('filament.pirep_view.block_off_short', ['time' => $record->block_off_time->format('H:i').'Z']) : $dash }}</small>
             </div>
             <div class="pp-arc">
                 <svg viewBox="0 0 200 56" preserveAspectRatio="none" aria-hidden="true">
@@ -80,7 +80,7 @@
             <div class="pp-ap pp-ap-end">
                 <b>{{ $record->arr_airport->icao }}</b>
                 <span>{{ $record->arr_airport?->name }}</span>
-                <small>{{ $record->block_on_time ? 'On '.$record->block_on_time->format('H:i').'Z' : $dash }}</small>
+                <small>{{ $record->block_on_time ? __('filament.pirep_view.block_on_short', ['time' => $record->block_on_time->format('H:i').'Z']) : $dash }}</small>
             </div>
         </section>
 
@@ -114,7 +114,7 @@
             <div><dt>{{ __('common.state') }}</dt><dd><span class="chip {{ $chipVariant }}">{{ $record->state->getLabel() }}</span></dd></div>
             <div><dt>{{ trans_choice('common.pilot', 1) }}</dt><dd>{{ $record->user?->name ?? $dash }}</dd></div>
             <div><dt>{{ __('pireps.tail') }}</dt><dd>{{ $aircraft ? trim($aircraft->registration.' '.($aircraft->icao ? '('.$aircraft->icao.')' : '')) : $dash }}</dd></div>
-            <div><dt>Flight type</dt><dd>{{ $record->flight_type?->getLabel() ?? $dash }}</dd></div>
+            <div><dt>{{ __('filament.pirep_view.flight_type') }}</dt><dd>{{ $record->flight_type?->getLabel() ?? $dash }}</dd></div>
             <div><dt>{{ __('pireps.source') }}</dt><dd>{{ $record->source?->getLabel() ?? $dash }}</dd></div>
             <div><dt>{{ __('pireps.block_fuel') }}</dt><dd>{{ $record->block_fuel ? number_format((float) $record->block_fuel->local()).' '.$unitFuel : $dash }}</dd></div>
             <div><dt>{{ __('pireps.planned_distance') }}</dt><dd>{{ $record->planned_distance ? number_format((float) $record->planned_distance->local()).' '.$unitDistance : $dash }}</dd></div>

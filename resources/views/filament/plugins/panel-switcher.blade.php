@@ -85,7 +85,7 @@
                 {{ $panelMark($panel) }}
                 <span class="fi-brandmenu-item-text">
                     <strong>{{ $panelLabel($panel) }}</strong>
-                    <span>{{ $panel->getId() === 'admin' ? 'Core phpvms' : '/'.$panel->getPath() }}</span>
+                    <span>{{ $panel->getId() === 'admin' ? __('filament.core_panel_description') : '/'.$panel->getPath() }}</span>
                 </span>
                 @if ($isCurrent)
                     <x-filament::icon :icon="\Filafly\Icons\Phosphor\Enums\Phosphor::CheckLight" class="fi-brandmenu-check" />

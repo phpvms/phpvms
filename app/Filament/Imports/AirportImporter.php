@@ -35,7 +35,7 @@ class AirportImporter extends Importer
                 ->castStateUsing(fn (?string $state): ?string => blank($state) ? null : Countries::codeFor($state) ?? $state)
                 ->rules(['nullable', function (string $attribute, mixed $value, Closure $fail): void {
                     if (Countries::codeFor((string) $value) === null) {
-                        $fail("Unknown country \"{$value}\": use a two-letter code or the country name.");
+                        $fail(__('filament.import_errors.unknown_country', ['value' => $value]));
                     }
                 }]),
             ImportColumn::make('timezone'),

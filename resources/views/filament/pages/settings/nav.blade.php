@@ -95,8 +95,8 @@
             x-model="query"
             x-on:input="filter()"
             x-on:keydown.escape.prevent="clear()"
-            placeholder="Search settings"
-            aria-label="Search settings"
+            placeholder="{{ __('filament.settings_search') }}"
+            aria-label="{{ __('filament.settings_search') }}"
             autocomplete="off"
         />
     </label>

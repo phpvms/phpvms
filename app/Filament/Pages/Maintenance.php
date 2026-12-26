@@ -145,7 +145,7 @@ class Maintenance extends Page
 
                 if (!$new_version_avail) {
                     Notification::make()
-                        ->title(__('filament.maintenance_is_up_to_date', ['service' => 'phpVMS application']))
+                        ->title(__('filament.maintenance_phpvms_is_up_to_date'))
                         ->success()
                         ->send();
                 } else {
