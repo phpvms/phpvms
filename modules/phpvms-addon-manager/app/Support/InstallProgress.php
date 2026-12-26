@@ -40,10 +40,12 @@ class InstallProgress
             'update'  => $update ?? self::cache()->get(self::key($registryId))['update'] ?? false,
         ];
 
-        if ($status === 'error') {
-            self::cache()->forever(self::key($registryId), $value);
-        } else {
+        // A running or failed state must outlive the next page load, however late. A job
+        // that is only waiting can be lost with its queue, so that one still expires.
+        if (in_array($status, ['queued', 'done'], true)) {
             self::cache()->put(self::key($registryId), $value, now()->addMinutes(self::TTL_MINUTES));
+        } else {
+            self::cache()->forever(self::key($registryId), $value);
         }
     }
 
@@ -72,8 +74,8 @@ class InstallProgress
         /** @var Progress|null $value */
         $value = self::cache()->get(self::key($registryId));
 
-        // Killed with no chance to say so.
-        if ($value !== null && !in_array($value['status'], ['done', 'error'], true)
+        // Killed with no chance to say so. A waiting job has not started its clock.
+        if ($value !== null && !in_array($value['status'], ['queued', 'done', 'error'], true)
             && isset($value['at']) && now()->getTimestamp() - $value['at'] > self::STALE_SECONDS) {
             self::fail($registryId, __('addon-manager::addons.install_interrupted'));
             $value = self::cache()->get(self::key($registryId));

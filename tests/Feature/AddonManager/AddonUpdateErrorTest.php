@@ -79,3 +79,17 @@ it('turns an install that stopped reporting into an error', function (): void {
 
     expect(InstallProgress::get('acme/acars')['status'])->toBe('error');
 });
+
+it('still reports a stopped install to someone who comes back much later', function (): void {
+    InstallProgress::set('acme/acars', 'migrating', 85, 'Running migrations…', true);
+    $this->travel(2)->hours();
+
+    expect(InstallProgress::get('acme/acars')['status'])->toBe('error');
+});
+
+it('does not fail an install that is still waiting in the queue', function (): void {
+    InstallProgress::set('acme/acars', 'queued', 5, 'Queued…', true);
+    $this->travel(11)->minutes();
+
+    expect(InstallProgress::get('acme/acars')['status'])->toBe('queued');
+});
