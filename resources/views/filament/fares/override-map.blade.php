@@ -21,7 +21,7 @@
         'price'      => __('common.price'),
         'cost'       => __('common.cost'),
         'capacity'   => __('common.capacity'),
-        'base_price' => 'base price',
+        'base_price' => __('filament.fare_map_base_price'),
         'per_nm'     => '/nm',
         'multiplier' => '×',
     ];
@@ -40,7 +40,7 @@
             <div><dt>{{ __('common.cost') }}</dt><dd>{{ \Filament\Support\format_money((float) $fare->cost, $currency) }}</dd></div>
             <div><dt>{{ __('common.capacity') }}</dt><dd>{{ $fare->capacity }}</dd></div>
             @if (setting('fares.auto_price'))
-                <div><dt>base price</dt><dd>{{ \Filament\Support\format_money((float) $fare->base_price, $currency) }}</dd></div>
+                <div><dt>{{ __('filament.fare_map_base_price') }}</dt><dd>{{ \Filament\Support\format_money((float) $fare->base_price, $currency) }}</dd></div>
                 <div><dt>/nm</dt><dd>{{ $fare->per_nm }}</dd></div>
                 <div><dt>×</dt><dd>{{ $fare->multiplier }}</dd></div>
             @endif

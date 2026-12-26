@@ -7,7 +7,7 @@
 --}}
 <x-filament::dropdown placement="bottom-end" width="none" :menu="false" class="fi-theme-picker">
     <x-slot name="trigger">
-        <button type="button" class="fi-icon-btn fi-theme-picker-btn" aria-label="Theme settings">
+        <button type="button" class="fi-icon-btn fi-theme-picker-btn" aria-label="{{ __('filament.theme_settings') }}">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <circle cx="12" cy="12" r="8.5" />
                 <circle cx="9" cy="9.5" r="1.1" fill="currentColor" stroke="none" />
@@ -19,18 +19,18 @@
     </x-slot>
 
     <div class="fi-picker-group">
-        <span class="fi-picker-label">Appearance</span>
-        <div class="fi-picker-segmented" role="group" aria-label="Appearance">
-            <button type="button" data-mode="light" aria-pressed="false">Light</button>
-            <button type="button" data-mode="dark" aria-pressed="false">Dark</button>
+        <span class="fi-picker-label">{{ __('filament.appearance') }}</span>
+        <div class="fi-picker-segmented" role="group" aria-label="{{ __('filament.appearance') }}">
+            <button type="button" data-mode="light" aria-pressed="false">{{ __('common.light') }}</button>
+            <button type="button" data-mode="dark" aria-pressed="false">{{ __('common.dark') }}</button>
         </div>
     </div>
 
     <div class="fi-picker-group">
-        <span class="fi-picker-label">Density</span>
-        <div class="fi-picker-segmented" role="group" aria-label="Density">
-            <button type="button" data-density="compact" aria-pressed="false">Compact</button>
-            <button type="button" data-density="comfortable" aria-pressed="false">Comfortable</button>
+        <span class="fi-picker-label">{{ __('filament.density') }}</span>
+        <div class="fi-picker-segmented" role="group" aria-label="{{ __('filament.density') }}">
+            <button type="button" data-density="compact" aria-pressed="false">{{ __('filament.density_compact') }}</button>
+            <button type="button" data-density="comfortable" aria-pressed="false">{{ __('filament.density_comfortable') }}</button>
         </div>
     </div>
 </x-filament::dropdown>

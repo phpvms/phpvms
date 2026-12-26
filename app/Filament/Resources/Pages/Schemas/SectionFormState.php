@@ -435,7 +435,7 @@ final readonly class SectionFormState
 
         if ($validator->fails()) {
             throw ValidationException::withMessages([
-                'draft_sections' => collect($validator->errors()->all())->first() ?? 'Invalid section options.',
+                'draft_sections' => collect($validator->errors()->all())->first() ?? __('filament.section_options_invalid'),
             ]);
         }
 

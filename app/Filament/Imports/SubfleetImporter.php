@@ -135,7 +135,7 @@ class SubfleetImporter extends Importer
                 $rank_attributes = [];
             }
 
-            $rank = Rank::firstOrCreate(['id' => $rank_id], ['name' => 'Imported rank '.$rank_id]);
+            $rank = Rank::firstOrCreate(['id' => $rank_id], ['name' => __('filament.import_rank_name', ['id' => $rank_id])]);
             app(FleetService::class)->addSubfleetToRank($subfleet, $rank, $rank_attributes);
             $rank->save();
         }
@@ -155,8 +155,8 @@ class SubfleetImporter extends Importer
             $typerating = Typerating::find($typerating_id);
             if ($typerating === null) {
                 $typerating = new Typerating([
-                    'name' => 'Imported type rating '.$typerating_id,
-                    'type' => 'Imported type rating '.$typerating_id,
+                    'name' => __('filament.import_type_rating_name', ['id' => $typerating_id]),
+                    'type' => __('filament.import_type_rating_name', ['id' => $typerating_id]),
                 ]);
                 $typerating->id = (int) $typerating_id;
                 $typerating->save();

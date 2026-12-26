@@ -68,6 +68,7 @@ class ExpenseForm
                         ->offIcon(Phosphor::XLight),
 
                     Toggle::make('active')
+                        ->label(__('common.active'))
                         ->columnSpanFull()
                         ->inlineLabel()
                         ->inline()

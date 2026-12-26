@@ -25,10 +25,13 @@ class ReportsFiledStatWidget extends DashboardStatWidget
         $reports = $this->recentReports();
 
         return [
-            'label'    => static::getWidgetLabel(),
-            'value'    => number_format((clone $reports)->count()),
-            'suffix'   => null,
-            'note'     => (clone $reports)->where('state', PirepState::ACCEPTED)->count().' accepted · '.(clone $reports)->where('state', PirepState::PENDING)->count().' pending',
+            'label'  => static::getWidgetLabel(),
+            'value'  => number_format((clone $reports)->count()),
+            'suffix' => null,
+            'note'   => __('filament.dashboard.reports_filed_note', [
+                'accepted' => (clone $reports)->where('state', PirepState::ACCEPTED)->count(),
+                'pending'  => (clone $reports)->where('state', PirepState::PENDING)->count(),
+            ]),
             'icon'     => 'phosphor-file-text-light',
             'accent'   => 'violet',
             'noteIcon' => null,

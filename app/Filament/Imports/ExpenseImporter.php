@@ -42,7 +42,7 @@ class ExpenseImporter extends Importer
 
                     foreach ($types as $type) {
                         if (FlightType::tryFrom($type) === null) {
-                            throw new RowImportFailedException("Unknown flight type: {$type}");
+                            throw new RowImportFailedException(__('filament.import_errors.unknown_flight_type', ['value' => $type]));
                         }
                     }
 
@@ -105,11 +105,11 @@ class ExpenseImporter extends Importer
                 $obj = Subfleet::where('type', $id)->first();
             }
         } else {
-            throw new RowImportFailedException('Unknown ref_model_type: '.$this->data['ref_model_type']);
+            throw new RowImportFailedException(__('filament.import_errors.unknown_ref_model_type', ['value' => $this->data['ref_model_type']]));
         }
 
         if (!$obj) {
-            throw new RowImportFailedException('Could not find '.$this->data['ref_model_type'].' with id '.$id);
+            throw new RowImportFailedException(__('filament.import_errors.ref_model_missing', ['type' => $this->data['ref_model_type'], 'id' => $id]));
         }
 
         $this->data['ref_model_id'] = $obj->id;

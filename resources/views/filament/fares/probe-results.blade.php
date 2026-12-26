@@ -37,7 +37,7 @@
             <span class="font-mono font-semibold text-(--ink)">{{ $flight->ident }}</span>
             <span class="font-mono">{{ $flight->dpt_airport?->icao ?? $flight->dpt_airport_id }} → {{ $flight->arr_airport?->icao ?? $flight->arr_airport_id }}</span>
             <span>{{ number_format($distanceNm) }} nm</span>
-            <span>{{ $flight->airline?->name }}@if ($lowCost) · low-cost ×{{ $lowCostFactor }}@endif</span>
+            <span>{{ $flight->airline?->name }}@if ($lowCost) · {{ __('filament.fare_probe_low_cost') }} ×{{ $lowCostFactor }}@endif</span>
         </div>
 
         @forelse ($flight->subfleets as $subfleet)

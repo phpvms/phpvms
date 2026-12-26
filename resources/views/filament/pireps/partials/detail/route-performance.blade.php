@@ -35,7 +35,7 @@
             <div class="route-bar__name">{{ $record->dpt_airport->name }}</div>
         @endif
         @if ($blockOff)
-            <div class="route-bar__time">Block off {{ $blockOff }}Z</div>
+            <div class="route-bar__time">{{ __('filament.pirep_view.block_off', ['time' => $blockOff.'Z']) }}</div>
         @endif
     </div>
     <div class="route-bar__mid">
@@ -54,7 +54,7 @@
             <div class="route-bar__name">{{ $record->arr_airport->name }}</div>
         @endif
         @if ($blockOn)
-            <div class="route-bar__time">Block on {{ $blockOn }}Z</div>
+            <div class="route-bar__time">{{ __('filament.pirep_view.block_on', ['time' => $blockOn.'Z']) }}</div>
         @endif
     </div>
 </div>
@@ -121,8 +121,7 @@
 {{-- Performance: empty stub when no ACARS --}}
 @if ($performance === null)
     <div class="panel__body panel__body--centred">
-        <p class="text-ink-3 text-sm">No ACARS data for this PIREP. Performance charts (altitude, speed, fuel,
-            vertical speed) appear here once the pilot's ACARS client uploads flight samples.</p>
+        <p class="text-ink-3 text-sm">{{ __('filament.pirep_view.no_acars_data') }}</p>
     </div>
 @else
     @php
@@ -155,13 +154,13 @@
             x-data="pirepPerformanceChart(@js($performance))"
         >
             <div class="panel__head rounded-none">
-                <h2 class="panel__title">@svg('phosphor-chart-line-light') Vertical profile <em>{{ number_format($performance['sample_count']) }} samples</em></h2>
+                <h2 class="panel__title">@svg('phosphor-chart-line-light') {{ __('filament.pirep_view.vertical_profile') }} <em>{{ trans_choice('filament.pirep_view.sample_count', $performance['sample_count'], ['count' => number_format($performance['sample_count'])]) }}</em></h2>
                 <div class="panel__tools">
-                    <div class="segmented" role="group" aria-label="Profile series">
-                        <button type="button" :aria-pressed="active === 'altitude'" @click="select('altitude')">Altitude</button>
-                        <button type="button" :aria-pressed="active === 'speed'" @click="select('speed')">Speed</button>
-                        <button type="button" :aria-pressed="active === 'fuel'" @click="select('fuel')">Fuel</button>
-                        <button type="button" :aria-pressed="active === 'vs'" @click="select('vs')">V/S</button>
+                    <div class="segmented" role="group" aria-label="{{ __('filament.pirep_view.profile_series') }}">
+                        <button type="button" :aria-pressed="active === 'altitude'" @click="select('altitude')">{{ __('widgets.live_map.altitude') }}</button>
+                        <button type="button" :aria-pressed="active === 'speed'" @click="select('speed')">{{ __('filament.pirep_view.speed') }}</button>
+                        <button type="button" :aria-pressed="active === 'fuel'" @click="select('fuel')">{{ __('common.fuel') }}</button>
+                        <button type="button" :aria-pressed="active === 'vs'" @click="select('vs')">{{ __('filament.pirep_view.vertical_speed_short') }}</button>
                     </div>
                 </div>
             </div>
@@ -176,19 +175,19 @@
     @if ($summary)
         <div class="phase-legend">
             <div class="phase-legend__item">
-                <span class="phase-legend__label"><i class="phase-legend__swatch bg-info-line"></i>Climb</span>
+                <span class="phase-legend__label"><i class="phase-legend__swatch bg-info-line"></i>{{ __('filament.pirep_view.climb') }}</span>
                 <span class="phase-legend__value">{{ $fmtDuration((int) $summary['climb_seconds']) }}</span>
             </div>
             <div class="phase-legend__item">
-                <span class="phase-legend__label"><i class="phase-legend__swatch bg-accent-line"></i>Cruise</span>
+                <span class="phase-legend__label"><i class="phase-legend__swatch bg-accent-line"></i>{{ __('filament.pirep_view.cruise') }}</span>
                 <span class="phase-legend__value">{{ $fmtDuration((int) $summary['cruise_seconds']) }}</span>
             </div>
             <div class="phase-legend__item">
-                <span class="phase-legend__label"><i class="phase-legend__swatch bg-warn-line"></i>Descent</span>
+                <span class="phase-legend__label"><i class="phase-legend__swatch bg-warn-line"></i>{{ __('filament.pirep_view.descent') }}</span>
                 <span class="phase-legend__value">{{ $fmtDuration((int) $summary['descent_seconds']) }}</span>
             </div>
             <div class="phase-legend__item">
-                <span class="phase-legend__label">Cruise alt</span>
+                <span class="phase-legend__label">{{ __('filament.pirep_view.cruise_altitude_short') }}</span>
                 <span class="phase-legend__value">
                     @if (filled($summary['cruise_altitude']))
                         FL{{ str_pad((string) (int) ($summary['cruise_altitude'] / 100), 3, '0', STR_PAD_LEFT) }}
@@ -218,40 +217,40 @@
             default                                             => '',
         };
         $bandLabel = match ($rateClass) {
-            'rate--good' => 'Normal',
-            'rate--firm' => 'Elevated',
-            'rate--hard' => 'Hard',
+            'rate--good' => __('filament.pirep_view.rate_normal'),
+            'rate--firm' => __('filament.pirep_view.rate_elevated'),
+            'rate--hard' => __('filament.pirep_view.rate_hard'),
             default      => '—',
         };
         $scorecard = $landing['scorecard'] ?? null;
         $arrivalRunway = $landing['arrival']['runway'] ?? null;
     @endphp
     <div class="panel__head border-t border-line rounded-none">
-        <h2 class="panel__title">@svg('phosphor-airplane-landing-light') Touchdown</h2>
+        <h2 class="panel__title">@svg('phosphor-airplane-landing-light') {{ __('filament.pirep_view.touchdown') }}</h2>
     </div>
     <div class="readout">
         <div>
-            <dt>Rate</dt>
+            <dt>{{ __('filament.pirep_view.rate') }}</dt>
             <dd>@if ($landingRate)<span class="rate {{ $rateClass }}">{{ number_format($landingRate) }} fpm</span>@else —@endif</dd>
         </div>
         <div>
-            <dt>G-force</dt>
+            <dt>{{ __('filament.pirep_view.g_force') }}</dt>
             <dd>@if (filled($scorecard['g_force']['value'] ?? null)){{ number_format((float) $scorecard['g_force']['value'], 2) }}g @else — @endif</dd>
         </div>
         <div>
-            <dt>Pitch</dt>
+            <dt>{{ __('filament.pirep_view.pitch') }}</dt>
             <dd>@if (filled($scorecard['pitch']['value'] ?? null)){{ number_format((float) $scorecard['pitch']['value'], 1) }}° @else — @endif</dd>
         </div>
         <div>
-            <dt>Roll</dt>
+            <dt>{{ __('filament.pirep_view.roll') }}</dt>
             <dd>@if (filled($scorecard['roll']['value'] ?? null)){{ number_format((float) $scorecard['roll']['value'], 1) }}° @else — @endif</dd>
         </div>
         <div>
-            <dt>Runway</dt>
+            <dt>{{ __('filament.pirep_view.runway') }}</dt>
             <dd>@if ($arrivalRunway)<span class="id">{{ $arrivalRunway }}</span> · {{ $record->arr_airport->icao }}@else {{ $record->arr_airport->icao }} @endif</dd>
         </div>
         <div>
-            <dt>Band</dt>
+            <dt>{{ __('filament.pirep_view.band') }}</dt>
             <dd><span class="chip chip--{{ $rateClass === 'rate--hard' ? 'bad' : ($rateClass === 'rate--firm' ? 'warn' : 'ok') }} chip--plain">{{ $bandLabel }}</span></dd>
         </div>
     </div>
@@ -261,7 +260,7 @@
      states when the payload is missing pieces. --}}
 @if ($landing)
     <div class="panel__head border-t border-line rounded-none">
-        <h2 class="panel__title">@svg('phosphor-target-light') Landing analysis</h2>
+        <h2 class="panel__title">@svg('phosphor-target-light') {{ __('filament.pirep_view.landing_analysis') }}</h2>
     </div>
     <div class="panel__body"
          x-load
@@ -272,7 +271,7 @@
             @if (filled($landing['departure']['runway'] ?? null))
                 <div class="rw-panel">
                     <div class="rw-panel-head">
-                        <span class="rw-side">Departure</span>
+                        <span class="rw-side">{{ __('common.departure') }}</span>
                         <span class="rw-id">RWY {{ $landing['departure']['runway'] }}</span>
                     </div>
                     <div class="rw-diagram">
@@ -299,13 +298,13 @@
                     <div class="rw-facts">
                         @if (filled($landing['departure']['centerline_offset'] ?? null))
                             <div class="fact-inline">
-                                <span class="k">Centerline</span>
+                                <span class="k">{{ __('filament.pirep_view.centerline') }}</span>
                                 <span class="v">{{ number_format((float) $landing['departure']['centerline_offset'], 2) }}</span>
                             </div>
                         @endif
                         @if (filled($landing['departure']['heading_deviation'] ?? null))
                             <div class="fact-inline">
-                                <span class="k">Heading dev</span>
+                                <span class="k">{{ __('filament.pirep_view.heading_deviation') }}</span>
                                 <span class="v">{{ number_format((float) $landing['departure']['heading_deviation'], 2) }}°</span>
                             </div>
                         @endif
@@ -317,7 +316,7 @@
             @if (filled($landing['arrival']['runway'] ?? null))
                 <div class="rw-panel">
                     <div class="rw-panel-head">
-                        <span class="rw-side">Arrival</span>
+                        <span class="rw-side">{{ __('common.arrival') }}</span>
                         <span class="rw-id">RWY {{ $landing['arrival']['runway'] }}</span>
                     </div>
                     <div class="rw-diagram">
@@ -344,25 +343,25 @@
                     <div class="rw-facts">
                         @if (filled($landing['arrival']['centerline_offset'] ?? null))
                             <div class="fact-inline">
-                                <span class="k">Centerline</span>
+                                <span class="k">{{ __('filament.pirep_view.centerline') }}</span>
                                 <span class="v">{{ number_format((float) $landing['arrival']['centerline_offset'], 2) }}</span>
                             </div>
                         @endif
                         @if (filled($landing['arrival']['heading_deviation'] ?? null))
                             <div class="fact-inline">
-                                <span class="k">Heading dev</span>
+                                <span class="k">{{ __('filament.pirep_view.heading_deviation') }}</span>
                                 <span class="v">{{ number_format((float) $landing['arrival']['heading_deviation'], 2) }}°</span>
                             </div>
                         @endif
                         @if (filled($landing['arrival']['threshold_distance'] ?? null))
                             <div class="fact-inline">
-                                <span class="k">Threshold dist</span>
+                                <span class="k">{{ __('filament.pirep_view.threshold_distance') }}</span>
                                 <span class="v">{{ number_format((float) $landing['arrival']['threshold_distance'], 0) }}</span>
                             </div>
                         @endif
                         @if (filled($landing['arrival']['threshold_crossing_alt'] ?? null))
                             <div class="fact-inline">
-                                <span class="k">TCH</span>
+                                <span class="k">{{ __('filament.pirep_view.threshold_crossing_height') }}</span>
                                 <span class="v">{{ number_format((float) $landing['arrival']['threshold_crossing_alt'], 1) }}</span>
                             </div>
                         @endif
@@ -373,8 +372,8 @@
             {{-- Landing scorecard polar --}}
             <div class="rw-panel rw-panel-scorecard">
                 <div class="rw-panel-head">
-                    <span class="rw-side">Landing</span>
-                    <span class="rw-id">Scorecard</span>
+                    <span class="rw-side">{{ __('pireps.landing') }}</span>
+                    <span class="rw-id">{{ __('filament.pirep_view.scorecard') }}</span>
                 </div>
                 <div class="scorecard-chart">
                     <canvas x-ref="scorecard"></canvas>
@@ -384,8 +383,8 @@
             {{-- Touchdown attitude indicator. --}}
             <div class="rw-panel rw-panel-attitude">
                     <div class="rw-panel-head">
-                        <span class="rw-side">Touchdown</span>
-                        <span class="rw-id">Attitude</span>
+                        <span class="rw-side">{{ __('filament.pirep_view.touchdown') }}</span>
+                        <span class="rw-id">{{ __('filament.pirep_view.attitude') }}</span>
                     </div>
                     <div class="rw-diagram attitude-diagram" x-show="attitude">
                         <svg viewBox="0 0 200 100" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
@@ -424,13 +423,13 @@
                     <div class="rw-facts">
                         @if (filled($landing['scorecard']['pitch']['value'] ?? null))
                             <div class="fact-inline">
-                                <span class="k">Pitch</span>
+                                <span class="k">{{ __('filament.pirep_view.pitch') }}</span>
                                 <span class="v">{{ number_format((float) $landing['scorecard']['pitch']['value'], 2) }}°</span>
                             </div>
                         @endif
                         @if (filled($landing['scorecard']['roll']['value'] ?? null))
                             <div class="fact-inline">
-                                <span class="k">Roll</span>
+                                <span class="k">{{ __('filament.pirep_view.roll') }}</span>
                                 <span class="v">{{ number_format((float) $landing['scorecard']['roll']['value'], 2) }}°</span>
                             </div>
                         @endif
@@ -445,7 +444,7 @@
     $noteCount = ($record->comments?->count() ?? 0) + (filled($record->notes) ? 1 : 0);
 @endphp
 <div class="panel__head border-t border-line rounded-none">
-    <h2 class="panel__title">@svg('phosphor-note-light') Notes @if ($noteCount > 0)<em>{{ $noteCount }}</em>@endif</h2>
+    <h2 class="panel__title">@svg('phosphor-note-light') {{ __('common.notes') }} @if ($noteCount > 0)<em>{{ $noteCount }}</em>@endif</h2>
 </div>
 @livewire(
     \App\Livewire\Filament\PirepCommentThread::class,

@@ -29,7 +29,7 @@ class BlockHoursStatWidget extends DashboardStatWidget
             'label'    => static::getWidgetLabel(),
             'value'    => number_format($blockMinutes / 60, 1),
             'suffix'   => 'h',
-            'note'     => $legsCount.' legs · '.number_format($legsCount > 0 ? $blockMinutes / $legsCount / 60 : 0, 1).' h average',
+            'note'     => trans_choice('filament.dashboard.block_hours_note', $legsCount, ['hours' => number_format($legsCount > 0 ? $blockMinutes / $legsCount / 60 : 0, 1)]),
             'icon'     => 'phosphor-clock-light',
             'accent'   => 'blue',
             'noteIcon' => null,

@@ -127,6 +127,7 @@ class FlightForm
                                 ->suffix(__('common.feet_short')),
 
                             TextInput::make('distance')
+                                ->label(__('common.distance'))
                                 ->minValue(0)
                                 ->maxValue(999999)
                                 ->integer()
@@ -207,6 +208,7 @@ class FlightForm
                 Section::make(__('filament.flights.sections.loadsheet'))
                     ->schema([
                         TextInput::make('load_factor')
+                            ->label(__('filament.flights.load_factor'))
                             ->numeric()
                             ->minValue(0)
                             ->maxValue(100)
@@ -215,6 +217,7 @@ class FlightForm
                             ->helperText(__('filament.flight_load_factor_hint')),
 
                         TextInput::make('load_factor_variance')
+                            ->label(__('filament.flights.load_factor_variance'))
                             ->numeric()
                             ->minValue(0)
                             ->maxValue(100)

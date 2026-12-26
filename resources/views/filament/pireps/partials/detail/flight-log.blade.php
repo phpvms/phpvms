@@ -52,16 +52,15 @@
 
 @if ($logEntries->isEmpty())
     <div class="panel__body panel__body--centred">
-        <p class="text-ink-3 text-sm">No flight log data for this PIREP. Flight log entries appear here once the
-            ACARS client uploads log events during the flight.</p>
+        <p class="text-ink-3 text-sm">{{ __('filament.pirep_view.no_flight_log') }}</p>
     </div>
 @else
     <div class="filters">
-        <span class="result-count"><b>{{ $logEntries->count() }}</b> entries</span>
+        <span class="result-count">{!! trans_choice('filament.pirep_view.log_entries', $logEntries->count(), ['count' => '<b>'.$logEntries->count().'</b>']) !!}</span>
         <span class="filters__spacer"></span>
-        <div class="segmented" role="group" aria-label="Sort order">
-            <button type="button" wire:click="toggleLogSort" aria-pressed="{{ $logSort === 'asc' ? 'true' : 'false' }}">Earliest first</button>
-            <button type="button" wire:click="toggleLogSort" aria-pressed="{{ $logSort === 'desc' ? 'true' : 'false' }}">Latest first</button>
+        <div class="segmented" role="group" aria-label="{{ __('filament.pirep_view.sort_order') }}">
+            <button type="button" wire:click="toggleLogSort" aria-pressed="{{ $logSort === 'asc' ? 'true' : 'false' }}">{{ __('filament.pirep_view.earliest_first') }}</button>
+            <button type="button" wire:click="toggleLogSort" aria-pressed="{{ $logSort === 'desc' ? 'true' : 'false' }}">{{ __('filament.pirep_view.latest_first') }}</button>
         </div>
     </div>
 
@@ -69,10 +68,10 @@
         <table class="tbl">
             <thead>
                 <tr>
-                    <th scope="col">Sim time</th>
-                    <th scope="col">Phase</th>
-                    <th scope="col" class="r">Alt</th>
-                    <th scope="col">Event</th>
+                    <th scope="col">{{ __('filament.pirep_view.sim_time') }}</th>
+                    <th scope="col">{{ __('filament.pirep_view.phase') }}</th>
+                    <th scope="col" class="r">{{ __('filament.pirep_view.altitude_short') }}</th>
+                    <th scope="col">{{ __('filament.pirep_view.event') }}</th>
                 </tr>
             </thead>
             <tbody>
