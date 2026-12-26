@@ -178,7 +178,8 @@
     ],
     "post-install-cmd": [
       "@php artisan storage:link --relative --force",
-      "@php artisan addons:relink"
+      "@php artisan addons:relink",
+      "@php artisan filament:assets"
     ],
     "post-root-package-install": [
       "@php -r \"file_exists('.env') || copy('.env.example', '.env');\""
