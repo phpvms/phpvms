@@ -108,7 +108,8 @@
     "tallstackui/tallstackui": "^4",
     "spatie/laravel-settings": "^3.10",
     "justinrainbow/json-schema": "^6.13",
-    "laravel/fortify": "^1.44"
+    "laravel/fortify": "^1.44",
+    "resend/resend-php": "^1.0"
   },
   "require-dev": {
     "filp/whoops": "^2.18.4",
