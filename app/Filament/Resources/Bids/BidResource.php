@@ -13,6 +13,7 @@ use Filafly\Icons\Phosphor\Enums\Phosphor;
 use Filament\Resources\Resource;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Override;
 use UnitEnum;
 
@@ -43,7 +44,7 @@ class BidResource extends Resource
     #[Override]
     public static function getEloquentQuery(): Builder
     {
-        return parent::getEloquentQuery()->with(['user.airline', 'flight' => fn ($query) => $query->withTrashed()->with('airline'), 'aircraft', 'userTour']);
+        return parent::getEloquentQuery()->with(['user.airline', 'flight' => fn (Relation $query) => $query->withTrashed()->with('airline'), 'aircraft', 'userTour']);
     }
 
     #[Override]

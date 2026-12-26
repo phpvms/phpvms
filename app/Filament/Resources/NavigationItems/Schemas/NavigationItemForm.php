@@ -17,6 +17,7 @@ use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Route;
 
 class NavigationItemForm
@@ -157,7 +158,7 @@ class NavigationItemForm
     private static function parentOptions(?NavigationItem $record): array
     {
         return NavigationItem::query()
-            ->when($record instanceof NavigationItem, fn ($q) => $q->whereKeyNot($record->getKey()))
+            ->when($record instanceof NavigationItem, fn (Builder $q) => $q->whereKeyNot($record->getKey()))
             ->ordered()
             ->get(['id', 'name', 'label'])
             ->mapWithKeys(fn (NavigationItem $item): array => [(int) $item->id => (string) ($item->name ?? $item->label)])
