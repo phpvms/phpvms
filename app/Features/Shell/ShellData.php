@@ -13,8 +13,8 @@ use App\Models\User;
 use App\Services\MapConfigService;
 use App\Services\NavigationService;
 use App\Support\Branding;
+use App\Support\FlashMessages;
 use Illuminate\Http\Request;
-use Illuminate\Support\Collection;
 
 /**
  * Shell data for Blade pilot themes: the same values an SPA theme receives as
@@ -151,10 +151,34 @@ final class ShellData
         }
 
         return $this->remember('flash', fn (): array => [
-            'success'        => $this->request->session()->get('success') ?? $this->flashNotification('success'),
-            'error'          => $this->request->session()->get('error') ?? $this->flashNotification('danger'),
+            'success'        => $this->request->session()->get('success') ?? FlashMessages::first($this->request, 'success'),
+            'error'          => $this->request->session()->get('error') ?? FlashMessages::first($this->request, 'danger'),
             'plainTextToken' => $this->request->session()->get('plain_text_token'),
         ]);
+    }
+
+    /**
+     * Every message to toast: the plain session success/error, then each notifier message.
+     *
+     * @return list<array{level: string, message: string}>
+     */
+    public function notifications(): array
+    {
+        if (!$this->request->hasSession()) {
+            return [];
+        }
+
+        return $this->remember('notifications', function (): array {
+            $plain = array_filter([
+                'success' => $this->request->session()->get('success'),
+                'danger'  => $this->request->session()->get('error'),
+            ], filled(...));
+
+            return [
+                ...array_map(fn (string $level): array => ['level' => $level, 'message' => (string) $plain[$level]], array_keys($plain)),
+                ...FlashMessages::all($this->request),
+            ];
+        });
     }
 
     private function pilot(): ?User
@@ -162,26 +186,6 @@ final class ShellData
         $user = $this->request->user();
 
         return $user instanceof User ? $user : null;
-    }
-
-    /**
-     * First laracasts/flash message at the given level ('success' or 'danger').
-     */
-    private function flashNotification(string $level): ?string
-    {
-        $messages = $this->request->session()->get('flash_notification');
-
-        if (!$messages instanceof Collection) {
-            return null;
-        }
-
-        $match = $messages->first(
-            fn (mixed $message): bool => is_object($message)
-                && ($message->level ?? null) === $level
-                && filled($message->message ?? null),
-        );
-
-        return $match === null ? null : (string) $match->message;
     }
 
     /**

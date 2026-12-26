@@ -10,10 +10,10 @@ use App\Services\NavigationService;
 use App\Services\Theme\ActiveThemeService;
 use App\Support\Branding;
 use App\Support\Extensions\Facades\Extensions;
+use App\Support\FlashMessages;
 use Igaster\LaravelTheme\Facades\Theme;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
-use Illuminate\Support\Collection;
 use Inertia\Middleware;
 use Override;
 
@@ -126,16 +126,12 @@ class HandleInertiaRequests extends Middleware
             // session when a response is actually built.
             //
             // Two sources: a plain session('success'/'error'), and the
-            // laracasts/flash notifier the frontend controllers actually use
-            // (Flash::success(), flash()->error()). The notifier writes a
-            // collection of Message objects under 'flash_notification'
-            // (FlashNotifier::flash()), which nothing here read -- so every
-            // Flash::success() in the app was silently invisible to the SPA.
+            // laracasts/flash notifier the frontend controllers use.
             'flash' => [
                 'success' => fn (): ?string => $request->session()->get('success')
-                    ?? $this->flashNotification($request, 'success'),
+                    ?? FlashMessages::first($request, 'success'),
                 'error' => fn (): ?string => $request->session()->get('error')
-                    ?? $this->flashNotification($request, 'danger'),
+                    ?? FlashMessages::first($request, 'danger'),
 
                 // Passport returns a personal access token's plaintext exactly
                 // once, at issue time (ProfileController::store_token flashes
@@ -143,29 +139,6 @@ class HandleInertiaRequests extends Middleware
                 'plainTextToken' => fn (): ?string => $request->session()->get('plain_text_token'),
             ],
         ];
-    }
-
-    /**
-     * First laracasts/flash message at the given level, as plain text.
-     *
-     * Levels are the Bootstrap names the notifier uses: success() writes
-     * 'success', error() writes 'danger'.
-     */
-    private function flashNotification(Request $request, string $level): ?string
-    {
-        $messages = $request->session()->get('flash_notification');
-
-        if (!$messages instanceof Collection) {
-            return null;
-        }
-
-        $match = $messages->first(
-            fn (mixed $message): bool => is_object($message)
-                && ($message->level ?? null) === $level
-                && filled($message->message ?? null),
-        );
-
-        return $match === null ? null : (string) $match->message;
     }
 
     /**
