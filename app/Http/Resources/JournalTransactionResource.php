@@ -11,7 +11,7 @@ use Override;
 class JournalTransactionResource extends Resource
 {
     #[Override]
-    public function toArray(Request $request)
+    public function toArray(Request $request): array
     {
         return parent::toArray($request);
     }

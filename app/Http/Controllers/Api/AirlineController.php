@@ -6,15 +6,14 @@ use App\Contracts\Controller;
 use App\Http\Resources\AirlineResource;
 use App\Models\Airline;
 use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 class AirlineController extends Controller
 {
     /**
      * Return all the airlines, paginated
-     *
-     * @return mixed
      */
-    public function index(Request $request)
+    public function index(Request $request): AnonymousResourceCollection
     {
         $airlines = Airline::active()->orderBy('name')->paginate();
 

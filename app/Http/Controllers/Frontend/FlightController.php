@@ -35,6 +35,8 @@ use App\Models\User;
 use App\Queries\FlightSearchQuery;
 use App\Services\BidService;
 use App\Services\GeoService;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -114,7 +116,7 @@ class FlightController extends Controller
         }
 
         $query = $this->flightSearchQuery->build($request)
-            ->whereHas('airline', function ($q): void {
+            ->whereHas('airline', function (Builder $q): void {
                 $q->where('active', true);
             });
 
@@ -130,7 +132,7 @@ class FlightController extends Controller
                 'arr_airport',
                 'dpt_airport',
                 'subfleets.airline',
-                'simbrief' => function ($q) use ($user): void {
+                'simbrief' => function (Relation $q) use ($user): void {
                     $q->where('user_id', $user->id);
                 },
             ])
@@ -216,7 +218,7 @@ class FlightController extends Controller
                     'airlines'    => $viewData['airlines'],
                     'flightTypes' => $viewData['flight_types']->all(),
                     'subfleets'   => $viewData['subfleets'],
-                    'typeRatings' => $viewData['type_ratings']->map(fn ($rating): array => [
+                    'typeRatings' => $viewData['type_ratings']->map(fn (Typerating $rating): array => [
                         'id'   => $rating->id,
                         'name' => $rating->name,
                         'type' => $rating->type,
@@ -248,7 +250,7 @@ class FlightController extends Controller
             'bids.flight.dpt_airport',
             // Whether a briefing already exists decides View vs Generate OFP
             // on the bid card; scoped so one pilot never sees another's.
-            'bids.flight.simbrief' => fn ($q) => $q->where('user_id', Auth::id()),
+            'bids.flight.simbrief' => fn (Relation $q) => $q->where('user_id', Auth::id()),
             'bids.userTour',
         ])->findOrFail(Auth::id());
 
@@ -317,12 +319,12 @@ class FlightController extends Controller
         $user = Auth::user();
         // Support retrieval of deleted relationships
         $with_flight = [
-            'airline'     => fn ($query) => $query->withTrashed(),
-            'alt_airport' => fn ($query) => $query->withTrashed(),
-            'arr_airport' => fn ($query) => $query->withTrashed(),
-            'dpt_airport' => fn ($query) => $query->withTrashed(),
+            'airline'     => fn (Relation $query) => $query->withTrashed(),
+            'alt_airport' => fn (Relation $query) => $query->withTrashed(),
+            'arr_airport' => fn (Relation $query) => $query->withTrashed(),
+            'dpt_airport' => fn (Relation $query) => $query->withTrashed(),
             'subfleets.airline',
-            'simbrief' => function ($query) use ($user): void {
+            'simbrief' => function (Relation $query) use ($user): void {
                 $query->where('user_id', $user->id);
             },
         ];

@@ -14,7 +14,7 @@ use Override;
 class UserBidResource extends Resource
 {
     #[Override]
-    public function toArray($request)
+    public function toArray($request): array
     {
         return [
             'id'         => $this->id,

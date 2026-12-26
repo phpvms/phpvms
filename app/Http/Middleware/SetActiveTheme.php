@@ -9,6 +9,7 @@ use Exception;
 use Igaster\LaravelTheme\Facades\Theme;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
+use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Read the current theme from the addon boot cache, or from the settings (set
@@ -38,11 +39,8 @@ class SetActiveTheme implements Middleware
 
     /**
      * Handle the request
-     *
-     *
-     * @return mixed
      */
-    public function handle(Request $request, Closure $next)
+    public function handle(Request $request, Closure $next): Response
     {
         $this->setTheme($request);
 

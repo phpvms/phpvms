@@ -9,7 +9,7 @@ use Override;
 class AirportDistanceResource extends Resource
 {
     #[Override]
-    public function toArray(Request $request)
+    public function toArray(Request $request): array
     {
         $res = parent::toArray($request);
         $res['distance'] = $res['distance']->getResponseUnits();

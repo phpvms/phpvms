@@ -31,6 +31,7 @@ use App\Services\SimBriefEmbedCapabilityService;
 use App\Services\SimBriefPlanningService;
 use App\Services\SimBriefService;
 use Exception;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -717,10 +718,10 @@ class SimBriefController
     {
         return Flight::query()
             ->visibleTo($user)
-            ->whereHas('airline', fn ($query) => $query->where('active', true))
+            ->whereHas('airline', fn (Builder $query) => $query->where('active', true))
             ->when(
                 (bool) setting('pilots.restrict_to_company', false),
-                fn ($query) => $query->where('airline_id', $user->airline_id),
+                fn (Builder $query) => $query->where('airline_id', $user->airline_id),
             )
             ->with(['airline', 'alt_airport', 'arr_airport', 'dpt_airport', 'fares'])
             ->findOrFail($id);

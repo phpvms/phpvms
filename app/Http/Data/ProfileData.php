@@ -6,6 +6,7 @@ namespace App\Http\Data;
 
 use App\Features\Tour\Models\UserTour;
 use App\Models\Award;
+use App\Models\Typerating;
 use App\Models\User;
 use App\Models\UserField;
 use App\Support\Units\Time;
@@ -73,11 +74,11 @@ final class ProfileData extends Data
                 ->values()
                 ->all(),
             typeRatings: $u->typeratings
-                ->map(fn ($t): TypeRatingData => new TypeRatingData(name: $t->name, type: $t->type))
+                ->map(fn (Typerating $t): TypeRatingData => new TypeRatingData(name: $t->name, type: $t->type))
                 ->values()
                 ->all(),
             fields: $userFields
-                ->map(fn ($f): UserFieldData => new UserFieldData(name: $f->name, value: $f->value ?? null))
+                ->map(fn (UserField $f): UserFieldData => new UserFieldData(name: $f->name, value: $f->value ?? null))
                 ->values()
                 ->all(),
             tours: $u->tours

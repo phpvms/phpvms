@@ -5,8 +5,9 @@ namespace App\Http\Controllers\Auth;
 use App\Contracts\Controller;
 use App\Models\User;
 use Illuminate\Auth\Events\PasswordReset;
-use Illuminate\Contracts\Auth\CanResetPassword;
 use Illuminate\Foundation\Auth\ResetsPasswords;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
@@ -21,7 +22,7 @@ class ResetPasswordController extends Controller
         sendResetFailedResponse as traitSendResetFailedResponse;
     }
 
-    protected $redirectTo = '/login';
+    protected string $redirectTo = '/login';
 
     public function showResetForm(Request $request, ?string $token = null): View
     {
@@ -35,11 +36,8 @@ class ResetPasswordController extends Controller
      * Sets the new password without signing the user in: they sign in on /login, which
      * checks the account state and asks for the two-factor code (VMS-143). The trait's
      * version logged them straight in, past both.
-     *
-     * @param CanResetPassword&User $user
-     * @param string                $password
      */
-    protected function resetPassword($user, $password): void
+    protected function resetPassword(User $user, string $password): void
     {
         $this->setUserPassword($user, $password);
 
@@ -54,7 +52,7 @@ class ResetPasswordController extends Controller
      * An unknown email gets the invalid token error, the same as a bad or expired
      * token for a real account, so the form does not reveal which emails have accounts.
      */
-    protected function sendResetFailedResponse(Request $request, $response)
+    protected function sendResetFailedResponse(Request $request, string $response): RedirectResponse|JsonResponse
     {
         if ($response === Password::INVALID_USER) {
             $response = Password::INVALID_TOKEN;
