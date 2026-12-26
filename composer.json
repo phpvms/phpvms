@@ -204,6 +204,7 @@
     "test:pgsql": "bin/test-db.sh pgsql",
     "test:type-coverage": "pest --type-coverage",
     "test:unit": "pest --parallel --coverage",
+    "test:update-shards": "pest --ci --parallel --update-shards",
     "tests": "composer run test",
     "test": [
       "@test:lint",

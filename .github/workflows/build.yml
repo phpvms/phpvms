@@ -105,13 +105,23 @@ jobs:
       - name: Run PHPStan
         run: vendor/bin/phpstan analyse --memory-limit=2G
 
+      # Database-independent, so they run once here instead of in every shard.
+      - name: Run architecture tests
+        run: |
+          cp .github/scripts/phpunit.xml phpunit.xml
+          vendor/bin/pest --ci --testsuite=Arch
+
       - name: Run Rector (dry-run)
         if: false
         run: vendor/bin/rector process --dry-run
 
-  # ── Test matrix: PHP 8.5 × {sqlite, mysql, mariadb, postgres} ───────────
+  # ── Test matrix: PHP 8.5 × {sqlite, mysql, mariadb, postgres} × shards ──
+  # Each database's suite is split over several runners. tests/.pest/shards.json
+  # holds the timings Pest balances them by; `composer run test:update-shards`
+  # refreshes it. Changing the shard count means changing `shard` here and
+  # SHARDS in the `test-result` job.
   test:
-    name: "Tests — ${{ matrix.db }}"
+    name: "Tests — ${{ matrix.db }} (${{ matrix.shard }}/4)"
     runs-on: ubuntu-latest
     needs: [static-analysis]
     strategy:
@@ -122,6 +132,7 @@ jobs:
           - mysql
           - mariadb
           - postgres
+        shard: [1, 2, 3, 4]
 
     # Every service container starts for every matrix shard. The sqlite shard
     # ignores them — ~5s overhead per run is negligible compared to the
@@ -175,9 +186,6 @@ jobs:
           --health-timeout=5s
           --health-retries=5
 
-    env:
-      extensions: intl, pcov, mbstring
-
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -192,9 +200,9 @@ jobs:
         uses: shivammathur/setup-php@v2
         with:
           php-version: "8.5"
-          extensions: ${{ (matrix.db == 'mysql' || matrix.db == 'mariadb') && 'intl, pcov, mbstring, pdo_mysql, mysqli' || matrix.db == 'postgres' && 'intl, pcov, mbstring, pdo_pgsql, pgsql' || 'intl, pcov, mbstring' }}
+          extensions: ${{ (matrix.db == 'mysql' || matrix.db == 'mariadb') && 'intl, mbstring, pdo_mysql, mysqli' || matrix.db == 'postgres' && 'intl, mbstring, pdo_pgsql, pgsql' || 'intl, mbstring' }}
           ini-values: post_max_size=256M, short_open_tag=On
-          coverage: xdebug
+          coverage: none
 
       - name: Get composer cache directory
         id: composer-cache
@@ -308,8 +316,34 @@ jobs:
           # DB wiring above, so a silent sqlite fallback fails the shard.
           EXPECTED_DB_DRIVER: ${{ matrix.db == 'postgres' && 'pgsql' || matrix.db }}
         run: |
-          vendor/bin/pest --ci --parallel --bail
-          #vendor/bin/pest --ci --testsuite=Arch
+          vendor/bin/pest --ci --parallel --bail --testsuite=Unit,Feature,Components --shard=${{ matrix.shard }}/4
+
+  # One result per database, under the names the branch rules require. It always
+  # runs: GitHub counts a skipped required check as passed.
+  test-result:
+    name: "Tests — ${{ matrix.db }}"
+    runs-on: ubuntu-latest
+    needs: [test]
+    if: always()
+    permissions:
+      actions: read
+    strategy:
+      fail-fast: false
+      matrix:
+        db:
+          - mysql
+          - mariadb
+          - postgres
+    steps:
+      - name: Check that every shard passed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHARDS: 4
+        run: |
+          passed=$(gh run view "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --json jobs \
+            --jq '[.jobs[] | select((.name | startswith("Tests — ${{ matrix.db }} (")) and .conclusion == "success")] | length')
+          echo "$passed of $SHARDS shards passed"
+          test "$passed" -eq "$SHARDS"
 
   # ── Release artifacts (only on main/dev) ──────────────────────────────────
   artifacts:
