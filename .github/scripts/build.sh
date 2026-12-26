@@ -19,6 +19,7 @@ tar -cf - --exclude=node_modules --exclude=.git \
   composer.json composer.lock vendor public resources/js/dist modules/*/public |
   tar -xf - -C "$STAGE"
 rm -rf "$STAGE/vendor/willdurand/geocoder/tests"
+php bin/fetch-simbrief-data.php "$STAGE/database/seeders/data"
 
 mkdir -p dist
 rm -f "dist/$TAR_NAME" "dist/$ZIP_NAME"

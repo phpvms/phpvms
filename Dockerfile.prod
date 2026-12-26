@@ -38,6 +38,8 @@ RUN composer install \
     --no-dev \
     --optimize-autoloader
 
+RUN php bin/fetch-simbrief-data.php
+
 # `pnpm run build` compiles the Vite bundle + the esbuild AlpineComponent files
 # into resources/js/dist. `filament:assets` then publishes those registered
 # AlpineComponents into public/js/app/components so the x-load lazy loader can

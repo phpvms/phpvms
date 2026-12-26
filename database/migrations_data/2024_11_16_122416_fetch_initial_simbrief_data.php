@@ -1,17 +1,17 @@
 <?php
 
-use App\Services\SimBriefService;
+declare(strict_types=1);
+
+use Database\Seeders\BaseDataSeeder;
 use Illuminate\Database\Migrations\Migration;
-use Illuminate\Support\Facades\Schema;
 
 return new class() extends Migration
 {
     public function up(): void
     {
-        if (Schema::hasTable('simbrief_aircraft') && Schema::hasTable('simbrief_airframes')) {
-            $SimBriefSVC = app(SimBriefService::class);
-            $SimBriefSVC->getAircraftAndAirframes();
-            $SimBriefSVC->GetBriefingLayouts();
-        }
+        // Updates and upgrades do not run BaseDataSeeder. Each method leaves existing data alone.
+        $seeder = app(BaseDataSeeder::class);
+        $seeder->createInitialSimBriefAirframes();
+        $seeder->createInitialSimBriefLayouts();
     }
 };

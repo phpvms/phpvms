@@ -9,6 +9,7 @@ use App\Models\Fare;
 use App\Models\Kvp;
 use App\Models\Rank;
 use App\Models\SimBriefAirframe;
+use App\Models\SimBriefLayout;
 use App\Models\Typerating;
 use App\Services\SimBriefService;
 use Carbon\Carbon;
@@ -37,6 +38,7 @@ class BaseDataSeeder extends Seeder
             'fares'              => $this->createInitialFares(...),
             'type ratings'       => $this->createInitialTypeRatings(...),
             'simbrief airframes' => $this->createInitialSimBriefAirframes(...),
+            'simbrief layouts'   => $this->createInitialSimBriefLayouts(...),
         ];
     }
 
@@ -92,6 +94,18 @@ class BaseDataSeeder extends Seeder
         app(SimBriefService::class)->importAircraftAndAirframes($data);
 
         $this->setSeeded('simbrief_airframes');
+    }
+
+    public function createInitialSimBriefLayouts(): void
+    {
+        if ($this->isSeeded('simbrief_layouts') || SimBriefLayout::query()->exists()) {
+            return;
+        }
+
+        $data = json_decode((string) file_get_contents(database_path('seeders/data/simbrief_layouts.json')), true);
+        app(SimBriefService::class)->importBriefingLayouts($data);
+
+        $this->setSeeded('simbrief_layouts');
     }
 
     public function createInitialFares(): void

@@ -6,6 +6,7 @@
 /.hooks             export-ignore
 /Dockerfile.prod    export-ignore
 /bin/*.test.mjs     export-ignore
+/bin/fetch-simbrief-data.php export-ignore
 /bin/maps           export-ignore
 /bin/measure-tailwind-safelist.mjs export-ignore
 /bin/test-db.sh     export-ignore
