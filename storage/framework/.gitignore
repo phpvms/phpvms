@@ -8,6 +8,7 @@ routes.scanned.php
 down
 installed
 phpvms-update.json
+phpvms-public.json
 phpvms-update.lock
 phpvms-post-upgrade.lock
 update-7.0-completed

@@ -12,6 +12,8 @@ use Illuminate\Container\Container;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Facade;
+use Livewire\ComponentHookRegistry;
+use ReflectionProperty;
 use RuntimeException;
 
 final class Optimize implements Step
@@ -31,6 +33,9 @@ final class Optimize implements Step
         // config:cache boots a second app, which replaces the global instances.
         $app = app();
         $building = SetupCache::$buildingConfig;
+        // The second app's Livewire boot empties this, and a running component loses its hooks.
+        $hooks = new ReflectionProperty(ComponentHookRegistry::class, 'components');
+        $components = $hooks->getValue();
         SetupCache::$buildingConfig = true;
 
         try {
@@ -49,6 +54,7 @@ final class Optimize implements Step
             SetupCache::$buildingConfig = $building;
             Container::setInstance($app);
             Facade::setFacadeApplication($app);
+            $hooks->setValue(null, $components);
         }
 
         // Child failures can be hidden, so check that the config cache exists.

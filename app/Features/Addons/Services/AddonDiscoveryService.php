@@ -13,12 +13,16 @@ use App\Features\Addons\Support\AddonRoots;
 use App\Features\Addons\Support\BootCache;
 use App\Features\Addons\Support\ManifestParser;
 use App\Features\Addons\Support\ManifestSchemaValidator;
+use App\Features\Setup\Support\MigrationPaths;
 use App\Models\Addon;
+use App\Services\KvpService;
 use App\Settings\GeneralSettings;
+use App\Support\AdminNotice;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 use RuntimeException;
 use Throwable;
 
@@ -241,6 +245,11 @@ class AddonDiscoveryService
     {
         $newAddons = collect();
 
+        // An older install's table may miss columns upsert() writes; the update run scans again.
+        if (app(MigrationPaths::class)->corePending()) {
+            return $newAddons;
+        }
+
         $manifests = $this->scanRoot();
         if ($manifests === []) {
             return $newAddons;
@@ -313,7 +322,9 @@ class AddonDiscoveryService
      */
     public function rebuildCache(): void
     {
-        $manifests = $this->scanRoot();
+        $skipped = [];
+        $manifests = $this->scanRoot($skipped);
+        $this->reportPhpvms7Modules($skipped);
 
         /** @var Collection<int, Addon> $installed */
         $installed = Addon::where('enabled', true)->get();
@@ -366,9 +377,10 @@ class AddonDiscoveryService
      * registry update in the root replaced. Two copies in the same directory
      * (one left by hand) are logged, and the second is inert.
      *
+     * @param  list<string>    $phpvms7 filled with the directory names of skipped 7.x modules
      * @return AddonManifest[]
      */
-    private function scanRoot(): array
+    private function scanRoot(array &$phpvms7 = []): array
     {
         /** @var array<string, AddonManifest> $chosen */
         $chosen = [];
@@ -379,7 +391,7 @@ class AddonDiscoveryService
             /** @var array<string, AddonManifest> $found */
             $found = [];
 
-            foreach ($this->scanLocation($dir, $skip, $invalid) as $manifest) {
+            foreach ($this->scanLocation($dir, $skip, $invalid, $phpvms7) as $manifest) {
                 if (isset($chosen[$manifest->registryId])) {
                     continue;
                 }
@@ -427,9 +439,10 @@ class AddonDiscoveryService
      *
      * @param  list<string>                                      $skip
      * @param  array<string, array{AddonManifest, list<string>}> $invalid schema-invalid manifests, by registry_id
+     * @param  list<string>                                      $phpvms7
      * @return AddonManifest[]
      */
-    private function scanLocation(string $dir, array $skip, array &$invalid): array
+    private function scanLocation(string $dir, array $skip, array &$invalid, array &$phpvms7): array
     {
         if (!is_dir($dir)) {
             return [];
@@ -471,6 +484,13 @@ class AddonDiscoveryService
                 continue;
             }
 
+            if ($this->isPhpvms7Module($resolved)) {
+                Log::warning(sprintf("AddonRuntimeService: skipping '%s' — a phpvms 7 module, it needs an 8.x version", $resolved));
+                $phpvms7[] = basename((string) $subDir);
+
+                continue;
+            }
+
             $manifest = $this->parser->parse($resolved);
 
             if (!$manifest instanceof AddonManifest) {
@@ -493,6 +513,68 @@ class AddonDiscoveryService
         }
 
         return $results;
+    }
+
+    /**
+     * A module.json without a registry ID, or a provider on the base class 8.x removed.
+     * The provider is read, not loaded: loading it ends every request.
+     */
+    private function isPhpvms7Module(string $path): bool
+    {
+        $manifest = ManifestParser::manifestPath($path);
+        $data = $manifest === null ? null : json_decode((string) file_get_contents($manifest), true);
+
+        if (!is_array($data)) {
+            return false;
+        }
+
+        if (str_ends_with($manifest, '/module.json') && blank($data['registry_id'] ?? null)) {
+            return true;
+        }
+
+        foreach ((array) ($data['providers'] ?? []) as $provider) {
+            $file = Str::afterLast((string) $provider, '\\').'.php';
+
+            foreach (['/Providers/', '/app/Providers/'] as $dir) {
+                if (is_file($path.$dir.$file)
+                    && preg_match('/^\s*(use\s+|.*\bextends\s+\\\\)App\\\\Contracts\\\\Modules\\\\ServiceProvider\b/m', (string) file_get_contents($path.$dir.$file)) === 1) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Tell the admins once about each skipped 7.x module.
+     *
+     * @param list<string> $names
+     */
+    private function reportPhpvms7Modules(array $names): void
+    {
+        if ($names === [] || app(MigrationPaths::class)->corePending()) {
+            return;
+        }
+
+        sort($names);
+
+        try {
+            $kvp = app(KvpService::class);
+
+            if (array_diff($names, (array) $kvp->get('phpvms7_modules', [])) === []) {
+                return;
+            }
+
+            if (AdminNotice::send(
+                'phpvms 7 modules were skipped',
+                'These modules need an 8.x version and are not loaded: '.implode(', ', $names).'. Their files and data are kept.',
+            )) {
+                $kvp->save('phpvms7_modules', $names);
+            }
+        } catch (Throwable $throwable) {
+            Log::warning('Could not tell the admins about the skipped phpvms 7 modules: '.$throwable->getMessage());
+        }
     }
 
     /**

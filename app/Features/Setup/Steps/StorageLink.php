@@ -7,6 +7,7 @@ namespace App\Features\Setup\Steps;
 use App\Features\Setup\Contracts\Step;
 use App\Features\Setup\Enums\SetupStep;
 use App\Features\Setup\Support\StepContext;
+use App\Support\PublicPath;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Log;
 use RuntimeException;
@@ -26,6 +27,9 @@ final class StorageLink implements Step
 
     public function run(StepContext $ctx): void
     {
+        // A split layout's web root gets the new public files; a no-op otherwise.
+        PublicPath::sync(app());
+
         $failure = null;
 
         try {

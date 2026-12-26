@@ -11,6 +11,8 @@ echo "Package name: ${TAR_NAME}"
 echo "Current directory: ${BASE_DIR}"
 
 cd "$BASE_DIR"
+# Filament's css, js and fonts live in vendor/ until this publishes them to public/
+php artisan filament:assets
 STAGE=$(mktemp -d)
 git archive --worktree-attributes HEAD | tar -xf - -C "$STAGE"
 

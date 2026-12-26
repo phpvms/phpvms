@@ -92,9 +92,6 @@ jobs:
       - name: Run Composer post-autoload scripts
         run: composer dump-autoload
 
-      - name: Publish Filament assets
-        run: php artisan filament:assets
-
       - name: Build distro
         run: .github/scripts/build.sh
 

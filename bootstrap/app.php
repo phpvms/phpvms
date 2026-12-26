@@ -19,6 +19,7 @@ use App\Http\Middleware\ResponseHeaders;
 use App\Http\Middleware\SetActiveLanguage;
 use App\Http\Middleware\SetActiveTheme;
 use App\Http\Middleware\SetupGate;
+use App\Support\PublicPath;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Application;
@@ -40,8 +41,8 @@ ini_set('zend.exception_ignore_args', '1');
 
 // Before anything discovers commands or listeners.
 if (($blocked = LegacyFiles::clean(dirname(__DIR__))) !== []) {
-    $message = "phpvms cannot start. These files are from phpvms 7 and were changed on this site, or cannot be deleted.\n"
-        ."Move them out of the application folder (keep a copy of your changes), then try again:\n\n"
+    $message = "phpvms cannot start. These files are left over from an older version of phpvms and were changed\n"
+        ."on this site, or cannot be deleted. Move them out of the application folder (keep a copy of your changes), then try again:\n\n"
         .implode("\n", $blocked)."\n";
 
     if (PHP_SAPI === 'cli') {
@@ -55,7 +56,7 @@ if (($blocked = LegacyFiles::clean(dirname(__DIR__))) !== []) {
     exit(1);
 }
 
-return Application::configure(basePath: dirname(__DIR__))
+$app = Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
         web: __DIR__.'/../routes/web.php',
         api: __DIR__.'/../routes/api.php',
@@ -195,3 +196,7 @@ return Application::configure(basePath: dirname(__DIR__))
         __DIR__.'/../app/Listeners',
     ])
     ->create();
+
+PublicPath::apply($app);
+
+return $app;
