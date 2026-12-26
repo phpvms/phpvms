@@ -20,8 +20,11 @@ use Closure;
 use Filament\Notifications\Notification;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Queue\Middleware\WithoutOverlapping;
 use Illuminate\Support\Facades\Bus;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
@@ -51,6 +54,9 @@ class InstallAddonJob implements ShouldQueue
      */
     public int $tries = 2;
 
+    /** So a worker timeout reaches failed(). */
+    public bool $failOnTimeout = true;
+
     /**
      * One key per logical install/update, sent with the download mint. It is
      * serialized with the job, so a queued retry reuses it and the registry
@@ -77,6 +83,20 @@ class InstallAddonJob implements ShouldQueue
     {
         $job = new self($registryId, $version, $runMigrations, $userId);
 
+        // The middleware drops a second job without a word, so say it here.
+        $lock = Cache::lock($job->lockKey(), 1);
+
+        if (!$lock->get()) {
+            if (!InstallProgress::isActive($registryId)) {
+                InstallProgress::set($registryId, 'error', 100, __('addon-manager::addons.install_locked'), $job->installedAddon() instanceof Addon);
+            }
+
+            return true;
+        }
+
+        $lock->release();
+        InstallProgress::clear($registryId);
+
         // 0 when there is no limit or PHP lets us lift it. "Short" is less than
         // the time the job itself is allowed.
         $limit = app(TimeLimit::class)->lift();
@@ -88,7 +108,7 @@ class InstallAddonJob implements ShouldQueue
 
         if ($willBeProcessed) {
             // Before dispatch: a fast worker's result must not be overwritten.
-            InstallProgress::set($registryId, 'queued', 5, __('addon-manager::addons.queued'));
+            InstallProgress::set($registryId, 'queued', 5, __('addon-manager::addons.queued'), $job->installedAddon() instanceof Addon);
             Bus::dispatch($job);
 
             return false;
@@ -110,8 +130,13 @@ class InstallAddonJob implements ShouldQueue
 
     public function handle(RegistryClient $client, RegistrySignatureVerifier $verifier, AddonRegistry $registry): void
     {
+        $installed = $this->installedAddon();
+        $prior = $installed?->version;
+        $finished = false;
+        $this->recordFatalOnShutdown($prior, $finished);
+
         try {
-            InstallProgress::set($this->registryId, 'minting', 10, 'Requesting a download from the registry…');
+            InstallProgress::set($this->registryId, 'minting', 10, 'Requesting a download from the registry…', $installed instanceof Addon);
 
             // A job queued before the key existed unserializes without it (no constructor runs).
             if (!isset($this->idempotencyKey)) {
@@ -150,14 +175,7 @@ class InstallAddonJob implements ShouldQueue
             $this->assertSignedFieldsMatch($payload);
 
             $source = new UrlSource($url, $sha256);
-            // Match case-insensitively: the stored registry_id comes from the
-            // addon manifest and $this->registryId from the catalog API, and the
-            // page merges them the same way. A case-only difference on a
-            // case-sensitive store (pgsql/sqlite) must still resolve to an update,
-            // not fall through to a fresh install that aborts as "already installed".
-            $existing = Addon::query()
-                ->whereRaw('LOWER(registry_id) = ?', [Str::lower($this->registryId)])
-                ->first();
+            $existing = $this->installedAddon();
 
             if ($existing instanceof Addon) {
                 InstallProgress::set($this->registryId, 'updating', 60, 'Updating…');
@@ -172,14 +190,118 @@ class InstallAddonJob implements ShouldQueue
             }
 
             InstallProgress::set($this->registryId, 'done', 100, 'Installed.');
-            $this->notify(true, 'Addon installed', sprintf('%s is ready.', $this->registryId));
+            $this->notify(
+                true,
+                __('addon-manager::addons.'.($existing instanceof Addon ? 'addon_updated' : 'addon_installed')),
+                __('addon-manager::addons.addon_ready', ['id' => $this->registryId]),
+            );
         } catch (Throwable $throwable) {
-            // Log the real exception (the notification body is otherwise the only
-            // audit trail), then report failure through progress + the bell.
+            // Log the real exception (the message shown is shortened), then
+            // report failure through progress + the bell.
             report($throwable);
-            InstallProgress::set($this->registryId, 'error', 100, $throwable->getMessage());
-            $this->notify(false, 'Addon install failed', $throwable->getMessage());
+            $this->recordFailure($this->reason($throwable), $prior);
+        } finally {
+            $finished = true;
         }
+    }
+
+    /** The queue gave up on the job: a worker timeout, or too many attempts. */
+    public function failed(?Throwable $throwable): void
+    {
+        if ((InstallProgress::get($this->registryId)['status'] ?? null) !== 'error') {
+            $this->recordFailure(__('addon-manager::addons.install_interrupted'), null);
+        }
+    }
+
+    /**
+     * A PHP fatal or the time limit never reaches the catch, and never releases
+     * the lock that would block the retry.
+     */
+    private function recordFatalOnShutdown(?string $prior, bool &$finished): void
+    {
+        register_shutdown_function(function () use ($prior, &$finished): void {
+            if ($finished) {
+                return;
+            }
+
+            // Out of memory must not stop the report.
+            ini_set('memory_limit', '-1');
+
+            // Or the bell entry is rolled back with the migration.
+            while (DB::transactionLevel() > 0) {
+                DB::rollBack();
+            }
+
+            // Without the lock the queue would run the dead job again by itself.
+            $this->delete();
+            Cache::lock($this->lockKey())->forceRelease();
+            $this->recordFailure(__('addon-manager::addons.php_stopped', ['error' => error_get_last()['message'] ?? '']), $prior);
+        });
+    }
+
+    private function recordFailure(string $reason, ?string $prior): void
+    {
+        $progress = InstallProgress::get($this->registryId);
+        $message = InstallProgress::fail($this->registryId, $reason);
+        $note = $this->versionNote($prior, ($progress['status'] ?? null) === 'migrating');
+
+        if ($note !== '') {
+            $message = InstallProgress::fail($this->registryId, rtrim($message, '.').'. '.$note);
+        }
+
+        $this->notify(false, __('addon-manager::addons.'.(($progress['update'] ?? false) ? 'addon_update_failed' : 'addon_install_failed')), $message);
+    }
+
+    /** What is on disk now. It claims the old version only when the row and the files agree. */
+    private function versionNote(?string $prior, bool $migrating): string
+    {
+        $addon = $this->installedAddon();
+
+        if (!$addon instanceof Addon) {
+            return '';
+        }
+
+        if ($prior !== null && $addon->version === $prior
+            && rescue(fn (): ?string => app(ManifestParser::class)->parse($addon->getPath())?->version, report: false) === $prior) {
+            return __('addon-manager::addons.old_version_kept', ['version' => $prior])
+                .($migrating ? ' '.__('addon-manager::addons.database_not_undone') : '');
+        }
+
+        return ltrim((string) $addon->version, 'vV') === ltrim($this->version, 'vV')
+            ? __('addon-manager::addons.update_half_done', ['version' => $addon->version])
+            : '';
+    }
+
+    private function reason(Throwable $throwable): string
+    {
+        if ($throwable instanceof ConnectionException) {
+            return __('addon-manager::addons.registry_no_answer');
+        }
+
+        // The title already says it failed.
+        $message = (string) preg_replace('/^(Update|Install) failed: /', '', $throwable->getMessage());
+
+        return str_contains($message, 'Permission denied')
+            ? __('addon-manager::addons.no_write_permission', ['error' => $message])
+            : $message;
+    }
+
+    /**
+     * Case-insensitive: the stored registry_id comes from the addon manifest and
+     * $this->registryId from the catalog API, and the page merges them the same
+     * way. A case-only difference must still resolve to an update, not fall
+     * through to a fresh install that aborts as "already installed".
+     */
+    private function installedAddon(): ?Addon
+    {
+        return Addon::query()
+            ->whereRaw('LOWER(registry_id) = ?', [Str::lower($this->registryId)])
+            ->first();
+    }
+
+    private function lockKey(): string
+    {
+        return $this->middleware()[0]->getLockKey($this);
     }
 
     /**
