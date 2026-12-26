@@ -11,12 +11,12 @@ use App\Filament\Backups\Backups;
 use App\Filament\Pages\Dashboard;
 use App\Filament\Setup\CreateFirstUser;
 use App\Filament\Setup\WebInstaller;
+use App\Filament\Support\BuiltAlpineComponent;
 use App\Support\Branding;
 use Filafly\Icons\Phosphor\Enums\Phosphor;
 use Filament\Navigation\NavigationGroup;
 use Filament\Navigation\NavigationItem;
 use Filament\Panel;
-use Filament\Support\Assets\AlpineComponent;
 use Filament\Support\Assets\Css;
 use Filament\Support\Assets\Js;
 use Filament\Support\Facades\FilamentAsset;
@@ -192,20 +192,21 @@ class AdminPanelProvider extends BasePanelProvider
         // referenced via FilamentAsset::getAlpineComponentSrc() in blade.
         // These files do not go through Vite, so registering them at boot
         // is safe: no manifest lookup, no console crash on fresh checkout.
+        // BuiltAlpineComponent lets filament:assets run before they are built.
         FilamentAsset::register([
             Js::make(
                 'phpvms-dashboard-grid',
                 resource_path('js/apps/admin/dashboard/grid.js'),
             ),
-            AlpineComponent::make(
+            BuiltAlpineComponent::make(
                 'pirep-performance-chart',
                 resource_path('js/dist/admin/components/pirep-performance-chart.js'),
             ),
-            AlpineComponent::make(
+            BuiltAlpineComponent::make(
                 'pirep-landing-analysis',
                 resource_path('js/dist/admin/components/pirep-landing-analysis.js'),
             ),
-            AlpineComponent::make(
+            BuiltAlpineComponent::make(
                 'infinite-select',
                 resource_path('js/dist/admin/components/infinite-select.js'),
             ),
