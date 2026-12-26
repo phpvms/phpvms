@@ -40,6 +40,16 @@ final class FlashMessages
     }
 
     /**
+     * Puts back what all() took, for a response that is thrown away.
+     */
+    public static function restore(Request $request): void
+    {
+        if ($request->attributes->has(self::KEY)) {
+            $request->session()->flash(self::KEY, $request->attributes->get(self::KEY));
+        }
+    }
+
+    /**
      * The first message at a level; `error()` writes the level 'danger'.
      */
     public static function first(Request $request, string $level): ?string

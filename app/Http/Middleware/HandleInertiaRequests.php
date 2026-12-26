@@ -16,6 +16,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Inertia\Middleware;
 use Override;
+use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Inertia request handler for SPA themes.
@@ -60,6 +61,15 @@ class HandleInertiaRequests extends Middleware
         $themeVersion = $this->themes->revision($themeName)?->revision;
 
         return hash('sha256', ($manifestVersion ?? '').'|'.($themeVersion ?? ''));
+    }
+
+    #[Override]
+    public function onVersionChange(Request $request, Response $response): Response
+    {
+        // The shared props already took the messages; the full reload has to show them.
+        FlashMessages::restore($request);
+
+        return parent::onVersionChange($request, $response);
     }
 
     /**
