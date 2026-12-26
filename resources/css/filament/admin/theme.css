@@ -2233,7 +2233,9 @@
 .fi-sidebar:not(.fi-sidebar-open)
   :is(
     .fi-sidebar-item:has(.fi-badge.fi-color-warning) > .fi-sidebar-item-btn,
-    .fi-sidebar-group:has(> .fi-dropdown .fi-badge.fi-color-warning) > .fi-dropdown > .fi-dropdown-trigger
+    .fi-sidebar-group:has(> .fi-dropdown .fi-badge.fi-color-warning)
+      > .fi-dropdown
+      > .fi-dropdown-trigger
   )::after {
   background: var(--warning-400);
 }
