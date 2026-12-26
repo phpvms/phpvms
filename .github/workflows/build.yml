@@ -401,7 +401,7 @@ jobs:
         run: pnpm run build
 
       - name: Run Composer post-autoload scripts
-        run: composer dump-autoload
+        run: composer dump-autoload -o
 
       - name: Publish Filament assets
         run: php artisan filament:assets
