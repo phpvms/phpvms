@@ -13,7 +13,7 @@ class BidExistsForFlight extends AbstractHttpException
     ) {
         parent::__construct(
             409,
-            'A bid already exists for this flight'
+            __('bids.flight_taken')
         );
     }
 

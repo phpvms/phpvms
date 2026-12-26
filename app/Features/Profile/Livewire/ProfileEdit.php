@@ -104,7 +104,7 @@ class ProfileEdit extends Component
 
         // The page redraws the parts outside this component that show saved values
         $this->dispatch('profile-saved');
-        $this->toast()->success('Profile updated successfully!')->send();
+        $this->toast()->success(__('profile.updated'))->send();
     }
 
     public function render(): View

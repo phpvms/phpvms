@@ -39,10 +39,10 @@ class BidList extends Component
         try {
             app(RemoveBid::class)->handle($this->pilot(), $flightId);
         } catch (ModelNotFoundException) {
-            $this->removeError = 'The bid could not be removed. Try again.';
+            $this->removeError = __('bids.remove_failed');
         } catch (Throwable $exception) {
             report($exception);
-            $this->removeError = 'The bid could not be removed. Try again.';
+            $this->removeError = __('bids.remove_failed');
         }
 
         unset($this->rows);

@@ -27,7 +27,7 @@ final class PostComment
     public function handle(User $author, Pirep $pirep, string $body, ?PirepUserComment $replyTo = null): PirepUserComment
     {
         if ($replyTo instanceof PirepUserComment && $replyTo->pirep_id !== $pirep->id) {
-            throw ValidationException::withMessages(['body' => 'The comment you reply to is on another PIREP.']);
+            throw ValidationException::withMessages(['body' => __('comments.reply_other_pirep')]);
         }
 
         $body = $this->accept($author, $body);

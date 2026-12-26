@@ -56,26 +56,28 @@ class ActivityFeed extends Component
         $seconds = max(0, (int) Carbon::parse($iso)->diffInSeconds($now ?? Carbon::now(), true));
 
         if ($seconds < 60) {
-            return 'just now';
+            return __('activity.time_ago.now');
         }
 
         $minutes = intdiv($seconds, 60);
         if ($minutes < 60) {
-            return $minutes.'m ago';
+            return __('activity.time_ago.minutes', ['count' => $minutes]);
         }
 
         $hours = intdiv($minutes, 60);
         if ($hours < 24) {
-            return $hours.'h ago';
+            return __('activity.time_ago.hours', ['count' => $hours]);
         }
 
         $days = intdiv($hours, 24);
         if ($days < 30) {
-            return $days.'d ago';
+            return __('activity.time_ago.days', ['count' => $days]);
         }
 
         $months = intdiv($days, 30);
 
-        return $months < 12 ? $months.'mo ago' : intdiv($months, 12).'y ago';
+        return $months < 12
+            ? __('activity.time_ago.months', ['count' => $months])
+            : __('activity.time_ago.years', ['count' => intdiv($months, 12)]);
     }
 }

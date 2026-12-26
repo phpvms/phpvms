@@ -122,7 +122,7 @@ class HookDispatcher
                 // A listener that denied before it threw still denied; fall through
                 // so the denial is reported against this listener, not the next.
                 if ($hook->failsClosed() && !$hook->denied()) {
-                    return GateResponse::deny($hook::name(), __('This action is not available right now.'), $entry['listener'], $entry['addon']);
+                    return GateResponse::deny($hook::name(), __('errors.action_unavailable'), $entry['listener'], $entry['addon']);
                 }
             }
 

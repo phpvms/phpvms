@@ -73,7 +73,7 @@ class FlightOverviewDrawer extends Component
 
         $this->state = $payload === null ? 'error' : 'details';
         if ($payload === null) {
-            $this->failureMessage = 'The flight could not be loaded. Check your connection and try again.';
+            $this->failureMessage = __('flights.load_failed');
         }
 
         $this->dispatch('flight-overview.loaded');

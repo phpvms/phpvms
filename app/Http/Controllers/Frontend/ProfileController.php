@@ -111,7 +111,7 @@ class ProfileController extends Controller
         $user = User::with($with)->where('id', $id)->first();
 
         if (!$user) {
-            Flash::error('User not found!');
+            Flash::error(__('profile.user_not_found'));
 
             return redirect(route('frontend.dashboard.index'));
         }
@@ -194,7 +194,7 @@ class ProfileController extends Controller
         $user = User::with('fields.field', 'home_airport', 'identities')->where('id', Auth::id())->first();
 
         if (empty($user)) {
-            Flash::error('User not found!');
+            Flash::error(__('profile.user_not_found'));
 
             return redirect(route('frontend.dashboard.index'));
         }
@@ -233,7 +233,7 @@ class ProfileController extends Controller
         $user = User::find(Auth::user()->id);
 
         if (!$user) {
-            Flash::error('User not found!');
+            Flash::error(__('profile.user_not_found'));
 
             return redirect(route('frontend.dashboard.index'));
         }
@@ -257,7 +257,7 @@ class ProfileController extends Controller
             $request->all(),
         );
 
-        Flash::success('Profile updated successfully!');
+        Flash::success(__('profile.updated'));
 
         return redirect(route('frontend.profile.index'));
     }
@@ -269,7 +269,7 @@ class ProfileController extends Controller
     {
         $this->regenerateApiKey->handle(User::find(Auth::user()->id));
 
-        flash('New API key generated!')->success();
+        flash(__('profile.api_key_generated'))->success();
 
         return redirect(route('frontend.profile.index'));
     }
@@ -350,7 +350,7 @@ class ProfileController extends Controller
 
         $this->revokeToken->handle($user, $token_id);
 
-        flash('Token revoked.')->success();
+        flash(__('profile.token_revoked'))->success();
 
         return redirect(route('frontend.profile.connections'));
     }
@@ -365,7 +365,7 @@ class ProfileController extends Controller
 
         $this->revokeAuthorizedApp->handle($user, $client_id);
 
-        flash('Application access revoked.')->success();
+        flash(__('profile.app_revoked'))->success();
 
         return redirect(route('frontend.profile.connections'));
     }

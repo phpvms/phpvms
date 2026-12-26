@@ -32,7 +32,7 @@ final class EligibleSubfleetData extends Data
             displayName: $subfleet->name,
             eligibleAircraftCount: $eligibleAircraftCount,
             disabled: $eligibleAircraftCount === 0,
-            availabilityLabel: $eligibleAircraftCount === 0 ? 'None available' : null,
+            availabilityLabel: $eligibleAircraftCount === 0 ? __('flights.subfleet_none_available') : null,
         );
     }
 }

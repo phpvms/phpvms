@@ -173,7 +173,7 @@ final readonly class SaveManualPirep
                 .', dpt='.$pirep->dpt_airport_id.')'
             );
 
-            throw new PirepFilingDenied('You are currently not at the departure airport!');
+            throw new PirepFilingDenied(__('pireps.not_at_departure'));
         }
 
         // Can they fly this aircraft?
@@ -181,7 +181,7 @@ final readonly class SaveManualPirep
             && !$user->allowedAircraft()->whereKey($pirep->aircraft_id)->exists()) {
             Log::info('Pilot '.$user->id.' not allowed to fly aircraft');
 
-            throw new PirepFilingDenied('You are not allowed to fly this aircraft!');
+            throw new PirepFilingDenied(__('pireps.aircraft_not_allowed'));
         }
 
         // is the aircraft in the right place?
@@ -189,7 +189,7 @@ final readonly class SaveManualPirep
         if ($aircraft === null) {
             Log::error('Aircraft for PIREP not found, id='.$pirep->aircraft_id);
 
-            throw new PirepFilingDenied("The aircraft for the PIREP hasn't been found");
+            throw new PirepFilingDenied(__('pireps.aircraft_not_found'));
         }
 
         if (setting('operations.only_aircraft_at_dpt_airport')
@@ -199,14 +199,14 @@ final readonly class SaveManualPirep
                 'Aircraft '.$pirep->aircraft_id.' not at departure airport (curr='.$aircraft->airport_id.', apt='.$pirep->dpt_airport_id.')'
             );
 
-            throw new PirepFilingDenied('This aircraft is not positioned at the departure airport!');
+            throw new PirepFilingDenied(__('pireps.aircraft_not_at_departure'));
         }
 
         // Make sure this isn't a duplicate
         if ($this->pireps->findDuplicate($pirep, excludeSelf: true) !== false) {
             Log::info('Duplicate PIREP found');
 
-            throw new PirepFilingDenied('This PIREP has already been filed.');
+            throw new PirepFilingDenied(__('pireps.already_filed'));
         }
     }
 

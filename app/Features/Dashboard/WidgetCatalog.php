@@ -28,7 +28,7 @@ final class WidgetCatalog
         return [
             'route' => [
                 'id'      => 'route',
-                'title'   => 'Nav display',
+                'title'   => (string) __('dashboard.nav_display'),
                 'icon'    => 'globe-alt',
                 'zone'    => self::ZONE_GRID,
                 'span'    => 2,

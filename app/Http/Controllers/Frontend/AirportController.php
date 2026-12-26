@@ -27,7 +27,7 @@ class AirportController extends Controller
         // The stored id first (a catalog id is case-sensitive), then the ICAO for older links.
         $airport = app(AirportService::class)->findAirport($id);
         if (!$airport) {
-            Flash::error('Airport not found!');
+            Flash::error(__('airports.not_found'));
 
             return redirect(route('frontend.dashboard.index'));
         }

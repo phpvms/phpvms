@@ -18,8 +18,17 @@ class AircraftAlreadyHeld extends AbstractHttpException
     ) {
         parent::__construct(
             409,
-            $message !== '' ? $message : 'This aircraft is held by '.($aircraft->holdLabel() ?? 'another holder'),
+            $message !== '' ? $message : $this->heldMessage($aircraft),
         );
+    }
+
+    private function heldMessage(Aircraft $aircraft): string
+    {
+        $holder = $aircraft->holdLabel();
+
+        return $holder === null
+            ? __('aircraft.held_by_another')
+            : __('aircraft.held_by_holder', ['holder' => $holder]);
     }
 
     /**
