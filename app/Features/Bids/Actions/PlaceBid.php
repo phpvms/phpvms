@@ -6,6 +6,7 @@ namespace App\Features\Bids\Actions;
 
 use App\Enums\BundleType;
 use App\Events\BidPlaced;
+use App\Events\UserBidsChanged;
 use App\Exceptions\BidExistsForAircraft;
 use App\Exceptions\BidExistsForFlight;
 use App\Exceptions\UserBidLimit;
@@ -130,6 +131,7 @@ final readonly class PlaceBid
             }
 
             $this->bids->recomputeFlightBidState($lockedFlight);
+            UserBidsChanged::dispatch($lockedUser->id);
 
             return $created;
         }, 3);
@@ -178,5 +180,6 @@ final readonly class PlaceBid
         $bid->save();
 
         $this->bids->holdAircraftForBid($bid, $aircraft);
+        UserBidsChanged::dispatch($bid->user_id);
     }
 }
