@@ -36,7 +36,7 @@ final class ThemeAssetService
     /**
      * @return resource|null
      */
-    public function readStream(string $themeName, string $revision, string $asset)
+    public function readStream(string $themeName, string $revision, string $asset): mixed
     {
         return $this->disk()->readStream($this->path($themeName, $revision, $asset));
     }

@@ -41,7 +41,7 @@ final class L2RangeMismatch implements LintRule
         // row contributes to maxRange selection logic.
         $maxRange = $ctx->selectedSubfleets
             ->pluck('max_range_nm')
-            ->filter(static fn ($value): bool => $value !== null)
+            ->filter(static fn (mixed $value): bool => $value !== null)
             ->max();
 
         if ($maxRange === null) {

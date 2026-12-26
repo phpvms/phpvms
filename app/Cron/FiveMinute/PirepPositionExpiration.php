@@ -8,6 +8,7 @@ use App\Enums\PirepState;
 use App\Events\CronFiveMinute;
 use App\Models\PirepPosition;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 
 /**
  * Decides what leaves the live map. Five-minutely, not hourly, because both of its
@@ -28,7 +29,7 @@ class PirepPositionExpiration extends Listener
             // PIREPs count, since RemoveExpiredLiveFlights leaves them that way.
             $this->evict(
                 $now->copy()->subMinutes($liveTime),
-                fn ($query) => $query->where(function ($q): void {
+                fn (Builder $query) => $query->where(function (Builder $q): void {
                     $q->where('pireps.state', '<>', PirepState::IN_PROGRESS->value)
                         ->orWhereNotNull('pireps.deleted_at');
                 })
@@ -40,9 +41,9 @@ class PirepPositionExpiration extends Listener
             // updated_at == created_at, since only a batch moves updated_at.
             $this->evict(
                 $now->copy()->subMinutes($idleTime),
-                fn ($query) => $query->where('pireps.state', PirepState::IN_PROGRESS->value)
+                fn (Builder $query) => $query->where('pireps.state', PirepState::IN_PROGRESS->value)
                     ->whereNull('pireps.deleted_at')
-                    ->where(function ($q): void {
+                    ->where(function (Builder $q): void {
                         $q->where('pireps.status', PirepPhase::PAUSED->value)
                             ->orWhereColumn('pirep_positions.updated_at', '=', 'pirep_positions.created_at');
                     })

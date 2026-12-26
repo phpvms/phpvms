@@ -8,6 +8,7 @@ use App\Features\Addons\AddonRegistry;
 use App\Features\Addons\Models\AddonManifest;
 use App\Features\Addons\Support\AddonRoots;
 use App\Features\Addons\Support\ManifestParser;
+use App\Models\Addon;
 use App\Support\Filesystem;
 use Composer\Package\Loader\ValidatingArrayLoader;
 use Illuminate\Console\Attributes\Signature;
@@ -129,7 +130,7 @@ class AddonMake extends Command
     private function knownAddons(): array
     {
         $known = $this->addonRegistry->all()
-            ->map(fn ($addon): array => ['registryId' => $addon->registry_id, 'namespace' => (string) $addon->namespace])
+            ->map(fn (Addon $addon): array => ['registryId' => $addon->registry_id, 'namespace' => (string) $addon->namespace])
             ->values()
             ->all();
 

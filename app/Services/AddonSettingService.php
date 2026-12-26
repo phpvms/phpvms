@@ -7,6 +7,7 @@ namespace App\Services;
 use App\Contracts\Addons\AddonSettings;
 use App\Contracts\Service;
 use App\Exceptions\SettingNotFound;
+use App\Features\Addons\Models\AddonBootCache;
 use App\Features\Addons\Support\AddonSettingsRegistry;
 use App\Features\Addons\Support\BootCache;
 use App\Models\Addon;
@@ -204,7 +205,7 @@ class AddonSettingService extends Service
         }
 
         $entry = $this->bootCache->all()->first(
-            fn ($e): bool => $e->alias === $handle
+            fn (AddonBootCache $e): bool => $e->alias === $handle
                 || $e->registryId === $handle
                 || $e->name === $handle
         );

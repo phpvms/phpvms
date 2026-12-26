@@ -17,6 +17,7 @@ use App\Services\FinanceService;
 use App\Support\Money;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Support\Facades\Log;
 
 /**
@@ -35,7 +36,7 @@ class RecurringFinanceService extends Service
      *
      * @return Collection<int, Journal>
      */
-    protected function findJournals(Expense $expense)
+    protected function findJournals(Expense $expense): Collection
     {
         if ($expense->airline_id) {
             return Journal::where([
@@ -87,7 +88,7 @@ class RecurringFinanceService extends Service
         // targets (Subfleet, Aircraft) in one go, so the per-expense lookup
         // at line ~135 doesn't re-query for $ref_model->airline.
         $expenses = Expense::with([
-            'ref_model' => function ($morphTo): void {
+            'ref_model' => function (MorphTo $morphTo): void {
                 $morphTo->morphWith([
                     Subfleet::class => ['airline'],
                     Aircraft::class => ['airline'],

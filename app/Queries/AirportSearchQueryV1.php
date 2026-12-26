@@ -48,6 +48,9 @@ class AirportSearchQueryV1
         return strtolower($operator) === '=' ? '=' : $this->likeOperator();
     }
 
+    /**
+     * @return Builder<Airport>
+     */
     public function build(): Builder
     {
         $data = $this->request->validated();

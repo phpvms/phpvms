@@ -5,6 +5,7 @@ namespace App\Cron\Nightly;
 use App\Contracts\Listener;
 use App\Events\CronNightly;
 use App\Models\Journal;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Log;
 use InvalidArgumentException;
 use UnexpectedValueException;
@@ -25,7 +26,7 @@ class RecalculateBalances extends Listener
         Log::info('Nightly: Recalculating balances');
 
         // chunkById keeps memory bounded as the journal table grows.
-        Journal::query()->chunkById(500, function ($journals): void {
+        Journal::query()->chunkById(500, function (Collection $journals): void {
             foreach ($journals as $journal) {
                 $old_balance = $journal->balance;
 

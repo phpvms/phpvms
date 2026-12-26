@@ -17,11 +17,8 @@ class FileService extends Service
 {
     /**
      * Save a file to disk and return a File asset
-     *
-     * @param UploadedFile $file
-     * @param string       $folder
      */
-    public function saveFile($file, $folder, array $attrs): File
+    public function saveFile(UploadedFile $file, string $folder, array $attrs): File
     {
         $attrs = array_merge([
             'name'           => '',
@@ -58,11 +55,10 @@ class FileService extends Service
     /**
      * Remove a file, if it exists on disk
      *
-     * @param File $file
      *
      * @throws Exception
      */
-    public function removeFile($file): void
+    public function removeFile(File $file): void
     {
         if (!Str::startsWith($file->path, 'http')) {
             Storage::disk($file->disk ?: config('filesystems.public_files'))
