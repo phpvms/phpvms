@@ -28,13 +28,14 @@ return new class() extends Migration
             return;
         }
 
-        $settings->theme = 'seven';
-        $settings->save();
-
         Log::warning("The theme '{$theme}' was made for phpvms 7; the site now uses Seven.");
         AdminNotice::send(
             'The site now uses the Seven theme',
             "Your theme '{$theme}' was made for phpvms 7 and can break pages. It is still installed: update it, then turn it on again under Theme.",
         );
+
+        // Last: if the notice fails, the next run finds the old theme and tries both again.
+        $settings->theme = 'seven';
+        $settings->save();
     }
 };

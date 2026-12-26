@@ -12,9 +12,12 @@ return new class() extends Migration
 {
     public function up(): void
     {
+        // MySQL and MariaDB compare without case, but the enum does not.
+        $column = in_array(DB::getDriverName(), ['mysql', 'mariadb'], true) ? DB::raw('BINARY flight_type') : 'flight_type';
+
         foreach (['flights', 'pireps'] as $table) {
             $changed = DB::table($table)
-                ->whereNotIn('flight_type', array_column(FlightType::cases(), 'value'))
+                ->whereNotIn($column, array_column(FlightType::cases(), 'value'))
                 ->update(['flight_type' => FlightType::SCHED_PAX->value]);
 
             Log::info("Set an unknown flight type to J on {$changed} rows of {$table}.");

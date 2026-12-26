@@ -26,12 +26,20 @@ final class PublicPath
     // Belong to the site owner, not to the release.
     private const array OWNER_FILES = ['.htaccess', '.user.ini', 'php.ini'];
 
+    // The web root of the request being served.
+    private static ?string $served = null;
+
     /**
-     * Point public_path() at the web root for cron and artisan.
+     * Point public_path() at the web root for cron, artisan and a second app.
      */
     public static function apply(Application $app): void
     {
         if (!$app->runningInConsole()) {
+            // config:cache boots a second app during a web request, without index.php.
+            if (self::$served !== null) {
+                $app->usePublicPath(self::$served);
+            }
+
             return;
         }
 
@@ -61,6 +69,7 @@ final class PublicPath
     {
         $own = $app->basePath('public');
         $public = $app->publicPath();
+        self::$served = $public;
         $state = self::state($app);
 
         if (realpath($public) === realpath($own)) {

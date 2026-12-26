@@ -84,6 +84,28 @@ it("fills a split web root with the new public files and keeps the owner's own",
         ->and($cron->publicPath())->toBe($this->tmp.'/public_html');
 });
 
+it('gives a second app in a web request the same web root', function (): void {
+    $container = $this->app;
+    File::ensureDirectoryExists($this->tmp.'/phpvms/storage/framework');
+    from7Files($this->tmp.'/phpvms', ['public/build/manifest.json' => '{}']);
+
+    try {
+        $web = new Application($this->tmp.'/phpvms');
+        $web->usePublicPath($this->tmp.'/public_html');
+        PublicPath::sync($web);
+
+        // config:cache does this inside a browser setup run.
+        $_SERVER['APP_RUNNING_IN_CONSOLE'] = $_ENV['APP_RUNNING_IN_CONSOLE'] = 'false';
+        $second = new Application($this->tmp.'/phpvms');
+        PublicPath::apply($second);
+    } finally {
+        unset($_SERVER['APP_RUNNING_IN_CONSOLE'], $_ENV['APP_RUNNING_IN_CONSOLE']);
+        Application::setInstance($container);
+    }
+
+    expect($second->publicPath())->toBe($this->tmp.'/public_html');
+});
+
 it('replaces the index.php of a split web root and keeps a copy of the old one', function (): void {
     $container = $this->app;
     from7Files($this->tmp.'/phpvms', ['bootstrap/app.php' => '', 'public/index.php' => 'release']);
@@ -243,8 +265,12 @@ it('stores J for a flight type no page can show', function (): void {
 
     expect($flight->refresh()->flight_type->value)->toBe('J');
 
+    $lower = Flight::factory()->create();
+    $known = Flight::factory()->create(['flight_type' => 'C']);
     DB::table('flights')->where('id', $flight->id)->update(['flight_type' => '0']);
+    DB::table('flights')->where('id', $lower->id)->update(['flight_type' => 'c']);
     (require database_path('migrations_data/2026_12_26_000001_fix_unknown_flight_types.php'))->up();
 
-    expect(DB::table('flights')->where('id', $flight->id)->value('flight_type'))->toBe('J');
+    expect(DB::table('flights')->whereIn('id', [$flight->id, $lower->id, $known->id])->pluck('flight_type', 'id')->all())
+        ->toEqual([$flight->id => 'J', $lower->id => 'J', $known->id => 'C']);
 });
