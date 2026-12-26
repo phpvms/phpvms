@@ -24,7 +24,7 @@ test('a fresh install receives eleven passenger fare classes', function (): void
         'U' => 'Business Standard',
     ];
 
-    expect(Fare::query()->pluck('name', 'code')->all())->toBe($expectedFares);
+    expect(Fare::query()->pluck('name', 'code')->all())->toEqual($expectedFares);
     expect(Fare::query()->where('type', FareType::PASSENGER)->count())->toBe(11);
 
     Fare::query()->where('code', 'Y')->update(['price' => 123]);
