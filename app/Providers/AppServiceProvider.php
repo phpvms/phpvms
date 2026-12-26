@@ -52,6 +52,7 @@ use App\Features\Setup\Support\SetupLock;
 use App\Features\Setup\Support\SetupRunState;
 use App\Features\Setup\Support\UpgradeCompleted;
 use App\Features\Themes\Support\ThemeViewFinder;
+use App\Filament\Support\SidebarNotificationCount;
 use App\Filament\Support\WriteGuards;
 use App\Http\Composers\PageLinksComposer;
 use App\Http\Composers\VersionComposer;
@@ -488,6 +489,9 @@ class AppServiceProvider extends ServiceProvider
     #[Override]
     public function register(): void
     {
+        // Here, not in boot(): Livewire wires its hooks when its own provider boots.
+        Livewire::componentHook(SidebarNotificationCount::class);
+
         // Notification links use APP_URL.
         $this->app->extend(ChannelManager::class, static fn ($manager, $app): SiteUrlChannelManager => new SiteUrlChannelManager($app));
 

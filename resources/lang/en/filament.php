@@ -224,6 +224,7 @@ return [
     'user_sign_in_factors_reset'                => 'Two-factor authentication and passkeys reset',
     'user_current_configuration'                => 'Current Configuration',
     'back_to_site'                              => 'phpvms',
+    'notifications_nav'                         => 'Notifications',
     'maintenance_cron_setup'                    => 'Cron Setup',
     'maintenance_cron_run_recently'             => 'Has the cron been run recently?',
     'maintenance_cron_command'                  => 'Cron Command',

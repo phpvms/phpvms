@@ -2201,10 +2201,50 @@
   background: var(--primary-600);
 }
 
-/* The counted badge reads as quiet text, like E's .hx-count. */
-.fi-sidebar.fi-sidebar-open .fi-sidebar-item-badge-ctn .fi-badge {
-  @apply bg-transparent ring-0 px-0 font-mono text-[11.5px];
-  color: var(--chrome-dim);
+/* Menu counts: a solid fill in the badge colour, dark digits of the same hue
+ * (AA on every palette's 400/950), no status square. Covers the flyouts and the
+ * bell, which carries the count wherever the sidebar is not on screen. */
+:is(.fi-sidebar, .fi-topbar-database-notifications-btn) .fi-badge {
+  @apply border-transparent ring-0 font-mono text-[11.5px] font-bold tabular-nums;
+  background: var(--color-400, var(--gray-400));
+  color: var(--color-950, var(--gray-950));
+}
+
+:is(.fi-sidebar, .fi-topbar-database-notifications-btn) .fi-badge::before {
+  display: none;
+}
+
+/* Filament drops item badges on the collapsed rail, so a dot on the icon stands
+ * in: on the item itself, or on the group button whose flyout holds the badge. */
+.fi-sidebar:not(.fi-sidebar-open)
+  :is(
+    .fi-sidebar-item:has(.fi-badge) > .fi-sidebar-item-btn,
+    .fi-sidebar-group:has(> .fi-dropdown .fi-badge) > .fi-dropdown > .fi-dropdown-trigger
+  ) {
+  position: relative;
+
+  &::after {
+    @apply absolute top-1 w-2 h-2 rounded-full content-[''];
+    inset-inline-end: 0.5rem;
+    background: var(--primary-400);
+  }
+}
+
+.fi-sidebar:not(.fi-sidebar-open)
+  :is(
+    .fi-sidebar-item:has(.fi-badge.fi-color-warning) > .fi-sidebar-item-btn,
+    .fi-sidebar-group:has(> .fi-dropdown .fi-badge.fi-color-warning) > .fi-dropdown > .fi-dropdown-trigger
+  )::after {
+  background: var(--warning-400);
+}
+
+/* The bell is the fallback for a closed or absent sidebar: it goes only while
+ * the "Notifications" menu entry is on screen. */
+@media (width >= 64rem) {
+  .fi-body:has(.fi-sidebar .fi-nav-notifications)
+    :is(.fi-topbar-database-notifications-btn, .fi-sidebar-database-notifications-btn) {
+    display: none;
+  }
 }
 
 /* ---------------------------------------------------------------------------
@@ -2672,7 +2712,8 @@
  * groups. Without this, its padding/gap above double up with the ungrouped
  * item's own padding below and it renders taller than every named group. */
 .fi-sidebar:not(.fi-sidebar-open) .fi-sidebar-group[data-group-label=""] {
-  @apply gap-0 p-0;
+  /* As tall as its items: "Dashboard" and "Notifications" are two rows. */
+  @apply gap-0 p-0 h-auto;
 }
 
 /* Short module names on the rail only — the flyout header and workspace chip
@@ -5797,6 +5838,20 @@ html[data-density="comfortable"] .tbl tbody td {
   background-color: color-mix(in oklab, #1b1f24 75%, black);
   border: 1px solid #333b45;
   color: color-mix(in oklab, #8f9daf 88%, white);
+}
+
+/* In a narrow bar only the search field gives way: at its fixed width it pushed
+ * the bell, and the count on it, off a phone screen. */
+.fi-topbar-end {
+  @apply min-w-0;
+
+  & > * {
+    @apply shrink-0;
+  }
+
+  & > .cmdk-trigger {
+    @apply min-w-0 shrink overflow-hidden;
+  }
 }
 
 .cmdk-trigger:hover {

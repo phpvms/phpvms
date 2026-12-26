@@ -21,7 +21,10 @@
         }
     }
 
-    $items = $activeGroup?->getItems() ?? [];
+    // Notifications opens a slide-over from the rail; it is not a page to switch to.
+    $items = collect($activeGroup?->getItems() ?? [])
+        ->reject(fn ($item): bool => $item->getUrl() === \App\Providers\Filament\BasePanelProvider::NOTIFICATIONS_URL)
+        ->all();
 @endphp
 
 @if (filled($items))

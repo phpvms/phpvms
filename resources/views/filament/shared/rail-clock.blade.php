@@ -9,7 +9,8 @@
 
     Rendered via PanelsRenderHook::SIDEBAR_START.
 --}}
-<div class="fi-rail-clock">
+{{-- wire:ignore: a sidebar refresh would morph the client-ticked digits back to empty. --}}
+<div class="fi-rail-clock" wire:ignore>
     <div class="fi-rail-clock-face">
         <time aria-hidden="true"></time>
         <button type="button" class="fi-rail-clock-zone">UTC</button>
