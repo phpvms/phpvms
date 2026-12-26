@@ -487,7 +487,7 @@ if (!function_exists('module_path')) {
     /**
      * A path inside an add-on, by its name. Kept for 7.x add-ons.
      *
-     * @deprecated use __DIR__ inside the add-on
+     * @deprecated fully removed in phpvms 8.1; use __DIR__ inside the add-on
      */
     function module_path(string $name, string $path = ''): string
     {

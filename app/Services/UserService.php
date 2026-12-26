@@ -671,7 +671,7 @@ class UserService extends Service
      * The subfleets a pilot may fly, with their fares, as phpvms 7 returned them.
      * Without a user, every subfleet; when paginating, only the current page's items.
      *
-     * @deprecated use $user->allowedSubfleets()
+     * @deprecated fully removed in phpvms 8.1; use $user->allowedSubfleets()
      *
      * @return Collection<int, Subfleet>
      */

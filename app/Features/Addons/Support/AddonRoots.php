@@ -22,7 +22,7 @@ namespace App\Features\Addons\Support;
  */
 final class AddonRoots
 {
-    /** @deprecated name the folder database/migrations */
+    /** @deprecated support is fully removed in phpvms 8.1; name the folder database/migrations */
     private const string LEGACY_MIGRATIONS = 'Database/migrations';
 
     /**

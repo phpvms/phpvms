@@ -5,7 +5,7 @@ namespace App\Contracts;
 /**
  * The phpvms 7 enum base, kept so 7.x add-ons still load.
  *
- * @deprecated use a native backed enum, as in App\Enums
+ * @deprecated fully removed in phpvms 8.1; use a native backed enum, as in App\Enums
  */
 abstract class Enum
 {

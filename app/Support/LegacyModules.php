@@ -13,7 +13,7 @@ use App\Models\Addon;
 /**
  * Answers the 7.x Nwidart `Module` facade from the add-on registry.
  *
- * @deprecated use App\Features\Addons\AddonRegistry, or check_module()
+ * @deprecated the Module facade is fully removed in phpvms 8.1; use App\Features\Addons\AddonRegistry, or check_module()
  */
 final class LegacyModules
 {
