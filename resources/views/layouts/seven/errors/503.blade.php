@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Server Maintenance</title>
+  <title>{{ __('errors.maintenance_page_title') }}</title>
   <script>
     // Check for saved user preference, if any, on initial load
     (function() {
@@ -28,9 +28,9 @@
 <body>
   <div>
     <h1 class="display-1 fw-bold">503</h1>
-    <h3 class="fs-3">We'll Be Right Back!</h3>
+    <h3 class="fs-3">{{ __('errors.maintenance_title') }}</h3>
     <p class="lead">
-      Our server is currently undergoing maintenance, we'll be back online shortly. Thank you for your patience!
+      {{ __('errors.maintenance_message') }}
     </p>
   </div>
 </body>

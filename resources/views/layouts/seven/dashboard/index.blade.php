@@ -8,7 +8,7 @@
                 <div class="row">
                     <div class="col-12">
                         <div class="alert alert-warning" role="alert">
-                            You are on leave! File a PIREP to set your status to active!
+                            {{ __('dashboard.on_leave_notice') }}
                         </div>
                     </div>
                 </div>

@@ -1,38 +1,38 @@
 @extends('app')
-@section('title', 'Briefing')
+@section('title', __('simbrief.briefing.title'))
 
 @section('content')
   <div class="row">
     <div class="col-md-6 col-sm-12">
       <h2>{{ $simbrief->ofp->general->icao_airline }}{{ $simbrief->ofp->general->flight_number }}
-        : {{ $simbrief->ofp->origin->icao_code }} to {{ $simbrief->ofp->destination->icao_code }}</h2>
+        : {{ __('simbrief.briefing.route', ['from' => $simbrief->ofp->origin->icao_code, 'to' => $simbrief->ofp->destination->icao_code]) }}</h2>
     </div>
     <div class="col-md-6 col-sm-12">
       <div class="d-grid d-md-flex justify-content-md-end">
-        <div class="btn-group" role="group" aria-label="Button group with nested dropdown">
+        <div class="btn-group" role="group" aria-label="{{ __('simbrief.briefing.actions') }}">
           <div class="btn-group" role="group">
             <button type="button" class="btn btn-primary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
               SimBrief
             </button>
             <ul class="dropdown-menu">
               @if (!empty($simbrief->ofp->params->static_id) && $user->id === $simbrief->user_id)
-                <li><a class="dropdown-item" href="#" data-bs-toggle="modal" data-bs-target="#OFP_Edit">Edit OFP</a></li>
+                <li><a class="dropdown-item" href="#" data-bs-toggle="modal" data-bs-target="#OFP_Edit">{{ __('simbrief.briefing.edit') }}</a></li>
               @endif
-              <li><a class="dropdown-item" href="{{ url(route('frontend.simbrief.generate_new', [$simbrief->id])) }}">Generate New OFP</a></li>
+              <li><a class="dropdown-item" href="{{ url(route('frontend.simbrief.generate_new', [$simbrief->id])) }}">{{ __('simbrief.briefing.generate_new') }}</a></li>
             </ul>
           </div>
           @if ($acars_plugin)
             <div class="btn-group" role="group">
               <button type="button" class="btn btn-primary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
-                Fly Now
+                {{ __('simbrief.briefing.fly_now') }}
               </button>
               <ul class="dropdown-menu">
                 @if ($bid)
                   <li><a href="vmsacars:bid/{{$bid->id}}"
-                         class="dropdown-item">Load in vmsACARS</a></li>
+                         class="dropdown-item">{{ __('flights.load_in_vmsacars') }}</a></li>
                 @else
                   <li><a href="vmsacars:flight/{{$flight->id}}"
-                     class="dropdown-item">Load in vmsACARS</a></li>
+                     class="dropdown-item">{{ __('flights.load_in_vmsacars') }}</a></li>
                 @endif
               </ul>
             </div>
@@ -78,19 +78,19 @@
           <div class="d-grid gap-3">
           <div class="card">
             <div class="card-header bg-primary text-white">
-              Dispatch Information
+              {{ __('simbrief.briefing.dispatch_information') }}
             </div>
             <div class="card-body">
               <div class="row">
                 <div class="col-4 text-center">
-                  <div><p class="small text-uppercase pb-sm-0 mb-sm-1">Flight</p>
+                  <div><p class="small text-uppercase pb-sm-0 mb-sm-1">{{ trans_choice('common.flight', 1) }}</p>
                     <p class="border rounded p-1 small text-monospace">
                       {{ $simbrief->ofp->general->icao_airline }}{{ $simbrief->ofp->general->flight_number }}</p>
                   </div>
                 </div>
 
                 <div class="col-4 text-center">
-                  <div><p class="small text-uppercase pb-sm-0 mb-sm-1">Departure</p>
+                  <div><p class="small text-uppercase pb-sm-0 mb-sm-1">{{ __('common.departure') }}</p>
                     <p class="border rounded p-1 small text-monospace">
                       {{ $simbrief->ofp->origin->icao_code }}@if(!empty($simbrief->ofp->origin->plan_rwy))
                         /{{ $simbrief->ofp->origin->plan_rwy }}
@@ -100,7 +100,7 @@
                 </div>
 
                 <div class="col-4 text-center">
-                  <div><p class="small text-uppercase pb-sm-0 mb-sm-1">Arrival</p>
+                  <div><p class="small text-uppercase pb-sm-0 mb-sm-1">{{ __('common.arrival') }}</p>
                     <p class="border rounded p-1 small text-monospace">
                       {{ $simbrief->ofp->destination->icao_code }}@if(!empty($simbrief->ofp->destination->plan_rwy))
                         /{{ $simbrief->ofp->destination->plan_rwy }}
@@ -115,20 +115,20 @@
               <div class="row">
 
                 <div class="col-4 text-center">
-                  <div><p class="small text-uppercase pb-sm-0 mb-sm-1">Aircraft</p>
+                  <div><p class="small text-uppercase pb-sm-0 mb-sm-1">{{ __('common.aircraft') }}</p>
                     <p class="border rounded p-1 small text-monospace">
                       {{ $simbrief->ofp->aircraft->name }}</p>
                   </div>
                 </div>
 
                 <div class="col-4 text-center">
-                  <div><p class="small text-uppercase pb-sm-0 mb-sm-1">Est. Enroute Time</p>
+                  <div><p class="small text-uppercase pb-sm-0 mb-sm-1">{{ __('simbrief.briefing.enroute_time') }}</p>
                     <p class="border rounded p-1 small text-monospace">{{ \Carbon\Carbon::createFromFormat('H:i:s', $simbrief->ofp->times->est_time_enroute)->format('H\h i\m') }}</p>
                   </div>
                 </div>
 
                 <div class="col-4 text-center">
-                  <div><p class="small text-uppercase pb-sm-0 mb-sm-1">Cruise Altitude</p>
+                  <div><p class="small text-uppercase pb-sm-0 mb-sm-1">{{ __('simbrief.briefing.cruise_altitude') }}</p>
                     <p class="border rounded p-1 small text-monospace">
                       {{ $simbrief->ofp->general->initial_altitude }}</p>
                   </div>
@@ -141,7 +141,7 @@
               @if (!empty($simbrief->ofp->general->dx_rmk))
                 <div class="row">
                   <div class="col-12">
-                    <div><p class="small text-uppercase pb-sm-0 mb-sm-1">Dispatcher Remarks</p>
+                    <div><p class="small text-uppercase pb-sm-0 mb-sm-1">{{ __('simbrief.briefing.dispatcher_remarks') }}</p>
                       <p class="border rounded p-1 small text-monospace">
                         @foreach($simbrief->ofp->general->dx_rmk as $rmk)
                           {{ $rmk }}<br />
@@ -155,7 +155,7 @@
               @if (!empty($simbrief->ofp->general->sys_rmk))
                 <div class="row">
                   <div class="col-12">
-                    <div><p class="small text-uppercase pb-sm-0 mb-sm-1">System Remarks</p>
+                    <div><p class="small text-uppercase pb-sm-0 mb-sm-1">{{ __('simbrief.briefing.system_remarks') }}</p>
                       <p class="border rounded p-1 small text-monospace">
                         @foreach($simbrief->ofp->general->sys_rmk as $rmk)
                           {{ $rmk }}<br />
@@ -170,7 +170,7 @@
 
           <div class="card">
             <div class="card-header bg-primary text-white"><i class="fas fa-info-circle"></i>
-              &nbsp;Flight Plan
+              &nbsp;{{ __('simbrief.briefing.flight_plan') }}
             </div>
             <div class="card-body">
               <div class="row">
@@ -184,36 +184,36 @@
           </div>
 
           <div class="card">
-            <div class="card-header bg-primary text-white">Weather</div>
+            <div class="card-header bg-primary text-white">{{ __('flights.weather') }}</div>
             <div class="card-body">
               <div class="row">
                 <div class="col-12">
-                  <div><p class="small text-uppercase pb-sm-0 mb-sm-1">Departure METAR</p>
+                  <div><p class="small text-uppercase pb-sm-0 mb-sm-1">{{ __('simbrief.briefing.departure_metar') }}</p>
                     <p
                       class="border  rounded p-1 small text-monospace">{{ $simbrief->ofp->weather->orig_metar }}</p>
                   </div>
-                  <div><p class="small text-uppercase pb-sm-0 mb-sm-1">Departure TAF</p>
+                  <div><p class="small text-uppercase pb-sm-0 mb-sm-1">{{ __('simbrief.briefing.departure_taf') }}</p>
                     <p
                       class="border  rounded p-1 small text-monospace">{{ $simbrief->ofp->weather->orig_taf }}</p>
                   </div>
                   <hr/>
-                  <div><p class="small text-uppercase pb-sm-0 mb-sm-1">Destination METAR</p>
+                  <div><p class="small text-uppercase pb-sm-0 mb-sm-1">{{ __('simbrief.briefing.destination_metar') }}</p>
                     <p
                       class="border  rounded p-1 small text-monospace">{{ $simbrief->ofp->weather->dest_metar }}</p>
                   </div>
-                  <div><p class="small text-uppercase pb-sm-0 mb-sm-1">Destination TAF</p>
+                  <div><p class="small text-uppercase pb-sm-0 mb-sm-1">{{ __('simbrief.briefing.destination_taf') }}</p>
                     <p
                       class="border  rounded p-1 small text-monospace">{{ $simbrief->ofp->weather->dest_taf }}</p>
                   </div>
                   <hr/>
                   @if(!empty($simbrief->ofp->weather->altn_metar))
-                    <div><p class="small text-uppercase pb-sm-0 mb-sm-1">Alternate METAR</p>
+                    <div><p class="small text-uppercase pb-sm-0 mb-sm-1">{{ __('simbrief.briefing.alternate_metar') }}</p>
                       <p
                         class="border  rounded p-1 small text-monospace">{{ $simbrief->ofp->weather->altn_metar[0] }}</p>
                     </div>
                   @endif
                   @if(!empty($simbrief->ofp->weather->altn_taf))
-                    <div><p class="small text-uppercase pb-sm-0 mb-sm-1">Alternate TAF</p>
+                    <div><p class="small text-uppercase pb-sm-0 mb-sm-1">{{ __('simbrief.briefing.alternate_taf') }}</p>
                       <p
                         class="border  rounded p-1 small text-monospace">{{ $simbrief->ofp->weather->altn_taf[0] }}</p>
                     </div>
@@ -228,7 +228,7 @@
         <div class="col-6">
           <div class="form-container">
             <div class="fs-5">
-              Download Flight Plan
+              {{ __('simbrief.briefing.download_flight_plan') }}
             </div>
             <div class="form-container-body">
               <div class="row">
@@ -245,12 +245,12 @@
               </div>
             </div>
             </div>
-            <div class="fs-5 mt-3">Pre-File Online</div>
-            <div class="btn-group my-3 w-100" role="group" aria-label="Prefile ATC Flight Plan">
+            <div class="fs-5 mt-3">{{ __('simbrief.briefing.prefile_online') }}</div>
+            <div class="btn-group my-3 w-100" role="group" aria-label="{{ __('simbrief.briefing.prefile_atc') }}">
             <a href="{{ $simbrief->ofp->prefile->ivao->link }}" target="_blank" style="background: #0D2C99; color: white;" class="btn w-25">IVAO</a>
             <a href="{{ $simbrief->ofp->prefile->vatsim->link }}" target="_blank" style="background: #29B473; color: white;" class="btn w-25">VATSIM</a>
             <a href="{{ $simbrief->ofp->prefile->poscon->link }}" target="_blank" style="background: #403a60; color: white;" class="btn w-25">POSCON</a>
-            <a href="http://skyvector.com/?chart=304&amp;fpl={{ $simbrief->ofp->origin->icao_code}} {{ $simbrief->ofp->general->route }} {{ $simbrief->ofp->destination->icao_code}}" target="_blank" class="btn btn-info w-25">View @ SkyVector</a>
+            <a href="http://skyvector.com/?chart=304&amp;fpl={{ $simbrief->ofp->origin->icao_code}} {{ $simbrief->ofp->general->route }} {{ $simbrief->ofp->destination->icao_code}}" target="_blank" class="btn btn-info w-25">{{ __('simbrief.briefing.view_skyvector') }}</a>
             </div>
           <div class="card">
             <div class="card-header bg-primary text-white"><i class="fas fa-info-circle"></i>
@@ -269,7 +269,7 @@
         <div class="col-12">
           <div class="card">
             <div class="card-header bg-primary text-white">
-              Flight Maps
+              {{ __('simbrief.briefing.flight_maps') }}
             </div>
             <div class="card-body">
               @foreach($simbrief->images->chunk(2) as $images)
@@ -297,7 +297,7 @@
         <div class="modal-content p-0" style="border-radius: 5px;">
           <div class="modal-header p-1">
             <h5 class="modal-title m-1 p-0">SimBrief</h5>
-            <span class="close"><i class="fas fa-times-circle" data-dismiss="modal" aria-label="Close" aria-hidden="true"></i></span>
+            <span class="close"><i class="fas fa-times-circle" data-dismiss="modal" aria-label="{{ __('common.close') }}" aria-hidden="true"></i></span>
           </div>
           <div class="modal-body p-0">
             <iframe src="https://www.simbrief.com/system/dispatch.php?editflight=last&static_id={{ $simbrief->ofp->params->static_id }}" style="width: 100%; height: 80vh;" frameBorder="0" title="SimBrief"></iframe>
@@ -306,9 +306,9 @@
             <a
               class="btn btn-success btn-sm m-1 p-1"
               href="{{ route('frontend.simbrief.update_ofp') }}?ofp_id={{ $simbrief->id }}&flight_id={{ $simbrief->flight_id }}&aircraft_id={{ $simbrief->aircraft_id }}&sb_userid={{ $simbrief->ofp->params->user_id }}&sb_static_id={{ $simbrief->ofp->params->static_id }}">
-              Download Updated OFP & Close
+              {{ __('simbrief.briefing.download_updated') }}
             </a>
-            <button type="button" class="btn btn-danger btn-sm m-1 p-1" data-bs-dismiss="modal">Close</button>
+            <button type="button" class="btn btn-danger btn-sm m-1 p-1" data-bs-dismiss="modal">{{ __('common.close') }}</button>
           </div>
         </div>
       </div>

@@ -19,7 +19,7 @@
             <div class="text-end">
                 @if (isset($acars) && $acars === true)
                     <a href="{{ route('frontend.profile.acars') }}" class="btn btn-info"
-                        onclick="alert('Copy or Save to \'My Documents/vmsacars/profiles\'')">ACARS Config</a>
+                        onclick="alert(@js(__('profile.acars_config_notice')))">{{ __('profile.acars_config') }}</a>
                     &nbsp;
                 @endif
 
@@ -53,7 +53,7 @@
                     </td>
                 </tr>
                 <tr>
-                    <th scope="row">Discord ID</th>
+                    <th scope="row">{{ __('profile.discord_id') }}</th>
                     <td>{{ $user->identities()->where('connection_id', 'discord')->value('provider_user_id') ?? '-' }}</td>
                 </tr>
                 <tr>

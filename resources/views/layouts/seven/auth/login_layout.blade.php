@@ -63,12 +63,11 @@
         <div class="container d-flex flex-wrap justify-content-between align-items-center">
 
             <div class="col-md-4 d-flex align-items-center">
-                <span class="mb-3 mb-md-0">Copyright {{ date('Y') }}
-                    {{ config('app.name') }}</span>
+                <span class="mb-3 mb-md-0">{{ __('common.copyright', ['year' => date('Y'), 'name' => config('app.name')]) }}</span>
             </div>
             <div class="col-md-4 d-flex align-items-center justify-content-end">
                 @unless(theme_option('hide_branding'))
-                    <span class="mb-3 mb-md-0 text-end">Powered by <a style="color: orange" href="https://www.phpvms.net"
+                    <span class="mb-3 mb-md-0 text-end">{{ __('common.powered_by') }} <a style="color: orange" href="https://www.phpvms.net"
                             target="_blank">phpVMS</a></span>
                 @endunless
             </div>

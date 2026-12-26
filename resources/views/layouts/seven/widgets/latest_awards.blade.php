@@ -3,10 +3,10 @@
     <div class="card-body">
       <table class="table">
         <tr>
-          <td>Ident</td>
-          <td>Name</td>
-          <td>Award</td>
-          <td>Date</td>
+          <td>{{ __('filament.user_ident') }}</td>
+          <td>{{ __('common.name') }}</td>
+          <td>{{ __('common.award') }}</td>
+          <td>{{ __('common.date') }}</td>
         </tr>
         @foreach($awards as $a)
           <tr>

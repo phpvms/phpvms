@@ -4,14 +4,14 @@
 @section('content')
   <div class="row">
     <div class="col-sm-8">
-      <h2>{{ $pirep->ident }} : {{ $pirep->dpt_airport->icao }} to {{ $pirep->arr_airport->icao }}</h2>
+      <h2>{{ $pirep->ident }} : {{ __('common.from_to', ['from' => $pirep->dpt_airport->icao, 'to' => $pirep->arr_airport->icao]) }}</h2>
     </div>
 
     <div class="col-sm-4">
       {{-- Show the link to edit if it can be edited --}}
       @if (!empty($pirep->simbrief))
         <a href="{{ url(route('frontend.simbrief.briefing', [$pirep->simbrief->id])) }}"
-           class="btn btn-outline-info">View SimBrief</a>
+           class="btn btn-outline-info">{{ __('pireps.view_simbrief') }}</a>
       @endif
 
       @if(!$pirep->read_only && $user && $pirep->user_id === $user->id)
@@ -217,11 +217,11 @@
 
       @if($pirep->score && $pirep->landing_rate)
         <div class="d-flex justify-content-between list-group-item">
-        <span>Score</span>
+        <span>{{ __('pireps.score') }}</span>
         <span>{{ $pirep->score }}</span>
         </div>
         <div class="d-flex justify-content-between list-group-item">
-        <span>Landing Rate</span>
+        <span>{{ __('pireps.landing_rate_title') }}</span>
         <span>{{ number_format($pirep->landing_rate) }}</span>
         </div>
       @endif
