@@ -138,6 +138,33 @@ test('facades resolve against the same app after the optimize step', function ()
         ->and(Facade::getFacadeApplication())->toBe($app);
 });
 
+test('optimize rebuilds the package caches that optimize:clear dropped', function (): void {
+    $app = app();
+    mkdir($this->tmp.'/cache');
+    $previous = [$_SERVER['APP_CONFIG_CACHE'] ?? null, $_ENV['APP_CONFIG_CACHE'] ?? null];
+    $_SERVER['APP_CONFIG_CACHE'] = $_ENV['APP_CONFIG_CACHE'] = $this->tmp.'/cache/config.php';
+    $commands = [];
+
+    Artisan::swap(fakeArtisan(function (string $command) use ($app, &$commands): int {
+        $commands[] = $command;
+
+        if ($command === 'config:cache') {
+            file_put_contents($app->getCachedConfigPath(), '<?php return [];');
+        }
+
+        return 0;
+    }));
+
+    try {
+        new Optimize()->run(finishingContext());
+    } finally {
+        [$_SERVER['APP_CONFIG_CACHE'], $_ENV['APP_CONFIG_CACHE']] = $previous;
+    }
+
+    expect($commands)->toContain('optimize:clear', 'config:cache', 'filament:optimize', 'icons:cache')
+        ->not->toContain('addons:cache');
+});
+
 test('the completion file is written only after the run ends done', function (): void {
     $state = new SetupRunState($this->tmp.'/state.json');
     $completed = new UpgradeCompleted($this->tmp.'/completed');
