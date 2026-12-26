@@ -45,6 +45,6 @@ final class FilterPirepDetailTabs extends FilterHook
             return false;
         }
 
-        return array_all($value, fn ($tab): bool => $tab instanceof PirepDetailTab);
+        return array_all($value, fn (mixed $tab): bool => $tab instanceof PirepDetailTab);
     }
 }

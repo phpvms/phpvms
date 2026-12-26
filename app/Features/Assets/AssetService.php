@@ -7,6 +7,7 @@ namespace App\Features\Assets;
 use App\Models\Asset;
 use App\Models\FlightBundle;
 use finfo;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
@@ -437,9 +438,9 @@ class AssetService
     public function list(?string $slot = null, ?string $type = null, ?string $source = null): Collection
     {
         return Asset::query()
-            ->when($slot !== null, fn ($q) => $q->slot($slot))
-            ->when($type !== null, fn ($q) => $q->type($type))
-            ->when($source !== null, fn ($q) => $q->source($source))
+            ->when($slot !== null, fn (Builder $q) => $q->slot($slot))
+            ->when($type !== null, fn (Builder $q) => $q->type($type))
+            ->when($source !== null, fn (Builder $q) => $q->source($source))
             ->orderBy('slot')
             ->orderBy('key')
             ->get();

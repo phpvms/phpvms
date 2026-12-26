@@ -19,6 +19,7 @@ use App\Models\User;
 use App\Services\SimBriefPlanningService;
 use App\Support\Dto\SimBriefOfp\SimBriefOfp;
 use App\Support\Dto\SimBriefOfp\SimBriefOfpNavlog;
+use Illuminate\Database\Eloquent\Relations\Relation;
 
 /**
  * Build the pilot's briefing for a flight: a timeline of stations, route and
@@ -37,9 +38,9 @@ final readonly class BuildFlightBriefing
     public function handle(Flight $flight, User $user): FlightBriefingData
     {
         $flight->loadMissing([
-            'dpt_airport' => fn ($query) => $query->withTrashed(),
-            'arr_airport' => fn ($query) => $query->withTrashed(),
-            'alt_airport' => fn ($query) => $query->withTrashed(),
+            'dpt_airport' => fn (Relation $query) => $query->withTrashed(),
+            'arr_airport' => fn (Relation $query) => $query->withTrashed(),
+            'alt_airport' => fn (Relation $query) => $query->withTrashed(),
         ]);
 
         $briefing = $this->simBrief->existingBriefingFor($user, $flight);

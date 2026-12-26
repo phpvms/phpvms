@@ -9,6 +9,7 @@ use App\Http\Data\FlightDispatchPolicyData;
 use App\Models\Bid;
 use App\Models\User;
 use App\Services\BidService;
+use Illuminate\Database\Eloquent\Relations\Relation;
 
 /**
  * A pilot's bids as the My bids page lists them: expiring first (expiry is
@@ -31,7 +32,7 @@ final class PilotBids
                 'flight.arr_airport',
                 'flight.dpt_airport',
                 // Whether a briefing exists decides View vs Generate OFP; scoped to this pilot.
-                'flight.simbrief' => fn ($simbrief) => $simbrief->where('user_id', $user->id),
+                'flight.simbrief' => fn (Relation $simbrief) => $simbrief->where('user_id', $user->id),
                 'userTour',
             ])
             ->get();

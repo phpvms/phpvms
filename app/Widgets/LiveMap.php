@@ -31,7 +31,7 @@ class LiveMap extends Widget
         $positions = $geoSvc->getFeatureForLiveFlights($pireps);
 
         $center_coords = setting('livemap.center_coords', '0,0');
-        $center_coords = array_map(fn ($c): float => (float) trim($c), explode(',', $center_coords));
+        $center_coords = array_map(fn (string $c): float => (float) trim($c), explode(',', $center_coords));
 
         return view('widgets.live_map', [
             'config'    => $this->config,

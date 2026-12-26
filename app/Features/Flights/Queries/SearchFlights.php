@@ -15,6 +15,7 @@ use App\Models\Subfleet;
 use App\Models\Typerating;
 use App\Models\User;
 use App\Queries\FlightSearchQuery;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Validator;
 
 /**
@@ -59,7 +60,7 @@ final readonly class SearchFlights
         $request = SearchFlightsRequest::create('/flights', 'GET', $filters);
 
         $query = $this->search->build($request)
-            ->whereHas('airline', fn ($airline) => $airline->where('active', true));
+            ->whereHas('airline', fn (Builder $airline) => $airline->where('active', true));
 
         foreach ($this->restrictions($user) as $column => $value) {
             $query->where($column, $value);

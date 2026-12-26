@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
+use Intervention\Image\Constraint;
 use Intervention\Image\ImageManager;
 
 /**
@@ -130,7 +131,7 @@ final readonly class UpdateProfile
         $h = config('phpvms.avatar.height');
 
         $canvas = $this->images->canvas($w, $h);
-        $image = $this->images->make($avatar)->resize($w, $h, static function ($constraint): void {
+        $image = $this->images->make($avatar)->resize($w, $h, static function (Constraint $constraint): void {
             $constraint->aspectRatio();
         });
 

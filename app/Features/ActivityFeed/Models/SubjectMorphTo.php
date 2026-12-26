@@ -20,7 +20,7 @@ use Override;
 final class SubjectMorphTo extends MorphTo
 {
     #[Override]
-    public function createModelByType($type)
+    public function createModelByType($type): Model
     {
         return parent::createModelByType(FeedEntry::TYPES[$type] ?? $type);
     }

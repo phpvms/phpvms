@@ -271,7 +271,7 @@ final readonly class BackfillAircraftHolds
     /**
      * @param Builder<Bid> $bids
      */
-    private function releaseBids($bids): void
+    private function releaseBids(Builder $bids): void
     {
         // Read first: after the update the query may no longer match its rows
         $userIds = (clone $bids)->pluck('user_id')->unique();
