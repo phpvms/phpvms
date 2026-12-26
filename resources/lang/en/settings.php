@@ -475,4 +475,7 @@ return [
             'description' => '',
         ],
     ],
+    'errors' => [
+        'bid_expiry_negative' => 'Bid expiry cannot be negative.',
+    ],
 ];

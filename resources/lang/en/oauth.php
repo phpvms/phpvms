@@ -48,4 +48,17 @@ return [
 
     // Legacy api key section
     'legacy_key_deprecated' => 'The API key is being replaced by scoped personal access tokens. Prefer creating a personal access token above.',
+    'scope'                 => [
+        'all'            => 'Full access to the entire API',
+        'airlines_read'  => 'Read airlines',
+        'airports_read'  => 'Read airports',
+        'assets_read'    => 'Read private assets (sounds, paintkits and the like)',
+        'fleet_read'     => 'Read fleet and aircraft',
+        'flights_read'   => 'Read flights, schedules and briefings',
+        'pireps_read'    => 'Read your PIREPs and their details',
+        'pireps_write'   => 'File and update PIREPs, and send ACARS data',
+        'user_read'      => 'Read your profile, fleet and PIREPs',
+        'bids_write'     => 'Create and remove flight bids',
+        'settings_write' => 'Update your account settings',
+    ],
 ];
