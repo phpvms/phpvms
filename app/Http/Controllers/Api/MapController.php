@@ -134,9 +134,11 @@ class MapController extends Controller
     private function rawFlownPoints(Pirep $pirep): array
     {
         // Past the cap, the newest points are kept, so the track still reaches the aircraft.
+        // Points without a sim time sort last: Postgres would put them first in a descending order.
         return Acars::query()
             ->forPirep($pirep->id)
             ->flightPath()
+            ->orderByRaw('sim_time is null')
             ->orderedBySimTime('desc')
             ->limit($this->maxTrackPoints)
             ->get(['lat', 'lon', 'altitude_msl', 'phase'])
