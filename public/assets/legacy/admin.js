@@ -2,12 +2,44 @@
 (function ($) {
   // Only decoration or gone: without these calls throwing, the rest of the page's script still runs.
   const noop = function () { return this; };
-  ['select2', 'iCheck', 'editable', 'datetimepicker', 'datepicker', 'bdatepicker', 'tooltip', 'popover', 'pjax',
+  ['select2', 'editable', 'datetimepicker', 'datepicker', 'bdatepicker', 'tooltip', 'popover', 'pjax',
     'collapse', 'button', 'alert', 'affix', 'carousel', 'scrollspy'].forEach((name) => { $.fn[name] = noop; });
   $.fn.select2.defaults = { set: noop };
   $.fn.editable.defaults = {};
   window.Pikaday = function () {};
   window.initPlugins = function () {};
+
+  // iCheck's events and its check/uncheck, on the native checkbox or radio.
+  $(document).on('change', '.phpvms-legacy :checkbox, .phpvms-legacy :radio', function () {
+    $(this).trigger('ifChanged').trigger(this.checked ? 'ifChecked' : 'ifUnchecked');
+  });
+  $.fn.iCheck = function (action) {
+    if (action === 'check' || action === 'uncheck') {
+      this.filter(action === 'check' ? ':not(:checked)' : ':checked').prop('checked', action === 'check').trigger('change');
+    }
+    return this;
+  };
+
+  // pjax swapped part of the page. A normal page load saves the same data.
+  $.pjax = {
+    submit(event) {
+      event.preventDefault();
+      const form = $(event.target).closest('form')[0];
+      const button = (event.originalEvent ?? event).submitter;
+      if (button?.name) {
+        $(form).append($('<input type="hidden">').attr({ name: button.name, value: button.value }));
+      }
+      // Not requestSubmit(), which would run the page's handler again. An input named "submit" hides form.submit.
+      HTMLFormElement.prototype.submit.call(form);
+    },
+    click(event) {
+      if (event.ctrlKey || event.metaKey || event.shiftKey) {
+        return;
+      }
+      event.preventDefault();
+      location.assign($(event.target).closest('a')[0].href);
+    },
+  };
 
   // A modal is a native popover: top layer, backdrop and Escape come with it.
   function toggleModal(el, show, relatedTarget) {
