@@ -242,12 +242,8 @@ class InstallAddonJob implements ShouldQueue
     private function recordFailure(string $reason, ?string $prior): void
     {
         $progress = InstallProgress::get($this->registryId);
-        $message = InstallProgress::fail($this->registryId, $reason);
         $note = $this->versionNote($prior, ($progress['status'] ?? null) === 'migrating');
-
-        if ($note !== '') {
-            $message = InstallProgress::fail($this->registryId, rtrim($message, '.').'. '.$note);
-        }
+        $message = InstallProgress::fail($this->registryId, $reason, $note);
 
         $this->notify(false, __('addon-manager::addons.'.(($progress['update'] ?? false) ? 'addon_update_failed' : 'addon_install_failed')), $message);
     }
@@ -261,7 +257,8 @@ class InstallAddonJob implements ShouldQueue
             return '';
         }
 
-        if ($prior !== null && $addon->version === $prior
+        // Already at the target before this run: a retry of a half done update.
+        if ($prior !== null && $addon->version === $prior && ltrim($prior, 'vV') !== ltrim($this->version, 'vV')
             && rescue(fn (): ?string => app(ManifestParser::class)->parse($addon->getPath())?->version, report: false) === $prior) {
             return __('addon-manager::addons.old_version_kept', ['version' => $prior])
                 .($migrating ? ' '.__('addon-manager::addons.database_not_undone') : '');

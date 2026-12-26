@@ -208,7 +208,7 @@ class Addons extends Page implements HasTable
 
         return view('addon-manager::filament.addons.head-metrics', [
             'listed'   => $this->tabCounts()[$this->activeTab] ?? $rows->count(),
-            'updates'  => $rows->where('update_available', true)->count(),
+            'updates'  => $rows->filter($this->needsUpdate(...))->count(),
             'disabled' => $rows->where('installed', true)->where('enabled', false)->count(),
         ]);
     }
@@ -305,6 +305,9 @@ class Addons extends Page implements HasTable
         }
 
         $this->showFailures();
+
+        // Also follow a run this page did not start, so its failure is shown when it ends.
+        $this->startedInstalls = $this->allEntries()->pluck('id')->filter(InstallProgress::isActive(...))->values()->all();
     }
 
     private const string FAILURE_ID = 'addon-failed:';
@@ -789,9 +792,15 @@ class Addons extends Page implements HasTable
         return app(AddonRegistry::class)->all()
             ->filter(function (Addon $addon) use ($lookup): bool {
                 $entry = $lookup->get(Str::lower($addon->registry_id ?: $addon->getName()));
+
+                if ($entry === null) {
+                    return false;
+                }
+
                 $latest = (string) ($entry['version'] ?? '');
 
-                return $entry !== null && $latest !== '' && app(CompatibilityEvaluator::class)->isNewer($latest, (string) $addon->version);
+                return (InstallProgress::get((string) $entry['registry_id'])['status'] ?? null) === 'error'
+                    || ($latest !== '' && app(CompatibilityEvaluator::class)->isNewer($latest, (string) $addon->version));
             })
             ->count();
     }
@@ -1073,6 +1082,8 @@ class Addons extends Page implements HasTable
                     (bool) ($data['remove_tables'] ?? false),
                 );
 
+                InstallProgress::clear($record['id']);
+
                 // Two outcomes, and they are genuinely different things: an
                 // uninstall, and a disable (a linked addon's files are not in the
                 // addon root). Reporting one as the other misdescribes what just
@@ -1259,6 +1270,8 @@ class Addons extends Page implements HasTable
 
                     return;
                 }
+
+                InstallProgress::clear((string) $addon->registry_id);
 
                 try {
                     app(RunAddonSetup::class)->handle($addon);

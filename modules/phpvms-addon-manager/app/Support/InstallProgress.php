@@ -52,14 +52,16 @@ class InstallProgress
     /**
      * Record why an install failed, safe to show: URLs keep only their host.
      *
+     * @param  string $note appended after the reason is shortened, so it is never cut off
      * @return string the message as stored
      */
-    public static function fail(string $registryId, string $reason): string
+    public static function fail(string $registryId, string $reason, string $note = ''): string
     {
         // A database error lists the connection and the bound values.
         $reason = Str::before($reason, ' (Connection: ');
         $reason = (string) preg_replace('#\b(https?://)(?:[^\s/@]*@)?([^\s/?\#:]+(?::\d+)?)[^\s"\')]*#i', '$1$2/…', $reason);
         $reason = Str::limit(trim($reason), 600);
+        $reason = $note === '' ? $reason : rtrim($reason, '.').'. '.$note;
 
         self::set($registryId, 'error', 100, $reason);
 

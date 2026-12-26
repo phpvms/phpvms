@@ -93,3 +93,34 @@ it('does not fail an install that is still waiting in the queue', function (): v
 
     expect(InstallProgress::get('acme/acars')['status'])->toBe('queued');
 });
+
+it('does not call a half done update the old version when the retry fails', function (): void {
+    Addon::query()->where('registry_id', 'acme/acars')->update(['version' => '0.9.12']);
+
+    Livewire::test(AddonsPage::class)->assertSet('startedInstalls', []);
+    InstallAddonJob::dispatchFor('acme/acars', '0.9.12', false, $this->admin->id);
+
+    expect(InstallProgress::get('acme/acars')['message'])->toContain('did not finish')->not->toContain('still installed');
+});
+
+it('keeps the version note behind a very long reason', function (): void {
+    expect(InstallProgress::fail('acme/acars', str_repeat('x', 900), 'Version 1 is still installed.'))
+        ->toEndWith('Version 1 is still installed.');
+});
+
+it('forgets the failure of a deleted add-on', function (): void {
+    InstallProgress::set('acme/acars', 'error', 100, 'Checksum mismatch', true);
+
+    Livewire::test(AddonsPage::class)->callAction(TestAction::make('delete')->table('acme/acars'));
+
+    expect(InstallProgress::get('acme/acars'))->toBeNull();
+});
+
+it('shows the failure of a run that was already going when the page opened', function (): void {
+    InstallProgress::set('acme/acars', 'installing', 60, 'Installing…', true);
+    $page = Livewire::test(AddonsPage::class);
+
+    InstallProgress::fail('acme/acars', 'Checksum mismatch');
+
+    $page->call('$refresh')->assertRedirect();
+});
