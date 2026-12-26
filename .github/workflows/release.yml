@@ -90,7 +90,7 @@ jobs:
         run: pnpm run build
 
       - name: Run Composer post-autoload scripts
-        run: composer dump-autoload
+        run: composer dump-autoload -o
 
       - name: Build distro
         run: .github/scripts/build.sh
