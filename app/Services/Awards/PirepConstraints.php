@@ -67,51 +67,51 @@ class PirepConstraints
     {
         return [
             'state' => SelectConstraint::make('state')
-                ->label('State')
+                ->label(__('awards.columns.pireps.state'))
                 ->options(PirepState::class)
                 ->multiple(),
             'status' => SelectConstraint::make('status')
-                ->label('Flight Phase')
+                ->label(__('awards.columns.pireps.status'))
                 ->options(PirepPhase::class)
                 ->multiple(),
             'source' => SelectConstraint::make('source')
-                ->label('Source')
+                ->label(__('awards.columns.pireps.source'))
                 ->options(PirepSource::class)
                 ->multiple()
                 ->nullable(),
             'sim_type' => SelectConstraint::make('sim_type')
-                ->label('Simulator')
+                ->label(__('awards.columns.pireps.sim_type'))
                 ->options(SimType::class)
                 ->multiple()
                 ->nullable(),
             'flight_type' => SelectConstraint::make('flight_type')
-                ->label('Flight Type')
+                ->label(__('awards.columns.pireps.flight_type'))
                 ->options(FlightType::class)
                 ->multiple(),
-            'dpt_airport_id' => SchemaConstraints::airport('dpt_airport_id', 'Departure Airport'),
-            'arr_airport_id' => SchemaConstraints::airport('arr_airport_id', 'Arrival Airport'),
-            'alt_airport_id' => SchemaConstraints::airport('alt_airport_id', 'Alternate Airport')
+            'dpt_airport_id' => SchemaConstraints::airport('dpt_airport_id', __('awards.columns.pireps.dpt_airport_id')),
+            'arr_airport_id' => SchemaConstraints::airport('arr_airport_id', __('awards.columns.pireps.arr_airport_id')),
+            'alt_airport_id' => SchemaConstraints::airport('alt_airport_id', __('awards.columns.pireps.alt_airport_id'))
                 ->nullable(),
             'level' => NumberConstraint::make('level')
-                ->label('Flight Level')
+                ->label(__('awards.columns.pireps.level'))
                 ->integer()
                 ->nullable(),
             'flight_time' => NumberConstraint::make('flight_time')
-                ->label('Flight Time (minutes)')
+                ->label(__('awards.columns.pireps.flight_time'))
                 ->integer()
                 ->nullable(),
             'planned_flight_time' => NumberConstraint::make('planned_flight_time')
-                ->label('Planned Flight Time (minutes)')
+                ->label(__('awards.columns.pireps.planned_flight_time'))
                 ->integer()
                 ->nullable(),
             'zfw' => NumberConstraint::make('zfw')
-                ->label('Zero Fuel Weight ('.config('phpvms.internal_units.mass').')')
+                ->label(__('awards.columns.pireps.zfw', ['unit' => config('phpvms.internal_units.mass')]))
                 ->nullable(),
             'landing_rate' => NumberConstraint::make('landing_rate')
-                ->label('Landing Rate (fpm)')
+                ->label(__('awards.columns.pireps.landing_rate'))
                 ->nullable(),
             'source_name' => TextConstraint::make('source_name')
-                ->label('ACARS Client')
+                ->label(__('awards.columns.pireps.source_name'))
                 ->nullable(),
         ];
     }

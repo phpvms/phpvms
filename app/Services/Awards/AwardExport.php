@@ -51,15 +51,15 @@ class AwardExport
             /** @var mixed $document */
             $document = json_decode($json, true, 512, JSON_THROW_ON_ERROR);
         } catch (JsonException $jsonException) {
-            throw new InvalidArgumentException('Award document is not valid JSON.', 0, $jsonException);
+            throw new InvalidArgumentException(__('awards.errors.invalid_json'), 0, $jsonException);
         }
 
         if (!is_array($document) || !is_string($document['name'] ?? null) || !is_array($document['conditions'] ?? null)) {
-            throw new InvalidArgumentException('Award document needs a name and a conditions tree.');
+            throw new InvalidArgumentException(__('awards.errors.missing_name_or_conditions'));
         }
 
         if (!AwardRule::isWellFormedTree($document['conditions'])) {
-            throw new InvalidArgumentException('Award document has a conditions tree the rule builder cannot read.');
+            throw new InvalidArgumentException(__('awards.errors.unreadable_conditions'));
         }
 
         $trigger = AwardTrigger::tryFrom((string) ($document['trigger'] ?? '')) ?? AwardTrigger::Pirep;
@@ -67,7 +67,7 @@ class AwardExport
         try {
             AwardRunService::assertCompiles(new Award(['trigger' => $trigger]), $document['conditions']);
         } catch (CriteriaCompilationFailed $criteriaCompilationFailed) {
-            throw new InvalidArgumentException('Award document has conditions that cannot be applied: '.$criteriaCompilationFailed->getMessage(), 0, $criteriaCompilationFailed);
+            throw new InvalidArgumentException(__('awards.errors.conditions_not_applied', ['error' => $criteriaCompilationFailed->getMessage()]), 0, $criteriaCompilationFailed);
         }
 
         $award = Award::create([

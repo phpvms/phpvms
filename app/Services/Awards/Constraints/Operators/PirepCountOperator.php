@@ -35,7 +35,7 @@ class PirepCountOperator extends PirepOperator
     #[Override]
     public function getLabel(): string
     {
-        return $this->isInverse() ? 'count is not' : 'count is';
+        return $this->isInverse() ? __('awards.operators.count_is_not') : __('awards.operators.count_is');
     }
 
     #[Override]
@@ -43,12 +43,10 @@ class PirepCountOperator extends PirepOperator
     {
         $count = $this->getNumericSetting(static::COUNT_NAME);
 
-        return trim(sprintf(
-            'PIREPs count is %s%s %s',
-            $this->isInverse() ? 'not ' : '',
-            strtolower($this->getComparisonLabel() ?? ''),
-            $count === null ? '' : (string) (int) $count,
-        ));
+        return trim((string) __($this->isInverse() ? 'awards.operators.pirep_count_summary_inverse' : 'awards.operators.pirep_count_summary', [
+            'comparison' => mb_strtolower($this->getComparisonLabel() ?? ''),
+            'count'      => $count === null ? '' : (string) (int) $count,
+        ]));
     }
 
     /**
@@ -61,7 +59,7 @@ class PirepCountOperator extends PirepOperator
             $this->getInnerRulesComponent(),
             $this->getComparisonComponent(),
             TextInput::make(static::COUNT_NAME)
-                ->label('Number of PIREPs')
+                ->label(__('awards.operators.number_of_pireps'))
                 ->numeric()
                 ->integer()
                 ->required()
