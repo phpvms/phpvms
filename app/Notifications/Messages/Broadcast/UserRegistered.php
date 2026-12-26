@@ -23,7 +23,7 @@ class UserRegistered extends Notification implements ShouldQueue
     /**
      * @return string[]
      */
-    public function via($notifiable): array
+    public function via(object $notifiable): array
     {
         return ['discord'];
     }
@@ -32,7 +32,7 @@ class UserRegistered extends Notification implements ShouldQueue
      * Send a Discord notification. The destination comes from the notifiable,
      * so this only builds content.
      */
-    public function toDiscord($notifiable): DiscordMessage
+    public function toDiscord(object $notifiable): DiscordMessage
     {
         return DiscordMessage::make()->embed(
             DiscordEmbed::make()
@@ -44,7 +44,7 @@ class UserRegistered extends Notification implements ShouldQueue
         );
     }
 
-    public function toArray($notifiable): array
+    public function toArray(object $notifiable): array
     {
         return [
             'user_id' => $this->user->id,

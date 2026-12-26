@@ -31,7 +31,7 @@ class InviteLink extends Notification
         return __('notifications.mail.invite.subject', ['app' => config('app.name')]);
     }
 
-    public function via($notifiable): array
+    public function via(object $notifiable): array
     {
         return ['mail'];
     }
@@ -39,7 +39,7 @@ class InviteLink extends Notification
     /**
      * Get the array representation of the notification.
      */
-    public function toArray($notifiable): array
+    public function toArray(object $notifiable): array
     {
         return [
             'invite_id' => $this->invite->id,
