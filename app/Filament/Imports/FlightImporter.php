@@ -208,8 +208,9 @@ class FlightImporter extends Importer
             'arr_airport_id' => self::airport($this->data['arr_airport'])->id,
         ];
 
-        // Only what the file has narrows the match, so a partial file can update.
-        foreach (['route_code', 'route_leg', 'days'] as $column) {
+        // Every identifying column the file has is part of the match; one it
+        // lacks is not, so a partial file can still update.
+        foreach (['route_code', 'route_leg', 'days', 'owner_type', 'owner_id'] as $column) {
             if (blank($this->columnMap[$column] ?? null)) {
                 continue;
             }
@@ -218,22 +219,12 @@ class FlightImporter extends Importer
             $match[$column] = $column === 'days' ? self::setDays($value) : (filled($value) ? $value : null);
         }
 
-        $bundleId = $this->data['bundle_id'] ?? null;
-
-        // Delete-first has no flight to move, so the same schedule in another
-        // bundle is another flight. Otherwise a changed bundle_id moves it.
-        if (self::isReplacing($this->options) && filled($bundleId)) {
-            $match['bundle_id'] = (int) $bundleId;
+        // A blank bundle_id is a placement for new flights, not an identity.
+        if (filled($this->data['bundle_id'] ?? null)) {
+            $match['bundle_id'] = (int) $this->data['bundle_id'];
         }
 
-        $count = Flight::withTrashed()->where($match)->count();
-
-        if ($count > 1 && filled($bundleId)) {
-            $match['bundle_id'] = (int) $bundleId;
-            $count = Flight::withTrashed()->where($match)->count() === 1 ? 1 : $count;
-        }
-
-        if ($count > 1) {
+        if (Flight::withTrashed()->where($match)->count() > 1) {
             throw new RowImportFailedException('More than one flight matches; add the route_code, route_leg and days columns.');
         }
 

@@ -369,6 +369,9 @@ Site owners:
   or country) fails its row. A country is a two-letter code or its name.
 - An airline or subfleet that does not exist is created. A hub that does not
   exist is looked up in the same way as a flight's airport.
+- A flight import matches on each identifying column in the file, `bundle_id`
+  included: a changed `bundle_id` adds a flight in that bundle, it does not move
+  one.
 - Imports and exports older than a month are removed.
 
 Addon authors:

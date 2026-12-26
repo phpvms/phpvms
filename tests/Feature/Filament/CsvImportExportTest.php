@@ -68,7 +68,7 @@ it('imports its own export back to the same data', function (string $model, stri
     'subfleets' => [Subfleet::class, SubfleetExporter::class, SubfleetImporter::class, []],
 ]);
 
-it('keeps the same schedule in two bundles apart when it replaces the flights', function (): void {
+it('keeps the same schedule in two bundles apart', function (array $options): void {
     $first = Flight::factory()->create();
     $second = $first->replicate();
     $second->bundle_id = FlightBundle::factory()->create()->id;
@@ -79,11 +79,21 @@ it('keeps the same schedule in two bundles apart when it replaces the flights', 
     // One by one, so the exporter may load their relations.
     $flights = Flight::pluck('id')->map(fn (string $id): Flight => Flight::findOrFail($id));
 
-    $result = importCsv(FlightImporter::class, exportCsv(FlightExporter::class, $flights), ['deletePrevious' => 'all']);
+    $file = exportCsv(FlightExporter::class, $flights);
+
+    // Without delete-first, an empty system is where one row could overwrite the other.
+    if ($options === []) {
+        Flight::query()->forceDelete();
+    }
+
+    $result = importCsv(FlightImporter::class, $file, $options);
 
     expect($result['errors'])->toBe([])
         ->and(Flight::pluck('bundle_id')->all())->toEqualCanonicalizing($bundles);
-});
+})->with([
+    'delete first' => [['deletePrevious' => 'all']],
+    'add only'     => [[]],
+]);
 
 function flightsCsv(string ...$rows): string
 {
