@@ -62,8 +62,8 @@ final class L2RangeMismatch implements LintRule
                 ruleId: self::ID,
                 severity: self::SEVERITY,
                 message: __('filament.routeforge.lint.l2_range_mismatch', [
-                    'distance'  => (int) $distance,
-                    'max_range' => (int) $maxRange,
+                    'distance' => (int) $distance,
+                    'range'    => (int) $maxRange,
                 ]),
                 rowIndex: $row->index,
                 details: [
