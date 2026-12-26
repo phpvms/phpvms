@@ -29,8 +29,10 @@ class EmailFailureReporter
         }
 
         Notification::make()
-            ->title('Email delivery failed')
-            ->body($message)
+            ->title(__('notifications.email_failure.title'))
+            ->body($recipient === null
+                ? __('notifications.email_failure.body', ['error' => $exception->getMessage()])
+                : __('notifications.email_failure.body_recipient', ['recipient' => $recipient, 'error' => $exception->getMessage()]))
             ->danger()
             ->sendToDatabase($admins);
     }

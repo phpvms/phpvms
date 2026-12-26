@@ -21,10 +21,15 @@ class PirepRejected extends Notification implements ShouldQueue
     ) {
 
         $this->setMailable(
-            'PIREP Rejected!',
+            $this->mailSubject(),
             'notifications.mail.pirep.rejected',
             ['pirep' => $this->pirep]
         );
+    }
+
+    protected function mailSubject(): string
+    {
+        return __('notifications.mail.pirep_rejected.subject');
     }
 
     public function via($notifiable): array

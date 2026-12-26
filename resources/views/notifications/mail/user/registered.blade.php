@@ -1,12 +1,12 @@
 @component('mail::message')
-  # Thanks for signing up, {{ $user->name }}!
+  # {{ __('notifications.mail.thanks_for_signing_up', ['name' => $user->name]) }}
 
-  Your account is ready to use.
+  {{ __('notifications.mail.user_registered.body') }}
 
   @component('mail::button', ['url' => url('/login')])
-    Visit your account now!
+    {{ __('notifications.mail.user_registered.button') }}
   @endcomponent
 
-  Thanks,<br>
-  Management, {{ config('app.name') }}
+  {{ __('notifications.mail.thanks') }}<br>
+  {{ __('notifications.mail.management', ['app' => config('app.name')]) }}
 @endcomponent

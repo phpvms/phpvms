@@ -1,17 +1,17 @@
 @component('mail::message')
-  # PIREP Rejected!
+  # {{ __('notifications.mail.pirep_rejected.title') }}
 
-  Your PIREP has been rejected
+  {{ __('notifications.mail.pirep_rejected.body') }}
   @if($pirep->comments->count() > 0)
-    ## Comments
+    ## {{ trans_choice('pireps.comment', 2) }}
     @foreach($pirep->comments as $comment)
       - {{ $comment->comment }}
     @endforeach
   @endif 
   @component('mail::button', ['url' => route('frontend.pireps.show', [$pirep->id])])
-    View PIREP
+    {{ __('pireps.view_pirep') }}
   @endcomponent
 
-  Thanks,<br>
+  {{ __('notifications.mail.thanks') }}<br>
   {{ config('app.name') }}
 @endcomponent

@@ -1,8 +1,8 @@
 @component('mail::message')
-  # Thanks for signing up, {{ $user->name }}!
+  # {{ __('notifications.mail.thanks_for_signing_up', ['name' => $user->name]) }}
 
-  You will be notified as soon as your account is approved!
+  {{ __('notifications.mail.user_pending.body') }}
 
-  Thanks,<br>
-  Management, {{ config('app.name') }}
+  {{ __('notifications.mail.thanks') }}<br>
+  {{ __('notifications.mail.management', ['app' => config('app.name')]) }}
 @endcomponent
