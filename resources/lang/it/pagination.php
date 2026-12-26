@@ -16,5 +16,6 @@ return [
 
     'previous' => '&laquo; Precedente',
     'next'     => 'Successiva &raquo;',
+    'showing'  => 'Risultati da :first a :last di :total',
 
 ];
