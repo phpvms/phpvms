@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Filament\Resources\Users\Pages\ListUsers;
+use App\Models\Role;
 use App\Models\User;
 use Livewire\Livewire;
 
@@ -14,4 +15,17 @@ it('lists users with their airline-derived ident without lazy loading', function
 
     Livewire::test(ListUsers::class)
         ->assertCanSeeTableRecords($users);
+});
+
+it('shows and filters users by role', function (): void {
+    $this->actingAs(createAdminUser());
+    $role = Role::factory()->create(['name' => 'simcharts', 'guard_name' => 'web']);
+    $member = User::factory()->create()->assignRole($role);
+    $outsider = User::factory()->create();
+
+    Livewire::test(ListUsers::class)
+        ->assertTableColumnStateSet('roles.name', ['simcharts'], $member)
+        ->filterTable('roles', [$role->id])
+        ->assertCanSeeTableRecords([$member])
+        ->assertCanNotSeeTableRecords([$outsider]);
 });
