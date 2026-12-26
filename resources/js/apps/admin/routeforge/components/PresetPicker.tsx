@@ -13,35 +13,17 @@
 
 import { useState } from "preact/hooks";
 
+import { t } from "../lib/i18n";
 import { form } from "../state/store";
 import {
-  FREQUENCY_PRESET_LABELS,
   FREQUENCY_PRESET_ORDER,
   frequencyPresetPatch,
-  ROUTE_PRESET_LABELS,
   ROUTE_PRESET_ORDER,
   routePresetPatch,
 } from "../lib/presets";
 import type { FrequencyPreset, RoutePreset } from "../state/types";
 import { Field, SELECT_CLASS } from "./Field";
 import { HelpModal, type HelpModalItem } from "./HelpModal";
-
-/**
- * Per-route-preset descriptions for the help modal. Keep in sync with
- * routePresetPatch() in lib/presets.ts — these explain the effective patch.
- */
-const ROUTE_PRESET_DESCRIPTIONS: Record<RoutePreset, string> = {
-  custom: "Keeps your current flight type and return-leg flag untouched.",
-  regional_spoke: "Short out-and-back sectors. Scheduled passenger with auto return legs.",
-  long_haul_daily:
-    "Long sectors flown every day. Scheduled passenger with auto return legs, all 7 days, fixed 08:00 departure.",
-  weekend_leisure:
-    "Leisure routes for Sat/Sun only. Scheduled passenger with auto return legs, weekends, 10:00 spread.",
-  cargo_night:
-    "Overnight freight operations. Cargo flight type, no return legs, redeye window starting 22:00.",
-  training: "Currency and training flights. Training flight type, no return legs.",
-  positioning: "Empty repositioning legs. Positioning flight type, no return legs.",
-};
 
 export type PresetPickerProps = {
   kind: "route" | "frequency";
@@ -74,18 +56,18 @@ function RoutePresetPicker() {
 
   const helpItems: HelpModalItem[] = ROUTE_PRESET_ORDER.map((p) => ({
     key: p,
-    label: ROUTE_PRESET_LABELS[p],
-    description: ROUTE_PRESET_DESCRIPTIONS[p],
+    label: t(`route_presets.${p}`),
+    description: t(`route_preset_help.${p}`),
   }));
 
   return (
     <>
       <Field
-        label="Route preset"
+        label={t("form.route_preset")}
         htmlFor="rf-route-preset"
-        hint="Prefills flight type, return-leg flag, and (when the name implies it) days + time strategy."
+        hint={t("form_hint.route_preset")}
         onHelpClick={() => setHelpOpen(true)}
-        helpAriaLabel="About route presets"
+        helpAriaLabel={t("help.route_presets")}
       >
         <select
           id="rf-route-preset"
@@ -95,15 +77,15 @@ function RoutePresetPicker() {
         >
           {ROUTE_PRESET_ORDER.map((p) => (
             <option key={p} value={p}>
-              {ROUTE_PRESET_LABELS[p]}
+              {t(`route_presets.${p}`)}
             </option>
           ))}
         </select>
       </Field>
       <HelpModal
         open={helpOpen}
-        title="Route preset"
-        subtitle="Each preset prefills the flight type and return-leg flag. Pick Custom to keep your current values."
+        title={t("form.route_preset")}
+        subtitle={t("help.route_presets_subtitle")}
         items={helpItems}
         currentKey={f.route_preset}
         onClose={() => setHelpOpen(false)}
@@ -128,10 +110,10 @@ function FrequencyPresetPicker() {
 
   return (
     <Field
-      label="Frequency preset"
+      label={t("form.frequency_preset")}
       htmlFor="rf-frequency-preset"
-      hint="Prefills the day-of-week mask and time strategy."
-      tooltip="Frequency presets set the operating days + time strategy in one click: Daily (all days, fixed time), Weekdays (Mon–Fri), Weekends, 3× weekly (M/W/F), Tue/Thu/Sat, Nightly weekdays, Training (always). Pick Custom to keep your current days mask and time strategy."
+      hint={t("form_hint.frequency_preset")}
+      tooltip={t("help.frequency_presets")}
     >
       <select
         id="rf-frequency-preset"
@@ -141,7 +123,7 @@ function FrequencyPresetPicker() {
       >
         {FREQUENCY_PRESET_ORDER.map((p) => (
           <option key={p} value={p}>
-            {FREQUENCY_PRESET_LABELS[p]}
+            {t(`frequency_presets.${p}`)}
           </option>
         ))}
       </select>

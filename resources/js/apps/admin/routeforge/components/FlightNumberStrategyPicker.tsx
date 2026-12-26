@@ -28,18 +28,12 @@
  * second input ("Base leg number") below it.
  */
 
+import { t } from "../lib/i18n";
 import { form } from "../state/store";
 import type { FlightNumberStrategy } from "../state/types";
 import { Field, INPUT_CLASS, SELECT_CLASS } from "./Field";
 
 type StrategyKind = FlightNumberStrategy["kind"];
-
-const STRATEGY_LABELS: Record<StrategyKind, string> = {
-  sequential: "Sequential (base, base+1, base+2, …)",
-  even_odd_by_direction: "Even/odd by direction (outbound even, return odd)",
-  same_number_incrementing_legs: "Same flight number, incrementing legs",
-  manual: "Manual (enter each row individually)",
-};
 
 const STRATEGY_ORDER: StrategyKind[] = [
   "sequential",
@@ -112,12 +106,12 @@ export function FlightNumberStrategyPicker() {
   return (
     <>
       <Field
-        label="Flight number strategy"
+        label={t("form.flight_number_strategy")}
         htmlFor="rf-fn-strategy"
         hint={
           returnsOff
-            ? 'Enable "Create return flights" to use the even/odd-by-direction strategy.'
-            : "Choose how flight numbers are assigned across generated rows."
+            ? t("flight_number_strategy.returns_off_hint")
+            : t("flight_number_strategy.hint")
         }
       >
         <select
@@ -128,16 +122,16 @@ export function FlightNumberStrategyPicker() {
         >
           {STRATEGY_ORDER.map((k) => (
             <option key={k} value={k} disabled={k === "even_odd_by_direction" && returnsOff}>
-              {STRATEGY_LABELS[k]}
+              {t(`flight_number_strategy.${k}`)}
             </option>
           ))}
         </select>
       </Field>
       {strat.kind !== "manual" && (
         <Field
-          label="Base flight number"
+          label={t("flight_number_strategy.base")}
           htmlFor="rf-fn-base"
-          hint="Starting number for the first generated row."
+          hint={t("flight_number_strategy.base_hint")}
         >
           <input
             id="rf-fn-base"
@@ -152,12 +146,12 @@ export function FlightNumberStrategyPicker() {
       )}
       {strat.kind === "same_number_incrementing_legs" && (
         <Field
-          label="Base leg number"
+          label={t("flight_number_strategy.base_leg")}
           htmlFor="rf-fn-base-leg"
           hint={
             isTour
-              ? "Tours always start at leg 1 — a tour bundle is bid as a contiguous 1..N chain."
-              : "First row gets this leg; subsequent rows increment by one."
+              ? t("flight_number_strategy.base_leg_tour_hint")
+              : t("flight_number_strategy.base_leg_hint")
           }
         >
           <input

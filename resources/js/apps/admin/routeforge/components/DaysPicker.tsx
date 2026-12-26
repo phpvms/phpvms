@@ -14,16 +14,17 @@
  * matters.
  */
 
+import { t } from "../lib/i18n";
 import { form } from "../state/store";
 
 const DAYS = [
-  { bit: 1 << 0, label: "Mon" },
-  { bit: 1 << 1, label: "Tue" },
-  { bit: 1 << 2, label: "Wed" },
-  { bit: 1 << 3, label: "Thu" },
-  { bit: 1 << 4, label: "Fri" },
-  { bit: 1 << 5, label: "Sat" },
-  { bit: 1 << 6, label: "Sun" },
+  { bit: 1 << 0, key: "mon" },
+  { bit: 1 << 1, key: "tue" },
+  { bit: 1 << 2, key: "wed" },
+  { bit: 1 << 3, key: "thu" },
+  { bit: 1 << 4, key: "fri" },
+  { bit: 1 << 5, key: "sat" },
+  { bit: 1 << 6, key: "sun" },
 ] as const;
 
 export function DaysPicker() {
@@ -50,19 +51,19 @@ export function DaysPicker() {
   return (
     <div class="mb-3">
       <div class="mb-1 flex items-center justify-between">
-        <span class="block text-sm font-medium text-(--ink-2)">Days</span>
+        <span class="block text-sm font-medium text-(--ink-2)">{t("form.days")}</span>
         <div class="flex gap-2 text-xs">
           <button type="button" class="text-primary-600 hover:underline" onClick={selectAll}>
-            All
+            {t("days.all")}
           </button>
           <span class="text-(--line-strong)">·</span>
           <button type="button" class="text-primary-600 hover:underline" onClick={clearAll}>
-            None
+            {t("days.none")}
           </button>
         </div>
       </div>
       <div class="flex flex-wrap gap-2">
-        {DAYS.map(({ bit, label }) => {
+        {DAYS.map(({ bit, key }) => {
           const checked = (mask & bit) !== 0;
           return (
             <label
@@ -80,18 +81,26 @@ export function DaysPicker() {
                 checked={checked}
                 onChange={() => toggle(bit)}
               />
-              <span>{label}</span>
+              <span>{t(`days.${key}`)}</span>
             </label>
           );
         })}
       </div>
       <p class="mt-1 text-xs text-(--ink-3)">
-        Bitmask {mask} (
-        {mask === 127 ? "every day" : mask === 0 ? "no days selected" : `${countBits(mask)}/7 days`}
-        ).
+        {t("days.summary", { mask, days: describeDays(mask) })}
       </p>
     </div>
   );
+}
+
+function describeDays(mask: number): string {
+  if (mask === 127) {
+    return t("days.every_day");
+  }
+  if (mask === 0) {
+    return t("days.no_days");
+  }
+  return t("days.some_days", { count: countBits(mask) });
 }
 
 function countBits(mask: number): number {

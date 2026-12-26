@@ -12,6 +12,8 @@
 
 import type { ComponentChildren } from "preact";
 
+import { t } from "../lib/i18n";
+
 export type HelpModalItem = {
   /** Stable key used for highlighting the current selection + React keys. */
   key: string;
@@ -65,7 +67,7 @@ export function HelpModal({ open, title, subtitle, items, currentKey, onClose }:
                     {item.label}
                     {isCurrent && (
                       <span class="rounded bg-primary-600 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-white">
-                        Selected
+                        {t("help.selected")}
                       </span>
                     )}
                   </div>
@@ -77,7 +79,7 @@ export function HelpModal({ open, title, subtitle, items, currentKey, onClose }:
         </div>
         <footer class="flex justify-end gap-2 border-t border-(--line) px-5 py-3">
           <button type="button" class="fi-btn fi-color-gray" onClick={onClose}>
-            Close
+            {t("lint_dialog_extra.close")}
           </button>
         </footer>
       </div>

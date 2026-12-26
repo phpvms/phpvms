@@ -14,6 +14,7 @@
 
 import { useEffect } from "preact/hooks";
 
+import { t } from "../lib/i18n";
 import { form } from "../state/store";
 
 export function ReturnFlightsToggle() {
@@ -24,9 +25,9 @@ export function ReturnFlightsToggle() {
   const returnsForced = enforcedReturns !== null;
   const returnsLockedReason =
     f.topology === "hub_and_spokes"
-      ? "Hub & Spokes always includes return legs."
+      ? t("returns.always")
       : f.topology === "tour"
-        ? "Tour mode does not produce return legs."
+        ? t("returns.never")
         : null;
   const displayChecked = enforcedReturns ?? f.create_returns;
 
@@ -67,11 +68,9 @@ export function ReturnFlightsToggle() {
           disabled={returnsForced}
           onChange={handleChange}
         />
-        <span class="font-medium">Create return flights</span>
+        <span class="font-medium">{t("returns.label")}</span>
       </label>
-      <p class="mt-1 text-xs text-(--ink-3)">
-        {returnsLockedReason ?? "Auto-paired outbound + return legs for every route."}
-      </p>
+      <p class="mt-1 text-xs text-(--ink-3)">{returnsLockedReason ?? t("returns.hint")}</p>
     </div>
   );
 }
