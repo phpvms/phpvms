@@ -16,12 +16,16 @@ class UserResource extends Resource
     #[Override]
     public function toArray($request)
     {
-        $this->resource->loadMissing(['identities', 'home_airport', 'current_airport']);
-        $identityIds = $this->resource->identities->pluck('provider_user_id', 'connection_id');
+        $this->resource->loadMissing(['home_airport', 'current_airport']);
 
         // Provider ids are private to the pilot and to user admins.
         $viewer = $request->user();
         $seesIds = $viewer !== null && ($viewer->id === $this->id || $viewer->can('view:user'));
+
+        // Only loaded for those who see them: lists like the live map would pay one query per pilot.
+        $identityIds = $seesIds
+            ? $this->resource->loadMissing('identities')->identities->pluck('provider_user_id', 'connection_id')
+            : collect();
 
         $res = [
             'id'                => $this->id,
