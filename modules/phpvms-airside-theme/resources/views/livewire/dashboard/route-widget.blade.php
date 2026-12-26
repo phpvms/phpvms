@@ -25,5 +25,5 @@
         </div>
     </div>
 @else
-    <div class="py-10 text-center text-xs text-dark-500 dark:text-dark-400">No position — set a home airport</div>
+    <div class="py-10 text-center text-xs text-dark-500 dark:text-dark-400">{{ __('airside.dashboard.no_position') }}</div>
 @endif

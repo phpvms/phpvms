@@ -16,7 +16,7 @@
         {{ $slot }}
         @if ($save)
             <x-slot:footer end>
-                <x-ts-button wire:click="save('{{ $save }}')" wire:loading.attr="disabled" wire:target="save" sm>Save</x-ts-button>
+                <x-ts-button wire:click="save('{{ $save }}')" wire:loading.attr="disabled" wire:target="save" sm>{{ __('comments.save') }}</x-ts-button>
             </x-slot:footer>
         @elseif (isset($footer))
             <x-slot:footer end>{{ $footer }}</x-slot:footer>

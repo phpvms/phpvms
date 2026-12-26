@@ -3,14 +3,14 @@
     <span class="text-[10px] font-medium tracking-wide text-dark-500 uppercase dark:text-dark-400">METAR</span>
 
     @if ($state === 'loading')
-        <span class="text-dark-500 dark:text-dark-400">Loading METAR…</span>
+        <span class="text-dark-500 dark:text-dark-400">{{ __('airside.shell.loading_metar') }}</span>
     @elseif ($state === 'missing-station')
-        <span class="text-dark-500 dark:text-dark-400">No station</span>
+        <span class="text-dark-500 dark:text-dark-400">{{ __('airside.shell.no_station') }}</span>
     @elseif ($state === 'missing')
-        <span class="text-dark-500 dark:text-dark-400">No METAR</span>
+        <span class="text-dark-500 dark:text-dark-400">{{ __('airside.shell.no_metar') }}</span>
     @elseif ($state === 'error')
-        <span class="text-dark-500 dark:text-dark-400">METAR unavailable</span>
-        <x-ts-button xs light wire:click="retry">Retry</x-ts-button>
+        <span class="text-dark-500 dark:text-dark-400">{{ __('airside.shell.metar_unavailable') }}</span>
+        <x-ts-button xs light wire:click="retry">{{ __('airside.weather.retry') }}</x-ts-button>
     @else
         <span class="max-w-xs truncate font-mono 2xl:max-w-md" title="{{ $metar }}">{{ $metar }}</span>
 
@@ -20,8 +20,8 @@
                 class="text-dark-500 dark:text-dark-400"
                 datetime="{{ $observed->toIso8601String() }}"
                 x-data
-                x-text="'Stale · ' + new Date($el.dateTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })"
-            >Stale · {{ $observed->format('H:i') }}</time>
+                x-text="@js(__('airside.shell.stale_at')).replace(':time', new Date($el.dateTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }))"
+            >{{ __('airside.shell.stale_at', ['time' => $observed->format('H:i')]) }}</time>
         @endif
     @endif
 </div>

@@ -22,7 +22,7 @@
         }
         $at = $at->utc();
 
-        return ($at->isSameDay(now('UTC')) ? 'Today' : $at->format('j M')).' '.$at->format('H:i').'Z';
+        return ($at->isSameDay(now('UTC')) ? __('airside.flights.today') : $at->format('j M')).' '.$at->format('H:i').'Z';
     };
     $level = fn (int $ft): string => $ft >= 18000 ? 'FL'.str_pad((string) intdiv($ft, 100), 3, '0', STR_PAD_LEFT) : number_format($ft).' ft';
 
@@ -64,7 +64,7 @@
                 <x-ts-badge color="secondary" light round class="vms-flight-pill tabular-nums">{{ number_format($summary->distanceNm) }} nm</x-ts-badge>
             @endif
             @if ($summary->blockTime)
-                <x-ts-badge color="secondary" light round class="vms-flight-pill tabular-nums">{{ $summary->blockTime }} block</x-ts-badge>
+                <x-ts-badge color="secondary" light round class="vms-flight-pill tabular-nums">{{ __('airside.flights.block_of', ['time' => $summary->blockTime]) }}</x-ts-badge>
             @endif
             @if ($flight->cruiseLevel !== null)
                 <x-ts-badge color="secondary" light round class="vms-flight-pill font-mono">FL{{ $flight->cruiseLevel }}</x-ts-badge>
@@ -73,18 +73,18 @@
                 <x-ts-badge color="secondary" light round class="vms-flight-pill">{{ $summary->routeCode }}</x-ts-badge>
             @endif
             @if ($ofp)
-                <x-ts-badge color="primary" light round class="vms-flight-pill vms-flight-pill--bid gap-1.5"><x-ts-icon name="phosphor.file-text.light" class="size-3.5" />OFP ready</x-ts-badge>
+                <x-ts-badge color="primary" light round class="vms-flight-pill vms-flight-pill--bid gap-1.5"><x-ts-icon name="phosphor.file-text.light" class="size-3.5" />{{ __('ui.ofp_ready') }}</x-ts-badge>
             @endif
         </div>
     </header>
 
     <div class="grid items-start gap-4 min-[1100px]:grid-cols-[minmax(0,1fr)_22.5rem]">
         <div class="grid min-w-0 gap-4">
-            <section class="vms-briefing-map rounded-(--vms-radius-lg) border border-gray-200 bg-white p-3.5 dark:border-dark-700 dark:bg-dark-800" aria-label="Route">
+            <section class="vms-briefing-map rounded-(--vms-radius-lg) border border-gray-200 bg-white p-3.5 dark:border-dark-700 dark:bg-dark-800" aria-label="{{ __('flights.route') }}">
                 <x-vms::flights.route-map :flight="$flight" :fixes="$briefing->plannedFixes" :overlay="false" />
             </section>
 
-            <section class="vms-briefing-timeline rounded-(--vms-radius-lg) border border-gray-200 bg-white py-2 pr-4 pl-2 sm:pr-7 sm:pl-4.5 dark:border-dark-700 dark:bg-dark-800" aria-label="Flight timeline">
+            <section class="vms-briefing-timeline rounded-(--vms-radius-lg) border border-gray-200 bg-white py-2 pr-4 pl-2 sm:pr-7 sm:pl-4.5 dark:border-dark-700 dark:bg-dark-800" aria-label="{{ __('airside.flights.timeline') }}">
                 <x-vms::timeline>
                     @foreach ($stacks as $stackIndex => $stack)
                         @php
@@ -93,10 +93,10 @@
                             $leadKind = $lead->kind;
                             $leadIsStation = $leadKind === BriefingItemKind::Station;
                             [$time, $caption, $offset] = match (true) {
-                                $leadIsStation && $lead->role === BriefingStationRole::Departure => [$flight->scheduledDeparture, 'departs', null],
-                                $leadIsStation && $lead->role === BriefingStationRole::Arrival => [$flight->scheduledArrival, 'arrives', null],
-                                $leadIsStation && $lead->role === BriefingStationRole::Alternate => [null, 'alternate', null],
-                                $leadKind === BriefingItemKind::Route => [$summary->blockTime, 'block', null],
+                                $leadIsStation && $lead->role === BriefingStationRole::Departure => [$flight->scheduledDeparture, __('airside.flights.departs'), null],
+                                $leadIsStation && $lead->role === BriefingStationRole::Arrival => [$flight->scheduledArrival, __('airside.flights.arrives'), null],
+                                $leadIsStation && $lead->role === BriefingStationRole::Alternate => [null, __('airside.flights.alternate_caption'), null],
+                                $leadKind === BriefingItemKind::Route => [$summary->blockTime, __('airside.flights.block_caption'), null],
                                 default => [null, null, $lead->offsetMinutes],
                             };
                             $node = match (true) {
@@ -137,11 +137,11 @@
                                     @if ($isStation && $item->role === BriefingStationRole::Departure)
                                         <dl class="vms-briefing-facts m-0 grid grid-cols-3 gap-3.5 sm:grid-cols-5">
                                             @foreach ([
-                                                'Distance' => $summary->distanceNm === null ? '—' : number_format($summary->distanceNm).' nm',
-                                                'Block' => $summary->blockTime ?? '—',
-                                                'Cruise' => $flight->cruiseLevel === null ? '—' : 'FL'.$flight->cruiseLevel,
-                                                'Subfleet' => $detail['subfleet'] ?? '—',
-                                                'Alternate' => $flight->alternate?->icao ?? 'None',
+                                                __('common.distance') => $summary->distanceNm === null ? '—' : number_format($summary->distanceNm).' nm',
+                                                __('pireps.block') => $summary->blockTime ?? '—',
+                                                __('airside.flights.cruise') => $flight->cruiseLevel === null ? '—' : 'FL'.$flight->cruiseLevel,
+                                                trans_choice('common.subfleet', 1) => $detail['subfleet'] ?? '—',
+                                                __('airside.flights.alternate') => $flight->alternate?->icao ?? __('airside.flights.none'),
                                             ] as $label => $value)
                                                 <div class="min-w-0">
                                                     <dt class="text-xs font-semibold text-dark-500 dark:text-dark-400">{{ $label }}</dt>
@@ -155,7 +155,7 @@
                                         <livewire:flights::airport-weather lazy :key="'briefing-weather-'.$stackIndex.'-'.$itemIndex.'-'.$item->anchor" :icao="$item->anchor" />
                                     @endif
                                 @elseif ($kind === BriefingItemKind::Route)
-                                    <div class="vms-briefing-route flex flex-wrap items-center gap-x-0.5 gap-y-1" aria-label="Filed route {{ $item->title }}">
+                                    <div class="vms-briefing-route flex flex-wrap items-center gap-x-0.5 gap-y-1" aria-label="{{ __('airside.flights.filed_route', ['route' => $item->title]) }}">
                                         @foreach (preg_split('/\s+/', trim($item->title)) ?: [] as $token)
                                             <x-ts-badge color="secondary" light round class="vms-flight-pill font-mono">{{ $token }}</x-ts-badge>
                                         @endforeach
@@ -185,18 +185,18 @@
                     @endforeach
 
                     @unless ($hasAlternate)
-                        <x-vms::timeline.entry caption="alternate" node="alt">
-                            <p class="m-0 text-[13.5px] text-dark-500 dark:text-dark-400">No alternate airport on this flight.</p>
+                        <x-vms::timeline.entry :caption="__('airside.flights.alternate_caption')" node="alt">
+                            <p class="m-0 text-[13.5px] text-dark-500 dark:text-dark-400">{{ __('airside.flights.no_alternate') }}</p>
                         </x-vms::timeline.entry>
                     @endunless
                 </x-vms::timeline>
             </section>
         </div>
 
-        <aside class="vms-briefing-rail grid gap-1 rounded-(--vms-radius-lg) border border-gray-200 bg-white p-2 min-[1100px]:sticky min-[1100px]:top-5 dark:border-dark-700 dark:bg-dark-800" aria-label="Before you fly">
+        <aside class="vms-briefing-rail grid gap-1 rounded-(--vms-radius-lg) border border-gray-200 bg-white p-2 min-[1100px]:sticky min-[1100px]:top-5 dark:border-dark-700 dark:bg-dark-800" aria-label="{{ __('airside.flights.before_you_fly') }}">
             <div class="px-4 pt-4 pb-3">
-                <h2 class="m-0 text-lg font-extrabold tracking-tight">Before you fly</h2>
-                <p class="m-0 mt-1 text-[13px] text-dark-500 dark:text-dark-400">{{ $done }} of 4 done.</p>
+                <h2 class="m-0 text-lg font-extrabold tracking-tight">{{ __('airside.flights.before_you_fly') }}</h2>
+                <p class="m-0 mt-1 text-[13px] text-dark-500 dark:text-dark-400">{{ __('airside.flights.steps_done', ['done' => $done, 'total' => count($steps)]) }}</p>
                 <div class="mt-3.5 grid grid-cols-4 gap-1" aria-hidden="true">
                     @foreach (array_values($steps) as $index => $isDone)
                         <span @class(['h-1 rounded-full', 'bg-primary-600 dark:bg-primary-400' => $isDone, 'bg-gray-200 dark:bg-dark-700' => ! $isDone])></span>
@@ -208,15 +208,15 @@
                 @php
                     $stepItems = [
                         ['key' => 'aircraft', 'number' => 1,
-                            'title' => $hasBid ? ($aircraft ? 'Aircraft assigned' : 'No aircraft chosen') : 'Choose an aircraft',
+                            'title' => $hasBid ? ($aircraft ? __('airside.flights.aircraft_assigned') : __('airside.flights.no_aircraft_chosen')) : __('airside.flights.choose_aircraft'),
                             'note' => $hasBid
-                                ? ($aircraft ? $aircraft->registration.' · '.($aircraft->subfleet?->name ?? $aircraft->icao) : 'This is a flight-only bid.')
-                                : ($unavailable ? ($summary->availabilityReason ?? 'This flight is unavailable.') : ($aircraftOptional ? 'Optional. Without one, the bid is for the flight only.' : null))],
+                                ? ($aircraft ? $aircraft->registration.' · '.($aircraft->subfleet?->name ?? $aircraft->icao) : __('airside.flights.flight_only_bid'))
+                                : ($unavailable ? ($summary->availabilityReason ?? __('airside.flights.flight_unavailable')) : ($aircraftOptional ? __('airside.flights.aircraft_optional') : null))],
                         ['key' => 'bid', 'number' => 2,
-                            'title' => $hasBid ? 'In your schedule' : 'Bid on this flight',
-                            'note' => $hasBid ? 'You are scheduled for this flight.' : ($unavailable ? null : ($canBid ? 'Places the bid with the chosen aircraft.' : 'Choose an aircraft first.'))],
-                        ['key' => 'ofp', 'number' => 3, 'title' => $ofp ? 'OFP generated' : 'Generate the OFP', 'note' => $ofp ? null : (! $policy->simbriefEnabled ? 'SimBrief is not enabled on this site.' : ($canPlanOfp ? 'SimBrief builds it. Its fixes fill in the timeline.' : 'Bid on the flight first.'))],
-                        ['key' => 'fly', 'number' => 4, 'title' => 'Fly', 'note' => null],
+                            'title' => $hasBid ? __('airside.flights.in_your_schedule') : __('airside.flights.bid_on_this_flight'),
+                            'note' => $hasBid ? __('airside.flights.you_are_scheduled') : ($unavailable ? null : ($canBid ? __('airside.flights.places_the_bid') : __('airside.flights.choose_aircraft_first')))],
+                        ['key' => 'ofp', 'number' => 3, 'title' => $ofp ? __('airside.ofp.generated') : __('airside.ofp.generate_the_ofp'), 'note' => $ofp ? null : (! $policy->simbriefEnabled ? __('airside.ofp.simbrief_disabled') : ($canPlanOfp ? __('airside.ofp.simbrief_builds_it') : __('airside.flights.bid_first')))],
+                        ['key' => 'fly', 'number' => 4, 'title' => __('airside.flights.fly'), 'note' => null],
                     ];
                 @endphp
                 @foreach ($stepItems as $step)
@@ -253,25 +253,25 @@
                                 />
                             @elseif ($step['key'] === 'bid' && ! $hasBid)
                                 @if ($unavailable)
-                                    <x-ts-button type="button" block disabled>Unavailable</x-ts-button>
+                                    <x-ts-button type="button" block disabled>{{ __('airside.flights.unavailable') }}</x-ts-button>
                                 @else
                                     @if ($this->failureMessage)
                                         <x-ts-alert color="red" light shadowless role="alert" data-failure="{{ $this->failureType }}">{{ $this->failureMessage }}</x-ts-alert>
                                     @endif
                                     <x-ts-button type="button" block wire:click="placeBid" wire:loading.attr="disabled" wire:target="placeBid" :disabled="! $canBid">
-                                        <span wire:loading.remove wire:target="placeBid">Bid on flight</span>
-                                        <span wire:loading wire:target="placeBid">Placing bid</span>
+                                        <span wire:loading.remove wire:target="placeBid">{{ __('airside.flights.bid_on_flight') }}</span>
+                                        <span wire:loading wire:target="placeBid">{{ __('airside.flights.placing_bid') }}</span>
                                     </x-ts-button>
                                 @endif
                             @elseif ($step['key'] === 'ofp')
                                 @if ($ofp)
                                     <dl class="vms-briefing-ofp m-0 grid grid-cols-2 gap-x-3.5 gap-y-2.5 rounded-xl border border-gray-200 p-3 dark:border-dark-700">
                                         @foreach ([
-                                            'Block fuel' => $ofp->blockFuel === null ? null : number_format($ofp->blockFuel).' '.$ofp->weightUnit,
-                                            'Air time' => $ofp->airTimeMinutes === null ? null : intdiv($ofp->airTimeMinutes, 60).':'.str_pad((string) ($ofp->airTimeMinutes % 60), 2, '0', STR_PAD_LEFT),
+                                            __('airside.flights.block_fuel') => $ofp->blockFuel === null ? null : number_format($ofp->blockFuel).' '.$ofp->weightUnit,
+                                            __('airside.flights.air_time') => $ofp->airTimeMinutes === null ? null : intdiv($ofp->airTimeMinutes, 60).':'.str_pad((string) ($ofp->airTimeMinutes % 60), 2, '0', STR_PAD_LEFT),
                                             'ZFW' => $ofp->zeroFuelWeight === null ? null : number_format($ofp->zeroFuelWeight).' '.$ofp->weightUnit,
-                                            'Runways' => ($ofp->departureRunway || $ofp->arrivalRunway) ? ($ofp->departureRunway ?? '—').' / '.($ofp->arrivalRunway ?? '—') : null,
-                                            'Aircraft' => $ofp->aircraftRegistration,
+                                            __('airports.runways') => ($ofp->departureRunway || $ofp->arrivalRunway) ? ($ofp->departureRunway ?? '—').' / '.($ofp->arrivalRunway ?? '—') : null,
+                                            __('common.aircraft') => $ofp->aircraftRegistration,
                                         ] as $label => $value)
                                             @if ($value !== null)
                                                 <div class="min-w-0">
@@ -281,13 +281,13 @@
                                             @endif
                                         @endforeach
                                     </dl>
-                                    <x-ts-button :href="$ofp->briefingUrl" wire:navigate light icon="phosphor.file-text.light">View OFP</x-ts-button>
+                                    <x-ts-button :href="$ofp->briefingUrl" wire:navigate light icon="phosphor.file-text.light">{{ __('airside.ofp.view') }}</x-ts-button>
                                 @elseif ($canPlanOfp)
-                                    <x-ts-button :href="$this->ofpPlanningUrl" wire:navigate light icon="phosphor.file-text.light">Generate OFP</x-ts-button>
+                                    <x-ts-button :href="$this->ofpPlanningUrl" wire:navigate light icon="phosphor.file-text.light">{{ __('airside.ofp.generate') }}</x-ts-button>
                                 @endif
                             @elseif ($step['key'] === 'fly')
                                 <div class="vms-briefing-fly grid gap-2.5">
-                                    <p class="m-0 text-[13px] text-dark-500 dark:text-dark-400">Start the flight from your client when the steps above are done.</p>
+                                    <p class="m-0 text-[13px] text-dark-500 dark:text-dark-400">{{ __('airside.flights.start_from_client') }}</p>
                                     <div class="flex flex-wrap items-center gap-2.5 not-has-[*]:hidden">
                                         <x-render-hook :hook="new \App\Hooks\Slots\SlotFlightActions($summary, $policy, auth()->user(), $bid, null)" />
                                     </div>

@@ -12,6 +12,6 @@
         <strong class="text-[13px]">{{ $aircraft->registration }} · {{ $aircraft->icaoType }}</strong>
         <span class="text-xs">{{ $aircraft->subfleetName }} · {{ $aircraft->airport?->icao ?? '' }}</span>
     @else
-        <strong class="text-[13px]">Aircraft not selected</strong>
+        <strong class="text-[13px]">{{ __('airside.bids.aircraft_not_selected') }}</strong>
     @endif
 </x-ts-card>

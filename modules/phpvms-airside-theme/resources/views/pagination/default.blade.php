@@ -3,7 +3,7 @@
     $link = 'inline-flex min-w-8 items-center justify-center rounded-md px-2 py-1.5 text-[13px] no-underline';
 @endphp
 @if ($paginator->hasPages())
-    <nav class="vms-pagination flex flex-wrap items-center justify-center gap-1" role="navigation" aria-label="Pagination">
+    <nav class="vms-pagination flex flex-wrap items-center justify-center gap-1" role="navigation" aria-label="{{ __('airside.common.pagination') }}">
         @if ($paginator->onFirstPage())
             <span class="{{ $link }} opacity-50" aria-disabled="true" aria-label="@lang('pagination.previous')"><span aria-hidden="true">‹</span></span>
         @else
@@ -20,7 +20,7 @@
                     @if ($page == $paginator->currentPage())
                         <span class="{{ $link }} font-semibold" aria-current="page">{{ $page }}</span>
                     @else
-                        <a href="{{ $url }}" class="{{ $link }}" aria-label="Page {{ $page }}" wire:navigate>{{ $page }}</a>
+                        <a href="{{ $url }}" class="{{ $link }}" aria-label="{{ __('airside.common.page', ['page' => $page]) }}" wire:navigate>{{ $page }}</a>
                     @endif
                 @endforeach
             @endif

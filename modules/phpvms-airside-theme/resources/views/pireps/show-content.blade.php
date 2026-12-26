@@ -20,37 +20,37 @@
     ['events' => $events, 'total' => $total] = PirepFlight::timeline($pirep->id);
     $hidden = count(array_filter($events, fn (array $event): bool => ! $event['key']));
     $tone = fn (?string $category): ?array => match ($category) {
-        'violation' => ['red', 'Rule'],
-        'milestone' => ['sky', 'Milestone'],
+        'violation' => ['red', __('airside.pireps.event_rule')],
+        'milestone' => ['sky', __('airside.pireps.event_milestone')],
         default     => null,
     };
 @endphp
 <div class="vms-pirep-content grid min-w-0 gap-4">
-    <x-ts-card scope="airside.widget" role="region" aria-label="Flown route" class="p-3.5!">
+    <x-ts-card scope="airside.widget" role="region" :aria-label="__('airside.pireps.flown_route')" class="p-3.5!">
         @if ($from)
             <div class="min-w-0" data-airside-island="route-map" wire:ignore>
                 <script type="application/json">{!! json_encode($map, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_SLASHES) !!}</script>
             </div>
         @else
             <div class="grid min-h-[180px] place-items-center rounded-md p-6 text-center text-sm text-dark-500 dark:text-dark-400" role="status">
-                Route map unavailable because airport coordinates are missing.
+                {{ __('airside.flights.map_unavailable') }}
             </div>
         @endif
     </x-ts-card>
 
     <section class="vms-pirep-timeline rounded-(--vms-radius-lg) border border-gray-200 bg-white dark:border-dark-700 dark:bg-dark-800" aria-labelledby="pirep-timeline-title" x-data="{ all: false }">
         <div class="flex flex-wrap items-center justify-between gap-3 border-b border-gray-200 px-5 py-3.5 dark:border-dark-700">
-            <h2 id="pirep-timeline-title" class="m-0 text-base font-extrabold tracking-tight">Timeline</h2>
+            <h2 id="pirep-timeline-title" class="m-0 text-base font-extrabold tracking-tight">{{ __('airside.pireps.timeline') }}</h2>
             @if ($hidden > 0)
                 <x-ts-button flat sm x-on:click="all = ! all" x-bind:aria-pressed="all">
-                    <span x-show="! all">{{ count($events) < $total ? 'Show '.count($events).' of '.$total.' events' : 'Show all '.$total.' events' }}</span>
-                    <span x-show="all" x-cloak>Key events only</span>
+                    <span x-show="! all">{{ count($events) < $total ? __('airside.pireps.show_some_events', ['count' => count($events), 'total' => $total]) : __('airside.pireps.show_all_events', ['total' => $total]) }}</span>
+                    <span x-show="all" x-cloak>{{ __('airside.pireps.key_events_only') }}</span>
                 </x-ts-button>
             @endif
         </div>
 
         @if ($events === [])
-            <p class="m-0 px-5 py-6 text-sm text-dark-500 dark:text-dark-400">No events were recorded for this flight.</p>
+            <p class="m-0 px-5 py-6 text-sm text-dark-500 dark:text-dark-400">{{ __('airside.pireps.no_events') }}</p>
         @else
             <div class="py-2 pr-4 pl-2 sm:pr-7 sm:pl-4.5">
                 <x-vms::timeline>
@@ -80,7 +80,7 @@
 
     @if (count($pirep->logs) > 0)
         <x-ts-card scope="airside.widget" role="region" aria-labelledby="pirep-log-title" class="px-5! py-4!">
-            <h2 id="pirep-log-title" class="m-0 text-base font-extrabold tracking-tight">ACARS log</h2>
+            <h2 id="pirep-log-title" class="m-0 text-base font-extrabold tracking-tight">{{ __('airside.pireps.acars_log') }}</h2>
             <ul class="m-0 mt-3 grid max-h-80 list-none gap-1 overflow-auto p-0">
                 @foreach ($pirep->logs as $entry)
                     <li class="flex gap-3 font-mono text-xs">

@@ -1,6 +1,6 @@
 @extends('app')
 
-@section('title', 'SimBrief flight planning')
+@section('title', __('airside.ofp.planning_title'))
 
 @php
     $flight = $planning?->flight ?? $aircraftSelection?->flight;
@@ -17,15 +17,15 @@
 @endphp
 
 @section('content')
-<x-vms::page name="simbrief-planning" label="SimBrief flight planning">
+<x-vms::page name="simbrief-planning" :label="__('airside.ofp.planning_title')">
     <div @if ($attemptData) data-airside-island="simbrief-attempt" data-state="ready" @endif class="grid gap-4">
         @if ($attemptData)
             <script type="application/json">{!! json_encode($attemptData, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR) !!}</script>
         @endif
 
-        <x-ts-link :href="$cancelUrl" :text="$flight ? 'Back to '.$flight->summary->callsign.' briefing' : 'Back to flight manifest'" icon="phosphor.arrow-left.light" sm class="w-fit" wire:navigate />
+        <x-ts-link :href="$cancelUrl" :text="$flight ? __('airside.ofp.back_to_briefing', ['callsign' => $flight->summary->callsign]) : __('airside.flights.back_to_manifest')" icon="phosphor.arrow-left.light" sm class="w-fit" wire:navigate />
 
-        <section class="vms-ofp-planning grid gap-6 rounded-(--vms-radius-lg) border border-gray-200 bg-white p-5 sm:p-7 dark:border-dark-700 dark:bg-dark-800" aria-label="Plan with SimBrief">
+        <section class="vms-ofp-planning grid gap-6 rounded-(--vms-radius-lg) border border-gray-200 bg-white p-5 sm:p-7 dark:border-dark-700 dark:bg-dark-800" aria-label="{{ __('airside.ofp.plan_with_simbrief') }}">
             @if ($flight)
                 <header class="flex flex-wrap items-center justify-between gap-4">
                     <div class="flex min-w-0 items-center gap-3.5">
@@ -37,7 +37,7 @@
                             @endif
                         </span>
                         <div class="min-w-0">
-                            <h1 class="m-0 text-2xl font-extrabold tracking-tight">Plan {{ $flight->summary->callsign }} with SimBrief</h1>
+                            <h1 class="m-0 text-2xl font-extrabold tracking-tight">{{ __('airside.ofp.plan_callsign', ['callsign' => $flight->summary->callsign]) }}</h1>
                             <p class="m-0 mt-1 text-sm text-dark-500 dark:text-dark-400">
                                 <span class="font-mono">{{ $flight->summary->dpt ?? '—' }} → {{ $flight->summary->arr ?? '—' }}</span>
                                 @if ($planning)
@@ -47,7 +47,7 @@
                         </div>
                     </div>
                     @if ($planning)
-                        <x-ts-badge color="gray" light round class="px-2.5! py-1! text-xs! font-semibold! uppercase" data-role="state-badge">ready</x-ts-badge>
+                        <x-ts-badge color="gray" light round class="px-2.5! py-1! text-xs! font-semibold! uppercase" data-role="state-badge">{{ __('airside.ofp.state_ready') }}</x-ts-badge>
                     @endif
                 </header>
             @endif
@@ -58,15 +58,15 @@
                 <div class="grid gap-3">
                     <dl class="m-0 grid gap-3 sm:grid-cols-2">
                         <div class="rounded-md p-3">
-                            <dt>Scheduled departure</dt>
-                            <dd class="m-0 mt-1 font-mono text-sm">{{ $flight->scheduledDeparture ?? 'Not scheduled' }}</dd>
+                            <dt>{{ __('airside.flights.scheduled_departure') }}</dt>
+                            <dd class="m-0 mt-1 font-mono text-sm">{{ $flight->scheduledDeparture ?? __('airside.flights.not_scheduled') }}</dd>
                         </div>
                         <div class="rounded-md p-3">
-                            <dt>Scheduled arrival</dt>
-                            <dd class="m-0 mt-1 font-mono text-sm">{{ $flight->scheduledArrival ?? 'Not scheduled' }}</dd>
+                            <dt>{{ __('airside.flights.scheduled_arrival') }}</dt>
+                            <dd class="m-0 mt-1 font-mono text-sm">{{ $flight->scheduledArrival ?? __('airside.flights.not_scheduled') }}</dd>
                         </div>
                     </dl>
-                    <p class="m-0 rounded-md p-3 font-mono text-sm leading-relaxed">{{ $flight->route ?: 'No route published' }}</p>
+                    <p class="m-0 rounded-md p-3 font-mono text-sm leading-relaxed">{{ $flight->route ?: __('airside.ofp.no_route_published') }}</p>
                 </div>
                 @if ($aircraftSelection)
                     <livewire:ofp::aircraft-selection
@@ -83,15 +83,15 @@
             <footer class="vms-ofp-planning-footer flex flex-wrap items-center justify-between gap-4 border-t border-gray-200 pt-5 dark:border-dark-700">
                 <p class="m-0 flex items-center gap-2 text-[13px] text-dark-500 dark:text-dark-400">
                     <x-ts-icon name="phosphor.info.light" class="size-4 shrink-0" />
-                    <span>When SimBrief finishes, you return to the flight with the OFP's fixes in the timeline.</span>
+                    <span>{{ __('airside.ofp.return_note') }}</span>
                 </p>
                 <div class="flex flex-wrap gap-2">
-                    <x-ts-button :href="$cancelUrl" wire:navigate color="gray" light>Cancel</x-ts-button>
+                    <x-ts-button :href="$cancelUrl" wire:navigate color="gray" light>{{ __('common.cancel') }}</x-ts-button>
                     @if ($planning)
-                        <x-ts-button type="button" color="slate" light data-role="retry" hidden>Check for completed OFP</x-ts-button>
-                        <x-ts-button type="button" data-role="generate">Generate OFP</x-ts-button>
+                        <x-ts-button type="button" color="slate" light data-role="retry" hidden>{{ __('airside.ofp.check_completed') }}</x-ts-button>
+                        <x-ts-button type="button" data-role="generate">{{ __('airside.ofp.generate') }}</x-ts-button>
                     @else
-                        <x-ts-button type="button" disabled>Generate OFP</x-ts-button>
+                        <x-ts-button type="button" disabled>{{ __('airside.ofp.generate') }}</x-ts-button>
                     @endif
                 </div>
             </footer>

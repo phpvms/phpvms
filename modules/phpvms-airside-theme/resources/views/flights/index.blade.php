@@ -1,5 +1,5 @@
 @extends('app')
-@section('title', 'Flights')
+@section('title', __('ui.nav_flights'))
 
 @section('content')
     <livewire:flights::flight-manifest />

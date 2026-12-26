@@ -19,7 +19,7 @@
 
     @if ($user)
         <x-slot:middle>
-            <div class="hidden min-w-0 items-center gap-5 lg:flex" aria-label="Dispatch status">
+            <div class="hidden min-w-0 items-center gap-5 lg:flex" aria-label="{{ __('airside.shell.dispatch_status') }}">
                 <span class="vms-dispatch-sep h-6 w-px shrink-0" aria-hidden="true"></span>
                 <x-vms::shell.flights :previous="$shell->previousFlight()" :next="$shell->nextFlight()" />
             </div>
@@ -27,7 +27,7 @@
     @endif
 
     <x-slot:right>
-        <div class="flex shrink-0 items-center gap-3 whitespace-nowrap" aria-label="Airline identity">
+        <div class="flex shrink-0 items-center gap-3 whitespace-nowrap" aria-label="{{ __('airside.shell.airline_identity') }}">
             <span class="min-w-0 text-right">
                 <span class="block truncate text-sm font-semibold">{{ $airline['name'] ?? $shell->appName() }}</span>
                 @if (! empty($airline['icao']) || ! empty($airline['iata']))

@@ -14,9 +14,9 @@
     $link = 'inline-flex size-8 items-center justify-center rounded-md text-[13px]';
 @endphp
 @if ($lastPage > 1)
-    <nav {{ $attributes->class('vms-logbook-pager flex flex-wrap items-center justify-center gap-1') }} aria-label="Pagination">
+    <nav {{ $attributes->class('vms-logbook-pager flex flex-wrap items-center justify-center gap-1') }} aria-label="{{ __('airside.common.pagination') }}">
         @if ($currentPage > 1)
-            <a href="{{ $url($currentPage - 1) }}" wire:navigate class="{{ $link }}" aria-label="Previous page" rel="prev"><span aria-hidden="true">‹</span></a>
+            <a href="{{ $url($currentPage - 1) }}" wire:navigate class="{{ $link }}" aria-label="{{ __('airside.common.previous_page') }}" rel="prev"><span aria-hidden="true">‹</span></a>
         @else
             <span class="{{ $link }} opacity-50" aria-disabled="true"><span aria-hidden="true">‹</span></span>
         @endif
@@ -29,12 +29,12 @@
             @if ($page === $currentPage)
                 <span class="{{ $link }} font-semibold" aria-current="page">{{ $page }}</span>
             @else
-                <a href="{{ $url($page) }}" wire:navigate class="{{ $link }}" aria-label="Page {{ $page }}">{{ $page }}</a>
+                <a href="{{ $url($page) }}" wire:navigate class="{{ $link }}" aria-label="{{ __('airside.common.page', ['page' => $page]) }}">{{ $page }}</a>
             @endif
         @endforeach
 
         @if ($currentPage < $lastPage)
-            <a href="{{ $url($currentPage + 1) }}" wire:navigate class="{{ $link }}" aria-label="Next page" rel="next"><span aria-hidden="true">›</span></a>
+            <a href="{{ $url($currentPage + 1) }}" wire:navigate class="{{ $link }}" aria-label="{{ __('airside.common.next_page') }}" rel="next"><span aria-hidden="true">›</span></a>
         @else
             <span class="{{ $link }} opacity-50" aria-disabled="true"><span aria-hidden="true">›</span></span>
         @endif

@@ -23,7 +23,7 @@
                 <x-ts-badge color="secondary" light round class="vms-flight-pill">{{ $pirep->pilotName }}@if ($pirep->pilotRank) · {{ $pirep->pilotRank }}@endif</x-ts-badge>
             @endif
             @if ($filed)
-                <x-ts-badge color="secondary" light round class="vms-flight-pill tabular-nums">Filed {{ $filed }}</x-ts-badge>
+                <x-ts-badge color="secondary" light round class="vms-flight-pill tabular-nums">{{ __('airside.pireps.filed_at', ['date' => $filed]) }}</x-ts-badge>
             @endif
             @if ($source)
                 <x-ts-badge color="secondary" light round class="vms-flight-pill">{{ $source }}</x-ts-badge>

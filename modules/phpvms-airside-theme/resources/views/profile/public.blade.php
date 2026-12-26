@@ -2,10 +2,10 @@
 @inject('shell', 'App\Features\Shell\ShellData')
 <div class="grid gap-4">
     <div class="grid grid-cols-2 gap-3 lg:grid-cols-4" data-profile-live="stats">
-        <x-ts-stats title="Total Hours"><span class="font-semibold tabular-nums text-cyan-600 dark:text-cyan-400 font-mono text-2xl">{{ $profile->flightTimeMinutes ?? '—' }}</span></x-ts-stats>
-        <x-ts-stats title="Flights"><span class="font-semibold tabular-nums text-green-600 dark:text-green-400 text-2xl">{{ $profile->flights ?? '—' }}</span></x-ts-stats>
-        <x-ts-stats title="Home"><span class="font-semibold tabular-nums text-primary-600 dark:text-primary-400 font-mono text-xl">{{ $profile->homeAirport?->icao ?? '—' }}</span></x-ts-stats>
-        <x-ts-stats title="Current"><span class="font-semibold tabular-nums text-amber-600 dark:text-amber-400 font-mono text-xl">{{ $profile->currentAirport?->icao ?? '—' }}</span></x-ts-stats>
+        <x-ts-stats :title="__('dashboard.total_hours')"><span class="font-semibold tabular-nums text-cyan-600 dark:text-cyan-400 font-mono text-2xl">{{ $profile->flightTimeMinutes ?? '—' }}</span></x-ts-stats>
+        <x-ts-stats :title="trans_choice('common.flight', 2)"><span class="font-semibold tabular-nums text-green-600 dark:text-green-400 text-2xl">{{ $profile->flights ?? '—' }}</span></x-ts-stats>
+        <x-ts-stats :title="__('airside.profile.home')"><span class="font-semibold tabular-nums text-primary-600 dark:text-primary-400 font-mono text-xl">{{ $profile->homeAirport?->icao ?? '—' }}</span></x-ts-stats>
+        <x-ts-stats :title="__('airside.profile.current')"><span class="font-semibold tabular-nums text-amber-600 dark:text-amber-400 font-mono text-xl">{{ $profile->currentAirport?->icao ?? '—' }}</span></x-ts-stats>
     </div>
 
     {{-- Left: the pilot's activity and details. Right: the routes map, awards and tours. --}}
@@ -14,16 +14,16 @@
             @php
                 $activity = app(\App\Features\ActivityFeed\Queries\Feed::class)->forUser(\App\Models\User::query()->findOrFail($profile->id), auth()->user());
             @endphp
-            <x-ts-card header="Activity" aria-label="Activity">
+            <x-ts-card :header="__('ui.activity')" :aria-label="__('ui.activity')">
                 @if ($activity === [])
-                    <p class="m-0 text-xs text-dark-500 dark:text-dark-400">No activity yet.</p>
+                    <p class="m-0 text-xs text-dark-500 dark:text-dark-400">{{ __('airside.profile.no_activity') }}</p>
                 @else
                     <x-vms::feed.timeline :events="$activity" />
                 @endif
             </x-ts-card>
 
             @if (count($profile->typeRatings))
-                <x-ts-card header="Type ratings" aria-label="Type ratings">
+                <x-ts-card :header="__('airside.profile.type_ratings')" :aria-label="__('airside.profile.type_ratings')">
                     <div class="flex flex-wrap gap-2">
                         @foreach ($profile->typeRatings as $rating)
                             <x-ts-badge color="slate" light lg>
@@ -37,7 +37,7 @@
 
             <div class="contents" data-profile-live="details">
             @if (count($profile->fields))
-                <x-ts-card header="Details" aria-label="Fields">
+                <x-ts-card :header="__('airside.flights.details')" :aria-label="trans_choice('common.field', 2)">
                     <dl class="grid gap-3 sm:grid-cols-2">
                         @foreach ($profile->fields as $field)
                             <div class="grid gap-0.5">
@@ -56,26 +56,26 @@
 
         <div class="grid min-w-0 gap-4">
             {{-- The last 50 distinct routes (islands/pilot-routes.ts, GET /api/pilots/{id}/routes); the button expands it and lets it pan and zoom. --}}
-            <div class="vms-pilot-routes min-w-0" data-airside-island="pilot-routes" data-url="{{ route('api.pilots.routes', ['id' => $profile->id]) }}" role="region" aria-label="Routes flown" wire:ignore>
+            <div class="vms-pilot-routes min-w-0" data-airside-island="pilot-routes" data-url="{{ route('api.pilots.routes', ['id' => $profile->id]) }}" role="region" aria-label="{{ __('airside.profile.routes_flown') }}" wire:ignore>
                 <script type="application/json">{!! json_encode($shell->map()->toArray(), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_SLASHES) !!}</script>
                 <div class="vms-pilot-routes__map" data-role="map"></div>
-                <x-ts-button color="secondary" light sm type="button" class="vms-pilot-routes__zoom" data-role="zoom" aria-expanded="false" aria-label="Expand the routes map">
+                <x-ts-button color="secondary" light sm type="button" class="vms-pilot-routes__zoom" data-role="zoom" aria-expanded="false" :aria-label="__('airside.profile.expand_routes_map')">
                     <span data-icon="expand"><x-vms::ui.icon name="corners-out" class="size-4" /></span>
                     <span data-icon="collapse"><x-vms::ui.icon name="corners-in" class="size-4" /></span>
                 </x-ts-button>
             </div>
             @airsideVite('resources/js/islands/pilot-routes.ts')
 
-            <x-ts-card aria-label="Awards">
+            <x-ts-card :aria-label="__('airside.profile.awards')">
                 <x-slot:header>
                     <div class="flex items-center justify-between gap-2">
-                        <h2 class="text-sm font-semibold">Awards &amp; merits</h2>
-                        <x-ts-badge color="slate" light :text="count($profile->awards).' earned'" />
+                        <h2 class="text-sm font-semibold">{{ __('airside.profile.awards_and_merits') }}</h2>
+                        <x-ts-badge color="slate" light :text="trans_choice('airside.profile.earned_count', count($profile->awards))" />
                     </div>
                 </x-slot:header>
 
                 @if (count($profile->awards) === 0)
-                    <p class="text-[13px]">No awards earned yet.</p>
+                    <p class="text-[13px]">{{ __('airside.profile.no_awards') }}</p>
                 @else
                     @php
                         // Reactions hang on the earned row, not on the award
@@ -84,7 +84,7 @@
                     @endphp
                     <div class="grid gap-3">
                         @foreach ($profile->awards as $award)
-                            <div id="award-{{ $earned[$award->id] ?? '' }}" class="flex scroll-mt-24 items-start gap-3 rounded-md p-3" aria-label="{{ $award->name }}, earned">
+                            <div id="award-{{ $earned[$award->id] ?? '' }}" class="flex scroll-mt-24 items-start gap-3 rounded-md p-3" aria-label="{{ __('airside.profile.award_earned', ['award' => $award->name]) }}">
                                 <span class="grid size-10 shrink-0 place-items-center overflow-hidden rounded-md">
                                     @if ($award->image)
                                         <img src="{{ $award->image }}" alt="" class="size-full object-contain" />
@@ -97,8 +97,8 @@
                                 </span>
                                 <div class="grid min-w-0 gap-0.5">
                                     <h3 class="text-[13px] font-semibold">{{ $award->name }}</h3>
-                                    <p class="text-xs">{{ $award->description ?? 'Qualifier unavailable' }}</p>
-                                    <span>Earned</span>
+                                    <p class="text-xs">{{ $award->description ?? __('airside.profile.qualifier_unavailable') }}</p>
+                                    <span>{{ __('airside.profile.earned') }}</span>
                                     @if (isset($earned[$award->id]))
                                         <div class="pt-1.5">
                                             <livewire:reactions::reaction-bar type="user_award" :target="$earned[$award->id]" :key="'reactions-award-'.$earned[$award->id]" />
@@ -111,20 +111,20 @@
                 @endif
             </x-ts-card>
 
-            <x-ts-card aria-label="Tours completed">
+            <x-ts-card :aria-label="__('airside.profile.tours_completed')">
                 <x-slot:header>
                     <div class="flex items-center justify-between gap-2">
-                        <h2 class="text-sm font-semibold">Tours completed</h2>
-                        <x-ts-badge color="slate" light :text="count($profile->tours).' completed'" />
+                        <h2 class="text-sm font-semibold">{{ __('airside.profile.tours_completed') }}</h2>
+                        <x-ts-badge color="slate" light :text="trans_choice('airside.profile.completed_count', count($profile->tours))" />
                     </div>
                 </x-slot:header>
 
                 @if (count($profile->tours) === 0)
-                    <p class="text-[13px]">No tours completed yet.</p>
+                    <p class="text-[13px]">{{ __('airside.profile.no_tours') }}</p>
                 @else
                     <div class="grid gap-3">
                         @foreach ($profile->tours as $tour)
-                            <div class="flex items-start gap-3 rounded-md p-3" aria-label="{{ $tour->name }}, completed">
+                            <div class="flex items-start gap-3 rounded-md p-3" aria-label="{{ __('airside.profile.tour_completed', ['tour' => $tour->name]) }}">
                                 <span class="grid size-10 shrink-0 place-items-center overflow-hidden rounded-full">
                                     @if ($tour->image)
                                         <img src="{{ $tour->image }}" alt="" class="size-full object-cover" />
@@ -134,9 +134,9 @@
                                 </span>
                                 <div class="grid min-w-0 gap-0.5">
                                     <h3 class="text-[13px] font-semibold">{{ $tour->name }}</h3>
-                                    <p class="text-xs">{{ $tour->legs }} {{ $tour->legs === 1 ? 'leg' : 'legs' }}</p>
+                                    <p class="text-xs">{{ trans_choice('airside.tours.leg_count', $tour->legs) }}</p>
                                     @if ($tour->completedAt)
-                                        <span>Completed {{ \Illuminate\Support\Carbon::parse($tour->completedAt)->utc()->format('M j, Y') }}</span>
+                                        <span>{{ __('airside.profile.completed_on', ['date' => \Illuminate\Support\Carbon::parse($tour->completedAt)->utc()->format('M j, Y')]) }}</span>
                                     @endif
                                 </div>
                             </div>

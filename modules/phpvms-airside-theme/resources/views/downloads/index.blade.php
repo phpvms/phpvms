@@ -3,7 +3,7 @@
 @section('title', trans_choice('common.download', 2))
 
 @section('content')
-    <x-vms::page name="downloads" label="Downloads">
+    <x-vms::page name="downloads" :label="trans_choice('common.download', 2)">
         <x-vms::page.header :title="trans_choice('common.download', 2)" />
 
         @if (! $grouped_files || count($grouped_files) === 0)
