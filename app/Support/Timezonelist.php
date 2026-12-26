@@ -42,13 +42,13 @@ class Timezonelist
     const WHITESPACE_SEP = '&nbsp;&nbsp;&nbsp;&nbsp;';
 
     /**
-     * Popular timezones
+     * Popular timezones, as identifier => translation key
      *
      * @var array
      */
     protected static $popularTimezones = [
-        'GMT' => 'GMT timezone',
-        'UTC' => 'UTC timezone',
+        'GMT' => 'common.timezones.gmt',
+        'UTC' => 'common.timezones.utc',
     ];
 
     /**
@@ -120,10 +120,10 @@ class Timezonelist
         // start select element
         $listbox = '<select name="'.$name.'"'.$attrSet.'>';
         // Add popular timezones
-        $listbox .= '<optgroup label="General">';
+        $listbox .= '<optgroup label="'.__('common.timezones.general').'">';
         foreach (self::$popularTimezones as $key => $value) {
             $selected_attr = ($selected === $key) ? ' selected="selected"' : '';
-            $listbox .= '<option value="'.$key.'" '.$selected_attr.'>'.$value.'</option>';
+            $listbox .= '<option value="'.$key.'" '.$selected_attr.'>'.__($value).'</option>';
         }
 
         $listbox .= '</optgroup>';
@@ -131,7 +131,7 @@ class Timezonelist
         foreach (self::$continents as $continent => $mask) {
             $timezones = DateTimeZone::listIdentifiers($mask);
             // start optgroup tag
-            $listbox .= '<optgroup label="'.$continent.'">';
+            $listbox .= '<optgroup label="'.__('common.timezones.'.strtolower($continent)).'">';
             // create option tags
             foreach ($timezones as $timezone) {
                 $selected_attr = ($selected === $timezone) ? ' selected="selected"' : '';
@@ -161,14 +161,14 @@ class Timezonelist
         $list = [];
         // Add popular timezones to list
         foreach (self::$popularTimezones as $key => $value) {
-            $list['General'][$key] = $value;
+            $list[__('common.timezones.general')][$key] = __($value);
         }
 
         // Add all timezone of continents to list
         foreach (self::$continents as $continent => $mask) {
             $timezones = DateTimeZone::listIdentifiers($mask);
             foreach ($timezones as $timezone) {
-                $list[$continent][$timezone] = self::formatTimezone($timezone, $continent, $htmlencode);
+                $list[__('common.timezones.'.strtolower($continent))][$timezone] = self::formatTimezone($timezone, $continent, $htmlencode);
             }
         }
 

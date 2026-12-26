@@ -81,7 +81,7 @@ class AssignmentDrawer extends Component
 
         if ($payload === null) {
             $this->state = 'error';
-            $this->fail('network', 'The flight could not be loaded. Check your connection and try again.');
+            $this->fail('network', __('flights.load_failed'));
             $this->dispatch('assignment-drawer.loaded');
 
             return;

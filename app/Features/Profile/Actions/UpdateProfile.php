@@ -138,7 +138,7 @@ final readonly class UpdateProfile
         Log::info('Uploading avatar to '.$path);
         $written = $disk->put($path, (string) $canvas->encode(strtolower($extension)));
         if (!$written) {
-            throw ValidationException::withMessages(['avatar' => 'The avatar could not be saved.']);
+            throw ValidationException::withMessages(['avatar' => __('profile.avatar_not_saved')]);
         }
 
         // Best-effort: buckets with ACLs disabled reject a visibility on write.

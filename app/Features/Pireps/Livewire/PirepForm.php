@@ -80,7 +80,7 @@ class PirepForm extends Component
             $this->pirepId = $pirep->id;
             $this->flightId = $pirep->flight_id;
         } else {
-            abort_if(setting('pireps.disable_manual', false), 405, 'Manual PIREP filing is disabled.');
+            abort_if(setting('pireps.disable_manual', false), 405, __('pireps.manual_disabled'));
 
             $pirep = new Pirep();
 
@@ -323,7 +323,7 @@ class PirepForm extends Component
 
         app(PirepService::class)->delete($pirep);
 
-        Flash::success('PIREP deleted!');
+        Flash::success(__('pireps.pirep_deleted'));
 
         $this->redirectRoute('frontend.pireps.index', navigate: true);
     }
@@ -338,7 +338,7 @@ class PirepForm extends Component
         $user = $this->pilot();
         $pirep = $this->pirep;
 
-        abort_if($pirep === null && setting('pireps.disable_manual', false), 405, 'Manual PIREP filing is disabled.');
+        abort_if($pirep === null && setting('pireps.disable_manual', false), 405, __('pireps.manual_disabled'));
         abort_if($pirep !== null && $pirep->read_only, 403);
 
         $this->resetErrorBag('filing');
@@ -368,7 +368,7 @@ class PirepForm extends Component
             return;
         }
 
-        Flash::success($mode === 'submit' ? 'PIREP submitted!' : 'PIREP saved successfully.');
+        Flash::success($mode === 'submit' ? __('pireps.pirep_submitted') : __('pireps.pirep_saved'));
 
         $this->redirectRoute('frontend.pireps.show', [$saved->id], navigate: true);
     }
@@ -433,7 +433,7 @@ class PirepForm extends Component
         $pirep = Pirep::with(['dpt_airport', 'arr_airport', 'alt_airport', 'fares', 'aircraft.subfleet.fares'])->find($id);
 
         abort_if($pirep === null, 404);
-        abort_unless($pirep->user_id === $this->pilot()->id, 403, "Cannot edit someone else's PIREP!");
+        abort_unless($pirep->user_id === $this->pilot()->id, 403, __('pireps.not_owner'));
 
         return $pirep;
     }

@@ -13,47 +13,16 @@ use App\Support\Metar;
  */
 final readonly class DescribeMetar
 {
-    private const array COMPASS = [
-        'northerly', 'north-easterly', 'easterly', 'south-easterly',
-        'southerly', 'south-westerly', 'westerly', 'north-westerly',
-    ];
+    /** Lowercase codes of the translations under `airports.metar`. */
+    private const array COMPASS = ['n', 'ne', 'e', 'se', 's', 'sw', 'w', 'nw'];
 
-    private const array SKY = [
-        'FEW' => 'Few clouds',
-        'SCT' => 'Scattered clouds',
-        'BKN' => 'Broken clouds',
-        'OVC' => 'Overcast',
-        'VV'  => 'Sky obscured',
-    ];
+    private const array SKY = ['FEW', 'SCT', 'BKN', 'OVC', 'VV'];
 
-    private const array CHARACTERISTICS = [
-        'MI' => 'shallow',
-        'PR' => 'partial',
-        'BC' => 'patches of',
-        'DR' => 'low drifting',
-        'BL' => 'blowing',
-        'FZ' => 'freezing',
-    ];
+    private const array CHARACTERISTICS = ['MI', 'PR', 'BC', 'DR', 'BL', 'FZ'];
 
     private const array TYPES = [
-        'DZ' => 'drizzle',
-        'RA' => 'rain',
-        'SN' => 'snow',
-        'SG' => 'snow grains',
-        'IC' => 'ice crystals',
-        'PE' => 'ice pellets',
-        'GR' => 'hail',
-        'GS' => 'small hail',
-        'UP' => 'precipitation',
-        'BR' => 'mist',
-        'FG' => 'fog',
-        'FU' => 'smoke',
-        'VA' => 'volcanic ash',
-        'DU' => 'dust',
-        'SA' => 'sand',
-        'HZ' => 'haze',
-        'SQ' => 'squalls',
-        'FC' => 'funnel cloud',
+        'DZ', 'RA', 'SN', 'SG', 'IC', 'PE', 'GR', 'GS', 'UP',
+        'BR', 'FG', 'FU', 'VA', 'DU', 'SA', 'HZ', 'SQ', 'FC',
     ];
 
     public function handle(Metar $metar, ?float $lat = null, ?float $lon = null): MetarDescriptionData
@@ -65,7 +34,7 @@ final readonly class DescribeMetar
         $wind = $this->wind($metar);
 
         if ($metar->result['station'] === null && $layers === [] && $wind === null && $temperature === null && $metar->result['cavok'] !== true) {
-            return new MetarDescriptionData('not-available-fill', 'Weather unavailable.', $category);
+            return new MetarDescriptionData('not-available-fill', __('airports.metar.unavailable'), $category);
         }
 
         $isDay = $this->isDay($metar, $lat, $lon);
@@ -107,7 +76,7 @@ final readonly class DescribeMetar
 
         foreach (is_array($metar->clouds) ? $metar->clouds : [] as $cloud) {
             $amount = $cloud['amount'] ?? null;
-            if (!isset(self::SKY[$amount]) || $cloud['height'] === null) {
+            if (!in_array($amount, self::SKY, true) || $cloud['height'] === null) {
                 continue;
             }
 
@@ -149,14 +118,16 @@ final readonly class DescribeMetar
     {
         $layer = $metar->result['cavok'] === true ? null : $this->skyLayer($layers);
         if ($layer === null) {
-            return 'Clear skies';
+            return __('airports.metar.sky.clear');
         }
+
+        $sky = __('airports.metar.sky.'.strtolower($layer['amount']));
 
         if ($layer['ft'] === null) {
-            return self::SKY[$layer['amount']];
+            return $sky;
         }
 
-        return self::SKY[$layer['amount']].' at '.number_format($layer['ft']).' ft';
+        return __('airports.metar.sky_at', ['sky' => $sky, 'height' => number_format($layer['ft'])]);
     }
 
     private function wind(Metar $metar): ?string
@@ -168,21 +139,24 @@ final readonly class DescribeMetar
 
         $knots = (int) round($speed->toUnit('knots'));
         if ($knots === 0) {
-            return 'Wind calm';
+            return __('airports.metar.wind_calm');
         }
 
         if ($metar->result['wind_direction_varies'] === true) {
-            $text = 'Wind variable at '.$knots.' knots';
+            $text = __('airports.metar.wind_variable', ['speed' => $knots]);
         } elseif ($metar->wind_direction === null) {
-            $text = 'Wind at '.$knots.' knots';
+            $text = __('airports.metar.wind', ['speed' => $knots]);
         } else {
             $compass = self::COMPASS[(int) round($metar->wind_direction / 45) % 8];
-            $text = 'Wind '.$compass.' at '.$knots.' knots';
+            $text = __('airports.metar.wind_from', [
+                'direction' => __('airports.metar.compass.'.$compass),
+                'speed'     => $knots,
+            ]);
         }
 
         $gust = $metar->result['wind_gust_speed'];
         if ($gust !== null) {
-            $text .= ', gusting '.(int) round($gust->toUnit('knots')).' knots';
+            $text = __('airports.metar.gusting', ['wind' => $text, 'speed' => (int) round($gust->toUnit('knots'))]);
         }
 
         return $text;
@@ -196,38 +170,38 @@ final readonly class DescribeMetar
         $phrases = [];
 
         foreach ($groups as $group) {
-            $types = array_map(static fn (string $code): string => self::TYPES[$code] ?? $code, $group['types'] ?? []);
+            $types = array_map(
+                static fn (string $code): string => in_array($code, self::TYPES, true) ? __('airports.metar.type.'.strtolower($code)) : $code,
+                $group['types'] ?? [],
+            );
             $characteristic = $group['characteristics'] ?? null;
-            $thunderstorm = $characteristic === 'TS';
-            $showers = $characteristic === 'SH';
 
-            $words = [];
-            $words[] = match ($group['intensity'] ?? '') {
-                '-'     => 'light',
-                '+'     => 'heavy',
-                default => null,
-            };
-
-            if ($characteristic !== null && isset(self::CHARACTERISTICS[$characteristic])) {
-                $words[] = self::CHARACTERISTICS[$characteristic];
+            $phrase = implode(' '.__('airports.metar.and').' ', $types);
+            if ($characteristic === 'TS') {
+                $phrase = $phrase === ''
+                    ? __('airports.metar.thunderstorm')
+                    : __('airports.metar.thunderstorm_with', ['weather' => $phrase]);
+            } elseif ($characteristic === 'SH') {
+                $phrase = $phrase === ''
+                    ? __('airports.metar.showers')
+                    : __('airports.metar.showers_of', ['weather' => $phrase]);
             }
 
-            $body = implode(' and ', $types);
-            if ($thunderstorm) {
-                $words[] = $body === '' ? 'thunderstorm' : 'thunderstorm with '.$body;
-            } elseif ($showers) {
-                $words[] = $body === '' ? 'showers' : $body.' showers';
-            } elseif ($body !== '') {
-                $words[] = $body;
+            if (in_array($characteristic, self::CHARACTERISTICS, true)) {
+                $phrase = __('airports.metar.characteristic.'.strtolower($characteristic), ['weather' => $phrase]);
             }
 
-            $phrase = trim(implode(' ', array_filter($words)));
+            $phrase = trim(match ($group['intensity'] ?? '') {
+                '-'     => __('airports.metar.intensity.light', ['weather' => $phrase]),
+                '+'     => __('airports.metar.intensity.heavy', ['weather' => $phrase]),
+                default => $phrase,
+            });
             if ($phrase === '') {
                 continue;
             }
 
             if (($group['intensity'] ?? '') === 'VC') {
-                $phrase .= ' in the vicinity';
+                $phrase = __('airports.metar.vicinity', ['weather' => $phrase]);
             }
 
             $phrases[] = $phrase;

@@ -28,7 +28,7 @@ final readonly class ForceReleaseAircraft
     public function handle(Aircraft $aircraft, User $actingUser): void
     {
         if (!$actingUser->hasRole(Role::superAdminName())) {
-            throw new AuthorizationException('Only the super admin can release an aircraft hold.');
+            throw new AuthorizationException(__('aircraft.release_hold_denied'));
         }
 
         $previous = $this->writer->replace(

@@ -105,14 +105,14 @@ class AircraftSelection extends Component
         $aircraft = app(EligibleAircraft::class)->for($flight, $user)->whereKey($aircraftId)->first();
 
         if (!$aircraft instanceof Aircraft) {
-            $this->failure = 'This aircraft is no longer eligible. Refresh the aircraft list.';
+            $this->failure = __('bids.aircraft_ineligible');
             unset($this->aircraft);
 
             return;
         }
 
         if (blank($aircraft->subfleet->simbrief_type) && blank($aircraft->icao)) {
-            $this->failure = SimBriefPlanningService::MISSING_TYPE;
+            $this->failure = __(SimBriefPlanningService::MISSING_TYPE);
 
             return;
         }
@@ -132,7 +132,7 @@ class AircraftSelection extends Component
 
             return;
         } catch (ValidationException $exception) {
-            $this->failure = collect($exception->errors())->flatten()->first() ?? 'The aircraft could not be assigned to this bid.';
+            $this->failure = collect($exception->errors())->flatten()->first() ?? __('bids.assign_failed');
 
             return;
         }

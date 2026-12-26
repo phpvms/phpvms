@@ -111,7 +111,7 @@ final readonly class PlaceBid
 
             if ((bool) setting('operations.block_aircraft', false) && $lockedAircraft === null) {
                 throw ValidationException::withMessages([
-                    'aircraftId' => 'Select an eligible aircraft before placing this bid.',
+                    'aircraftId' => __('bids.select_eligible_aircraft'),
                 ]);
             }
 

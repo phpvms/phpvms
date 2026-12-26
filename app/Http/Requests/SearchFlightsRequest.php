@@ -139,24 +139,24 @@ class SearchFlightsRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'search.max'            => 'The search field must not exceed 255 characters.',
-            'flight_number.integer' => 'The flight number must be a whole number.',
-            'callsign.max'          => 'The callsign must not exceed 32 characters.',
-            'flight_type.max'       => 'The flight type must not exceed 8 characters.',
-            'route_code.max'        => 'The route code must not exceed 8 characters.',
-            'dpt_airport_id.max'    => 'The departure airport ID must not exceed 16 characters.',
-            'dep_icao.max'          => 'The departure ICAO must not exceed 8 characters.',
-            'arr_airport_id.max'    => 'The arrival airport ID must not exceed 16 characters.',
-            'arr_icao.max'          => 'The arrival ICAO must not exceed 8 characters.',
-            'icao_type.max'         => 'The ICAO type must not exceed 8 characters.',
-            'dgt.min'               => 'The minimum distance must be 0 or greater.',
-            'dlt.min'               => 'The maximum distance must be 0 or greater.',
-            'tgt.min'               => 'The minimum flight time must be 0 or greater.',
-            'tlt.min'               => 'The maximum flight time must be 0 or greater.',
-            'orderBy.max'           => 'The orderBy field must not exceed 255 characters.',
-            'sortedBy.max'          => 'The sortedBy field must not exceed 255 characters.',
-            'page.min'              => 'The page must be at least 1.',
-            'limit.min'             => 'The limit must be at least 1.',
+            'search.max'            => __('flights.search_errors.search_max'),
+            'flight_number.integer' => __('flights.search_errors.flight_number_integer'),
+            'callsign.max'          => __('flights.search_errors.callsign_max'),
+            'flight_type.max'       => __('flights.search_errors.flight_type_max'),
+            'route_code.max'        => __('flights.search_errors.route_code_max'),
+            'dpt_airport_id.max'    => __('flights.search_errors.dpt_airport_id_max'),
+            'dep_icao.max'          => __('flights.search_errors.dep_icao_max'),
+            'arr_airport_id.max'    => __('flights.search_errors.arr_airport_id_max'),
+            'arr_icao.max'          => __('flights.search_errors.arr_icao_max'),
+            'icao_type.max'         => __('flights.search_errors.icao_type_max'),
+            'dgt.min'               => __('flights.search_errors.dgt_min'),
+            'dlt.min'               => __('flights.search_errors.dlt_min'),
+            'tgt.min'               => __('flights.search_errors.tgt_min'),
+            'tlt.min'               => __('flights.search_errors.tlt_min'),
+            'orderBy.max'           => __('flights.search_errors.order_by_max'),
+            'sortedBy.max'          => __('flights.search_errors.sorted_by_max'),
+            'page.min'              => __('flights.search_errors.page_min'),
+            'limit.min'             => __('flights.search_errors.limit_min'),
         ];
     }
 
@@ -171,7 +171,7 @@ class SearchFlightsRequest extends FormRequest
             $candidate = $lowercase ? strtolower($part) : $part;
 
             if (!in_array($candidate, $allowed, true)) {
-                $fail(sprintf('The %s field is invalid.', $attribute));
+                $fail(__('flights.search_errors.invalid_field', ['field' => $attribute]));
 
                 return;
             }

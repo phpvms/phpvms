@@ -63,17 +63,18 @@ class DownloadController extends Controller
             if (isset($obj)) {
                 $category = explode('\\', $class);
                 $category = end($category);
+                $label = trans_choice('common.'.strtolower($category), 1);
 
                 if ($category == 'Aircraft' && $airlines > 1) {
-                    $group_name = $category.' > '.$obj->subfleet->airline->name.' '.$obj->icao.' '.$obj->registration;
+                    $group_name = $label.' > '.$obj->subfleet->airline->name.' '.$obj->icao.' '.$obj->registration;
                 } elseif ($category == 'Aircraft') {
-                    $group_name = $category.' > '.$obj->icao.' '.$obj->registration;
+                    $group_name = $label.' > '.$obj->icao.' '.$obj->registration;
                 } elseif ($category == 'Airport') {
-                    $group_name = $category.' > '.$obj->icao.' : '.$obj->name.' ('.$obj->country.')';
+                    $group_name = $label.' > '.$obj->icao.' : '.$obj->name.' ('.$obj->country.')';
                 } elseif ($category == 'Subfleet' && $airlines > 1) {
-                    $group_name = $category.' > '.$obj->airline->name.' '.$obj->name;
+                    $group_name = $label.' > '.$obj->airline->name.' '.$obj->name;
                 } else {
-                    $group_name = $category.' > '.$obj->name;
+                    $group_name = $label.' > '.$obj->name;
                 }
 
                 $regrouped_files[$group_name] = $files;
@@ -85,7 +86,7 @@ class DownloadController extends Controller
             $downloadUrl = DB::table('vmsacars_config')->where(['id' => 'download_url'])->first();
             if (!empty($downloadUrl) && !empty($downloadUrl->value)) {
                 $regrouped_files['ACARS'] = collect([
-                    new File(['id' => 'vmsacars', 'name' => 'ACARS Client', 'disk' => null, 'path' => $downloadUrl->value]),
+                    new File(['id' => 'vmsacars', 'name' => __('downloads.acars_client'), 'disk' => null, 'path' => $downloadUrl->value]),
                 ]);
             }
         }
@@ -129,7 +130,7 @@ class DownloadController extends Controller
         /** @var ?File $file */
         $file = File::find($id);
         if (!$file) {
-            Flash::error("File doesn't exist");
+            Flash::error(__('downloads.file_missing'));
 
             return redirect()->back();
         }

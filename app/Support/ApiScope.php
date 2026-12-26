@@ -36,17 +36,17 @@ enum ApiScope: string
     public function description(): string
     {
         return match ($this) {
-            self::All           => 'Full access to the entire API',
-            self::AirlinesRead  => 'Read airlines',
-            self::AirportsRead  => 'Read airports',
-            self::AssetsRead    => 'Read private assets (sounds, paintkits and the like)',
-            self::FleetRead     => 'Read fleet and aircraft',
-            self::FlightsRead   => 'Read flights, schedules and briefings',
-            self::PirepsRead    => 'Read your PIREPs and their details',
-            self::PirepsWrite   => 'File and update PIREPs, and send ACARS data',
-            self::UserRead      => 'Read your profile, fleet and PIREPs',
-            self::BidsWrite     => 'Create and remove flight bids',
-            self::SettingsWrite => 'Update your account settings',
+            self::All           => __('oauth.scope.all'),
+            self::AirlinesRead  => __('oauth.scope.airlines_read'),
+            self::AirportsRead  => __('oauth.scope.airports_read'),
+            self::AssetsRead    => __('oauth.scope.assets_read'),
+            self::FleetRead     => __('oauth.scope.fleet_read'),
+            self::FlightsRead   => __('oauth.scope.flights_read'),
+            self::PirepsRead    => __('oauth.scope.pireps_read'),
+            self::PirepsWrite   => __('oauth.scope.pireps_write'),
+            self::UserRead      => __('oauth.scope.user_read'),
+            self::BidsWrite     => __('oauth.scope.bids_write'),
+            self::SettingsWrite => __('oauth.scope.settings_write'),
         };
     }
 

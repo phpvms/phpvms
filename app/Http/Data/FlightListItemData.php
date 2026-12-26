@@ -70,11 +70,11 @@ final class FlightListItemData extends Data
             routeCode: filled($f->route_code) ? $f->route_code : null,
             availability: $hasOwnBid ? 'bid' : ($unavailable ? 'locked' : 'available'),
             availabilityReason: $flightLocked
-                ? 'Another pilot has a bid on this flight'
+                ? __('flights.bid_blocked.other_pilot')
                 : ((!$hasOwnBid && $pilotAtLimit)
-                    ? 'Remove your current bid before selecting another flight'
+                    ? __('flights.bid_blocked.at_limit')
                     : ((!$hasOwnBid && $operationalLocationBlocked)
-                        ? 'You must be at the departure airport to bid on this flight'
+                        ? __('flights.bid_blocked.not_at_departure')
                         : null)),
             primaryAction: $hasOwnBid ? 'overview' : ($unavailable ? 'unavailable' : 'bid'),
         );

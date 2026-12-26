@@ -148,7 +148,7 @@ class SimBriefController
         $aircraft = Aircraft::with(['airline', 'sbaircraft', 'sbairframes', 'subfleet.fares'])->where('id', $aircraft_id)->first();
 
         if (blank($aircraft->subfleet->simbrief_type) && blank($aircraft->icao)) {
-            flash()->error(SimBriefPlanningService::MISSING_TYPE);
+            flash()->error(__(SimBriefPlanningService::MISSING_TYPE));
 
             return redirect(route('frontend.flights.index'));
         }
@@ -452,7 +452,7 @@ class SimBriefController
         }
 
         if (!$simbrief instanceof SimBrief) {
-            $error = new AssetNotFound(new Exception('Simbrief OFP not found'));
+            $error = new AssetNotFound(new Exception(__('simbrief.ofp_not_found')));
 
             return $error->getResponse();
         }
@@ -487,7 +487,7 @@ class SimBriefController
         }
 
         if (!$simbrief instanceof SimBrief) {
-            $error = new AssetNotFound(new Exception('Simbrief OFP not found'));
+            $error = new AssetNotFound(new Exception(__('simbrief.ofp_not_found')));
 
             return $error->getResponse();
         }
@@ -611,7 +611,7 @@ class SimBriefController
         if (!$briefing instanceof SimBrief) {
             return response()->json([
                 'type'    => 'ofp-not-ready',
-                'message' => 'The SimBrief flight plan is not ready yet. Try again shortly.',
+                'message' => __('simbrief.ofp_not_ready'),
             ], 409);
         }
 
@@ -689,7 +689,7 @@ class SimBriefController
         if (!$briefing instanceof SimBrief) {
             return response()->json([
                 'type'    => 'provider-error',
-                'message' => 'SimBrief has not published the updated flight plan yet. Try again shortly.',
+                'message' => __('simbrief.ofp_not_published'),
             ], 409);
         }
 

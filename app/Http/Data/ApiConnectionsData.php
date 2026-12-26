@@ -68,7 +68,7 @@ final class ApiConnectionsData extends Data
             ->filter(fn ($token): bool => $token->client->hasGrantType('personal_access'))
             ->map(fn ($token): ApiTokenData => new ApiTokenData(
                 id: (string) $token->id,
-                name: (string) ($token->name ?? 'Token'),
+                name: (string) ($token->name ?? __('profile.token')),
                 scopes: array_values((array) ($token->scopes ?? [])),
                 createdAt: $token->created_at?->toIso8601String(),
                 expiresAt: $token->expires_at?->toIso8601String(),
@@ -91,7 +91,7 @@ final class ApiConnectionsData extends Data
 
                 return new AuthorizedAppData(
                     clientId: (string) $first->client_id,
-                    name: (string) ($first->client->name ?? 'Application'),
+                    name: (string) ($first->client->name ?? __('profile.application')),
                     // One client can hold several tokens with different grants;
                     // the drawer revokes all of them together, so show the union.
                     scopes: $clientTokens

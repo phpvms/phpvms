@@ -403,20 +403,20 @@ class BidService extends Service
         if ((bool) setting('pilots.restrict_to_company', false)
             && $flight->airline_id !== $user->airline_id) {
             throw ValidationException::withMessages([
-                'flightId' => 'This flight is not available to your company.',
+                'flightId' => __('bids.other_company'),
             ]);
         }
 
         if ((bool) setting('operations.only_flights_from_current', false)
             && $flight->dpt_airport_id !== $user->curr_airport_id) {
             throw ValidationException::withMessages([
-                'flightId' => 'You must be at the departure airport to place this bid.',
+                'flightId' => __('bids.not_at_departure'),
             ]);
         }
 
         if (Flight::query()->whereKey($flight->id)->scheduledToday()->doesntExist()) {
             throw ValidationException::withMessages([
-                'flightId' => 'This flight is not scheduled to operate today.',
+                'flightId' => __('bids.not_scheduled_today'),
             ]);
         }
     }
@@ -437,7 +437,7 @@ class BidService extends Service
         }
 
         throw ValidationException::withMessages([
-            'aircraftId' => 'This aircraft is no longer eligible. Refresh the aircraft list.',
+            'aircraftId' => __('bids.aircraft_ineligible'),
         ]);
     }
 

@@ -102,6 +102,6 @@ class AirportWeather extends Component
 
         $time = CarbonImmutable::createFromTimestampUTC($timestamp);
 
-        return ($time->isSameDay(CarbonImmutable::now('UTC')) ? 'Today' : $time->format('j M')).' '.$time->format('H:i').'Z';
+        return ($time->isSameDay(CarbonImmutable::now('UTC')) ? __('airside.flights.today') : $time->format('j M')).' '.$time->format('H:i').'Z';
     }
 }
