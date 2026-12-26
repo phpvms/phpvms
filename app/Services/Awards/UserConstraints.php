@@ -76,34 +76,34 @@ class UserConstraints
     {
         return [
             'pilot_id' => NumberConstraint::make('pilot_id')
-                ->label('Pilot ID')
+                ->label(__('awards.columns.users.pilot_id'))
                 ->integer()
                 ->nullable(),
             'state' => SelectConstraint::make('state')
-                ->label('State')
+                ->label(__('awards.columns.users.state'))
                 ->options(UserState::class)
                 ->multiple()
                 ->nullable(),
-            'home_airport_id' => SchemaConstraints::airport('home_airport_id', 'Home Airport')
+            'home_airport_id' => SchemaConstraints::airport('home_airport_id', __('awards.columns.users.home_airport_id'))
                 ->nullable(),
-            'curr_airport_id' => SchemaConstraints::airport('curr_airport_id', 'Current Airport')
+            'curr_airport_id' => SchemaConstraints::airport('curr_airport_id', __('awards.columns.users.curr_airport_id'))
                 ->nullable(),
             'flight_time' => NumberConstraint::make('flight_time')
-                ->label('Flight Time (minutes)')
+                ->label(__('awards.columns.users.flight_time'))
                 ->integer()
                 ->nullable(),
             'transfer_time' => NumberConstraint::make('transfer_time')
-                ->label('Transfer Time (minutes)')
+                ->label(__('awards.columns.users.transfer_time'))
                 ->integer()
                 ->nullable(),
             'toc_accepted' => BooleanConstraint::make('toc_accepted')
-                ->label('Terms Accepted')
+                ->label(__('awards.columns.users.toc_accepted'))
                 ->nullable(),
             'opt_in' => BooleanConstraint::make('opt_in')
-                ->label('Opted In To Email')
+                ->label(__('awards.columns.users.opt_in'))
                 ->nullable(),
             'lastlogin_at' => DateConstraint::make('lastlogin_at')
-                ->label('Last Login')
+                ->label(__('awards.columns.users.lastlogin_at'))
                 ->nullable(),
         ];
     }

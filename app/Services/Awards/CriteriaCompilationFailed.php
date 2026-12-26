@@ -19,21 +19,21 @@ class CriteriaCompilationFailed extends RuntimeException
 {
     public static function exceedsBounds(int $maxRules, int $maxNestingDepth): self
     {
-        return new self("Award criteria exceed the configured bounds (max {$maxRules} rules, max nesting depth {$maxNestingDepth}).");
+        return new self(__('awards.errors.exceeds_bounds', ['rules' => $maxRules, 'depth' => $maxNestingDepth]));
     }
 
     public static function malformedTree(): self
     {
-        return new self('Award criteria contain a rule the query builder cannot read.');
+        return new self(__('awards.errors.malformed_tree'));
     }
 
     public static function ruleNotApplied(string $name): self
     {
-        return new self("Award criteria contain a [{$name}] rule with a missing or invalid operator or settings.");
+        return new self(__('awards.errors.rule_not_applied', ['rule' => $name]));
     }
 
     public static function unknownConstraint(string $name): self
     {
-        return new self("Award criteria reference the unregistered constraint [{$name}].");
+        return new self(__('awards.errors.unknown_constraint', ['constraint' => $name]));
     }
 }
