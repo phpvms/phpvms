@@ -38,7 +38,7 @@ final class RequireAdminAccess
                 ServingFilament::dispatch();
                 Filament::setCurrentPanel(Filament::getDefaultPanel());
                 // $request is Livewire's stand-in here; the panel reads the real one.
-                request()->attributes->set('legacy_admin_page', true);
+                app('request')->attributes->set('legacy_admin_page', true);
             }
         }
 
