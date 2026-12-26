@@ -240,6 +240,27 @@ test('the flown track is truncated at its configured cap before simplification',
     expect($body['flown']['points'])->toHaveCount(5);
 });
 
+test('a truncated flown track keeps the newest points, oldest first', function (): void {
+    $pirep = mapLiveFlight();
+    app()->instance(MapTrackSimplifier::class, new MapTrackSimplifier(toleranceMeters: 0.0));
+    bindCappedMapController(maxTrackPoints: 3);
+
+    // Inserted out of order, so only sim_time decides which points are newest.
+    foreach ([4, 0, 2, 5, 1, 3] as $minute) {
+        Acars::factory()->create([
+            'pirep_id' => $pirep->id,
+            'type'     => AcarsType::FLIGHT_PATH,
+            'lat'      => 10.0 + $minute,
+            'lon'      => $minute * $minute,
+            'sim_time' => now('UTC')->addMinutes($minute)->toIso8601String(),
+        ]);
+    }
+
+    $points = test()->getJson('/api/map/pirep/'.$pirep->id)->assertOk()->json('flown.points');
+
+    expect(array_column($points, 'lat'))->toEqual([13.0, 14.0, 15.0]);
+});
+
 test('events are truncated at their configured cap', function (): void {
     bindCappedMapController(maxEvents: 3);
 

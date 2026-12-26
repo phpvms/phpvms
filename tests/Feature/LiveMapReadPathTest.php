@@ -211,3 +211,23 @@ test('the public live list loads no linked identities', function (): void {
 
     expect($identityQueries)->toBe([]);
 });
+
+test('a capped trail keeps the newest breadcrumbs and still ends at the live position', function (): void {
+    app()->instance(GeoService::class, new GeoService(maxTrailPoints: 2));
+    $pirep = flightOnLiveMap(positionAttrs: ['lat' => 40.0, 'lon' => -80.0]);
+
+    foreach ([[33.0, -90.0], [35.0, -88.0], [37.0, -85.0]] as $i => [$lat, $lon]) {
+        Acars::factory()->create([
+            'pirep_id'   => $pirep->id,
+            'type'       => AcarsType::FLIGHT_PATH,
+            'lat'        => $lat,
+            'lon'        => $lon,
+            'created_at' => Carbon::now('UTC')->subMinutes(10 - $i),
+        ]);
+    }
+
+    $coords = trailCoordinates(app(GeoService::class)->getFeatureFromAcars($pirep->fresh()));
+
+    // The oldest breadcrumb is dropped, the two newest stay in order, then the live position.
+    expect($coords)->toBe([[-88.0, 35.0], [-85.0, 37.0], [-80.0, 40.0]]);
+});
