@@ -25,6 +25,7 @@ use Carbon\CarbonInterface;
 use Exception;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -40,7 +41,7 @@ class BidService extends Service
     /**
      * Get a specific bid for a user
      */
-    public function getBid(User $user, $bid_id): ?Bid
+    public function getBid(User $user, int|string $bid_id): ?Bid
     {
         $with = [
             'aircraft',
@@ -50,7 +51,7 @@ class BidService extends Service
             'flight.arr_airport',
             'flight.alt_airport',
             'flight.fares',
-            'flight.simbrief' => function ($query) use ($user): void {
+            'flight.simbrief' => function (Relation $query) use ($user): void {
                 $query->where('user_id', $user->id);
             },
             'flight.simbrief.aircraft',
@@ -72,7 +73,7 @@ class BidService extends Service
                         ->where('subfleets.id', $bid->aircraft->subfleet_id)
                         ->with([
                             'fares',
-                            'aircraft' => fn ($q) => $q->where('id', $bid->aircraft_id),
+                            'aircraft' => fn (Relation $q) => $q->where('id', $bid->aircraft_id),
                         ])
                         ->get(),
                 );
@@ -110,7 +111,7 @@ class BidService extends Service
             'flight.alt_airport',
             'flight.fares',
             'flight.field_values',
-            'flight.simbrief' => function ($query) use ($user): void {
+            'flight.simbrief' => function (Relation $query) use ($user): void {
                 $query->where('user_id', $user->id);
             },
         ];
@@ -120,7 +121,7 @@ class BidService extends Service
         if ($loadSubfleets) {
             // Eager-load filtered subfleets + their fares + aircraft via the
             // access-policy scope in a single query plan per relation.
-            $with['flight'] = fn ($q) => $q->withAccessibleSubfleets($user);
+            $with['flight'] = fn (Relation $q) => $q->withAccessibleSubfleets($user);
         }
 
         if (in_array('simbrief_aircraft', $relations, true)) {

@@ -216,8 +216,8 @@ final readonly class SimBriefPlanningService
             $cargoMaximum = $cargoMaximum === 0 ? 100 : $cargoMaximum;
         }
 
-        $passengerFares = $fares->filter(fn ($fare): bool => $fare->type === FareType::PASSENGER && filled($fare->capacity));
-        $passengers = $passengerFares->map(fn ($fare): array => [
+        $passengerFares = $fares->filter(fn (Fare $fare): bool => $fare->type === FareType::PASSENGER && filled($fare->capacity));
+        $passengers = $passengerFares->map(fn (Fare $fare): array => [
             'id'       => $fare->id,
             'code'     => $fare->code,
             'name'     => $fare->name,
@@ -231,8 +231,8 @@ final readonly class SimBriefPlanningService
             : (int) round($baggageWeight * $passengerCount);
 
         $cargo = $fares
-            ->filter(fn ($fare): bool => $fare->type === FareType::CARGO && filled($fare->capacity))
-            ->map(fn ($fare): array => [
+            ->filter(fn (Fare $fare): bool => $fare->type === FareType::CARGO && filled($fare->capacity))
+            ->map(fn (Fare $fare): array => [
                 'id'       => $fare->id,
                 'code'     => $fare->code,
                 'name'     => $fare->name,

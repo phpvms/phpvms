@@ -313,7 +313,7 @@ class PirepFinanceService extends Service
         /*
          * Go through the expenses and apply a mulitplier if present
          */
-        $expenses->map(function (Expense $expense, $i) use ($pirep): void {
+        $expenses->map(function (Expense $expense, int $i) use ($pirep): void {
             // Airport expenses are paid out separately
             if ($expense->ref_model instanceof Airport) {
                 return;
@@ -405,7 +405,7 @@ class PirepFinanceService extends Service
         /*
          * Go through the expenses and apply a mulitplier if present
          */
-        $expenses->map(function (Expense $expense, $i) use ($pirep): void {
+        $expenses->map(function (Expense $expense, int $i) use ($pirep): void {
             Log::info('Finance: PIREP: '.$pirep->id.', airport expense:', $expense->toArray());
 
             $memo = sprintf('Airport Expense: %s (%s)', $expense->name, $expense->ref_model_id);
@@ -571,11 +571,8 @@ class PirepFinanceService extends Service
 
     /**
      * Return all of the fares for the PIREP
-     *
-     *
-     * @return Collection
      */
-    public function getFaresForPirep(Pirep $pirep)
+    public function getFaresForPirep(Pirep $pirep): Collection
     {
         // Collect all of the fares and prices
         return $this->fareSvc->getForPirep($pirep);

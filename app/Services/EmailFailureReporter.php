@@ -7,6 +7,7 @@ namespace App\Services;
 use App\Models\Role;
 use App\Models\User;
 use Filament\Notifications\Notification;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
@@ -20,7 +21,7 @@ class EmailFailureReporter
 
         Log::emergency($message, ['exception' => $exception]);
 
-        $admins = User::whereHas('roles', function ($query): void {
+        $admins = User::whereHas('roles', function (Builder $query): void {
             $query->where('name', Role::superAdminName());
         })->get();
 

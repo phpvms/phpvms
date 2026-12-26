@@ -296,10 +296,8 @@ class AirportService extends Service
      * the value passed in: a lookup stores the catalog's id, so a caller that
      * named an ICAO has to read the id back off the returned airport before it
      * stores a reference to it.
-     *
-     * @param string $icao
      */
-    public function lookupAirportIfNotFound($icao): ?Airport
+    public function lookupAirportIfNotFound(?string $icao): ?Airport
     {
         // Trimmed, not folded. The value may be an id, and an id is matched as
         // it was stored; `findAirport()` handles the case of an ICAO itself.

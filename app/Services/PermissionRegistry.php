@@ -28,7 +28,7 @@ use Illuminate\Support\Str;
  */
 class PermissionRegistry
 {
-    public const CORE_SCOPE = 'core';
+    public const string CORE_SCOPE = 'core';
 
     /**
      * Runtime-registered custom permissions: name => ['group' => ..., 'label' => ...].
