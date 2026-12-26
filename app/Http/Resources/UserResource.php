@@ -14,7 +14,7 @@ use Override;
 class UserResource extends Resource
 {
     #[Override]
-    public function toArray($request)
+    public function toArray($request): array
     {
         $this->resource->loadMissing('identities');
         $identityIds = $this->resource->identities->pluck('provider_user_id', 'connection_id');

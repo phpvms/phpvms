@@ -10,12 +10,12 @@ class Backups
 {
     use Notifiable;
 
-    public function routeNotificationForMail()
+    public function routeNotificationForMail(): ?string
     {
         return setting('general.admin_email');
     }
 
-    public function routeNotificationForSlack()
+    public function routeNotificationForSlack(): ?string
     {
         return config('backup.notifications.slack.webhook_url');
     }

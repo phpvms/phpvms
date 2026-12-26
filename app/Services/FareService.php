@@ -55,7 +55,7 @@ class FareService extends Service
         $auto_price = (bool) setting('fares.auto_price', false);
 
         $all_fares = $this->getAllFares($pirep->flight, $pirep->aircraft->subfleet);
-        $all_fares->map(function (Fare $fare, $_) use ($fares, $pirep, $auto_price): void {
+        $all_fares->map(function (Fare $fare, int $_) use ($fares, $pirep, $auto_price): void {
             /**
              * See if there's match with the provided fares, so we can copy the information over
              *
@@ -131,7 +131,7 @@ class FareService extends Service
          * flight, no matter how rare that might be
          */
         if (!$subfleet_fares instanceof Collection || count($subfleet_fares) === 0) {
-            return $flight_fares->map(fn (Fare $fare, $_): Fare => $this->getFareWithPivot($fare, $fare->pivot));
+            return $flight_fares->map(fn (Fare $fare, int $_): Fare => $this->getFareWithPivot($fare, $fare->pivot));
         }
 
         /**
@@ -144,7 +144,7 @@ class FareService extends Service
          */
         $flight_fares_by_id = $flight_fares->keyBy('id');
 
-        return $subfleet_fares->map(function (Fare $sf_fare, $_) use ($flight_fares_by_id): Fare {
+        return $subfleet_fares->map(function (Fare $sf_fare, int $_) use ($flight_fares_by_id): Fare {
             /**
              * Get the fare, using the subfleet's pivot values. This will return
              * the fares with all the costs, etc, that are overridden for the given subfleet
@@ -202,21 +202,18 @@ class FareService extends Service
 
     /**
      * Get the fares for a particular flight, with the subfleet that is in use being passed in
-     *
-     * @param Flight|null   $flight
-     * @param Subfleet|null $subfleet
      */
-    public function getAllFares($flight, $subfleet): Collection
+    public function getAllFares(?Flight $flight, ?Subfleet $subfleet): Collection
     {
-        if ($flight) {
+        if ($flight instanceof Flight) {
             $flight->loadMissing('fares');
         }
 
         $subfleet->loadMissing('fares');
 
-        $flight_fares = $flight ? $flight->fares : collect();
+        $flight_fares = $flight instanceof Flight ? $flight->fares : collect();
 
-        if (empty($subfleet)) {
+        if (!$subfleet instanceof Subfleet) {
             throw new InvalidArgumentException('Subfleet argument missing');
         }
 
@@ -338,11 +335,8 @@ class FareService extends Service
      * Return all the fares for an aircraft. check the pivot
      * table to see if the price/cost/capacity has been overridden
      * and return the correct amounts.
-     *
-     *
-     * @return Collection
      */
-    public function getForSubfleet(Subfleet $subfleet)
+    public function getForSubfleet(Subfleet $subfleet): Collection
     {
         $subfleet->loadMissing('fares');
 
@@ -415,11 +409,8 @@ class FareService extends Service
     /**
      * Get the fares for a PIREP, this just returns the PirepFare
      * model which includes the counts for that particular fare
-     *
-     *
-     * @return Collection
      */
-    public function getForPirep(Pirep $pirep)
+    public function getForPirep(Pirep $pirep): Collection
     {
         return PirepFare::where('pirep_id', $pirep->id)->get();
     }

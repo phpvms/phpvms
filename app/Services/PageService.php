@@ -11,6 +11,7 @@ use App\Models\Page;
 use App\Models\PageRevision;
 use App\Models\PageSection;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -30,12 +31,12 @@ class PageService extends Service
      * `HomeController` explicitly asks this service first and only falls back to
      * the built-in home view when nothing has claimed it.
      */
-    public const ROOT_PATH = '/';
+    public const string ROOT_PATH = '/';
 
     /**
      * The route name of the page fallback in routes/web.php.
      */
-    public const PAGE_FALLBACK_ROUTE = 'frontend.pages.show.path';
+    public const string PAGE_FALLBACK_ROUTE = 'frontend.pages.show.path';
 
     /**
      * The live page claiming a path, or null.
@@ -68,7 +69,7 @@ class PageService extends Service
 
         $claimed = Page::query()
             ->byPath($normalised)
-            ->when($ignoring instanceof Page, fn ($q) => $q->whereKeyNot($ignoring->getKey()))
+            ->when($ignoring instanceof Page, fn (Builder $q) => $q->whereKeyNot($ignoring->getKey()))
             ->exists();
 
         if ($claimed) {

@@ -5,7 +5,10 @@ declare(strict_types=1);
 namespace App\Http\Data;
 
 use App\Enums\PirepPhase;
+use App\Models\Acars;
 use App\Models\Pirep;
+use App\Models\PirepFare;
+use App\Models\PirepFieldValue;
 use App\Support\Units\Time;
 use Spatie\LaravelData\Data;
 use Spatie\TypeScriptTransformer\Attributes\TypeScript;
@@ -94,20 +97,20 @@ final class PirepData extends Data
             pilotRank: $p->user?->rank?->name,
             submittedAt: $p->submitted_at?->toIso8601String(),
             fields: collect($p->fields)
-                ->map(fn ($f): PirepFieldData => new PirepFieldData(
+                ->map(fn (PirepFieldValue $f): PirepFieldData => new PirepFieldData(
                     name: (string) ($f->name ?? ''),
                     value: $f->value !== null ? (string) $f->value : null,
                 ))
                 ->all(),
             fares: $p->fares
-                ->map(fn ($f): PirepFareData => new PirepFareData(
+                ->map(fn (PirepFare $f): PirepFareData => new PirepFareData(
                     name: (string) ($f->name ?? $f->code ?? ''),
                     code: $f->code,
                     count: (int) ($f->count ?? 0),
                 ))
                 ->all(),
             logs: $p->acars_logs
-                ->map(fn ($l): PirepLogData => new PirepLogData(
+                ->map(fn (Acars $l): PirepLogData => new PirepLogData(
                     time: $l->created_at?->toIso8601String(),
                     message: (string) ($l->log ?? ''),
                 ))

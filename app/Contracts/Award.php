@@ -19,9 +19,15 @@ use Illuminate\Support\Facades\Log;
  */
 abstract class Award
 {
-    public $name = '';
+    /**
+     * @var string
+     */
+    public $name = ''; // @pest-ignore-type
 
-    public $param_description = '';
+    /**
+     * @var string
+     */
+    public $param_description = ''; // @pest-ignore-type
 
     /**
      * Each award class just needs to return true or false if it should actually
@@ -29,7 +35,7 @@ abstract class Award
      *
      * @param null $parameter Optional parameters that are passed in from the UI
      */
-    abstract public function check($parameter = null): bool;
+    abstract public function check(mixed $parameter = null): bool;
 
     public function __construct(protected ?AwardModel $award = null, protected ?User $user = null) {}
 

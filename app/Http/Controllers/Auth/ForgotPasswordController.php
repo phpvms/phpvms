@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Auth;
 
 use App\Contracts\Controller;
 use Illuminate\Foundation\Auth\SendsPasswordResetEmails;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\RateLimiter;
@@ -35,7 +37,7 @@ class ForgotPasswordController extends Controller
      * IP, not only on real accounts, and an unknown email gets the success
      * message.
      */
-    public function sendResetLinkEmail(Request $request)
+    public function sendResetLinkEmail(Request $request): RedirectResponse|JsonResponse
     {
         $this->validateEmail($request);
 

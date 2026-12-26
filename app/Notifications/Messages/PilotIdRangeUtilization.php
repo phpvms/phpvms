@@ -38,12 +38,12 @@ class PilotIdRangeUtilization extends Notification implements ShouldQueue
     /**
      * @return string[]
      */
-    public function via($notifiable): array
+    public function via(object $notifiable): array
     {
         return ['mail'];
     }
 
-    public function toArray($notifiable): array
+    public function toArray(object $notifiable): array
     {
         return [
             'taken'       => $this->taken,

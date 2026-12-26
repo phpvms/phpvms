@@ -56,7 +56,7 @@ class LegacySetting extends Model
         'description',
     ];
 
-    public static function formatKey($key): string
+    public static function formatKey(?string $key): string
     {
         return str_replace('.', '_', strtolower((string) $key));
     }
@@ -67,7 +67,7 @@ class LegacySetting extends Model
     public function id(): Attribute
     {
         return Attribute::make(
-            get: fn ($id, $attrs): string => self::formatKey(strtolower((string) $id))
+            get: fn (mixed $id, array $attrs): string => self::formatKey(strtolower((string) $id))
         );
     }
 
@@ -77,7 +77,7 @@ class LegacySetting extends Model
     public function key(): Attribute
     {
         return Attribute::make(
-            set: fn ($key): string => strtolower((string) $key)
+            set: fn (?string $key): string => strtolower((string) $key)
         );
     }
 

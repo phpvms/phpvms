@@ -45,6 +45,7 @@ use Spatie\Activitylog\Models\Activity;
 use Spatie\Activitylog\Traits\LogsActivity;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Traits\HasRoles;
+use Staudenmeir\EloquentHasManyDeep\HasManyDeep;
 use Staudenmeir\EloquentHasManyDeep\HasRelationships;
 use Throwable;
 
@@ -211,7 +212,7 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, MustVerif
     /**
      * The journal type for when it's being created
      */
-    public $journal_type = JournalType::USER;
+    public JournalType $journal_type = JournalType::USER;
 
     protected $fillable = [
         'id',
@@ -266,7 +267,7 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, MustVerif
         'two_factor_recovery_codes',
     ];
 
-    public $sortable = [
+    public array $sortable = [
         'id',
         'name',
         'email',
@@ -292,7 +293,7 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, MustVerif
     public function ident(): Attribute
     {
         return Attribute::make(
-            get: fn ($_, array $attrs): string => self::formatIdent($this->airline, $attrs['pilot_id'])
+            get: fn (mixed $_, array $attrs): string => self::formatIdent($this->airline, $attrs['pilot_id'])
         );
     }
 
@@ -302,7 +303,7 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, MustVerif
     public function atc(): Attribute
     {
         return Attribute::make(
-            get: fn ($_, array $attrs): string => self::formatAtc($this->airline, $attrs['pilot_id'], $attrs['callsign'])
+            get: fn (mixed $_, array $attrs): string => self::formatAtc($this->airline, $attrs['pilot_id'], $attrs['callsign'])
         );
     }
 
@@ -354,7 +355,7 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, MustVerif
     public function namePrivate(): Attribute
     {
         return Attribute::make(
-            get: function ($_, array $attrs): string {
+            get: function (mixed $_, array $attrs): string {
                 $name_parts = explode(' ', (string) $attrs['name']);
                 $count = count($name_parts);
                 if ($count === 1) {
@@ -383,8 +384,8 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, MustVerif
     public function tz(): Attribute
     {
         return Attribute::make(
-            get: fn ($_, $attrs) => $attrs['timezone'],
-            set: fn ($value): array => [
+            get: fn (mixed $_, array $attrs) => $attrs['timezone'],
+            set: fn (?string $value): array => [
                 'timezone' => $value,
             ]
         );
@@ -431,9 +432,9 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, MustVerif
     }
 
     /**
-     * @param mixed $size Size of the gravatar, in pixels
+     * @param int|string|null $size Size of the gravatar, in pixels
      */
-    public function gravatar($size = null): string
+    public function gravatar(int|string|null $size = null): string
     {
         $default = config('phpvms.avatar.default');
 
@@ -446,7 +447,7 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, MustVerif
         return $uri;
     }
 
-    public function resolveAvatarUrl()
+    public function resolveAvatarUrl(): string
     {
         /** @var ?File $avatar */
         $avatar = $this->avatar;
@@ -569,7 +570,7 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, MustVerif
         return $this->belongsToMany(Typerating::class, 'typerating_user', 'user_id', 'typerating_id');
     }
 
-    public function rated_subfleets()
+    public function rated_subfleets(): HasManyDeep
     {
         return $this->hasManyDeep(Subfleet::class, ['typerating_user', Typerating::class, 'typerating_subfleet']);
     }

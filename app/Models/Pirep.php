@@ -194,9 +194,9 @@ class Pirep extends Model implements HoldsAircraft
     public $table = 'pireps';
 
     /** The form wants this */
-    public $hours;
+    public int|float|string|null $hours = null;
 
-    public $minutes;
+    public int|float|string|null $minutes = null;
 
     protected $fillable = [
         'id',
@@ -260,7 +260,7 @@ class Pirep extends Model implements HoldsAircraft
         });
     }
 
-    public $sortable = [
+    public array $sortable = [
         'user_id',
         'airline_id',
         'aircraft_id',
@@ -296,7 +296,7 @@ class Pirep extends Model implements HoldsAircraft
     /*
      * If a PIREP is in these states, then it can't be changed.
      */
-    public static $read_only_states = [
+    public static array $read_only_states = [
         PirepState::ACCEPTED,
         PirepState::REJECTED,
         PirepState::CANCELLED,
@@ -305,7 +305,7 @@ class Pirep extends Model implements HoldsAircraft
     /*
      * If a PIREP is in one of these states, it can't be cancelled
      */
-    public static $cancel_states = [
+    public static array $cancel_states = [
         PirepState::ACCEPTED,
         PirepState::REJECTED,
         PirepState::CANCELLED,
@@ -355,7 +355,7 @@ class Pirep extends Model implements HoldsAircraft
      */
     public function ident(): Attribute
     {
-        return Attribute::make(get: function ($value, $attrs): string {
+        return Attribute::make(get: function (mixed $value, array $attrs): string {
             $flight_id = optional($this->airline)->code;
             $flight_id .= $this->flight_number;
 
@@ -376,7 +376,7 @@ class Pirep extends Model implements HoldsAircraft
      */
     public function readOnly(): Attribute
     {
-        return Attribute::make(get: fn ($_, $attrs): bool => \in_array(
+        return Attribute::make(get: fn (mixed $_, array $attrs): bool => \in_array(
             $this->state,
             static::$read_only_states,
             true
@@ -388,7 +388,7 @@ class Pirep extends Model implements HoldsAircraft
      */
     public function progressPercent(): Attribute
     {
-        return Attribute::make(get: function ($_, array $attrs): float {
+        return Attribute::make(get: function (mixed $_, array $attrs): float {
             $distance = $attrs['distance'];
 
             $upper_bound = $distance;
@@ -409,7 +409,7 @@ class Pirep extends Model implements HoldsAircraft
      */
     public function fields(): Attribute
     {
-        return Attribute::make(get: function ($_, $attrs) {
+        return Attribute::make(get: function (mixed $_, array $attrs) {
             $custom_fields = PirepField::whereIn('pirep_source', [$this->source, PirepFieldSource::BOTH])->get();
             $field_values = PirepFieldValue::where('pirep_id', $this->id)->orderBy(
                 'created_at',
@@ -441,7 +441,7 @@ class Pirep extends Model implements HoldsAircraft
      */
     public function route(): Attribute
     {
-        return Attribute::make(set: fn ($route): string => strtoupper(trim((string) $route)));
+        return Attribute::make(set: fn (?string $route): string => strtoupper(trim((string) $route)));
     }
 
     /**
@@ -449,7 +449,7 @@ class Pirep extends Model implements HoldsAircraft
      */
     public function cancelled(): Attribute
     {
-        return Attribute::make(get: fn ($_, $attrs): bool => $this->state === PirepState::CANCELLED);
+        return Attribute::make(get: fn (mixed $_, array $attrs): bool => $this->state === PirepState::CANCELLED);
     }
 
     /**
@@ -463,7 +463,7 @@ class Pirep extends Model implements HoldsAircraft
     /**
      * Return a custom field value
      */
-    public function field($field_name): string
+    public function field(string $field_name): string
     {
         $field = $this->fields->where('name', $field_name)->first();
         if ($field) {
@@ -546,7 +546,7 @@ class Pirep extends Model implements HoldsAircraft
 
     public function arr_airport(): BelongsTo
     {
-        return $this->belongsTo(Airport::class, 'arr_airport_id')->withDefault(function ($model) {
+        return $this->belongsTo(Airport::class, 'arr_airport_id')->withDefault(function (Airport $model): Airport {
             if (!empty($this->attributes['arr_airport_id'])) {
                 $model->id = $this->attributes['arr_airport_id'];
                 $model->icao = $this->attributes['arr_airport_id'];
@@ -564,7 +564,7 @@ class Pirep extends Model implements HoldsAircraft
 
     public function dpt_airport(): BelongsTo
     {
-        return $this->belongsTo(Airport::class, 'dpt_airport_id')->withDefault(function ($model) {
+        return $this->belongsTo(Airport::class, 'dpt_airport_id')->withDefault(function (Airport $model): Airport {
             if (!empty($this->attributes['dpt_airport_id'])) {
                 $model->id = $this->attributes['dpt_airport_id'];
                 $model->icao = $this->attributes['dpt_airport_id'];

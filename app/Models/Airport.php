@@ -138,7 +138,7 @@ class Airport extends Model
         'notes',
     ];
 
-    public $sortable = [
+    public array $sortable = [
         'id',
         'iata',
         'icao',
@@ -164,7 +164,7 @@ class Airport extends Model
     public function icao(): Attribute
     {
         return Attribute::make(
-            set: fn ($icao): string => strtoupper((string) $icao)
+            set: fn (?string $icao): string => strtoupper((string) $icao)
         );
     }
 
@@ -174,7 +174,7 @@ class Airport extends Model
     public function iata(): Attribute
     {
         return Attribute::make(
-            set: fn ($iata): string => strtoupper((string) $iata)
+            set: fn (?string $iata): string => strtoupper((string) $iata)
         );
     }
 
@@ -185,7 +185,7 @@ class Airport extends Model
     public function fullName(): Attribute
     {
         return Attribute::make(
-            get: fn ($_, $attrs): string => $this->icao.' - '.$this->name
+            get: fn (mixed $_, array $attrs): string => $this->icao.' - '.$this->name
         );
     }
 
@@ -196,7 +196,7 @@ class Airport extends Model
     public function description(): Attribute
     {
         return Attribute::make(
-            get: fn ($_, $attrs): string => $attrs['icao']
+            get: fn (mixed $_, array $attrs): string => $attrs['icao']
                 .(empty($attrs['iata']) ? '' : '/'.$attrs['iata'])
                 .' - '.$attrs['name']
                 .($attrs['hub'] ? ' (hub)' : '')
@@ -209,8 +209,8 @@ class Airport extends Model
     public function tz(): Attribute
     {
         return Attribute::make(
-            get: fn ($_, $attrs) => $attrs['timezone'],
-            set: fn ($value): array => [
+            get: fn (mixed $_, array $attrs) => $attrs['timezone'],
+            set: fn (?string $value): array => [
                 'timezone' => $value,
             ]
         );

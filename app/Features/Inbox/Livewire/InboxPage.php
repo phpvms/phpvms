@@ -25,6 +25,7 @@ use App\Features\Inbox\Notifications\TourExpired;
 use App\Models\PirepComment;
 use App\Models\User;
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
@@ -83,7 +84,7 @@ class InboxPage extends Component
         $ids = fn (string $key) => $items->getCollection()->map(fn (DatabaseNotification $item) => $item->data[$key] ?? null)->filter();
 
         // What the avatar and the ident need
-        $actor = ['user' => fn ($query) => $query->withTrashed()->with('airline')];
+        $actor = ['user' => fn (Relation $query) => $query->withTrashed()->with('airline')];
 
         $comments = PirepUserComment::query()->withTrashed()
             ->with([...$actor, 'pirep.airline'])

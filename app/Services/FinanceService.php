@@ -192,11 +192,10 @@ class FinanceService extends Service
      * with `credits`, `debits` and `transactions` fields, where transactions contains the
      * grouped transactions (e.g, "Fares" and "Ground Handling", etc)
      *
-     * @param Airline $airline
-     * @param string  $start_date YYYY-MM-DD
-     * @param string  $end_date   YYYY-MM-DD
+     * @param string $start_date YYYY-MM-DD
+     * @param string $end_date   YYYY-MM-DD
      */
-    public function getAirlineTransactionsBetween($airline, $start_date, $end_date): array
+    public function getAirlineTransactionsBetween(Airline $airline, string $start_date, string $end_date): array
     {
         // Return all the transactions, grouped by the transaction group
         $transactions = JournalTransaction::groupBy('transaction_group', 'currency')

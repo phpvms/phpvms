@@ -13,6 +13,7 @@ use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Laravel\Passport\TransientToken;
+use Symfony\Component\HttpFoundation\Response;
 use Throwable;
 
 /**
@@ -30,10 +31,8 @@ class ApiAuthOptional implements Middleware
 {
     /**
      * Handle an incoming request.
-     *
-     * @return mixed
      */
-    public function handle(Request $request, Closure $next)
+    public function handle(Request $request, Closure $next): Response
     {
         $user = $this->resolveUser($request);
 

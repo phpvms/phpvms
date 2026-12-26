@@ -28,12 +28,9 @@ class GeoService extends Service
     /**
      * Determine the closest set of coordinates from the starting position
      *
-     * @param  array $coordStart
-     * @return mixed
-     *
      * @throws InvalidArgumentException
      */
-    public function getClosestCoords($coordStart, array $all_coords)
+    public function getClosestCoords(array $coordStart, array $all_coords): array
     {
         $distance = [];
         $geotools = new Geotools();
@@ -90,19 +87,19 @@ class GeoService extends Service
      * @param $start_coords array   Starting point, [x, y]
      * @param $route        string  Textual route
      */
-    public function getCoordsFromRoute($dep_icao, $arr_icao, $start_coords, $route): array
+    public function getCoordsFromRoute(?string $dep_icao, ?string $arr_icao, array $start_coords, ?string $route): array
     {
         $coords = [];
         $filter_points = [$dep_icao, $arr_icao, 'SID', 'STAR'];
 
         /** @var Collection<int, Acars> $split_route */
-        $split_route = collect(explode(' ', (string) $route))->transform(function ($point): false|string {
+        $split_route = collect(explode(' ', (string) $route))->transform(function (string $point): false|string {
             if ($point === '' || $point === '0') {
                 return false;
             }
 
             return strtoupper(trim($point));
-        })->filter(fn ($point): bool => $point !== '' && $point !== '0' && !\in_array($point, $filter_points, true));
+        })->filter(fn (string|false $point): bool => $point !== '' && $point !== '0' && !\in_array($point, $filter_points, true));
 
         foreach ($split_route as $route_point) {
             Log::debug('Looking for '.$route_point);
@@ -171,11 +168,9 @@ class GeoService extends Service
     /**
      * Determine the center point between two sets of coordinates
      *
-     *
-     *
      * @throws InvalidArgumentException
      */
-    public function getCenter($latA, $lonA, $latB, $lonB): array
+    public function getCenter(float $latA, float $lonA, float $latB, float $lonB): array
     {
         $geotools = new Geotools();
         $coordA = new Coordinate([$latA, $lonA]);

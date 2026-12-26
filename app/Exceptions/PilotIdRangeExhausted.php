@@ -6,7 +6,7 @@ namespace App\Exceptions;
 
 class PilotIdRangeExhausted extends AbstractHttpException
 {
-    public const MESSAGE = 'No pilot ID is available within the configured range';
+    public const string MESSAGE = 'No pilot ID is available within the configured range';
 
     public function __construct()
     {

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Features\Profile\Actions;
 
 use App\Http\Requests\SearchAirportsRequest;
+use App\Models\Airport;
 use App\Queries\AirportSearchQueryV1;
 use Illuminate\Contracts\Routing\UrlGenerator;
 
@@ -41,7 +42,7 @@ final class SearchAirports
             ->build()
             ->limit($limit)
             ->get(['id', 'icao', 'name'])
-            ->map(fn ($airport): array => [
+            ->map(fn (Airport $airport): array => [
                 'value' => (string) $airport->id,
                 'label' => $airport->icao.' - '.$airport->name,
             ])

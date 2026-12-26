@@ -9,6 +9,7 @@ use App\Http\Data\FlightDispatchPolicyData;
 use App\Models\Bid;
 use App\Models\Flight;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Relations\Relation;
 
 /**
  * One flight as the flight page shows it: the detail DTO and the dispatch
@@ -27,10 +28,10 @@ final readonly class FlightDetail
     {
         $flight = $this->flights->for($user)
             ->with([
-                'airline'     => fn ($query) => $query->withTrashed(),
-                'alt_airport' => fn ($query) => $query->withTrashed(),
-                'arr_airport' => fn ($query) => $query->withTrashed(),
-                'dpt_airport' => fn ($query) => $query->withTrashed(),
+                'airline'     => fn (Relation $query) => $query->withTrashed(),
+                'alt_airport' => fn (Relation $query) => $query->withTrashed(),
+                'arr_airport' => fn (Relation $query) => $query->withTrashed(),
+                'dpt_airport' => fn (Relation $query) => $query->withTrashed(),
             ])
             ->findOrFail($flightId);
         $flight->setRelation('subfleets', $flight->accessibleSubfleetsFor($user, ['airline']));

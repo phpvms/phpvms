@@ -17,6 +17,7 @@ use App\Services\UserService;
 use App\Support\Countries;
 use App\Support\HttpClient;
 use App\Support\Timezonelist;
+use Closure;
 use Exception;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Database\Eloquent\Builder;
@@ -38,10 +39,8 @@ class RegisterController extends Controller
 
     /**
      * Where to redirect users after login / registration.
-     *
-     * @var string
      */
-    protected $redirectTo = '/';
+    protected string $redirectTo = '/';
 
     /**
      * RegisterController constructor.
@@ -162,7 +161,7 @@ class RegisterController extends Controller
         if ($captcha_enabled === true) {
             $rules['h-captcha-response'] = [
                 'required',
-                function ($attribute, $value, $fail): void {
+                function (string $attribute, mixed $value, Closure $fail): void {
                     $response = $this->httpClient->form_post('https://hcaptcha.com/siteverify', [
                         'secret'   => setting('captcha.secret_key', ''),
                         'response' => $value,

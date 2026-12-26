@@ -5,6 +5,8 @@ namespace App\Filament\Resources\Fares\Tables;
 use App\Enums\FareType;
 use App\Filament\Resources\Fares\Support\FareTrace;
 use App\Models\Fare;
+use App\Models\Flight;
+use App\Models\Subfleet;
 use Filafly\Icons\Phosphor\Enums\Phosphor;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
@@ -64,8 +66,8 @@ class FaresTable
                     ->badge()
                     ->color('gray')
                     ->state(function (Fare $record): ?string {
-                        $subfleets = $record->subfleets->filter(fn ($subfleet): bool => FareTrace::pivotOverrides($subfleet->pivot))->count();
-                        $flights = $record->flights->filter(fn ($flight): bool => FareTrace::pivotOverrides($flight->pivot))->count();
+                        $subfleets = $record->subfleets->filter(fn (Subfleet $subfleet): bool => FareTrace::pivotOverrides($subfleet->pivot))->count();
+                        $flights = $record->flights->filter(fn (Flight $flight): bool => FareTrace::pivotOverrides($flight->pivot))->count();
 
                         if ($subfleets === 0 && $flights === 0) {
                             return null;

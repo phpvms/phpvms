@@ -270,7 +270,7 @@ class EditAward extends EditRecord
             return;
         }
 
-        $names = $users->take(25)->map(fn ($user): string => (string) $user->name);
+        $names = $users->take(25)->map(fn (User $user): string => (string) $user->name);
 
         if ($users->count() > 25) {
             $names->push('… +'.($users->count() - 25));

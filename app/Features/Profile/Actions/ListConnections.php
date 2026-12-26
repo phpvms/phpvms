@@ -7,6 +7,7 @@ namespace App\Features\Profile\Actions;
 use App\Features\OAuth\Helpers\OAuthConnectionService;
 use App\Features\OAuth\Helpers\SocialiteProviderRegistry;
 use App\Http\Data\ProfileConnectionData;
+use App\Models\OAuthConnection;
 use App\Models\User;
 
 /**
@@ -28,15 +29,15 @@ final readonly class ListConnections
         $connections = $this->oauthConnections->all();
 
         $connectableIds = $connections
-            ->filter(fn ($connection): bool => $connection->enabled
+            ->filter(fn (OAuthConnection $connection): bool => $connection->enabled
                 && $connection->linking_enabled
                 && $this->socialiteProviders->isInstalled($connection->provider))
             ->pluck('connection_id');
 
         return $connections
-            ->filter(fn ($connection): bool => $identities->has($connection->connection_id)
+            ->filter(fn (OAuthConnection $connection): bool => $identities->has($connection->connection_id)
                 || $connectableIds->contains($connection->connection_id))
-            ->map(fn ($connection): ProfileConnectionData => new ProfileConnectionData(
+            ->map(fn (OAuthConnection $connection): ProfileConnectionData => new ProfileConnectionData(
                 connectionId: $connection->connection_id,
                 displayName: $connection->display_name,
                 linked: $identities->has($connection->connection_id),

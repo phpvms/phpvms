@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Features\Profile\Actions;
 
 use App\Models\User;
+use Laravel\Passport\Token;
 
 /**
  * Revoke every token an authorized application holds for the pilot.
@@ -16,6 +17,6 @@ final class RevokeAuthorizedApp
         $user->tokens()
             ->where('client_id', $clientId)
             ->get()
-            ->each(fn ($token) => $token->revoke());
+            ->each(fn (Token $token): bool => $token->revoke());
     }
 }

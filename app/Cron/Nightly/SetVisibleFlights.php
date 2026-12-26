@@ -9,6 +9,8 @@ use App\Events\CronNightly;
 use App\Models\Flight;
 use App\Models\FlightBundle;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
@@ -45,7 +47,7 @@ class SetVisibleFlights extends Listener
 
         FlightBundle::query()
             ->withTrashed()
-            ->chunkById(500, function ($bundles) use ($now): void {
+            ->chunkById(500, function (Collection $bundles) use ($now): void {
                 foreach ($bundles as $bundle) {
                     self::recompute($bundle, $now);
                 }
@@ -151,7 +153,7 @@ class SetVisibleFlights extends Listener
 
         Flight::query()
             ->where('bundle_id', $bundleId)
-            ->where(function ($q): void {
+            ->where(function (Builder $q): void {
                 $q->whereNotNull('start_date')->orWhereNotNull('end_date');
             })
             ->whereRaw('visible <> ('.$visibleNow.')')

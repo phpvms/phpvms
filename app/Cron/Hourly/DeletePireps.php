@@ -36,7 +36,7 @@ class DeletePireps extends Listener
      * @param int        $expire_time_hours The time in hours to look for PIREPs
      * @param PirepState $state             The PirepState enum value
      */
-    protected function deletePireps(int $expire_time_hours, PirepState $state)
+    protected function deletePireps(int $expire_time_hours, PirepState $state): void
     {
         // 0 keeps them, as it does for the tombstone time.
         if ($expire_time_hours <= 0) {

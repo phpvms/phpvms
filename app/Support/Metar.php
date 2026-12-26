@@ -47,7 +47,7 @@ class Metar implements ArrayAccess
     /*
      * Array of decoded result, by default all parameters is null.
      */
-    public $result = [
+    public array $result = [
         'category'                 => null,
         'raw'                      => null,
         'taf'                      => null,
@@ -310,17 +310,14 @@ class Metar implements ArrayAccess
      * Debug and parse errors information.
      */
 
-    private $debug = [];
+    private array $debug = [];
 
-    public $errors = [];
+    public array $errors = [];
 
     /*
      * Other variables.
      */
-    /**
-     * @var string
-     */
-    public $raw;
+    public string $raw;
 
     private array $raw_parts = [];
 
@@ -343,11 +340,8 @@ class Metar implements ArrayAccess
      * UKDR 251830Z 00000MPS CAVOK 08/07 Q1019 3619//60 NOSIG
      * UBBB 251900Z 34015KT 9999 FEW013 BKN030 16/14 Q1016 88CLRD70 NOSIG
      * UMMS 251936Z 19002MPS 9999 SCT006 OVC026 06/05 Q1015 R31/D NOSIG RMK QBB080 OFE745
-     *
-     * @param bool $taf
-     * @param bool $debug_enabled
      */
-    final public function __construct($raw, $taf = false, private $debug_enabled = false)
+    final public function __construct(?string $raw, bool $taf = false, private readonly bool $debug_enabled = false)
     {
         // Log::info('Parsing metar="'.$raw.'"');
 
@@ -378,10 +372,8 @@ class Metar implements ArrayAccess
 
     /**
      * Shortcut to call
-     *
-     * @return mixed
      */
-    public static function parse(string $metar, bool $taf = false)
+    public static function parse(string $metar, bool $taf = false): array
     {
         return new static($metar, $taf)->parse_all();
     }
@@ -400,11 +392,10 @@ class Metar implements ArrayAccess
     /**
      * Return an Altitude value or object
      *
-     * @param  int|float $value
-     * @param  string    $unit  "feet" or "meters"
+     * @param  string   $unit "feet" or "meters"
      * @return Altitude
      */
-    protected function createAltitude($value, string $unit): Unit
+    protected function createAltitude(int|float $value, string $unit): Unit
     {
         return Altitude::make((float) $value, $unit);
     }
@@ -412,11 +403,10 @@ class Metar implements ArrayAccess
     /**
      * Return a Distance value or object
      *
-     * @param  int|float $value
-     * @param  string    $unit  "m" (meters) or "mi" (miles)
+     * @param  string   $unit "m" (meters) or "mi" (miles)
      * @return Distance
      */
-    protected function createDistance($value, string $unit): Unit
+    protected function createDistance(int|float $value, string $unit): Unit
     {
         return Distance::make((float) $value, $unit);
     }
@@ -424,14 +414,13 @@ class Metar implements ArrayAccess
     /**
      * Return a Pressure value or object
      *
-     * @param  int|float $value
-     * @param  string    $unit  "F" or "C"
+     * @param  string   $unit "F" or "C"
      * @return Pressure
      *
      * @throws NonNumericValue
      * @throws NonStringUnitName
      */
-    protected function createPressure($value, string $unit): Unit
+    protected function createPressure(int|float $value, string $unit): Unit
     {
         return Pressure::make((float) $value, $unit);
     }
@@ -439,14 +428,13 @@ class Metar implements ArrayAccess
     /**
      * Return a Temperature value or object
      *
-     * @param  int|float   $value
-     * @param  string      $unit  "F" or "C"
+     * @param  string      $unit "F" or "C"
      * @return Temperature
      *
      * @throws NonNumericValue
      * @throws NonStringUnitName
      */
-    protected function createTemperature($value, string $unit): Unit
+    protected function createTemperature(int|float $value, string $unit): Unit
     {
         return Temperature::make((float) $value, $unit);
     }
@@ -531,7 +519,7 @@ class Metar implements ArrayAccess
     /**
      * Returns array with debug information.
      */
-    public function debug()
+    public function debug(): array
     {
         return $this->debug;
     }
@@ -539,7 +527,7 @@ class Metar implements ArrayAccess
     /**
      * Returns array with parse errors.
      */
-    public function errors()
+    public function errors(): array
     {
         return $this->errors;
     }
@@ -567,12 +555,10 @@ class Metar implements ArrayAccess
     /**
      * Sets the new value to parameter in result array.
      */
-    private function set_result_value(string $parameter, $value, bool $only_if_null = false): void
+    private function set_result_value(string $parameter, mixed $value, bool $only_if_null = false): void
     {
         if ($only_if_null) {
-            if ($this->result[$parameter] === null) {
-                $this->result[$parameter] = $value;
-            }
+            $this->result[$parameter] ??= $value;
         } else {
             $this->result[$parameter] = $value;
         }
@@ -583,9 +569,7 @@ class Metar implements ArrayAccess
      */
     private function set_result_group(string $parameter, array|string $group): void
     {
-        if ($this->result[$parameter] === null) {
-            $this->result[$parameter] = [];
-        }
+        $this->result[$parameter] ??= [];
 
         $this->result[$parameter][] = $group;
     }
@@ -601,10 +585,8 @@ class Metar implements ArrayAccess
 
     /**
      * Adds the debug text to debug information array.
-     *
-     * @param mixed $text
      */
-    private function set_debug($text): void
+    private function set_debug(string $text): void
     {
         if ($this->debug_enabled) {
             $this->debug[] = $text;
@@ -613,10 +595,8 @@ class Metar implements ArrayAccess
 
     /**
      * Adds the error text to parse errors array.
-     *
-     * @param mixed $text
      */
-    private function set_error($text): void
+    private function set_error(string $text): void
     {
         $this->errors[] = $text;
     }
@@ -626,10 +606,8 @@ class Metar implements ArrayAccess
     // --------------------------------------------------------------------
     /**
      * Decodes TAF code if present.
-     *
-     * @param mixed $part
      */
-    private function get_taf($part): bool
+    private function get_taf(string $part): bool
     {
         if ($part !== 'TAF') {
             return false;
@@ -649,13 +627,11 @@ class Metar implements ArrayAccess
 
     /**
      * Decodes station code.
-     *
-     * @param mixed $part
      */
-    private function get_station($part): bool
+    private function get_station(string $part): bool
     {
         $r = '@^([A-Z]{1}[A-Z0-9]{3})$@';  // 1
-        if (!preg_match($r, (string) $part, $found)) {
+        if (!preg_match($r, $part, $found)) {
             return false;
         }
 
@@ -668,16 +644,14 @@ class Metar implements ArrayAccess
     /**
      * Decodes observation time.
      * Format is ddhhmmZ where dd = day, hh = hours, mm = minutes in UTC time.
-     *
-     * @param mixed $part
      */
-    private function get_time($part): bool
+    private function get_time(string $part): bool
     {
         $r = '@^([\d]{2})'   // 1
             .'([\d]{2})'     // 2
             .'([\d]{2})Z$@'; // 3
 
-        if (!preg_match($r, (string) $part, $found)) {
+        if (!preg_match($r, $part, $found)) {
             return false;
         }
 
@@ -702,10 +676,8 @@ class Metar implements ArrayAccess
 
     /**
      * Ignore station type if present.
-     *
-     * @param mixed $part
      */
-    private function get_station_type($part): bool
+    private function get_station_type(string $part): bool
     {
         if ($part !== 'AUTO' && $part !== 'COR') {
             return false;
@@ -722,7 +694,7 @@ class Metar implements ArrayAccess
      * or dddssGggKT where G stands for gust and gg = gust speed. (ss or gg can be a 3-digit number.)
      * KT can be replaced with MPH for meters per second or KMH for kilometers per hour.
      */
-    private function get_wind($part): bool
+    private function get_wind(string $part): bool
     {
         $r = '@^([\d]{3}|VRB|///)P?' // 1
             .'([/0-9]{2,3}|//)'      // 2
@@ -730,7 +702,7 @@ class Metar implements ArrayAccess
             .'([\d]{2,3}))?'         // 4
             .'(KT|MPS|KPH)@';        // 5
 
-        if (!preg_match($r, (string) $part, $found)) {
+        if (!preg_match($r, $part, $found)) {
             return false;
         }
 
@@ -766,12 +738,12 @@ class Metar implements ArrayAccess
      * Decodes varies wind direction information if present.
      * Format is fffVttt where V stands for varies from fff degrees to ttt degrees.
      */
-    private function get_varies_wind($part): bool
+    private function get_varies_wind(string $part): bool
     {
         $r = '@^([\d]{3})'   // 1
             .'V([\d]{3})$@'; // 2
 
-        if (!preg_match($r, (string) $part, $found)) {
+        if (!preg_match($r, $part, $found)) {
             return false;
         }
 
@@ -800,12 +772,11 @@ class Metar implements ArrayAccess
      * or just a 4-digit number nnnn (with leading zeros) for nnnn = meters.
      * Unit can also be in KM
      *
-     * @param mixed $part
      *
      * @throws NonStringUnitName
      * @throws NonNumericValue
      */
-    private function get_visibility($part): bool
+    private function get_visibility(string $part): bool
     {
         $r = '@^(CAVOK|([\d]{4})' // 1
             .'|(M)?'              // 2
@@ -814,7 +785,7 @@ class Metar implements ArrayAccess
             .'/(2|4|8|16))?'      // 5
             .'(SM|KM|M|MI)|////)$@';        // 6
 
-        if (!preg_match($r, (string) $part, $found)) {
+        if (!preg_match($r, $part, $found)) {
             return false;
         }
 
@@ -889,9 +860,9 @@ class Metar implements ArrayAccess
      * @throws NonNumericValue
      * @throws NonStringUnitName
      */
-    private function get_visibility_min($part): bool
+    private function get_visibility_min(string $part): bool
     {
-        if (!preg_match('@^([\d]{4})(NE|NW|SE|SW|N|E|S|W|)?$@', (string) $part, $found)) {
+        if (!preg_match('@^([\d]{4})(NE|NW|SE|SW|N|E|S|W|)?$@', $part, $found)) {
             return false;
         }
 
@@ -917,7 +888,7 @@ class Metar implements ArrayAccess
      * @throws NonStringUnitName
      * @throws NonNumericValue
      */
-    private function get_runway_vr($part): bool
+    private function get_runway_vr(string $part): bool
     {
         $r = '@^R([\d]{2}[LCR]?)/'  // 1
             .'(([PM])?'             // 2
@@ -926,7 +897,7 @@ class Metar implements ArrayAccess
             .'(FT)?/?'              // 6
             .'([UDN]?)$@';          // 7
 
-        if (!preg_match($r, (string) $part, $found)) {
+        if (!preg_match($r, $part, $found)) {
             return false;
         }
 
@@ -997,7 +968,7 @@ class Metar implements ArrayAccess
      * 12.6.8 - Present Weather Group of the Federal Meteorological Handbook No. 1 at
      * www.nws.noaa.gov/oso/oso1/oso12/fmh1/fmh1ch12.htm
      */
-    private function get_present_weather($part): bool
+    private function get_present_weather(string $part): bool
     {
         return $this->decode_weather($part, 'present');
     }
@@ -1014,14 +985,14 @@ class Metar implements ArrayAccess
      * @throws NonStringUnitName
      * @throws NonNumericValue
      */
-    private function get_clouds($part): bool
+    private function get_clouds(string $part): bool
     {
         $r = '@^((NSW|NSC|NCD|CLR|SKC|NOBS)|'   // 1
             .'((VV|FEW|SCT|BKN|OVC|///)'        // 2
             .'([\d]{3}|///)'                    // 3
             .'(CB|TCU|///)?))$@';               // 4
 
-        if (!preg_match($r, (string) $part, $found)) {
+        if (!preg_match($r, $part, $found)) {
             return false;
         }
 
@@ -1097,17 +1068,16 @@ class Metar implements ArrayAccess
      * in Celsius. A 'M' preceeding the tt or dd indicates a negative temperature. Some
      * stations do not report dew point, so the format is tt/ or tt/XX.
      *
-     * @param mixed $part
      *
      * @throws NonNumericValue
      * @throws NonStringUnitName
      */
-    private function get_temperature($part): bool
+    private function get_temperature(string $part): bool
     {
         $r = '@^(M?[\d]{2})'    // 1
             .'/(M?[\d]{2}'      // 2
             .'|[X]{2})?@';      // 3
-        if (!preg_match($r, (string) $part, $found)) {
+        if (!preg_match($r, $part, $found)) {
             return false;
         }
 
@@ -1150,14 +1120,13 @@ class Metar implements ArrayAccess
      *   1 atm      = 0.33421 in Hg  = 0.0009869 hPa
      *
      *
-     * @param mixed $part
      *
      * @throws NonNumericValue
      * @throws NonStringUnitName
      */
-    private function get_pressure($part): bool
+    private function get_pressure(string $part): bool
     {
-        if (!preg_match('@^(Q|A)(////|[\d]{4})@', (string) $part, $found)) {
+        if (!preg_match('@^(Q|A)(////|[\d]{4})@', $part, $found)) {
             return false;
         }
 
@@ -1177,10 +1146,8 @@ class Metar implements ArrayAccess
     /**
      * Decodes recent weather conditions if present.
      * Format is REww where ww = Weather phenomenon code (see get_present_weather above).
-     *
-     * @param mixed $part
      */
-    private function get_recent_weather($part): bool
+    private function get_recent_weather(string $part): bool
     {
         return $this->decode_weather($part, 'recent', 'RE');
     }
@@ -1189,10 +1156,8 @@ class Metar implements ArrayAccess
      * Decodes runways report information if present.
      * Format rrrECeeBB or Rrrr/ECeeBB where rr = runway number, E = deposits,
      * C = extent of deposit, ee = depth of deposit, BB = friction coefficient.
-     *
-     * @param mixed $part
      */
-    private function get_runways_report($part): bool
+    private function get_runways_report(string $part): bool
     {
         $r = '@^R?'
             .'(/?(SNOCLO)'        // 1
@@ -1202,7 +1167,7 @@ class Metar implements ArrayAccess
             .'([\d]{2}|//))'      // 5
             .'([\d]{2}|//))$@';   // 6
 
-        if (!preg_match($r, (string) $part, $found)) {
+        if (!preg_match($r, $part, $found)) {
             return false;
         }
 
@@ -1297,10 +1262,8 @@ class Metar implements ArrayAccess
     /**
      * Decodes wind shear information if present.
      * Format is 'WS ALL RWY' or 'WS RWYdd' where dd = Runway designator (see get_runway_vr above).
-     *
-     * @param mixed $part
      */
-    private function get_wind_shear($part): bool
+    private function get_wind_shear(string $part): bool
     {
         if ($part !== 'WS') {
             return false;
@@ -1380,10 +1343,8 @@ class Metar implements ArrayAccess
      * Decodes trends information if present.
      * All METAR trend and TAF records is beginning at: NOSIG, BECMG, TEMP, ATDDhhmm, FMDDhhmm,
      * LTDDhhmm or DDhh/DDhh, where hh = hours, mm = minutes, DD = day of month.
-     *
-     * @param mixed $part
      */
-    private function get_trends($part): bool
+    private function get_trends(string $part): bool
     {
         $r = '@^((NOSIG|BECMG|TEMPO|INTER|CNL|NIL|PROV|(PROB)' // 1
             .'([\d]{2})|'     // 2
@@ -1398,7 +1359,7 @@ class Metar implements ArrayAccess
 
         // 10
         // Ignore trends
-        return (bool) preg_match($r, (string) $part, $found);
+        return (bool) preg_match($r, $part, $found);
         /*
         // Detects TAF on report
         if ($this->part <= 4) {
@@ -1546,10 +1507,8 @@ class Metar implements ArrayAccess
     /**
      * Get remarks information if present.
      * The information is everything that comes after RMK.
-     *
-     * @param string $part
      */
-    private function get_remarks($part): bool
+    private function get_remarks(string $part): bool
     {
         if ($part !== 'RMK') {
             return false;
@@ -1579,10 +1538,10 @@ class Metar implements ArrayAccess
     /**
      * Decodes present or recent weather conditions.
      */
-    private function decode_weather($part, string $method, string $regexp_prefix = ''): bool
+    private function decode_weather(string $part, string $method, string $regexp_prefix = ''): bool
     {
         $wx_codes = implode('|', array_keys(array_merge(self::$weather_char_codes, self::$weather_type_codes)));
-        if (!preg_match('@^'.$regexp_prefix.'([-+]|VC)?('.$wx_codes.')?('.$wx_codes.')?('.$wx_codes.')?('.$wx_codes.')@', (string) $part, $found)) {
+        if (!preg_match('@^'.$regexp_prefix.'([-+]|VC)?('.$wx_codes.')?('.$wx_codes.')?('.$wx_codes.')?('.$wx_codes.')@', $part, $found)) {
             return false;
         }
 
@@ -1599,9 +1558,7 @@ class Metar implements ArrayAccess
         foreach (\array_slice($found, 1) as $code) {
             // Types
             if (isset(self::$weather_type_codes[$code])) {
-                if ($observed['types'] === null) {
-                    $observed['types'] = [];
-                }
+                $observed['types'] ??= [];
 
                 $observed['types'][] = $code;
             }

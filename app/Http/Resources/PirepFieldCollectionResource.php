@@ -10,7 +10,7 @@ use Override;
 class PirepFieldCollectionResource extends ResourceCollection
 {
     #[Override]
-    public function toArray($request)
+    public function toArray($request): array
     {
         $res = [];
         foreach ($this->collection as $field) {

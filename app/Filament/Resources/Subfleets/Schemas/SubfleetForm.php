@@ -43,7 +43,7 @@ class SubfleetForm
                             ->getSearchResultsUsing(fn (string $search): array => SimBriefAirframe::query()
                                 ->whereNotNull('airframe_id')
                                 ->where('airframe_id', '!=', '')
-                                ->where(function ($query) use ($search): void {
+                                ->where(function (Builder $query) use ($search): void {
                                     $query->where('name', 'like', sprintf('%%%s%%', $search))
                                         ->orWhere('icao', 'like', sprintf('%%%s%%', $search))
                                         ->orWhere('airframe_id', 'like', sprintf('%%%s%%', $search));

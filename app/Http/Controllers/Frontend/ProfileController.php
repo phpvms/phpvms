@@ -19,6 +19,7 @@ use App\Http\Data\ProfileData;
 use App\Http\Data\ProfileEditData;
 use App\Models\Airline;
 use App\Models\Award;
+use App\Models\OAuthConnection;
 use App\Models\User;
 use App\Services\UserService;
 use App\Support\ApiScope;
@@ -26,6 +27,8 @@ use App\Support\Countries;
 use App\Support\Timezonelist;
 use App\Support\Utils;
 use Exception;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -34,6 +37,7 @@ use Illuminate\View\View;
 use Inertia\Inertia;
 use Inertia\Response as InertiaResponse;
 use Laracasts\Flash\Flash;
+use Laravel\Passport\Token;
 
 class ProfileController extends Controller
 {
@@ -102,7 +106,7 @@ class ProfileController extends Controller
             // `bundle` comes along because both render paths reach for the
             // bundle image. The run's own columns carry everything else --
             // a bundle that has since been deleted still renders.
-            'tours' => fn ($query) => $query->with('bundle')
+            'tours' => fn (Relation $query) => $query->with('bundle')
                 ->where('status', TourStatus::Completed)
                 ->orderByDesc('completed_at'),
             'typeratings',
@@ -206,12 +210,12 @@ class ProfileController extends Controller
         $linkedConnectionIds = $user->identities->pluck('connection_id');
         $oauthConnections = $this->oauthConnections->all();
         $connectableConnectionIds = $oauthConnections
-            ->filter(fn ($connection): bool => $connection->enabled
+            ->filter(fn (OAuthConnection $connection): bool => $connection->enabled
                 && $connection->linking_enabled
                 && $this->socialiteProviders->isInstalled($connection->provider))
             ->pluck('connection_id');
         $oauthConnections = $oauthConnections
-            ->filter(fn ($connection): bool => $linkedConnectionIds->contains($connection->connection_id)
+            ->filter(fn (OAuthConnection $connection): bool => $linkedConnectionIds->contains($connection->connection_id)
                 || $connectableConnectionIds->contains($connection->connection_id));
 
         return view('profile.edit', [
@@ -297,18 +301,18 @@ class ProfileController extends Controller
 
         $tokens = $user->tokens()
             ->where('revoked', false)
-            ->where(function ($query): void {
+            ->where(function (Builder $query): void {
                 $query->whereNull('expires_at')->orWhere('expires_at', '>', now());
             })
             ->with('client')
             ->latest('created_at')
             ->get()
-            ->filter(fn ($token): bool => $token->client !== null);
+            ->filter(fn (Token $token): bool => $token->client !== null);
 
         // Personal access tokens vs. third-party authorized applications.
-        $personalTokens = $tokens->filter(fn ($token): bool => $token->client->hasGrantType('personal_access'));
+        $personalTokens = $tokens->filter(fn (Token $token): bool => $token->client->hasGrantType('personal_access'));
         $authorizedApps = $tokens
-            ->reject(fn ($token): bool => $token->client->hasGrantType('personal_access'))
+            ->reject(fn (Token $token): bool => $token->client->hasGrantType('personal_access'))
             ->groupBy('client_id');
 
         return view('profile.connections', [

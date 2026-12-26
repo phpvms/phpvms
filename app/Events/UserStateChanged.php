@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Events;
 
 use App\Contracts\Event;
+use App\Enums\UserState;
 use App\Models\User;
 
 /**
@@ -12,5 +13,5 @@ use App\Models\User;
  */
 class UserStateChanged extends Event
 {
-    public function __construct(public User $user, public $old_state) {}
+    public function __construct(public User $user, public ?UserState $old_state) {}
 }

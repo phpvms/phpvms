@@ -20,10 +20,8 @@ class VersionService extends Service
 
     /**
      * Clean the version string (e.,g strip the v in front)
-     *
-     * @param string $version
      */
-    private function cleanVersionString($version): string
+    private function cleanVersionString(string $version): string
     {
         if ($version[0] === 'v') {
             return substr($version, 1);
@@ -38,7 +36,7 @@ class VersionService extends Service
      *
      * @return string The version string
      */
-    private function setLatestRelease($version_tag, string $download_url): string
+    private function setLatestRelease(string $version_tag, string $download_url): string
     {
         $version_tag = $this->cleanVersionString($version_tag);
 

@@ -13,6 +13,7 @@ use App\Models\SimBrief;
 use App\Services\BidService;
 use App\Services\SimBriefService;
 use Carbon\CarbonInterface;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 
@@ -41,7 +42,7 @@ final readonly class NextHolderForPilot
             ->where('user_id', $userId)
             ->where('aircraft_id', $aircraft->getKey())
             ->where('state', PirepState::IN_PROGRESS)
-            ->when($excluding instanceof Pirep, fn ($query) => $query->whereKeyNot($excluding->getKey()))
+            ->when($excluding instanceof Pirep, fn (Builder $query) => $query->whereKeyNot($excluding->getKey()))
             ->oldest()
             ->first();
 
@@ -52,9 +53,9 @@ final readonly class NextHolderForPilot
         $bids = Bid::query()
             ->where('user_id', $userId)
             ->where('aircraft_id', $aircraft->getKey())
-            ->when($excluding instanceof Bid, fn ($query) => $query->whereKeyNot($excluding->getKey()))
-            ->when($excluding instanceof UserTour, fn ($query) => $query->where(
-                fn ($inner) => $inner->whereNull('user_tour_id')->orWhere('user_tour_id', '!=', $excluding->getKey()),
+            ->when($excluding instanceof Bid, fn (Builder $query) => $query->whereKeyNot($excluding->getKey()))
+            ->when($excluding instanceof UserTour, fn (Builder $query) => $query->where(
+                fn (Builder $inner) => $inner->whereNull('user_tour_id')->orWhere('user_tour_id', '!=', $excluding->getKey()),
             ))
             ->oldest()
             ->oldest('id')
@@ -72,7 +73,7 @@ final readonly class NextHolderForPilot
             ->where('user_id', $userId)
             ->where('aircraft_id', $aircraft->getKey())
             ->whereNull('pirep_id')
-            ->when($excluding instanceof SimBrief, fn ($query) => $query->whereKeyNot($excluding->getKey()))
+            ->when($excluding instanceof SimBrief, fn (Builder $query) => $query->whereKeyNot($excluding->getKey()))
             ->oldest()
             ->oldest('id')
             ->get();

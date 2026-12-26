@@ -3,6 +3,7 @@
 namespace App\Features\OAuth\Helpers;
 
 use App\Models\OAuthConnection;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -415,7 +416,7 @@ final readonly class OAuthConnectionService
 
         $exists = OAuthConnection::query()
             ->where('provider', $provider)
-            ->when($connection instanceof OAuthConnection, fn ($query) => $query->whereKeyNot($connection->getKey()))
+            ->when($connection instanceof OAuthConnection, fn (Builder $query) => $query->whereKeyNot($connection->getKey()))
             ->exists();
 
         if ($exists) {

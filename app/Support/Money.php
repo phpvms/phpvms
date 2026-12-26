@@ -16,11 +16,11 @@ class Money implements Stringable
 {
     public MoneyBase $money;
 
-    public $subunit_amount;
+    public ?int $subunit_amount = null;
 
-    public static $iso_currencies;
+    public static ?array $iso_currencies = null;
 
-    public static $subunit_multiplier;
+    public static ?int $subunit_multiplier = null;
 
     /**
      * Create a new Money instance, passing in the amount in the subunit, e.,g, $5, you pass in 500)
@@ -29,7 +29,7 @@ class Money implements Stringable
      *
      * @throws UnexpectedValueException
      */
-    public static function create($amount): MoneyBase
+    public static function create(mixed $amount): MoneyBase
     {
         return new MoneyBase($amount, static::currency());
     }
@@ -37,12 +37,12 @@ class Money implements Stringable
     /**
      * Create from a whole amount (e.g, dollars and cents - 50.05)
      *
-     * @param mixed $amount The amount in dollar
+     * @param int|float|string|null $amount The amount in dollar
      *
      * @throws UnexpectedValueException
      * @throws InvalidArgumentException
      */
-    public static function createFromAmount($amount): self
+    public static function createFromAmount(int|float|string|null $amount): self
     {
         return new self(
             static::convertToSubunit($amount)
@@ -51,10 +51,8 @@ class Money implements Stringable
 
     /**
      * Convert a whole unit into it's subunit, e,g: dollar to cents
-     *
-     * @param mixed $amount
      */
-    public static function convertToSubunit($amount): int
+    public static function convertToSubunit(int|float|string|null $amount): int
     {
         $currency = setting('units.currency', 'USD');
 
@@ -80,11 +78,10 @@ class Money implements Stringable
     /**
      * Money constructor.
      *
-     * @param mixed $amount
      *
      * @throws UnexpectedValueException
      */
-    public function __construct($amount)
+    public function __construct(mixed $amount)
     {
         $this->money = static::create($amount);
     }
@@ -140,12 +137,11 @@ class Money implements Stringable
     /**
      * Add an amount
      *
-     * @param mixed $amount
      *
      * @throws UnexpectedValueException
      * @throws InvalidArgumentException
      */
-    public function add($amount): static
+    public function add(self|int|float|string|null $amount): static
     {
         if (!($amount instanceof self)) {
             $amount = static::createFromAmount($amount);
@@ -157,12 +153,10 @@ class Money implements Stringable
     }
 
     /**
-     * @param mixed $percent
-     *
      * @throws OutOfBoundsException
      * @throws InvalidArgumentException
      */
-    public function addPercent($percent): static
+    public function addPercent(int|float|string|null $percent): static
     {
         if (!is_numeric($percent)) {
             $percent = (float) $percent;
@@ -182,7 +176,7 @@ class Money implements Stringable
      * @throws UnexpectedValueException
      * @throws InvalidArgumentException
      */
-    public function subtract($amount): static
+    public function subtract(self|int|float|string|null $amount): static
     {
         if (!($amount instanceof self)) {
             $amount = static::createFromAmount($amount);
@@ -228,7 +222,7 @@ class Money implements Stringable
      * @throws UnexpectedValueException
      * @throws InvalidArgumentException
      */
-    public function equals($money): bool
+    public function equals(self|MoneyBase|int|float|string|null $money): bool
     {
         if ($money instanceof self) {
             return $this->money->equals($money->money);

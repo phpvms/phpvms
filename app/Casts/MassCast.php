@@ -13,11 +13,10 @@ class MassCast implements CastsAttributes
     /**
      * Transform the attribute from the underlying model values.
      *
-     * @param  Model $model
-     * @param  mixed $value
-     * @return mixed
+     * @param Model $model
+     * @param mixed $value
      */
-    public function get($model, string $key, $value, array $attributes)
+    public function get($model, string $key, $value, array $attributes): mixed
     {
         if ($value instanceof Mass) {
             return $value;
@@ -36,11 +35,10 @@ class MassCast implements CastsAttributes
     /**
      * Transform the attribute to its underlying model values.
      *
-     * @param  Model $model
-     * @param  mixed $value
-     * @return mixed
+     * @param Model $model
+     * @param mixed $value
      */
-    public function set($model, string $key, $value, array $attributes)
+    public function set($model, string $key, $value, array $attributes): mixed
     {
         if ($value instanceof Mass) {
             return $value->toUnit(config('phpvms.internal_units.mass'));

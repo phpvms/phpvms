@@ -23,6 +23,7 @@ use Filament\Actions\Imports\ImportColumn;
 use Filament\Forms\Components\Field;
 use Filament\Forms\Components\Select;
 use Filament\Resources\RelationManagers\RelationManager;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
@@ -253,7 +254,7 @@ class FlightImporter extends Importer
     {
         $flights = Flight::query()
             ->whereHas('bids')
-            ->when($choice === 'core', fn ($query) => $query->whereNull('owner_type'))
+            ->when($choice === 'core', fn (Builder $query) => $query->whereNull('owner_type'))
             ->with('airline')
             ->get();
 
@@ -286,7 +287,7 @@ class FlightImporter extends Importer
             ->live()
             ->helperText(fn (?string $state): ?string => in_array($state, ['all', 'core'], true)
                 ? FlightForm::deleteWarning(Flight::query()
-                    ->when($state === 'core', fn ($query) => $query->whereNull('owner_type'))
+                    ->when($state === 'core', fn (Builder $query) => $query->whereNull('owner_type'))
                     ->select('id'))
                 : null);
     }
@@ -420,7 +421,7 @@ class FlightImporter extends Importer
             ...parent::getOptionsFormComponents(),
             Select::make('bundle_id')
                 ->label(__('filament.flights.fields.bundle'))
-                ->relationship('bundle', 'name', modifyQueryUsing: fn ($query) => $query->orderBy('name'))
+                ->relationship('bundle', 'name', modifyQueryUsing: fn (Builder $query) => $query->orderBy('name'))
                 ->default(fn (Component $livewire): ?int => $livewire instanceof RelationManager && $livewire->getOwnerRecord() instanceof FlightBundle
                     ? $livewire->getOwnerRecord()->getKey()
                     : FlightBundle::query()->where('name', 'Default')->value('id'))

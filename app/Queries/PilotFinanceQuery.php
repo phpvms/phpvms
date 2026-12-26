@@ -12,6 +12,7 @@ use App\Models\User;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Query\JoinClause;
 
 /**
  * The pilots' books: every user that has a journal, with the whole-account
@@ -42,7 +43,7 @@ final readonly class PilotFinanceQuery
     {
         return User::query()
             ->select('users.*')
-            ->join('journals', function ($join): void {
+            ->join('journals', function (JoinClause $join): void {
                 $join->on('journals.morphed_id', '=', 'users.id')
                     ->where('journals.type', JournalType::USER)
                     ->where('journals.morphed_type', User::class);
@@ -75,7 +76,7 @@ final readonly class PilotFinanceQuery
             ->orderByRaw('CASE WHEN currency = ? THEN 0 ELSE 1 END', [(string) setting('units.currency')])
             ->orderBy('currency')
             ->pluck('currency')
-            ->map(fn ($currency): string => (string) $currency)
+            ->map(fn (?string $currency): string => (string) $currency)
             ->values()
             ->all();
     }

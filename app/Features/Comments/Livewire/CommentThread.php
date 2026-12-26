@@ -16,6 +16,7 @@ use App\Models\User;
 use App\Settings\ActivityFeedSettings;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
@@ -190,7 +191,7 @@ class CommentThread extends Component
             'canRead'       => $canRead,
             'threads'       => $canRead
                 // A gone top comment stays only while it heads replies; the view draws its placeholder
-                ? $this->comments()->withTrashed()->with(['user' => fn ($query) => $query->withTrashed()->with('airline')])
+                ? $this->comments()->withTrashed()->with(['user' => fn (Relation $query) => $query->withTrashed()->with('airline')])
                     ->where(fn (Builder $query) => $query->where(fn (Builder $query): Builder => $this->threadHeads($query))
                         ->orWhere(fn (Builder $query): Builder => $this->onlyVisible($query->whereNotNull('parent_id')->whereNull('deleted_at'))))
                     ->oldest()->orderBy('id')->get()->groupBy(fn (PirepUserComment $comment): int => $comment->parent_id ?? 0)

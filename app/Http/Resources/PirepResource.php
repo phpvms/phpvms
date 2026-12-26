@@ -18,11 +18,9 @@ class PirepResource extends Resource
 {
     /**
      * Transform the resource into an array.
-     *
-     * @return array
      */
     #[Override]
-    public function toArray(Request $request)
+    public function toArray(Request $request): array
     {
         $res = parent::toArray($request);
         $res['ident'] = $this->ident;

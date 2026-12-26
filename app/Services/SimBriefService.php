@@ -203,7 +203,7 @@ class SimBriefService extends Service
      * @param SimBrief $simBrief    The briefing to create the PIREP from
      * @param bool     $keep_flight True keeps the flight_id, default is false
      */
-    public function attachSimbriefToPirep($pirep, SimBrief $simBrief, $keep_flight = false): Pirep
+    public function attachSimbriefToPirep(Pirep $pirep, SimBrief $simBrief, bool $keep_flight = false): Pirep
     {
         $this->addRouteToPirep($pirep, $simBrief);
 
@@ -218,10 +218,8 @@ class SimBriefService extends Service
 
     /**
      * Add the route from a SimBrief flight plan to a PIREP
-     *
-     * @param Pirep $pirep
      */
-    protected function addRouteToPirep($pirep, SimBrief $simBrief): Pirep
+    protected function addRouteToPirep(Pirep $pirep, SimBrief $simBrief): Pirep
     {
         // Clear previous entries
         Acars::where(['pirep_id' => $pirep->id, 'type' => AcarsType::ROUTE])->delete();

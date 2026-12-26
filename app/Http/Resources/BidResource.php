@@ -15,7 +15,7 @@ use Override;
 class BidResource extends Resource
 {
     #[Override]
-    public function toArray(Request $request)
+    public function toArray(Request $request): array
     {
         $res = parent::toArray($request);
         $res['flight'] = new BidFlightResource($this->flight);

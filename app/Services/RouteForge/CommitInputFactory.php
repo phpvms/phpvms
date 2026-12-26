@@ -56,7 +56,7 @@ final readonly class CommitInputFactory
 
         /** @var list<int> $subfleetIds */
         $subfleetIds = array_map(
-            static fn ($id): int => (int) $id,
+            static fn (int|string $id): int => (int) $id,
             (array) ($validated['subfleet_ids'] ?? []),
         );
 

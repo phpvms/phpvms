@@ -58,7 +58,7 @@ class Invite extends Model
     public function link(): Attribute
     {
         return Attribute::make(
-            get: fn ($value, $attrs): string => url('/register?invite='.$attrs['id'].'&token='.$attrs['token'])
+            get: fn (mixed $value, array $attrs): string => url('/register?invite='.$attrs['id'].'&token='.$attrs['token'])
         );
     }
 

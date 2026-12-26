@@ -12,7 +12,7 @@ use Log;
  */
 class ClassLoader
 {
-    public static function getClassesInPath($path): array
+    public static function getClassesInPath(string $path): array
     {
         if (!file_exists($path)) {
             return [];

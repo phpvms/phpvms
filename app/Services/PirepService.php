@@ -53,6 +53,7 @@ use Carbon\Carbon;
 use Carbon\CarbonImmutable;
 use Closure;
 use Exception;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -517,11 +518,10 @@ class PirepService extends Service
      * Find if there are duplicates to a given PIREP. Ideally, the passed
      * in PIREP hasn't been saved or gone through the create() method
      *
-     * @param  bool       $excludeSelf    leave out the PIREP being checked when it is already saved
-     * @param  bool       $inProgressOnly match only PIREPs still in flight (in progress or paused)
-     * @return bool|Pirep
+     * @param bool $excludeSelf    leave out the PIREP being checked when it is already saved
+     * @param bool $inProgressOnly match only PIREPs still in flight (in progress or paused)
      */
-    public function findDuplicate(Pirep $pirep, bool $excludeSelf = false, bool $inProgressOnly = false)
+    public function findDuplicate(Pirep $pirep, bool $excludeSelf = false, bool $inProgressOnly = false): Pirep|false
     {
         $minutes = setting('pireps.duplicate_check_time', 10);
         $time_limit = Carbon::now('UTC')->subMinutes($minutes)->toDateTimeString();
@@ -546,11 +546,11 @@ class PirepService extends Service
             $found_pireps = Pirep::where($where)
                 ->when(
                     $inProgressOnly,
-                    fn ($query) => $query->whereIn('state', [PirepState::IN_PROGRESS, PirepState::PAUSED]),
-                    fn ($query) => $query->where('state', '!=', PirepState::CANCELLED),
+                    fn (Builder $query) => $query->whereIn('state', [PirepState::IN_PROGRESS, PirepState::PAUSED]),
+                    fn (Builder $query) => $query->where('state', '!=', PirepState::CANCELLED),
                 )
                 ->where('created_at', '>=', $time_limit)
-                ->when($excludeSelf && $pirep->exists, fn ($query) => $query->whereKeyNot($pirep->getKey()))
+                ->when($excludeSelf && $pirep->exists, fn (Builder $query) => $query->whereKeyNot($pirep->getKey()))
                 ->get();
 
             if ($found_pireps->count() === 0) {

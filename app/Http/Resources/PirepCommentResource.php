@@ -17,11 +17,10 @@ class PirepCommentResource extends Resource
     /**
      * Transform the resource into an array.
      *
-     * @param  Request $request
-     * @return array
+     * @param Request $request
      */
     #[Override]
-    public function toArray($request)
+    public function toArray($request): array
     {
         if (!$this->user) {
             return [];

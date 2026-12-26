@@ -55,7 +55,7 @@ class FlightField extends Model
     public function name(): Attribute
     {
         return Attribute::make(
-            set: fn ($name): array => [
+            set: fn (?string $name): array => [
                 'name' => $name,
                 'slug' => Str::slug($name),
             ]

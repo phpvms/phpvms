@@ -26,7 +26,7 @@ class SetupGate implements Middleware
         private readonly InstallMarker $marker,
     ) {}
 
-    public function handle(Request $request, Closure $next)
+    public function handle(Request $request, Closure $next): Response
     {
         $panel = $this->isPanelRequest($request);
 

@@ -109,6 +109,7 @@ use Illuminate\Console\Events\CommandFinished;
 use Illuminate\Console\Events\CommandStarting;
 use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Contracts\Support\Arrayable;
+use Illuminate\Contracts\View\View as ViewContract;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Events\MigrationsEnded;
 use Illuminate\Foundation\AliasLoader;
@@ -338,7 +339,7 @@ class AppServiceProvider extends ServiceProvider
          * over a fresh/wiped database (no users table yet) resolves to no user
          * instead of throwing during install. See InstallSafeUserProvider.
          */
-        Auth::provider('eloquent', static fn ($app, array $config): InstallSafeUserProvider => new InstallSafeUserProvider($app['hash'], $config['model']));
+        Auth::provider('eloquent', static fn (Application $app, array $config): InstallSafeUserProvider => new InstallSafeUserProvider($app['hash'], $config['model']));
 
         /**
          * Gates (i.e. Authentication) definition
@@ -422,7 +423,7 @@ class AppServiceProvider extends ServiceProvider
         View::composer('nav', PageLinksComposer::class);
 
         /** @noinspection LaravelUnknownViewInspection */
-        View::composer('nav', function ($view): void {
+        View::composer('nav', function (ViewContract $view): void {
             $view->with('languages', Config::get('phpvms.languages'));
             $view->with('locale', App::getLocale());
         });
@@ -489,7 +490,7 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         // Notification links use APP_URL.
-        $this->app->extend(ChannelManager::class, static fn ($manager, $app): SiteUrlChannelManager => new SiteUrlChannelManager($app));
+        $this->app->extend(ChannelManager::class, static fn (ChannelManager $manager, Application $app): SiteUrlChannelManager => new SiteUrlChannelManager($app));
 
         LegacyEnumAliases::register();
         $this->app->singleton(LegacyModuleLinks::class);
@@ -647,7 +648,7 @@ class AppServiceProvider extends ServiceProvider
         ], 'routeforge.lint_rules');
 
         $this->app->bind(
-            static function ($app): LintRunner {
+            static function (Application $app): LintRunner {
                 /** @var iterable<LintRule> $tagged */
                 $tagged = $app->tagged('routeforge.lint_rules');
 
