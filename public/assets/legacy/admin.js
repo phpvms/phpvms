@@ -34,7 +34,8 @@
   $.fn.dropdown = function (action) { return action === 'toggle' ? this.trigger('click') : this; };
   $.fn.tab = function (action) { return action === 'show' ? this.trigger('click') : this; };
 
-  const target = (trigger) => $($(trigger).attr('data-target') || $(trigger).attr('href'));
+  // find() reads the attribute as a selector only; $() would also build HTML from it.
+  const target = (trigger) => $(document).find($(trigger).attr('data-target') || $(trigger).attr('href'));
 
   $(document)
     .on('click', '.phpvms-legacy [data-toggle="modal"]', function (event) {
