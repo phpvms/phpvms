@@ -10,4 +10,6 @@ return [
     'fileonenow'       => 'Archivar uno ahora.',
     'weatherat'        => 'Clima en :ICAO',
     'recentreports'    => 'Informes recientes',
+    'on_leave_notice'  => '¡Estás en excedencia! ¡Archiva un PIREP para volver al estado activo!',
+    'nav_display'      => 'Pantalla de navegación',
 ];
