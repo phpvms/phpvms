@@ -29,11 +29,13 @@
       if (button?.name) {
         $(form).append($('<input type="hidden">').attr({ name: button.name, value: button.value }));
       }
+      ['action', 'method', 'target'].forEach((name) => button?.hasAttribute(`form${name}`) && form.setAttribute(name, button.getAttribute(`form${name}`)));
       // Not requestSubmit(), which would run the page's handler again. An input named "submit" hides form.submit.
       HTMLFormElement.prototype.submit.call(form);
     },
     click(event) {
-      if (event.ctrlKey || event.metaKey || event.shiftKey) {
+      // A click the page already cancelled (a declined confirm) stays cancelled.
+      if (event.isDefaultPrevented?.() || event.which > 1 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) {
         return;
       }
       event.preventDefault();
