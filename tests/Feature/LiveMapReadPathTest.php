@@ -191,3 +191,23 @@ test('a single PIREP flown route still comes from acars', function (): void {
         ->and($route[0]['lat'])->toEqual(33.0)
         ->and($route[1]['lat'])->toEqual(35.0);
 });
+
+test('the public live list loads no linked identities', function (): void {
+    flightOnLiveMap();
+    flightOnLiveMap();
+    flightOnLiveMap();
+
+    $queries = [];
+    DB::listen(function ($query) use (&$queries): void {
+        $queries[] = $query->sql;
+    });
+
+    test()->get('/api/acars')
+        ->assertOk()
+        ->assertJsonPath('data.0.user.vatsim_id', null);
+
+    // Anonymous visitors never see provider ids, so there is nothing to load per pilot.
+    $identityQueries = array_filter($queries, fn (string $sql): bool => str_contains($sql, 'user_identities'));
+
+    expect($identityQueries)->toBe([]);
+});
