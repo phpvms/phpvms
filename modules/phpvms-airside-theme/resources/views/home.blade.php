@@ -2,39 +2,39 @@
     <section class="vms-landing-hero" aria-labelledby="hero-title">
         <x-vms::landing-hero-art />
         <div class="vms-landing-hero-body">
-            <p class="vms-landing-eyebrow">Now hiring pilots</p>
-            <h1 id="hero-title" class="vms-landing-title">Your next flight<br><span>starts here.</span></h1>
-            <p class="vms-landing-lead">A virtual airline with a real schedule, a growing fleet and a crew to fly with.</p>
+            <p class="vms-landing-eyebrow">{{ __('airside.home.eyebrow') }}</p>
+            <h1 id="hero-title" class="vms-landing-title">{{ __('airside.home.hero_line_1') }}<br><span>{{ __('airside.home.hero_line_2') }}</span></h1>
+            <p class="vms-landing-lead">{{ __('airside.home.intro') }}</p>
             <div class="vms-landing-actions">
-                <a href="{{ url('/register') }}" class="vms-pill vms-pill--dark vms-pill--lg">Join the crew</a>
-                <a href="{{ url('/flights') }}" class="vms-pill vms-pill--light vms-pill--lg">Explore our routes</a>
+                <a href="{{ url('/register') }}" class="vms-pill vms-pill--dark vms-pill--lg">{{ __('airside.home.join') }}</a>
+                <a href="{{ url('/flights') }}" class="vms-pill vms-pill--light vms-pill--lg">{{ __('airside.home.explore_routes') }}</a>
             </div>
         </div>
     </section>
 
-    <section class="vms-landing-stories" aria-label="Why fly with us">
+    <section class="vms-landing-stories" aria-label="{{ __('airside.home.why_fly_with_us') }}">
         <article class="vms-story">
-            <p class="vms-story-label">01 / Dispatch</p>
-            <h3>Flight planning, built in.</h3>
-            <p>Select routes, prep your flight, and follow the briefing to the runway.</p>
+            <p class="vms-story-label">{{ __('airside.home.dispatch_eyebrow') }}</p>
+            <h3>{{ __('airside.home.dispatch_title') }}</h3>
+            <p>{{ __('airside.home.dispatch_text') }}</p>
         </article>
         <article class="vms-story">
-            <p class="vms-story-label">02 / Tracking</p>
-            <h3>Every mile matters.</h3>
-            <p>Track flights and build your pilot record through ACARS.</p>
+            <p class="vms-story-label">{{ __('airside.home.tracking_eyebrow') }}</p>
+            <h3>{{ __('airside.home.tracking_title') }}</h3>
+            <p>{{ __('airside.home.tracking_text') }}</p>
         </article>
         <article class="vms-story">
-            <p class="vms-story-label">03 / Community</p>
-            <h3>Fly with a crew.</h3>
-            <p>Group flights, events, and a worldwide pilot community.</p>
+            <p class="vms-story-label">{{ __('airside.home.community_eyebrow') }}</p>
+            <h3>{{ __('airside.home.community_title') }}</h3>
+            <p>{{ __('airside.home.community_text') }}</p>
         </article>
     </section>
 
     <section class="vms-landing-news" aria-labelledby="news-title">
         <div class="vms-section-head">
             <div>
-                <p class="vms-section-eyebrow">Announcements</p>
-                <h2 id="news-title" class="vms-section-title">Latest news</h2>
+                <p class="vms-section-eyebrow">{{ __('airside.home.announcements') }}</p>
+                <h2 id="news-title" class="vms-section-title">{{ __('ui.latest_news') }}</h2>
             </div>
         </div>
         <div class="vms-news-grid">

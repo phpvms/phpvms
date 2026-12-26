@@ -15,11 +15,11 @@
 
 <header class="vms-shell-topbar grid grid-cols-[1fr_auto] items-center gap-4 px-(--vms-gutter) py-5 md:grid-cols-[1fr_auto_1fr] md:px-7">
     <div class="flex items-center gap-3">
-        <x-ts-button flat color="slate" icon="phosphor.list.light" class="p-0! md:hidden dark:text-dark-300!" x-on:click="$tsui.open.slide('vms-topbar-menu')" aria-label="Open menu" />
+        <x-ts-button flat color="slate" icon="phosphor.list.light" class="p-0! md:hidden dark:text-dark-300!" x-on:click="$tsui.open.slide('vms-topbar-menu')" :aria-label="__('airside.shell.open_menu')" />
         <x-vms::shell.brand :shell="$shell" />
     </div>
 
-    <nav class="vms-shell-links hidden md:block" aria-label="Main">
+    <nav class="vms-shell-links hidden md:block" aria-label="{{ __('airside.common.main_navigation') }}">
         <ul class="flex items-center gap-0.5">
             @if ($dashboard === null && auth()->check())
                 <x-vms::shell.inbox />
@@ -48,7 +48,7 @@
 </header>
 
 <x-ts-slide id="vms-topbar-menu" left size="sm" :title="$shell->appName()">
-    <nav aria-label="Main">
+    <nav aria-label="{{ __('airside.common.main_navigation') }}">
         <ul class="grid gap-0.5">
             @if ($dashboard === null && auth()->check())
                 <x-vms::shell.inbox />

@@ -8,8 +8,8 @@
     </span>
     @if ($station?->timezone)
         <span class="hidden items-baseline gap-1.5 sm:flex">
-            <span class="text-[10px] font-medium tracking-wide text-dark-500 uppercase dark:text-dark-400">Local</span>
-            <time x-text="local ?? 'Unavailable'"></time>
+            <span class="text-[10px] font-medium tracking-wide text-dark-500 uppercase dark:text-dark-400">{{ __('airside.shell.local_time') }}</span>
+            <time x-text="local ?? @js(__('airside.shell.time_unavailable'))"></time>
         </span>
     @endif
 </div>

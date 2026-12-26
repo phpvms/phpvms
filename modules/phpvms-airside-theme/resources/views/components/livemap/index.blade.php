@@ -16,8 +16,8 @@
         'stages' => \Modules\PhpvmsAirsideTheme\Support\LiveMapStages::map(),
         'pirepUrl' => route('frontend.pireps.show', ['id' => '__PIREP__']),
     ];
-    $filters = ['all' => 'All', 'departing' => 'Departing', 'enroute' => 'En route', 'arriving' => 'Arriving', 'ground' => 'Ground'];
-    $stats = ['all' => 'Live', 'airborne' => 'Airborne', 'arriving' => 'Arriving', 'ground' => 'Ground'];
+    $filters = ['all' => __('airside.live_map.all'), 'departing' => __('airside.live_map.departing'), 'enroute' => __('airside.live_map.enroute'), 'arriving' => __('airside.live_map.arriving'), 'ground' => __('airside.live_map.ground')];
+    $stats = ['all' => __('airside.live_map.live'), 'airborne' => __('airside.live_map.airborne'), 'arriving' => __('airside.live_map.arriving'), 'ground' => __('airside.live_map.ground')];
 @endphp
 
 <div {{ $attributes->class('vms-live group/live relative overflow-hidden') }} data-airside-island="live-map" @if ($rail) data-live-rail @endif>
@@ -28,10 +28,10 @@
     <section class="vms-live-panel absolute top-4 bottom-4 left-4 z-10 flex w-[23rem] flex-col overflow-hidden max-md:right-4 max-md:bottom-auto max-md:max-h-[45%] max-md:w-auto max-md:group-data-selected/live:hidden" aria-labelledby="vms-live-title">
         <header class="vms-live-header grid gap-3 p-4">
             <div class="flex items-center justify-between gap-3">
-                <p class="vms-live-eyebrow m-0 text-[11px] font-bold tracking-[0.14em] uppercase">Operations</p>
-                <p class="vms-live-pulse m-0 flex items-center gap-1.5 text-xs">Live</p>
+                <p class="vms-live-eyebrow m-0 text-[11px] font-bold tracking-[0.14em] uppercase">{{ __('airside.live_map.operations') }}</p>
+                <p class="vms-live-pulse m-0 flex items-center gap-1.5 text-xs">{{ __('airside.live_map.live') }}</p>
             </div>
-            <h1 id="vms-live-title" class="vms-live-title m-0 text-3xl leading-none font-extrabold tracking-tight">Live <span>flights.</span></h1>
+            <h1 id="vms-live-title" class="vms-live-title m-0 text-3xl leading-none font-extrabold tracking-tight">{!! __('airside.live_map.title', ['flights' => '<span>'.e(__('airside.live_map.title_flights')).'</span>']) !!}</h1>
             <dl class="m-0 grid grid-cols-4 gap-1.5 max-md:hidden">
                 @foreach ($stats as $key => $label)
                     <div class="vms-live-stat flex min-w-0 flex-col-reverse gap-px px-2.5 py-2">
@@ -43,8 +43,8 @@
         </header>
 
         <div class="grid gap-2.5 px-4 pt-3.5 pb-2.5">
-            <x-ts-input type="search" icon="phosphor.magnifying-glass.light" placeholder="Callsign, pilot, airport" aria-label="Search live flights" data-live-search />
-            <div class="flex flex-wrap gap-1" role="group" aria-label="Filter by stage">
+            <x-ts-input type="search" icon="phosphor.magnifying-glass.light" :placeholder="__('airside.live_map.search_placeholder')" :aria-label="__('airside.live_map.search')" data-live-search />
+            <div class="flex flex-wrap gap-1" role="group" aria-label="{{ __('airside.live_map.filter_by_stage') }}">
                 @foreach ($filters as $key => $label)
                     <x-ts-button :color="$key === 'all' ? 'primary' : 'secondary'" :flat="$key !== 'all'" round xs type="button" data-live-filter="{{ $key }}" aria-pressed="{{ $key === 'all' ? 'true' : 'false' }}" class="vms-live-filter whitespace-nowrap">{{ $label }}</x-ts-button>
                 @endforeach
@@ -54,10 +54,10 @@
             <template data-tpl="filter-idle"><x-ts-button color="secondary" flat round xs type="button" class="vms-live-filter whitespace-nowrap" /></template>
         </div>
 
-        <div data-live-list class="min-h-0 flex-1 overflow-y-auto px-2 pb-3" aria-label="Live flights"></div>
+        <div data-live-list class="min-h-0 flex-1 overflow-y-auto px-2 pb-3" aria-label="{{ __('airside.live_map.live_flights') }}"></div>
     </section>
 
-    <aside data-live-overlay class="vms-live-overlay absolute top-4 right-4 z-10 w-[23rem] max-md:top-auto max-md:bottom-4 max-md:left-4 max-md:w-auto" aria-label="Selected flight"></aside>
+    <aside data-live-overlay class="vms-live-overlay absolute top-4 right-4 z-10 w-[23rem] max-md:top-auto max-md:bottom-4 max-md:left-4 max-md:w-auto" aria-label="{{ __('airside.flights.selected_flight') }}"></aside>
 
     <x-vms::livemap.templates detailed />
 </div>

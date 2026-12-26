@@ -38,9 +38,9 @@
             </span>
             <span class="flex flex-wrap items-baseline gap-x-3">
                 <span class="font-mono font-semibold">{{ $leg->ident }}</span>
-                <span class="font-mono">{{ $leg->dpt }} <span aria-hidden="true">→</span><span class="sr-only">to</span> {{ $leg->arr }}</span>
+                <span class="font-mono">{{ $leg->dpt }} <span aria-hidden="true">→</span><span class="sr-only">{{ __('common.to') }}</span> {{ $leg->arr }}</span>
                 @if ($state)
-                    <span @class(['text-[11px] font-bold uppercase']) data-state="{{ $state }}">{{ $state === 'next' ? 'Up next' : 'Flown' }}</span>
+                    <span @class(['text-[11px] font-bold uppercase']) data-state="{{ $state }}">{{ $state === 'next' ? __('airside.tours.up_next') : __('tours.flown') }}</span>
                 @endif
             </span>
         </li>

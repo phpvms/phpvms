@@ -5,7 +5,7 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Server error</title>
+    <title>{{ __('airside.errors.server_error') }}</title>
     <style>
         :root { color-scheme: light dark; }
         body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px; font-family: Inter, system-ui, sans-serif; background: #f7f8fa; color: #22262f; }
@@ -33,16 +33,16 @@
         <p>@lang('errors.500.message')</p>
 
         <div class="card">
-            <h2>For administrators</h2>
+            <h2>{{ __('airside.errors.for_administrators') }}</h2>
             <ul>
-                <li>Check the Laravel logs for the error details.</li>
-                <li>Set <code>APP_DEBUG</code> to true in the environment file and open this page again. Set it back to false afterwards.</li>
-                <li>Ask for help with the details from the log, not a screenshot of this page.</li>
+                <li>{{ __('airside.errors.check_logs') }}</li>
+                <li>{!! __('airside.errors.enable_debug', ['setting' => '<code>APP_DEBUG</code>']) !!}</li>
+                <li>{{ __('airside.errors.ask_for_help') }}</li>
             </ul>
-            <p><a href="https://docs.phpvms.net/help">phpvms docs: getting help</a></p>
+            <p><a href="https://docs.phpvms.net/help">{{ __('airside.errors.docs_link') }}</a></p>
         </div>
 
-        <p><a href="{{ url('/') }}">Go home</a></p>
+        <p><a href="{{ url('/') }}">{{ __('airside.errors.go_home') }}</a></p>
     </main>
 </body>
 

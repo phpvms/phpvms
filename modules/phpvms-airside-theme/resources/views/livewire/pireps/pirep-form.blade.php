@@ -72,11 +72,11 @@
                         <x-vms::form.field :label="__($sideLabel)" :for="'pirep_'.$side.'_search'" :error="'form.'.$sideProperty" wire:key="airport-{{ $side }}">
                             <div class="relative" data-role="{{ $side }}-airport">
                                 <div class="rounded-md px-3 py-1.5 text-[13px]" data-role="{{ $side }}-selected">
-                                    {{ $selectedLabel === '' ? 'No airport selected' : $selectedLabel }}
+                                    {{ $selectedLabel === '' ? __('airside.pireps.no_airport_selected') : $selectedLabel }}
                                 </div>
 
                                 @unless ($this->routeLocked)
-                                    <div class="mt-1.5"><x-ts-input type="search" id="pirep_{{ $side }}_search" autocomplete="off" placeholder="Search by ICAO or name" wire:model.live.debounce.250ms="{{ $side }}Search" invalidate /></div>
+                                    <div class="mt-1.5"><x-ts-input type="search" id="pirep_{{ $side }}_search" autocomplete="off" :placeholder="__('airside.pireps.search_airport')" wire:model.live.debounce.250ms="{{ $side }}Search" invalidate /></div>
 
                                     @if (mb_strlen(trim($side === 'dpt' ? $dptSearch : $arrSearch)) >= 2)
                                         <ul class="absolute z-10 mt-1 max-h-56 w-full overflow-auto rounded-md text-[13px]" data-role="{{ $side }}-results">
@@ -85,7 +85,7 @@
                                                     <x-ts-button flat color="slate" class="w-full justify-start! rounded-none! px-3! py-1.5! text-left text-[13px]! font-normal! text-inherit!" wire:click="chooseAirport('{{ $side }}', '{{ $airport['value'] }}')">{{ $airport['label'] }}</x-ts-button>
                                                 </li>
                                             @empty
-                                                <li class="px-3 py-1.5">No airports found</li>
+                                                <li class="px-3 py-1.5">{{ __('airports.no_airports_found') }}</li>
                                             @endforelse
                                         </ul>
                                     @endif
@@ -128,7 +128,7 @@
                 <x-ts-card :header="trans_choice('pireps.fare', 2)" data-role="fares">
                     <div class="grid gap-4 sm:grid-cols-2">
                         @foreach ($fares as $fare)
-                            <x-vms::form.field :label="$fare->name.' ('.$fare->type->getLabel().', code '.$fare->code.')'" :for="'pirep_fare_'.$fare->id" :error="'form.fares.'.$fare->id" wire:key="fare-{{ $fare->id }}">
+                            <x-vms::form.field :label="__('airside.pireps.fare_label', ['name' => $fare->name, 'type' => $fare->type->getLabel(), 'code' => $fare->code])" :for="'pirep_fare_'.$fare->id" :error="'form.fares.'.$fare->id" wire:key="fare-{{ $fare->id }}">
                                 <x-ts-input type="number" id="pirep_fare_{{ $fare->id }}" min="0" wire:model="form.fares.{{ $fare->id }}" invalidate />
                             </x-vms::form.field>
                         @endforeach
@@ -168,7 +168,7 @@
 
     <div class="flex flex-wrap items-center justify-end gap-2">
         @if ($this->isEditing && ! $locked)
-            <x-ts-button outline color="amber" type="button" data-prompt="{{ __('Are you sure you want to delete this PIREP?') }}" data-confirm="{{ __('pireps.delete_pirep') }}" data-keep="Keep" x-on:click="$tsui.interaction('dialog').wireable($wire.$id).question($escapeHtml($el.dataset.prompt)).confirm($el.dataset.confirm, 'delete').cancel($el.dataset.keep).send()">{{ __('pireps.delete_pirep') }}</x-ts-button>
+            <x-ts-button outline color="amber" type="button" data-prompt="{{ __('pireps.delete_prompt') }}" data-confirm="{{ __('pireps.delete_pirep') }}" :data-keep="__('airside.bids.keep')" x-on:click="$tsui.interaction('dialog').wireable($wire.$id).question($escapeHtml($el.dataset.prompt)).confirm($el.dataset.confirm, 'delete').cancel($el.dataset.keep).send()">{{ __('pireps.delete_pirep') }}</x-ts-button>
         @endif
 
         @unless ($locked)

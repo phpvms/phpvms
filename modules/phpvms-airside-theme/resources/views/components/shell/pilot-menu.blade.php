@@ -13,7 +13,7 @@
             x-on:click="show = !show"
             x-bind:aria-expanded="show ? 'true' : 'false'"
             aria-haspopup="menu"
-            :aria-label="$user ? 'Account menu for '.$user['name'] : 'Account menu'"
+            :aria-label="$user ? __('airside.shell.account_menu_for', ['name' => $user['name']]) : __('airside.shell.account_menu')"
             :class="\Illuminate\Support\Arr::toCssClasses([
                 'vms-shell-account justify-start! gap-3! text-left',
                 'ml-auto w-fit p-1.5! pr-3! hover:bg-gray-100! dark:hover:bg-dark-900!' => $topbar,

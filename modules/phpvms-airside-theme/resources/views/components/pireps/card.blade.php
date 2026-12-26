@@ -44,13 +44,13 @@
             @endif
         </span>
         <small class="vms-logbook-muted truncate text-xs">
-            {{ $pirep->dptName ?? $pirep->dpt }} to {{ $pirep->arrName ?? $pirep->arr }}
+            {{ __('airside.pireps.from_to', ['from' => $pirep->dptName ?? $pirep->dpt, 'to' => $pirep->arrName ?? $pirep->arr]) }}
         </small>
     </span>
 
     <span class="vms-logbook-nums flex flex-wrap gap-x-4 md:contents">
-        <span class="vms-logbook-num"><span class="vms-logbook-label">Time </span>{{ $pirep->flightTime ?? '—' }}</span>
-        <span class="vms-logbook-num"><span class="vms-logbook-label">Score </span>{{ $pirep->score ?? '—' }}</span>
+        <span class="vms-logbook-num"><span class="vms-logbook-label">{{ __('airside.pireps.time') }} </span>{{ $pirep->flightTime ?? '—' }}</span>
+        <span class="vms-logbook-num"><span class="vms-logbook-label">{{ __('pireps.score') }} </span>{{ $pirep->score ?? '—' }}</span>
     </span>
 
     <span class="vms-logbook-state md:justify-self-end">

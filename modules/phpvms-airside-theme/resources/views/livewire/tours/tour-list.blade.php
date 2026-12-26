@@ -6,16 +6,16 @@
 @endphp
 <div class="grid gap-6" x-data="{ filter: 'all', all: {{ $allCount }}, mine: {{ $mineCount }}, get count() { return this.filter === 'mine' ? this.mine : this.all } }">
     <x-vms::page.header
-        title="Tours"
-        description="Multi-leg journeys flown in order. Bid a tour once and every leg is reserved for you."
+        :title="__('ui.nav_tours')"
+        :description="__('airside.tours.description')"
     >
         <x-slot:links>
-            <x-ts-badge color="slate" light><span x-text="count + (count === 1 ? ' tour' : ' tours')">{{ $allCount }} {{ $allCount === 1 ? 'tour' : 'tours' }}</span></x-ts-badge>
+            <x-ts-badge color="slate" light><span x-text="filter === 'mine' ? @js(trans_choice('airside.tours.tour_count', $mineCount)) : @js(trans_choice('airside.tours.tour_count', $allCount))">{{ trans_choice('airside.tours.tour_count', $allCount) }}</span></x-ts-badge>
         </x-slot:links>
     </x-vms::page.header>
 
-    <x-ts-button.group shadowless class="w-fit gap-1 rounded-md p-1 [&>*]:rounded! [&>*:not(:first-child)]:ml-0!" aria-label="Tour filter">
-        @foreach (['all' => 'All tours', 'mine' => 'My tours'] as $value => $label)
+    <x-ts-button.group shadowless class="w-fit gap-1 rounded-md p-1 [&>*]:rounded! [&>*:not(:first-child)]:ml-0!" :aria-label="__('airside.tours.filter')">
+        @foreach (['all' => __('airside.tours.all_tours'), 'mine' => __('airside.tours.my_tours')] as $value => $label)
             <x-ts-button
                 flat
                 color="slate"
@@ -40,10 +40,10 @@
             x-show="filter === 'mine' && mine === 0"
             x-cloak
             icon="map"
-            title="No tours of your own yet"
-            description="Bid a tour from the All tours list and it will show up here."
+            :title="__('airside.tours.none_mine_title')"
+            :description="__('airside.tours.none_mine_description')"
         />
     @else
-        <x-vms::ui.empty icon="map" title="No tours yet" description="When your airline publishes a tour, it will appear here ready to bid." />
+        <x-vms::ui.empty icon="map" :title="__('airside.tours.none_title')" :description="__('airside.tours.none_description')" />
     @endif
 </div>
