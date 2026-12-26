@@ -15,6 +15,8 @@
     // Null means no airline logo uploaded: the admin mark keeps its built-in
     // artwork.
     $brandMark ??= null;
+    $addonLinks ??= [];
+    $currentLink = collect($addonLinks)->firstWhere('current', true);
 
     // Colours for non-admin panel marks, from the v1 mockup; cycles if there
     // are more panels than colours. Keyed by panel id so the trigger and its
@@ -24,6 +26,13 @@
     foreach ($panels as $panel) {
         if ($panel->getId() !== 'admin') {
             $panelColors[$panel->getId()] = $markColors[count($panelColors) % count($markColors)];
+        }
+    }
+    // Add-on links carry on the same colour cycle.
+    foreach ($addonLinks as $i => $link) {
+        $addonLinks[$i]['color'] = $markColors[(count($panelColors) + $i) % count($markColors)];
+        if ($link['current']) {
+            $currentLink = $addonLinks[$i];
         }
     }
 @endphp
@@ -44,9 +53,21 @@
     @endif
 @endcapture
 
+@capture($linkMark, $link)
+    @if ($link['icon'] !== null)
+        <span class="fi-brandmenu-item-mark fi-brandmark-custom">
+            <img src="{{ $link['icon'] }}" alt="" />
+        </span>
+    @else
+        <span class="fi-brandmenu-item-mark" style="background-color: {{ $link['color'] }}" aria-hidden="true">
+            {{ mb_strtoupper(mb_substr($link['title'], 0, 2)) }}
+        </span>
+    @endif
+@endcapture
+
 @capture($triggerContent, $withChevron = true)
-    {{ $panelMark($current) }}
-    <span class="fi-panel-select-label">{{ $panelLabel($current) }}</span>
+    {{ $currentLink ? $linkMark($currentLink) : $panelMark($current) }}
+    <span class="fi-panel-select-label">{{ $currentLink['title'] ?? $panelLabel($current) }}</span>
     @if ($withChevron)
         <x-filament::icon :icon="\Filafly\Icons\Phosphor\Enums\Phosphor::CaretDownLight" class="fi-brandbtn-chev" />
     @endif
@@ -59,13 +80,13 @@
     static, without the chevron or dropdown.
 --}}
 <div class="fi-panel-select">
-@if (count($panels) > 1)
+@if (count($panels) > 1 || $addonLinks !== [])
     <x-filament::dropdown placement="bottom-end" :offset="4" width="none" class="fi-brand-switcher">
         <x-slot name="trigger">
             <button
                 type="button"
                 class="fi-brandbtn"
-                aria-label="{{ __('common.panels') }}: {{ $panelLabel($current) }}"
+                aria-label="{{ __('common.panels') }}: {{ $currentLink['title'] ?? $panelLabel($current) }}"
             >
                 {{ $triggerContent() }}
             </button>
@@ -74,7 +95,7 @@
         <div class="fi-brandmenu-label">{{ __('common.panels') }}</div>
 
         @foreach ($panels as $panel)
-            @php($isCurrent = $panel->getId() === $current->getId())
+            @php($isCurrent = $currentLink === null && $panel->getId() === $current->getId())
             <a
                 href="{{ $panel->getUrl() ?? url($panel->getPath()) }}"
                 class="fi-brandmenu-item"
@@ -88,6 +109,25 @@
                     <span>{{ $panel->getId() === 'admin' ? 'Core phpvms' : '/'.$panel->getPath() }}</span>
                 </span>
                 @if ($isCurrent)
+                    <x-filament::icon :icon="\Filafly\Icons\Phosphor\Enums\Phosphor::CheckLight" class="fi-brandmenu-check" />
+                @endif
+            </a>
+        @endforeach
+
+        @foreach ($addonLinks as $link)
+            <a
+                href="{{ $link['url'] }}"
+                class="fi-brandmenu-item"
+                role="menuitem"
+                tabindex="-1"
+                @if ($link['current']) aria-current="true" @endif
+            >
+                {{ $linkMark($link) }}
+                <span class="fi-brandmenu-item-text">
+                    <strong>{{ $link['title'] }}</strong>
+                    <span>/{{ $link['path'] }}</span>
+                </span>
+                @if ($link['current'])
                     <x-filament::icon :icon="\Filafly\Icons\Phosphor\Enums\Phosphor::CheckLight" class="fi-brandmenu-check" />
                 @endif
             </a>

@@ -14,6 +14,8 @@ use App\Filament\Setup\WebInstaller;
 use App\Filament\Support\BuiltAlpineComponent;
 use App\Support\Branding;
 use Filafly\Icons\Phosphor\Enums\Phosphor;
+use Filament\Actions\Action;
+use Filament\Enums\UserMenuPosition;
 use Filament\Navigation\NavigationGroup;
 use Filament\Navigation\NavigationItem;
 use Filament\Panel;
@@ -38,6 +40,24 @@ class AdminPanelProvider extends BasePanelProvider
                 Route::redirect('/setup', '/admin');
             })
             ->id('admin')
+            // Old add-on pages show no navigation, so the user menu moves from the rail to the topbar.
+            ->navigation(fn (): bool => !request()->attributes->has('legacy_admin_page'))
+            ->userMenu(position: fn (): UserMenuPosition => request()->attributes->has('legacy_admin_page')
+                ? UserMenuPosition::Topbar
+                : UserMenuPosition::Sidebar)
+            // The sidebar holds the way back to the pilot site; old pages have no sidebar.
+            ->userMenuItems([
+                Action::make('backToSite')
+                    ->label(fn (): string => __('filament.back_to_site'))
+                    ->icon(Phosphor::ArrowLeftLight)
+                    ->url(fn (): string => route('frontend.dashboard.index'))
+                    ->visible(fn (): bool => request()->attributes->has('legacy_admin_page')),
+            ])
+            // The topbar's tools persist across wire:navigate, so leaving an old page must be a full load.
+            ->spa(
+                fn (): bool => !request()->attributes->has('legacy_admin_page'),
+                hasPrefetching: config('phpvms.use_prefetching_in_admin', false),
+            )
             ->path('admin')
             // Every banner gets a trail, plain pages included: Filament builds
             // it from the page's navigation group ("Settings › Theme").

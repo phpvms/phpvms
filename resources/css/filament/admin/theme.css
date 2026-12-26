@@ -2343,6 +2343,11 @@
   display: contents;
 }
 
+/* In the bar (old add-on pages) the block is centred and starts where the sidebar's mark does. */
+.fi-topbar-start > .fi-sidebar-top .fi-brandbtn {
+  @apply flex-none self-center ms-2;
+}
+
 /* The vendor's mobile drawer header repeats the logo the band now carries. */
 .fi-sidebar-header-ctn {
   @apply hidden;
@@ -2588,6 +2593,21 @@
 
 .fi-topbar-end > .fi-no-database {
   order: 4;
+}
+
+/* Old add-on pages have no rail, so the user menu sits in the bar: keep it last. */
+.fi-topbar-end > .fi-user-menu {
+  order: 9;
+}
+
+/* On a phone the full search box would push that menu off the screen. */
+.fi-panel-admin:not(.fi-body-has-navigation) .cmdk-trigger {
+  @apply max-sm:w-7 max-sm:justify-center;
+
+  & .cmdk-trigger-text,
+  & .cmdk-kbd {
+    @apply max-sm:hidden;
+  }
 }
 
 /* ---------------------------------------------------------------------------

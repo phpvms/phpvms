@@ -16,6 +16,7 @@ use App\Features\Assets\AssetService;
 use App\Features\Assets\AssetTypes;
 use App\Features\Hooks\Facades\Hooks;
 use App\Features\Hooks\RenderHook;
+use App\Features\LegacyAdmin\RequireAdminAccess;
 use App\Features\OAuth\Helpers\OAuthConnectionService;
 use App\Features\OAuth\Helpers\SocialiteProviderRegistry;
 use App\Features\Pages\Sections\HtmlSection;
@@ -170,7 +171,7 @@ class AppServiceProvider extends ServiceProvider
         });
 
         // Gates must also hold for Livewire updates from a page opened before setup was reset.
-        Livewire::addPersistentMiddleware([SetupGate::class, AdminGate::class, InstalledCheck::class]);
+        Livewire::addPersistentMiddleware([SetupGate::class, AdminGate::class, InstalledCheck::class, RequireAdminAccess::class]);
 
         // Global Filament component defaults. Registered here rather than in a
         // panel's bootUsing() because provider boot writes to the base
