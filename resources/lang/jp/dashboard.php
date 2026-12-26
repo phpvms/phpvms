@@ -10,4 +10,6 @@ return [
     'fileonenow'       => '今すぐ提出。',
     'weatherat'        => ':ICAO の天気',
     'recentreports'    => '最近のレポート',
+    'on_leave_notice'  => '休暇中です。PIREPを提出すると、状態がアクティブになります。',
+    'nav_display'      => 'ナブディスプレイ',
 ];
