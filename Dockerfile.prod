@@ -82,11 +82,15 @@ USER root
 # needs it here, so the runtime image installs it explicitly.
 RUN install-php-extensions intl bcmath pcntl
 
-# Install mariadb client (required for backups)
+# Install the database dump tools (required for backups)
 RUN apt-get update; \
         apt-get upgrade -yqq; \
         apt-get install -yqq --no-install-recommends --show-progress \
-        mariadb-client
+        mariadb-client sqlite3
+
+# pg_dump must not be older than the server, and Debian's is. The official image's
+# binary runs on the libpq already installed here.
+COPY --from=postgres:18-trixie /usr/lib/postgresql/18/bin/pg_dump /usr/local/bin/pg_dump
 
 COPY --chmod=755 ./resources/docker/run-dump-autoload.sh /etc/entrypoint.d/20-run-dump-autoload.sh
 COPY --chmod=755 ./resources/docker/run-phpvms-update.sh /etc/entrypoint.d/25-run-phpvms-update.sh
