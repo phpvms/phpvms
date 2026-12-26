@@ -10,4 +10,6 @@ return [
     'fileonenow'       => 'Envie um agora.',
     'weatherat'        => 'Tempo em :ICAO',
     'recentreports'    => 'Reportes Recentes',
+    'on_leave_notice'  => 'Você está em licença! Envie um PIREP para mudar seu status para ativo!',
+    'nav_display'      => 'Tela de navegação',
 ];
