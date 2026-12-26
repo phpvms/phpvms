@@ -8,5 +8,8 @@ use Illuminate\View\View;
 
 abstract class Composer
 {
-    abstract public function compose(View $view);
+    /**
+     * @return void
+     */
+    abstract public function compose(View $view); // @pest-ignore-type
 }

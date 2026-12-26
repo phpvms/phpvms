@@ -1,10 +1,12 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Exceptions;
 
 class CronInvalid extends AbstractHttpException
 {
-    public const MESSAGE = 'Cron ID is disabled or invalid';
+    public const string MESSAGE = 'Cron ID is disabled or invalid';
 
     public function __construct()
     {

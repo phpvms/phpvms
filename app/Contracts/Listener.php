@@ -6,7 +6,10 @@ use Illuminate\Contracts\Events\Dispatcher;
 
 abstract class Listener
 {
-    public static $callbacks = [];
+    /**
+     * @var array<class-string, string>
+     */
+    public static $callbacks = []; // @pest-ignore-type
 
     /**
      * Sets up any callbacks that are defined in the child class

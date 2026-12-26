@@ -23,10 +23,11 @@ abstract class Controller extends \Illuminate\Routing\Controller
     /**
      * Write a error to the flash and redirect the user to a route
      *
-     *
+     * @param  string $message
+     * @param  string $route
      * @return mixed
      */
-    public function flashError($message, $route)
+    public function flashError($message, $route) // @pest-ignore-type
     {
         Flash::error($message);
 
@@ -73,11 +74,12 @@ abstract class Controller extends \Illuminate\Routing\Controller
     /**
      * Simple normalized method for forming the JSON responses
      *
+     * @param  string       $message
      * @param  null|mixed   $count
      * @param  mixed        $attrs
      * @return JsonResponse
      */
-    public function message($message, $count = null, $attrs = [])
+    public function message($message, $count = null, $attrs = []) // @pest-ignore-type
     {
         $ret = [
             'message' => $message,

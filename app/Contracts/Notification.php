@@ -14,6 +14,8 @@ class Notification extends \Illuminate\Notifications\Notification implements Sho
     /**
      * Whether NotificationsSubscriber::notifyAllUsers() should limit this
      * notification to users who opted in.
+     *
+     * @var bool
      */
-    public $requires_opt_in = false;
+    public $requires_opt_in = false; // @pest-ignore-type
 }

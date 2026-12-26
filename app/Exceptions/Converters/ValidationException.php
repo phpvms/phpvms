@@ -9,7 +9,7 @@ class ValidationException extends AbstractHttpException
 {
     private string $errorDetail;
 
-    private $errors;
+    private array $errors;
 
     public function __construct(private readonly IlluminateValidationException $validationException)
     {

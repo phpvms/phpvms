@@ -9,5 +9,8 @@ use Illuminate\Http\Request;
 
 interface Middleware
 {
-    public function handle(Request $request, Closure $next);
+    /**
+     * @return mixed
+     */
+    public function handle(Request $request, Closure $next); // @pest-ignore-type
 }

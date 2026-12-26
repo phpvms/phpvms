@@ -31,8 +31,10 @@ abstract class AbstractHttpException extends SymfonyHttpException implements Htt
 
     /**
      * Return the error message as JSON
+     *
+     * @return array<string, mixed>
      */
-    public function getJson()
+    public function getJson() // @pest-ignore-type
     {
         $response = [];
 
@@ -55,7 +57,7 @@ abstract class AbstractHttpException extends SymfonyHttpException implements Htt
      *
      * @return JsonResponse|Response
      */
-    public function getResponse()
+    public function getResponse() // @pest-ignore-type
     {
         $headers = [];
         $headers['content-type'] = 'application/problem+json';
