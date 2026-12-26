@@ -39,24 +39,20 @@ class Timezonelist
     /**
      * Whitespace seperate
      */
-    const WHITESPACE_SEP = '&nbsp;&nbsp;&nbsp;&nbsp;';
+    const string WHITESPACE_SEP = '&nbsp;&nbsp;&nbsp;&nbsp;';
 
     /**
      * Popular timezones
-     *
-     * @var array
      */
-    protected static $popularTimezones = [
+    protected static array $popularTimezones = [
         'GMT' => 'GMT timezone',
         'UTC' => 'UTC timezone',
     ];
 
     /**
      * All continents of the world
-     *
-     * @var array
      */
-    protected static $continents = [
+    protected static array $continents = [
         'Africa'     => DateTimeZone::AFRICA,
         'America'    => DateTimeZone::AMERICA,
         'Antarctica' => DateTimeZone::ANTARCTICA,
@@ -71,13 +67,8 @@ class Timezonelist
 
     /**
      * Format to display timezones
-     *
-     * @param  string $timezone
-     * @param  string $continent
-     * @param  bool   $htmlencode
-     * @return string
      */
-    public static function formatTimezone($timezone, $continent, $htmlencode = true)
+    public static function formatTimezone(string $timezone, string $continent, bool $htmlencode = true): string
     {
         try {
             $time = new DateTimeImmutable('now', new DateTimeZone($timezone));
@@ -103,7 +94,7 @@ class Timezonelist
      *
      * @throws Exception
      */
-    public static function create(string $name, $selected = '', array|string|null $attr = '', bool $htmlencode = true): string
+    public static function create(string $name, ?string $selected = '', array|string|null $attr = '', bool $htmlencode = true): string
     {
         // Attributes for select element
         $attrSet = '';
@@ -153,10 +144,9 @@ class Timezonelist
     /**
      * Create a timezone array
      *
-     * @param  bool              $htmlencode
      * @return non-empty-array[]
      */
-    public static function toArray($htmlencode = false): array
+    public static function toArray(bool $htmlencode = false): array
     {
         $list = [];
         // Add popular timezones to list

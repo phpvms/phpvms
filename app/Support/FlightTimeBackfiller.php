@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support;
 
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
@@ -35,7 +36,7 @@ class FlightTimeBackfiller
         DB::table('flights')
             ->select(['id', 'dpt_time', 'arr_time', 'departure_time', 'arrival_time'])
             ->orderBy('id')
-            ->chunk(1000, function ($rows) use (&$parsed, &$failures): void {
+            ->chunk(1000, function (Collection $rows) use (&$parsed, &$failures): void {
                 foreach ($rows as $row) {
                     $updates = [];
 

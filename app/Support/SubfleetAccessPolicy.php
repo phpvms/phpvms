@@ -9,6 +9,7 @@ use App\Models\Flight;
 use App\Models\User;
 use DB;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 
 final readonly class SubfleetAccessPolicy
 {
@@ -37,7 +38,7 @@ final readonly class SubfleetAccessPolicy
     public function applyToSubfleets(Builder $query): Builder
     {
         if ($this->rankRestricted) {
-            $query->whereExists(function ($sub): void {
+            $query->whereExists(function (QueryBuilder $sub): void {
                 $sub->select(DB::raw(1))
                     ->from('subfleet_rank')
                     ->whereColumn('subfleet_rank.subfleet_id', 'subfleets.id')
@@ -46,7 +47,7 @@ final readonly class SubfleetAccessPolicy
         }
 
         if ($this->typeRatingRestricted) {
-            $query->whereExists(function ($sub): void {
+            $query->whereExists(function (QueryBuilder $sub): void {
                 $sub->select(DB::raw(1))
                     ->from('typerating_subfleet')
                     ->join(

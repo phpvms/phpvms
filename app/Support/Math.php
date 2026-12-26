@@ -11,7 +11,7 @@ class Math
      * Determine from the base rate, if we want to return the overridden rate
      * or if the overridden rate is a percentage, then return that amount
      */
-    public static function applyAmountOrPercent($base_rate, $override_rate = null): ?float
+    public static function applyAmountOrPercent(int|float|string|null $base_rate, int|float|string|null $override_rate = null): ?float
     {
         if (!$override_rate) {
             return $base_rate;
@@ -29,7 +29,7 @@ class Math
     /**
      * Apply a percentage to a number
      */
-    public static function getPercent($number, $percent): float
+    public static function getPercent(int|float|string|null $number, int|float|string|null $percent): float
     {
         if (!is_numeric($number)) {
             $number = (float) $number;
