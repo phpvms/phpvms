@@ -3,7 +3,8 @@
 declare(strict_types=1);
 
 return [
-    'type' => [
+    'expense' => 'Spesa',
+    'type'    => [
         'flight'  => 'Volo',
         'daily'   => 'Giornaliera',
         'monthly' => 'Mensile',
