@@ -270,7 +270,7 @@ final readonly class BackfillAircraftHolds
     /**
      * @param Builder<Bid> $bids
      */
-    private function releaseBids($bids): void
+    private function releaseBids(Builder $bids): void
     {
         $bids->update(['aircraft_id' => null, 'aircraft_released_at' => Carbon::now('UTC')]);
     }

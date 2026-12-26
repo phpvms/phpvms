@@ -30,7 +30,7 @@ class ThemeViewFinder extends \Igaster\LaravelTheme\themeViewFinder
     }
 
     #[Override]
-    public function addThemeNamespacePaths($namespace)
+    public function addThemeNamespacePaths($namespace): array
     {
         // This rule will remap all paths starting with $key to $value.
         // For exapmle paths starting with 'resources/views/vendor' (relative to base_path())

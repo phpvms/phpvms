@@ -16,6 +16,7 @@ use App\Models\Fare;
 use App\Models\Flight;
 use App\Models\Pirep;
 use App\Models\PirepField;
+use App\Models\PirepFieldValue;
 use App\Models\SimBrief;
 use App\Models\User;
 use App\Services\PirepService;
@@ -240,7 +241,7 @@ class PirepForm extends Component
 
         $definitions = PirepField::query()->get()->keyBy('slug');
 
-        return collect($pirep->fields)->map(function ($value) use ($definitions): array {
+        return collect($pirep->fields)->map(function (PirepFieldValue $value) use ($definitions): array {
             $slug = $value->slug ?? Str::slug($value->name);
             $definition = $definitions->get($slug);
 

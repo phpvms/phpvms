@@ -6,7 +6,9 @@ namespace App\Features\Pireps\Actions;
 
 use App\Models\Subfleet;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Relations\Relation;
 
 /**
  * The aircraft a pilot may pick on the PIREP form, grouped by subfleet type
@@ -33,9 +35,9 @@ final class ListFilingAircraft
         /** @var Collection<int, Subfleet> $subfleets */
         $subfleets = $user->allowedSubfleets()
             ->with([
-                'aircraft' => fn ($q) => $q->when(
+                'aircraft' => fn (Relation $q) => $q->when(
                     $locationCheck,
-                    fn ($q2) => $q2->where('airport_id', $location),
+                    fn (Builder $q2) => $q2->where('airport_id', $location),
                 ),
             ])
             ->get();

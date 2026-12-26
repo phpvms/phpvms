@@ -11,6 +11,7 @@ use App\Features\Setup\Support\PostUpgradeTaskState;
 use App\Models\PirepEvent;
 use App\Services\Pirep\EventClassifier;
 use Closure;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -171,7 +172,7 @@ final readonly class BackfillPirepEvents implements PostUpgradeTask, SkipsFailin
         return DB::table('acars')
             ->select(self::COLUMNS)
             ->where('type', AcarsType::LOG)
-            ->when($cursor !== null, fn ($query) => $query->where('id', '>', $cursor))
+            ->when($cursor !== null, fn (Builder $query) => $query->where('id', '>', $cursor))
             ->orderBy('id')
             ->limit($this->chunkSize)
             ->get();
@@ -194,7 +195,7 @@ final readonly class BackfillPirepEvents implements PostUpgradeTask, SkipsFailin
 
         $existing = $telemetryIds->isEmpty()
             ? []
-            : array_flip(DB::table('acars')->whereIn('id', $telemetryIds->all())->pluck('id')->map(fn ($id): string => (string) $id)->all());
+            : array_flip(DB::table('acars')->whereIn('id', $telemetryIds->all())->pluck('id')->map(fn (int|string $id): string => (string) $id)->all());
 
         $missing = 0;
         $events = [];

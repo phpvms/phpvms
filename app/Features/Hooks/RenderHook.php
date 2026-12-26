@@ -24,7 +24,7 @@ abstract class RenderHook extends FilterHook
 
     public function accepts(mixed $value): bool
     {
-        return is_array($value) && array_is_list($value) && array_all($value, fn ($fill): bool => $fill instanceof Fill);
+        return is_array($value) && array_is_list($value) && array_all($value, fn (mixed $fill): bool => $fill instanceof Fill);
     }
 
     /**

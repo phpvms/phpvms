@@ -8,6 +8,7 @@ use App\Models\Aircraft;
 use Carbon\CarbonImmutable;
 use Closure;
 use DateTimeInterface;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Arr;
 
 /**
@@ -105,7 +106,7 @@ final readonly class HoldWriter
     {
         return Aircraft::withTrashed()
             ->whereKey($aircraft->getKey())
-            ->when($aircraft->getConnection()->transactionLevel() > 0, fn ($query) => $query->lockForUpdate())
+            ->when($aircraft->getConnection()->transactionLevel() > 0, fn (Builder $query) => $query->lockForUpdate())
             ->firstOrFail();
     }
 

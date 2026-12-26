@@ -12,6 +12,7 @@ use App\Http\Data\TourListItemData;
 use App\Models\FlightBundle;
 use App\Models\User;
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Computed;
@@ -53,7 +54,7 @@ class TourList extends Component
 
         $bundles = FlightBundle::query()
             ->where('type', BundleType::Tour)
-            ->where(fn ($query) => $query->where('enabled', true)->orWhereIn('id', $liveBundleIds))
+            ->where(fn (Builder $query) => $query->where('enabled', true)->orWhereIn('id', $liveBundleIds))
             ->orderBy('name')
             ->get();
 

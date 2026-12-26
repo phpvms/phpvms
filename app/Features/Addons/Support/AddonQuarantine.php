@@ -10,6 +10,7 @@ use App\Models\Addon;
 use App\Models\Role;
 use App\Models\User;
 use Filament\Notifications\Notification;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Log;
 use RuntimeException;
 use Throwable;
@@ -86,7 +87,7 @@ class AddonQuarantine
     private function notifySuperAdmins(Addon $row, string $source, Throwable $failure): void
     {
         try {
-            $admins = User::query()->whereHas('roles', function ($query): void {
+            $admins = User::query()->whereHas('roles', function (Builder $query): void {
                 $query->where('name', Role::superAdminName());
             })->get();
 

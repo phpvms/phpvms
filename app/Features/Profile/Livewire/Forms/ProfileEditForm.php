@@ -6,6 +6,7 @@ namespace App\Features\Profile\Livewire\Forms;
 
 use App\Features\Profile\Actions\UpdateProfile;
 use App\Http\Data\ProfileEditData;
+use App\Http\Data\ProfileEditFieldData;
 use App\Models\User;
 use Illuminate\Validation\ValidationException;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
@@ -57,7 +58,7 @@ class ProfileEditForm extends Form
         $this->simbrief_username = $edit->simbriefUsername;
         $this->opt_in = $edit->optIn;
         $this->fields = collect($edit->fields)
-            ->mapWithKeys(fn ($field): array => ['field_'.$field->slug => $field->value ?? ''])
+            ->mapWithKeys(fn (ProfileEditFieldData $field): array => ['field_'.$field->slug => $field->value ?? ''])
             ->all();
     }
 
