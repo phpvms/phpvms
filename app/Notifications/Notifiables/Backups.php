@@ -4,24 +4,60 @@ declare(strict_types=1);
 
 namespace App\Notifications\Notifiables;
 
-use Illuminate\Notifications\Notifiable;
+use App\Models\Role;
+use App\Models\User;
+use App\Notifications\Messages\BackupProblem;
+use App\Support\AdminNotice;
+use Illuminate\Support\Facades\Notification as NotificationFacade;
+use Illuminate\Support\Str;
+use Spatie\Backup\Notifications\Notifiable;
+use Spatie\Backup\Notifications\Notifications\BackupHasFailedNotification;
+use Spatie\Backup\Notifications\Notifications\CleanupHasFailedNotification;
+use Spatie\Backup\Notifications\Notifications\UnhealthyBackupWasFoundNotification;
 
-class Backups
+/**
+ * Where laravel-backup sends its notifications. Problems also go to the super admins,
+ * whatever BACKUP_* says.
+ *
+ * Nothing here may throw: it runs while a backup error is being handled.
+ */
+class Backups extends Notifiable
 {
-    use Notifiable;
-
-    public function routeNotificationForMail()
+    public function notify(mixed $instance): void
     {
-        return setting('general.admin_email');
+        $problem = match (true) {
+            $instance instanceof BackupHasFailedNotification => [
+                'Backup failed',
+                'The backup did not finish: '.$instance->event->exception->getMessage(),
+            ],
+            $instance instanceof UnhealthyBackupWasFoundNotification => [
+                'Backup is unhealthy',
+                'The backups on disk "'.$instance->event->diskName.'" need attention: '.$instance->event->failureMessages->pluck('message')->implode(' '),
+            ],
+            $instance instanceof CleanupHasFailedNotification => [
+                'Backup cleanup failed',
+                'Old backups could not be removed: '.$instance->event->exception->getMessage(),
+            ],
+            default => null,
+        };
+
+        if ($problem !== null) {
+            $this->tellAdmins($problem[0], Str::limit($problem[1], 1000));
+        }
+
+        // The channels and addresses the site configured for laravel-backup
+        rescue(fn () => parent::notify($instance));
     }
 
-    public function routeNotificationForSlack()
+    private function tellAdmins(string $title, string $reason): void
     {
-        return config('backup.notifications.slack.webhook_url');
-    }
+        rescue(fn (): bool => AdminNotice::send($title, e($reason)));
 
-    public function getKey(): int
-    {
-        return 1;
+        $admins = rescue(fn () => User::whereHas('roles', fn ($query) => $query->where('name', Role::superAdminName()))->get(), collect());
+
+        // One at a time, so one bad address does not stop the rest
+        foreach ($admins as $admin) {
+            rescue(fn () => NotificationFacade::send([$admin], new BackupProblem($title, $reason)));
+        }
     }
 }
