@@ -23,10 +23,10 @@ enum PirepFieldType: string implements HasLabel
     public function getLabel(): string
     {
         return match ($this) {
-            self::NUMBER    => 'Number',
-            self::TEXT      => 'Text',
-            self::TIMESTAMP => 'Timestamp',
-            self::BOOLEAN   => 'Boolean',
+            self::NUMBER    => __('pireps.field_type.number'),
+            self::TEXT      => __('pireps.field_type.text'),
+            self::TIMESTAMP => __('pireps.field_type.timestamp'),
+            self::BOOLEAN   => __('pireps.field_type.boolean'),
         };
     }
 }

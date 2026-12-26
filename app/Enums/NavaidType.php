@@ -27,14 +27,14 @@ enum NavaidType: int implements HasLabel
         return match ($this) {
             self::VOR          => 'VOR',
             self::VOR_DME      => 'VOR DME',
-            self::LOC          => 'Localizer',
-            self::LOC_DME      => 'Localizer DME',
-            self::NDB          => 'Non-directional Beacon',
+            self::LOC          => __('map.navaid_type.loc'),
+            self::LOC_DME      => __('map.navaid_type.loc_dme'),
+            self::NDB          => __('map.navaid_type.ndb'),
             self::TACAN        => 'TACAN',
-            self::UNKNOWN      => 'Unknown',
-            self::INNER_MARKER => 'Inner Marker',
-            self::OUTER_MARKER => 'Outer Marker',
-            self::FIX          => 'Fix',
+            self::UNKNOWN      => __('map.navaid_type.unknown'),
+            self::INNER_MARKER => __('map.navaid_type.inner_marker'),
+            self::OUTER_MARKER => __('map.navaid_type.outer_marker'),
+            self::FIX          => __('map.navaid_type.fix'),
         };
     }
 }
