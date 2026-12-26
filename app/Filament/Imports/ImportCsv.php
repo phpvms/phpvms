@@ -27,7 +27,7 @@ class ImportCsv extends FilamentImportCsv
     {
         // One import job at a time, held past the commit, so that two of them
         // cannot create the same airline or subfleet.
-        Cache::lock('csv-import', 900)->block(600, function (): void {
+        Cache::lock('csv-import', $this->timeout)->block(600, function (): void {
             Importer::isReplacing($this->options) ? $this->replace() : parent::handle();
         });
     }

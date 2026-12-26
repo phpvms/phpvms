@@ -50,13 +50,17 @@ class ExpenseImporter extends Importer
                 }),
             ImportColumn::make('charge_to_user')
                 ->boolean()
-                ->rules(['boolean']),
+                // Older exports wrote false as a blank cell.
+                ->rules(['nullable', 'boolean'])
+                ->fillRecordUsing(fn (Expense $record, ?bool $state): int => $record->charge_to_user = (int) $state),
             ImportColumn::make('multiplier')
                 ->boolean()
-                ->rules(['boolean']),
+                ->rules(['nullable', 'boolean'])
+                ->fillRecordUsing(fn (Expense $record, ?bool $state): int => $record->multiplier = (int) $state),
             ImportColumn::make('active')
                 ->boolean()
-                ->rules(['boolean']),
+                ->rules(['nullable', 'boolean'])
+                ->fillRecordUsing(fn (Expense $record, ?bool $state): int => $record->active = (int) ($state ?? true)),
             ImportColumn::make('ref_model_type')
                 ->guess(['ref_model']),
             ImportColumn::make('ref_model_id'),

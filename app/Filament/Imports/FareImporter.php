@@ -52,7 +52,9 @@ class FareImporter extends Importer
             ImportColumn::make('active')
                 ->requiredMapping()
                 ->boolean()
-                ->rules(['required', 'boolean']),
+                // Older exports wrote false as a blank cell.
+                ->rules(['nullable', 'boolean'])
+                ->fillRecordUsing(fn (Fare $record, ?bool $state): bool => $record->active = (bool) $state),
         ];
     }
 

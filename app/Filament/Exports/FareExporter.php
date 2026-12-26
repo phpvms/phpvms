@@ -25,7 +25,9 @@ class FareExporter extends Exporter
             ExportColumn::make('capacity'),
             ExportColumn::make('type'),
             ExportColumn::make('notes'),
-            ExportColumn::make('active'),
+            // As 0/1: false would be written blank.
+            ExportColumn::make('active')
+                ->formatStateUsing(fn (mixed $state): int => (int) $state),
         ];
     }
 
