@@ -28,6 +28,15 @@ return new class() extends Migration
         ['pireps', ['created_at']],
     ];
 
+    /**
+     * Single-column indexes that a composite above now covers, as its leading column.
+     *
+     * @var list<array{string, list<string>}>
+     */
+    private const array REPLACED = [
+        ['journal_transactions', ['journal_id']],
+    ];
+
     public function up(): void
     {
         foreach (self::INDEXES as [$table, $columns]) {
@@ -35,10 +44,20 @@ return new class() extends Migration
             $this->dropIfPresent($table, $columns);
             $this->create($table, $columns);
         }
+
+        foreach (self::REPLACED as [$table, $columns]) {
+            $this->dropIfPresent($table, $columns);
+        }
     }
 
     public function down(): void
     {
+        foreach (self::REPLACED as [$table, $columns]) {
+            if (!Schema::hasIndex($table, $columns)) {
+                $this->create($table, $columns);
+            }
+        }
+
         foreach (self::INDEXES as [$table, $columns]) {
             $this->dropIfPresent($table, $columns);
         }

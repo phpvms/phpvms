@@ -27,6 +27,20 @@ it('adds the index and removes it on rollback', function (string $table, array $
     expect(Schema::hasIndex($table, $columns))->toBeTrue();
 })->with('lookup indexes');
 
+it('replaces the journal_id index with the composite one, and restores it on rollback', function (): void {
+    expect(Schema::hasIndex('journal_transactions', ['journal_id']))->toBeFalse();
+
+    $this->migration->down();
+
+    expect(Schema::hasIndex('journal_transactions', ['journal_id']))->toBeTrue()
+        ->and(Schema::hasIndex('journal_transactions', ['journal_id', 'post_date']))->toBeFalse();
+
+    $this->migration->up();
+
+    expect(Schema::hasIndex('journal_transactions', ['journal_id']))->toBeFalse()
+        ->and(Schema::hasIndex('journal_transactions', ['journal_id', 'post_date']))->toBeTrue();
+});
+
 it('is safe to run twice', function (): void {
     $this->migration->up();
     $this->migration->up();
