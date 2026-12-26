@@ -54,7 +54,12 @@ final readonly class LintContext
      */
     public function airportCode(string $id): string
     {
-        return once(fn (): ?string => Airport::withTrashed()->whereKey($id)->value('icao')) ?: $id;
+        // One query for the whole batch, however many messages there are.
+        $icaos = once(fn () => Airport::withTrashed()
+            ->whereKey([...array_column($this->rows, 'dptAirportId'), ...array_column($this->rows, 'arrAirportId')])
+            ->pluck('icao', 'id'));
+
+        return $icaos[$id] ?? $id;
     }
 
     /**

@@ -43,8 +43,9 @@ class SubfleetsTable
                     ->searchable()
                     ->sortable(),
 
-                TextColumn::make('hub_id')
+                TextColumn::make('home.icao')
                     ->label(__('airports.home'))
+                    ->default(fn (Subfleet $record): ?string => $record->hub_id)
                     ->searchable()
                     ->sortable(),
 

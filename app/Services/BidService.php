@@ -85,6 +85,7 @@ class BidService extends Service
                 );
             }
 
+            $bid->flight->subfleets->loadMissing(SubfleetResource::AIRPORTS);
             $this->fareSvc->getReconciledFaresForFlight($bid->flight);
         }
 
@@ -169,9 +170,15 @@ class BidService extends Service
         $bids->loadMissing([
             'aircraft.airport',
             'aircraft.home',
-            'aircraft.subfleet.home',
             ...array_map(fn (string $relation): string => 'flight.subfleets.'.$relation, $loadSubfleets ? SubfleetResource::AIRPORTS : []),
         ]);
+
+        if (in_array('simbrief_aircraft', $relations, true)) {
+            $bids->loadMissing(array_map(
+                fn (string $relation): string => 'flight.simbrief.aircraft.'.$relation,
+                ['airport', 'home', 'subfleet.home'],
+            ));
+        }
 
         return $this->briefedFirst($bids);
     }
@@ -367,7 +374,7 @@ class BidService extends Service
             ->get()
             ->each(fn (UserTour $tour) => app(TourService::class)->dropLegs($tour, $flights->modelKeys()));
 
-        $byId = $flights->loadMissing('airline')->keyBy('id');
+        $byId = $flights->loadMissing(['airline', 'dpt_airport', 'arr_airport'])->keyBy('id');
 
         foreach ($bids as $bid) {
             $flight = $byId->get($bid->flight_id);

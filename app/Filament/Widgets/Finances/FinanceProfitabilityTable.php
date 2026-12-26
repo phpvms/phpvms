@@ -133,6 +133,14 @@ class FinanceProfitabilityTable extends TableWidget
 
     private function airportCode(?string $id): ?string
     {
-        return once(fn (): ?string => Airport::withTrashed()->whereKey($id)->value('icao')) ?: $id;
+        // One query for the page of routes.
+        $icaos = once(fn () => Airport::withTrashed()
+            ->whereKey($this->getTableRecords()->flatMap(fn (JournalTransaction $record): array => [
+                $record->getAttribute('dpt_airport_id'),
+                $record->getAttribute('arr_airport_id'),
+            ]))
+            ->pluck('icao', 'id'));
+
+        return $icaos[$id] ?? $id;
     }
 }

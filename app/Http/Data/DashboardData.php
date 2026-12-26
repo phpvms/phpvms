@@ -71,7 +71,7 @@ final class DashboardData extends Data
             ),
             onLeave: $user->state === UserState::ON_LEAVE,
             balance: self::balance($user),
-            currentAirport: $currentAirportId,
+            currentAirport: $currentAirportModel->icao ?? $currentAirportId,
             lastPirep: $lastPirep ? LastPirepData::fromModel($lastPirep) : null,
             rank: self::rank($user),
             pilotScore: $metrics['pilotScore'],
@@ -180,7 +180,7 @@ final class DashboardData extends Data
             return new RoutePointData(icao: $ap->icao, name: $ap->name, lat: (float) $ap->lat, lon: (float) $ap->lon);
         };
 
-        if ($lastPirep && $lastPirep->dpt_airport && $lastPirep->arr_airport) {
+        if ($lastPirep instanceof Pirep && $lastPirep->dpt_airport && $lastPirep->arr_airport) {
             return new RouteData(from: $point($lastPirep->dpt_airport), to: $point($lastPirep->arr_airport));
         }
 

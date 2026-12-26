@@ -69,7 +69,7 @@ class FlightController extends Controller
                 'alt_airport',
                 'fares',
                 'field_values',
-                'simbrief' => fn ($query) => $query->with('aircraft')->where('user_id', $user->id),
+                'simbrief' => fn ($query) => $query->with(['aircraft.airport', 'aircraft.home', 'aircraft.subfleet.home'])->where('user_id', $user->id),
             ])
             ->findOrFail($id);
 
@@ -82,6 +82,7 @@ class FlightController extends Controller
             );
         }
 
+        $flight->subfleets->loadMissing(SubfleetResource::AIRPORTS);
         $flight = $this->fareSvc->getReconciledFaresForFlight($flight);
 
         return new FlightResource($flight);
@@ -122,7 +123,7 @@ class FlightController extends Controller
             'alt_airport',
             'fares',
             'field_values',
-            'simbrief' => fn ($q) => $q->with('aircraft')->where('user_id', $user->id),
+            'simbrief' => fn ($q) => $q->with(['aircraft.airport', 'aircraft.home', 'aircraft.subfleet.home'])->where('user_id', $user->id),
         ];
 
         $withBid = $this->hasBidToken($request);

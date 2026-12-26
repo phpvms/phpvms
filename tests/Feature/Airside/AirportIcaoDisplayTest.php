@@ -223,3 +223,15 @@ it('sends the airport ICAO to API clients, maps and Discord', function (): void 
         ->and(json_encode(new PirepFiled($this->pirep)->toDiscord(app(PublicBroadcast::class))->toArray()))
         ->toContain('VHHH')->not->toContain('okXYmcTgaLmK');
 });
+
+it('shows the airport ICAO on the airside dashboard and lists a PIREP whose aircraft was deleted', function (): void {
+    useAirside();
+    $this->actingAs($this->pilot);
+
+    expect(visibleText($this->get(route('frontend.dashboard.index'))->assertOk()))
+        ->toMatch('/At\s+VHHH/');
+
+    $this->pirep->aircraft->delete();
+    apiAs($this->pilot);
+    $this->getJson('/api/user/pireps')->assertOk()->assertJsonCount(1, 'data');
+});

@@ -53,7 +53,7 @@ class RemoveExpiredBids extends Listener
 
         // Loaded once for the lot, so each pilot costs only the removal and the notice
         Bid::query()
-            ->with(['user', 'flight.airline'])
+            ->with(['user', 'flight.airline', 'flight.dpt_airport', 'flight.arr_airport'])
             ->whereKey($expired->whereNull('user_tour_id')->modelKeys())
             ->get()
             ->each(function (Bid $bid): void {
