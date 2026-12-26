@@ -18,7 +18,7 @@ return [
     'reset'     => 'Şifreniz yenilendi!',
     'sent'      => 'Bu eposta adresine ait bir hesap varsa, şifre yenileme bağlantısı gönderildi.',
     'token'     => 'Yenileme kodu artık geçerli değil!',
-    'throttled' => 'Lütfen tekrar denemeden önce bekleyin.',
     'user'      => 'Kayıtlarımızda bu eposta adresi bulunamadı.',
     'confirm'   => 'Şifreyi onayla',
+    'throttled' => 'Lütfen tekrar denemeden önce bekleyin.',
 ];
