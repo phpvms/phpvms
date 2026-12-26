@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
@@ -32,10 +33,7 @@ return new class() extends Migration
         foreach (self::INDEXES as [$table, $columns]) {
             // An interrupted concurrent build leaves an unusable index behind: build it again.
             $this->dropIfPresent($table, $columns);
-
-            Schema::table($table, function (Blueprint $blueprint) use ($columns): void {
-                $blueprint->index($columns)->online();
-            });
+            $this->create($table, $columns);
         }
     }
 
@@ -44,6 +42,19 @@ return new class() extends Migration
         foreach (self::INDEXES as [$table, $columns]) {
             $this->dropIfPresent($table, $columns);
         }
+    }
+
+    /**
+     * @param list<string> $columns
+     */
+    private function create(string $table, array $columns): void
+    {
+        // Postgres refuses a concurrent build inside a transaction, as when a test runs up() directly.
+        $online = DB::transactionLevel() === 0;
+
+        Schema::table($table, function (Blueprint $blueprint) use ($columns, $online): void {
+            $blueprint->index($columns)->online($online);
+        });
     }
 
     /**
