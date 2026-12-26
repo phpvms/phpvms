@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use Spatie\Backup\Notifications\Notifiable;
+use App\Notifications\Notifiables\Backups;
 use Spatie\Backup\Notifications\Notifications\BackupHasFailedNotification;
 use Spatie\Backup\Notifications\Notifications\BackupWasSuccessfulNotification;
 use Spatie\Backup\Notifications\Notifications\CleanupHasFailedNotification;
@@ -208,21 +208,24 @@ return [
      *
      * You can also use your own notification classes, just make sure the class is named after one of
      * the `Spatie\Backup\Notifications\Notifications` classes.
+     *
+     * Super admins are always told about failures (see the notifiable below).
+     * These channels are extra, and off for failures until an address is set.
      */
     'notifications' => [
 
         'notifications' => [
             BackupHasFailedNotification::class => explode(
                 ',',
-                (string) env('BACKUP_FAILED_NOTIFICATIONS_CHANNELS', 'mail')
+                (string) env('BACKUP_FAILED_NOTIFICATIONS_CHANNELS', env('BACKUP_NOTIFICATIONS_MAIL_TO') ? 'mail' : '')
             ),
             UnhealthyBackupWasFoundNotification::class => explode(
                 ',',
-                (string) env('BACKUP_FAILED_NOTIFICATIONS_CHANNELS', 'mail')
+                (string) env('BACKUP_FAILED_NOTIFICATIONS_CHANNELS', env('BACKUP_NOTIFICATIONS_MAIL_TO') ? 'mail' : '')
             ),
             CleanupHasFailedNotification::class => explode(
                 ',',
-                (string) env('BACKUP_FAILED_NOTIFICATIONS_CHANNELS', 'mail')
+                (string) env('BACKUP_FAILED_NOTIFICATIONS_CHANNELS', env('BACKUP_NOTIFICATIONS_MAIL_TO') ? 'mail' : '')
             ),
 
             BackupWasSuccessfulNotification::class => explode(
@@ -243,7 +246,7 @@ return [
          * Here you can specify the notifiable to which the notifications should be sent. The default
          * notifiable will use the variables specified in this config file.
          */
-        'notifiable' => Notifiable::class,
+        'notifiable' => Backups::class,
 
         'mail' => [
             'to' => env('BACKUP_NOTIFICATIONS_MAIL_TO', 'your@example.com'),
