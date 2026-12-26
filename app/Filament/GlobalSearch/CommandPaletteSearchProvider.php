@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\GlobalSearch;
 
+use App\Providers\Filament\BasePanelProvider;
 use Filament\Facades\Filament;
 use Filament\GlobalSearch\GlobalSearchResult;
 use Filament\GlobalSearch\GlobalSearchResults;
@@ -67,7 +68,7 @@ final class CommandPaletteSearchProvider implements GlobalSearchProvider
                 $url = $item->getUrl();
                 $label = $this->text($item->getLabel());
 
-                if (blank($url) || $label === '') {
+                if (blank($url) || $url === BasePanelProvider::NOTIFICATIONS_URL || $label === '') {
                     continue;
                 }
 

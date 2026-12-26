@@ -11,13 +11,16 @@ use App\Filament\Plugins\PanelSwitcherPlugin;
 use App\Http\Middleware\AdminGate;
 use App\Http\Middleware\SetupGate;
 use App\Livewire\Filament\CommandPalette;
+use App\Models\User;
 use App\Support\Branding;
+use Filafly\Icons\Phosphor\Enums\Phosphor;
 use Filafly\Icons\Phosphor\PhosphorIcons;
 use Filament\Enums\UserMenuPosition;
 use Filament\Facades\Filament;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
+use Filament\Navigation\NavigationItem;
 use Filament\Panel;
 use Filament\PanelProvider as FilamentPanelProvider;
 use Filament\Support\Enums\Width;
@@ -45,6 +48,9 @@ use Livewire\Livewire;
  */
 abstract class BasePanelProvider extends FilamentPanelProvider
 {
+    /** Not a page: the entry opens the notifications slide-over. */
+    public const string NOTIFICATIONS_URL = '#notifications';
+
     protected function applyConsoleChrome(Panel $panel): Panel
     {
         // No ->login(): guests sign in on the site's own login page (Fortify), which has
@@ -158,6 +164,8 @@ abstract class BasePanelProvider extends FilamentPanelProvider
             )
             ->unsavedChangesAlerts()
             ->spa(hasPrefetching: config('phpvms.use_prefetching_in_admin', false))
+            // Else wire:navigate takes the click on the "Notifications" entry.
+            ->spaUrlExceptions([self::NOTIFICATIONS_URL])
             ->errorNotifications()
             ->registerErrorNotification(
                 title: fn (): string => __('common.server_error_title'),
@@ -166,6 +174,35 @@ abstract class BasePanelProvider extends FilamentPanelProvider
             )
             ->databaseNotifications()
             ->lazyLoadedDatabaseNotifications(false)
+            // Opens the same slide-over as the bell; theme.css hides the bell
+            // while the sidebar with this entry is on screen.
+            ->navigationItems([
+                NavigationItem::make('notifications')
+                    ->label(fn (): string => __('filament.notifications_nav'))
+                    ->icon(Phosphor::BellLight)
+                    ->url(self::NOTIFICATIONS_URL)
+                    // After a Dashboard with Filament's default -2 (add-on panels too).
+                    ->sort(-1)
+                    ->badge(fn (): ?string => $this->unreadNotificationsBadge())
+                    ->extraAttributes([
+                        'class'              => 'fi-nav-notifications',
+                        'x-on:click.prevent' => "\$dispatch('open-modal', { id: 'database-notifications' })",
+                    ]),
+            ])
             ->viteTheme('resources/css/filament/admin/theme.css');
+    }
+
+    private function unreadNotificationsBadge(): ?string
+    {
+        $user = Filament::auth()->user();
+
+        if (!$user instanceof User) {
+            return null;
+        }
+
+        // The slide-over's own query: only the notifications Filament can show.
+        $count = $user->unreadNotifications()->where('data->format', 'filament')->count();
+
+        return $count > 0 ? (string) $count : null;
     }
 }

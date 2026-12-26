@@ -55,6 +55,9 @@ class Dashboard extends DynamicDashboard
 
     protected static string|BackedEnum|null $navigationIcon = Phosphor::GaugeLight;
 
+    /** Filament's own default; "Notifications" (-1) sits directly under it. */
+    protected static ?int $navigationSort = -2;
+
     /**
      * Default placement only. Each widget class owns its own size through
      * `getDynamicDashboardDefaultWidth()`/`Height()`, and GridStack clamps to
