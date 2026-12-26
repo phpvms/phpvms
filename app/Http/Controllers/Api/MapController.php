@@ -129,12 +129,15 @@ class MapController extends Controller
      */
     private function rawFlownPoints(Pirep $pirep): array
     {
+        // Past the cap, the newest points are kept, so the track still reaches the aircraft.
         return Acars::query()
             ->forPirep($pirep->id)
             ->flightPath()
-            ->orderedBySimTime()
+            ->orderedBySimTime('desc')
             ->limit($this->maxTrackPoints)
-            ->get()
+            ->get(['lat', 'lon', 'altitude_msl', 'phase'])
+            ->reverse()
+            ->values()
             ->map(static fn (Acars $point): array => [
                 'lat'      => (float) $point->lat,
                 'lon'      => (float) $point->lon,
