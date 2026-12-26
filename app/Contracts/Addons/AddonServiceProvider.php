@@ -10,6 +10,7 @@ use App\Contracts\Addons\Attributes\PolicyFor;
 use App\Features\Addons\Models\AddonBootCache;
 use App\Features\Addons\Support\AddonClassScanner;
 use App\Features\Addons\Support\AddonQuarantine;
+use App\Features\Addons\Support\AddonRoots;
 use App\Features\Addons\Support\AddonSeeders;
 use App\Features\Addons\Support\AddonSettingsRegistry;
 use App\Features\Addons\Support\AdminPanelBuilder;
@@ -992,12 +993,12 @@ abstract class AddonServiceProvider extends ServiceProvider
      * Register the addon's database migrations so `artisan migrate` runs them
      * whenever the addon is enabled.
      *
-     * Convention: `{root}/database/migrations` (lowercase), mirroring a standard
+     * Convention: `{root}/database/migrations` (lowercase, see AddonRoots::migrations()), mirroring a standard
      * Laravel application and the `modules/*` addon layout.
      */
     private function registerMigrations(): void
     {
-        $migrationsPath = $this->addonBasePath().'/database/migrations';
+        $migrationsPath = AddonRoots::migrations($this->addonBasePath());
 
         if (is_dir($migrationsPath)) {
             $this->loadMigrationsFrom($migrationsPath);
@@ -1381,7 +1382,7 @@ abstract class AddonServiceProvider extends ServiceProvider
             ? $reflection->getMethod('handle')
             : ($reflection->hasMethod('__invoke') ? $reflection->getMethod('__invoke') : null);
 
-        if ($method === null || !$method->isPublic()) {
+        if (!$method instanceof ReflectionMethod || !$method->isPublic()) {
             return null;
         }
 

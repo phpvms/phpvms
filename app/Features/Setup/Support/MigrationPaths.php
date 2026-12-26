@@ -27,7 +27,7 @@ class MigrationPaths
 
         // The addon boot cache can be missing, so bundled addons may not have registered their paths.
         foreach (AddonRoots::bundled() as $name) {
-            $dir = AddonRoots::bundledSource().'/'.$name.'/database/migrations';
+            $dir = AddonRoots::migrations(AddonRoots::bundledSource().'/'.$name);
 
             if (is_dir($dir)) {
                 $paths[] = $dir;
@@ -38,7 +38,7 @@ class MigrationPaths
         try {
             if (Schema::hasTable('addons')) {
                 foreach (app(AddonRegistry::class)->enabled() as $addon) {
-                    $dir = $addon->getPath().'/database/migrations';
+                    $dir = AddonRoots::migrations($addon->getPath());
 
                     if (is_dir($dir)) {
                         $paths[] = $dir;

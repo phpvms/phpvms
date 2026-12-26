@@ -6,6 +6,7 @@ namespace App\Features\Addons\Actions;
 
 use App\Features\Addons\AddonAutoLoader;
 use App\Features\Addons\Models\AddonManifest;
+use App\Features\Addons\Support\AddonRoots;
 use App\Features\Addons\Support\AddonSeeders;
 use App\Features\Addons\Support\AddonSeedMarkers;
 use App\Features\Addons\Support\ManifestParser;
@@ -57,7 +58,7 @@ final readonly class RunAddonSetup
      */
     private function migrate(Addon $addon, string $path, ?Closure $log): void
     {
-        $migrations = $path.'/database/migrations';
+        $migrations = AddonRoots::migrations($path);
 
         if (!is_dir($migrations)) {
             return;

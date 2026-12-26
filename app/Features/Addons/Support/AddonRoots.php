@@ -22,6 +22,21 @@ namespace App\Features\Addons\Support;
  */
 final class AddonRoots
 {
+    /** @deprecated name the folder database/migrations */
+    private const string LEGACY_MIGRATIONS = 'Database/migrations';
+
+    /**
+     * An add-on's migrations folder. Only ever one of the two spellings, so a
+     * disk that ignores case cannot run the same files twice.
+     */
+    public static function migrations(string $addonPath): string
+    {
+        $path = $addonPath.'/database/migrations';
+        $legacy = $addonPath.'/'.self::LEGACY_MIGRATIONS;
+
+        return !is_dir($path) && is_dir($legacy) ? $legacy : $path;
+    }
+
     /**
      * The one directory addons are discovered and installed in.
      */
