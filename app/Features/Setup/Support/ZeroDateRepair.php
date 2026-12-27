@@ -31,20 +31,23 @@ final class ZeroDateRepair
             $tables
         );
 
-        foreach ($columns as $column) {
-            $name = $grammar->wrap($column->column);
-
-            // MONTH() rather than a comparison with a zero date, which strict mode rejects.
-            $count = $connection->update(sprintf(
-                'UPDATE %s SET %s = %s WHERE MONTH(%2$s) = 0',
-                $grammar->wrap($column->table),
-                $name,
+        // One UPDATE per table: one per column scans the large tables several times.
+        foreach (collect($columns)->groupBy('table') as $table => $dates) {
+            $set = [];
+            $where = [];
+            foreach ($dates as $date) {
+                $name = $grammar->wrap($date->column);
+                // MONTH() rather than a comparison with a zero date, which strict mode rejects.
+                $zero = sprintf('MONTH(%s) = 0', $name);
                 // A day past the epoch is valid for TIMESTAMP in every time zone.
-                $column->nullable === 'YES' ? 'NULL' : "'1970-01-02'"
-            ));
+                $set[] = sprintf('%s = IF(%s, %s, %1$s)', $name, $zero, $date->nullable === 'YES' ? 'NULL' : "'1970-01-02'");
+                $where[] = $zero;
+            }
+
+            $count = $connection->update('UPDATE '.$grammar->wrap($table).' SET '.implode(', ', $set).' WHERE '.implode(' OR ', $where));
 
             if ($count > 0) {
-                $log(sprintf('Repaired %d zero date(s) in %s.%s', $count, $column->table, $column->column));
+                $log(sprintf('Repaired zero dates in %d row(s) of %s', $count, $table));
             }
         }
     }

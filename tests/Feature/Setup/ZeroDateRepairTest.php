@@ -41,7 +41,7 @@ test('clears zero dates so a core table can be rebuilt', function (): void {
     // NOT NULL takes a fixed day; a nullable column is emptied.
     expect($row->post_date)->toBe('1970-01-02')
         ->and($row->updated_at)->toBeNull()
-        ->and($log)->toContain('Repaired 1 zero date(s) in journal_transactions.post_date', 'Repaired 1 zero date(s) in journal_transactions.updated_at');
+        ->and($log)->toContain('Repaired zero dates in 1 row(s) of journal_transactions');
 })->skip(fn (): bool => !in_array(DB::connection()->getDriverName(), ['mysql', 'mariadb'], true), 'MySQL/MariaDB only');
 
 test("finds core tables behind this site's table prefix", function (): void {
