@@ -9,7 +9,7 @@
 #   base image's own AUTORUN migrate and optimize, so this is the only place they happen.
 # - optimize (same containers): phpvms:update skips its cache step when the database is
 #   already current, and the base image's AUTORUN optimize is off. It runs after addons:cache:
-#   route:cache only sees addon routes once bootstrap/cache/addons.php exists.
+#   route:cache only sees addon routes once the addon boot cache exists.
 # - Worker containers (AUTORUN_ENABLED=false) do not update. They wait until
 #   phpvms:update --check says the database is current, so the addon cache below is built after the
 #   migrations. They wait up to PHPVMS_WORKER_WAIT_TIMEOUT seconds (default 300), then start anyway.
@@ -20,9 +20,9 @@
 #   (phpvms:addons-link-bundled). The storage volume is filled from the image
 #   only once, so a later image's bundled addons are missing or older until
 #   this runs. It runs before addons:cache so the cache finds them.
-# - bootstrap/cache/addons.php: the addon boot cache (addons:cache). It is not
-#   in the image, and Octane workers read it before they would build it, so
-#   without this the first workers start with no addons or theme addons.
+# - storage/framework/phpvms-addons.json: the addon boot cache (addons:cache).
+#   A new storage volume has none, and Octane workers read it before they would
+#   build it, so without this the first workers start with no uploaded addons.
 # - storage/app/public/ext/<addon>: each enabled addon's public/ (addons:relink,
 #   also run by phpvms:update). It removes the links old images left in public/ext.
 #

@@ -10,17 +10,16 @@ use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 
 /**
- * Write the addon boot cache (bootstrap/cache/addons.php) ahead of the first
+ * Write the addon boot cache (config addons.paths.boot_cache) ahead of the first
  * request.
  *
  * Web boots build it on demand, but only in boot(), after register() has
- * already read it. A fresh container has none (bootstrap/cache is not in the
- * image), so every Octane worker that starts at the same time would boot
+ * already read it. A fresh install has none, so every Octane worker that starts at the same time would boot
  * without any addon, theme addons included, until it is recycled. The
  * container entrypoint runs this before the server starts.
  */
 #[Signature('addons:cache')]
-#[Description('Rebuild the addon boot cache (bootstrap/cache/addons.php)')]
+#[Description('Rebuild the addon boot cache')]
 class AddonsCache extends Command
 {
     public function handle(AddonDiscoveryService $discovery): int

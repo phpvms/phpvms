@@ -50,8 +50,10 @@ return [
         // ADDONS_BOOT_CACHE moves it, as APP_CONFIG_CACHE moves the config
         // cache; a relative value is resolved against the app root. The test
         // suite uses this to boot from its own cache, not the install's.
-        'boot_cache' => str_starts_with((string) env('ADDONS_BOOT_CACHE', ''), '/')
-            ? (string) env('ADDONS_BOOT_CACHE')
-            : base_path((string) env('ADDONS_BOOT_CACHE', 'bootstrap/cache/addons.php')),
+        'boot_cache' => match (true) {
+            (string) env('ADDONS_BOOT_CACHE', '') === ''            => storage_path('framework/phpvms-addons.json'),
+            str_starts_with((string) env('ADDONS_BOOT_CACHE'), '/') => (string) env('ADDONS_BOOT_CACHE'),
+            default                                                 => base_path((string) env('ADDONS_BOOT_CACHE')),
+        },
     ],
 ];

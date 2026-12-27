@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace App\Features\Addons\Models;
 
 /**
- * Typed representation of a single row in the addon boot cache (bootstrap/cache/addons.php).
+ * Typed representation of a single row in the addon boot cache.
  * The cache holds enabled addons only.
  *
- * The on-disk format remains a plain PHP array (var_export). Use fromArray() to
+ * The file holds them as JSON. Use fromArray() to
  * hydrate when reading and toArray() to serialize back before writing.
  */
 final readonly class AddonBootCache
@@ -82,7 +82,7 @@ final readonly class AddonBootCache
     }
 
     /**
-     * Serialize to a plain array for var_export() into the boot cache file.
+     * Serialize to a plain array for the boot cache file.
      *
      * @return array<string, mixed>
      */

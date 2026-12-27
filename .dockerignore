@@ -26,6 +26,7 @@ public/build
 storage/framework/cache/data/*
 storage/framework/sessions/*
 storage/framework/views/*
+storage/framework/phpvms-addons.json*
 storage/logs/*
 storage/*.key
 .phpstorm.meta.php

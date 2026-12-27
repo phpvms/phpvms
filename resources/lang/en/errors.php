@@ -21,6 +21,11 @@ return [
         'title'   => 'Internal Error',
         'message' => 'An Error Occured',
     ],
+    'addon_process' => [
+        'timeout' => 'The update did not finish within :seconds seconds.',
+        'killed'  => 'The server stopped the PHP process (signal :signal). The server may be out of memory.',
+        'stopped' => 'The PHP process ended with code :code.',
+    ],
     'database_unreachable' => [
         'title'   => 'Temporarily unavailable',
         'message' => 'This site is down right now. Please try again shortly.',

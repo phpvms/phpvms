@@ -18,6 +18,8 @@ use App\Features\Addons\Support\ThemeAddonRegistrar;
 use App\Features\Setup\Enums\RunStatus;
 use App\Features\Setup\Support\SetupRunState;
 use App\Support\RegistersApiScopes;
+use Illuminate\Console\Events\CommandFinished;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\ServiceProvider;
 use Override;
@@ -56,8 +58,17 @@ class AddonServiceProvider extends ServiceProvider
     #[Override]
     public function register(): void
     {
-        // Rebuilds only on `optimize`; `optimize:clear` leaves the boot cache alone.
         $this->optimizes(optimize: 'addons:cache');
+
+        // Any cache clear replaces the boot cache too. Rebuilt in place and not deleted,
+        // so queue and scheduler, which do not build it, are never left without addons.
+        // `cache:clear` covers `optimize:clear`, which runs it.
+        Event::listen('cache:cleared', $this->rebuildBootCache(...));
+        Event::listen(function (CommandFinished $event): void {
+            if ($event->command === 'config:clear') {
+                $this->rebuildBootCache();
+            }
+        });
 
         // ── Phase 1 singletons ──────────────────────────────────────────────
         $this->app->singleton(BootCache::class);
@@ -118,6 +129,14 @@ class AddonServiceProvider extends ServiceProvider
     {
         if (!$this->app->runningInConsole() && !$this->setupRunActive()) {
             $this->app->make(AddonDiscoveryService::class)->primeIfNeeded();
+        }
+    }
+
+    private function rebuildBootCache(): void
+    {
+        // Without the database the old list is the better one.
+        if (!$this->setupRunActive() && installed()) {
+            rescue(fn () => $this->app->make(AddonDiscoveryService::class)->run());
         }
     }
 

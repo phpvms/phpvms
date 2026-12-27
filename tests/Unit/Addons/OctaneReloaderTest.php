@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Features\Addons\Support\OctaneReloader;
+use Illuminate\Support\Facades\Artisan;
 
 it('does not run when not under octane', function (): void {
     $ran = false;
@@ -42,3 +43,11 @@ it('swallows runner failures', function (): void {
 
     $reloader->reload();
 })->throwsNoExceptions();
+
+it('reloads a running server from the console', function (): void {
+    Artisan::shouldReceive('all')->andReturn(['octane:status' => true]);
+    Artisan::shouldReceive('call')->once()->with('octane:status')->andReturn(0);
+    Artisan::shouldReceive('call')->once()->with('octane:reload')->andReturn(0);
+
+    new OctaneReloader(underOctane: fn (): bool => false)->reload();
+});

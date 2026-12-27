@@ -77,9 +77,7 @@ return new class() extends Migration
                     continue;
                 }
 
-                if ($namespace === null) {
-                    $namespace = 'Modules\\'.basename((string) $directory);
-                }
+                $namespace ??= 'Modules\\'.basename((string) $directory);
 
                 // D-07: version from module.json first, then composer.json, then null.
                 $version = $manifest['version'] ?? ($composer['version'] ?? null);
@@ -111,7 +109,7 @@ return new class() extends Migration
 
         // Remove the boot cache so a rollback doesn't leave stale addon state
         // pointing at rows that no longer exist.
-        $cache = base_path('bootstrap/cache/addons.php');
+        $cache = (string) config('addons.paths.boot_cache');
 
         if (File::exists($cache)) {
             File::delete($cache);

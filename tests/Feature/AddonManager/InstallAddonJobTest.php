@@ -7,6 +7,7 @@ use App\Events\AddonUpdated;
 use App\Features\Addons\AddonAutoLoader;
 use App\Features\Addons\AddonRegistry;
 use App\Features\Addons\Support\BootCache;
+use App\Features\Addons\Support\ManifestParser;
 use App\Features\Addons\Support\RegistrySignatureVerifier;
 use App\Features\Addons\Support\TimeLimit;
 use App\Models\Addon;
@@ -14,6 +15,7 @@ use App\Models\User;
 use App\Services\CronService;
 use GuzzleHttp\Promise\PromiseInterface;
 use Illuminate\Queue\Middleware\WithoutOverlapping;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -329,3 +331,112 @@ it('dispatches AddonInstalled on a fresh install and AddonUpdated on an update',
 
     Event::assertDispatched(AddonUpdated::class, fn (AddonUpdated $e): bool => $e->addon->version === '2.0.0');
 });
+
+/**
+ * An update runs its setup in a new process, which cannot see this process's
+ * in-memory database or config: give both a file database and a storage folder.
+ */
+function onDiskSite(string $work): Closure
+{
+    $storage = $work.'/storage';
+
+    foreach (['app/addons', 'framework/cache/data', 'framework/views', 'framework/sessions', 'logs'] as $dir) {
+        File::ensureDirectoryExists($storage.'/'.$dir);
+    }
+
+    File::put($work.'/db.sqlite', '');
+
+    // CI names a server database; DB_URL would win over the file here and in the child.
+    $env = ['DB_CONNECTION' => 'sqlite', 'DB_URL' => '', 'DB_DATABASE' => $work.'/db.sqlite', 'LARAVEL_STORAGE_PATH' => $storage, 'ADDONS_BOOT_CACHE' => $work.'/boot.php'];
+    $previous = array_map(fn (string $key): string|false => getenv($key), array_combine(array_keys($env), array_keys($env)));
+    $default = config('database.default');
+
+    foreach ($env as $key => $value) {
+        putenv($key.'='.$value);
+        $_ENV[$key] = $value;
+    }
+
+    config([
+        'database.connections.disk' => [...config('database.connections.sqlite'), 'url' => null, 'database' => $work.'/db.sqlite'],
+        'database.default'          => 'disk',
+        'addons.paths.root'         => $storage.'/app/addons',
+        'addons.paths.assets'       => $storage.'/app/public/ext',
+        'addons.paths.boot_cache'   => $work.'/boot.php',
+    ]);
+    Artisan::call('migrate', ['--force' => true]);
+
+    return function () use ($previous, $default): void {
+        foreach ($previous as $key => $value) {
+            putenv($value === false ? $key : $key.'='.$value);
+
+            if ($value === false) {
+                unset($_ENV[$key]);
+            } else {
+                $_ENV[$key] = $value;
+            }
+        }
+
+        DB::purge('disk');
+        config(['database.default' => $default]);
+    };
+}
+
+/** A version of an addon whose class "Parts" holds the given constants. */
+function buildPartsZip(string $work, string $namespace, string $version, string $constants, ?string $migration = null): string
+{
+    $zip = new ZipArchive();
+    $zip->open($path = sprintf('%s/parts-%s.zip', $work, $version), ZipArchive::CREATE | ZipArchive::OVERWRITE);
+    $zip->addFromString('manifest.json', json_encode(addonManifest([
+        'name'        => 'Parts Addon',
+        'registry_id' => 'acme/parts',
+        'version'     => $version,
+        'providers'   => [],
+    ])));
+    $zip->addFromString('composer.json', json_encode(['autoload' => ['psr-4' => [$namespace.'\\' => '']]]));
+    $zip->addFromString('Parts.php', sprintf('<?php namespace %s; class Parts { %s }', $namespace, $constants));
+
+    if ($migration !== null) {
+        $zip->addFromString('database/migrations/2026_01_02_000000_add_parts.php', sprintf(
+            '<?php return new class extends Illuminate\Database\Migrations\Migration { public function up(): void { %s } };',
+            $migration,
+        ));
+    }
+
+    $zip->close();
+
+    return $path;
+}
+
+it('updates an addon with the new version of a class this process already loaded', function (string $migration, string $status, string $version, string $message): void {
+    $leave = onDiskSite($this->work);
+
+    try {
+        $secret = pinRegistryKeypair();
+        $namespace = 'Modules\\Parts'.bin2hex(random_bytes(4));
+
+        fakeRegistry('acme/parts', '1.0.0', buildPartsZip($this->work, $namespace, '1.0.0', "const OLD = 'old';"), $secret);
+        runInstall('acme/parts', '1.0.0', false, $this->user->id);
+
+        // Loads version 1 of the class here, as a booted addon does.
+        app(AddonAutoLoader::class)->registerClasses(app(ManifestParser::class)->parse(Addon::query()->where('registry_id', 'acme/parts')->value('path')));
+        expect(constant($namespace.'\\Parts::OLD'))->toBe('old');
+
+        $zip = buildPartsZip($this->work, $namespace, '2.0.0', "const ADDED = 'added';", strtr($migration, ['Parts' => '\\'.$namespace.'\\Parts']));
+        fakeRegistry('acme/parts', '2.0.0', $zip, $secret);
+        runInstall('acme/parts', '2.0.0', true, $this->user->id);
+
+        $addon = Addon::query()->where('registry_id', 'acme/parts')->first();
+
+        expect(InstallProgress::get('acme/parts')['status'])->toBe($status)
+            ->and(InstallProgress::get('acme/parts')['message'])->toContain($message)
+            ->and($addon->version)->toBe($version)
+            ->and(app(ManifestParser::class)->parse($addon->path)->version)->toBe($version);
+    } finally {
+        $leave();
+    }
+})->with([
+    'the migration reads a constant the new version added' => ['throw_unless(Parts::ADDED === "added", RuntimeException::class);', 'done', '2.0.0', 'Installed.'],
+    // The old version comes back when the new process never answers.
+    'the setup process dies' => ['exit(3);', 'error', '1.0.0', 'code 3'],
+    'PHP stops with a fatal' => ['eval("function parts_twice() {} function parts_twice() {}");', 'error', '1.0.0', 'Cannot redeclare'],
+]);
