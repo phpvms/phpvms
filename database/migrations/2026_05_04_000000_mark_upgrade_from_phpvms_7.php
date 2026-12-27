@@ -32,8 +32,8 @@ return new class() extends Migration
         if (Schema::connection($connection)->hasTable($table)) {
             $jobs = DB::connection($connection)->table($table);
             $removed = $jobs->count();
-            // TRUNCATE gives the disk space back but needs the DROP right
-            rescue(fn () => $jobs->truncate(), fn () => $jobs->delete(), false);
+            // TRUNCATE, not DELETE: it gives the disk space back
+            $jobs->truncate();
             Log::info("Removed {$removed} queued jobs left by phpvms 7");
         }
     }

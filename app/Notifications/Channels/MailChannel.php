@@ -2,7 +2,6 @@
 
 namespace App\Notifications\Channels;
 
-use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Queue\Attributes\DeleteWhenMissingModels;
@@ -29,7 +28,7 @@ trait MailChannel
         $this->mailSubject = $subject;
         $this->mailTemplate = $template;
         $this->mailTemplateArgs = array_map(
-            fn (mixed $arg): mixed => $arg instanceof Model || $arg instanceof Collection ? new QueuedModel($arg) : $arg,
+            fn (mixed $arg): mixed => $arg instanceof Model ? new QueuedModel($arg) : $arg,
             $args
         );
     }

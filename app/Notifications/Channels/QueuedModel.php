@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Notifications\Channels;
 
-use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Queue\SerializesAndRestoresModelIdentifiers;
 
@@ -16,7 +15,7 @@ final class QueuedModel
 {
     use SerializesAndRestoresModelIdentifiers;
 
-    public function __construct(public Model|Collection $value) {}
+    public function __construct(public Model $value) {}
 
     public function __serialize(): array
     {
