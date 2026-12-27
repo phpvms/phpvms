@@ -8,6 +8,7 @@ use App\Exceptions\AddonInstallException;
 use App\Features\Addons\Actions\DropAddonTables;
 use App\Features\Addons\Actions\PurgeAddonMigrationRecords;
 use App\Features\Addons\Actions\RunAddonSetup;
+use App\Features\Addons\Actions\RunInFreshProcess;
 use App\Features\Addons\AddonRegistry;
 use App\Features\Addons\Sources\UrlSource;
 use App\Features\Addons\Support\ManifestParser;
@@ -232,6 +233,10 @@ class InstallAddonJob implements ShouldQueue
                 DB::rollBack();
             }
 
+            // First, so the message can say which version is on disk. A restore
+            // that fails must not keep the failure from being recorded.
+            rescue(fn () => app(AddonRegistry::class)->restoreInterrupted());
+
             // Without the lock the queue would run the dead job again by itself.
             $this->delete();
             Cache::lock($this->lockKey())->forceRelease();
@@ -361,7 +366,8 @@ class InstallAddonJob implements ShouldQueue
     /**
      * Post-placement hook for updates: runs the new version's migrations inside
      * AddonRegistry::update()'s protected window, so a failure restores the
-     * previous version (never dropping tables).
+     * previous version (never dropping tables). In a new process, because this
+     * one may hold the previous version's classes.
      *
      * @return Closure(Addon):void
      */
@@ -369,7 +375,9 @@ class InstallAddonJob implements ShouldQueue
     {
         return function (Addon $addon): void {
             InstallProgress::set($this->registryId, 'migrating', 85, 'Running migrations…');
-            $this->runAddonSetup($addon);
+            app(RunInFreshProcess::class)->handle(['addons:setup', (string) $addon->id], function (string $line): void {
+                InstallProgress::set($this->registryId, 'migrating', 85, $line);
+            });
         };
     }
 

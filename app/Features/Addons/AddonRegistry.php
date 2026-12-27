@@ -13,6 +13,7 @@ use App\Features\Addons\Actions\DropAddonTables;
 use App\Features\Addons\Actions\PurgeAddonMigrationRecords;
 use App\Features\Addons\Actions\RollbackAddonMigrations;
 use App\Features\Addons\Actions\RunAddonSetup;
+use App\Features\Addons\Actions\RunInFreshProcess;
 use App\Features\Addons\Models\AddonManifest;
 use App\Features\Addons\Services\AddonDiscoveryService;
 use App\Features\Addons\Sources\AddonSource;
@@ -30,6 +31,8 @@ use App\Models\Addon;
 use App\Services\AddonSettingService;
 use Closure;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
 use InvalidArgumentException;
@@ -45,6 +48,8 @@ use Throwable;
  */
 class AddonRegistry
 {
+    private ?Closure $undoUpdate = null;
+
     public function __construct(
         private readonly AddonAssetLinker $assetLinker,
         private readonly OctaneReloader $octane,
@@ -247,7 +252,7 @@ class AddonRegistry
 
         app(AddonDiscoveryService::class)->rebuildCache();
         $this->bustPanelComponentCache();
-        $this->octane->reload();
+        $this->refreshRuntime();
 
         return AddonDeleteOutcome::Removed;
     }
@@ -453,6 +458,15 @@ class AddonRegistry
     }
 
     /**
+     * Call the addon's onUpdate(). Run it in a process that started after the
+     * new files were placed.
+     */
+    public function runUpdateHook(Addon $addon, string $from): void
+    {
+        $this->callLifecycle(app(ManifestParser::class)->parse($addon->getPath()), 'onUpdate', $from, (string) $addon->version);
+    }
+
+    /**
      * Rebuild public asset symlinks for every enabled addon.
      */
     public function relinkAssets(): void
@@ -513,7 +527,7 @@ class AddonRegistry
 
         $this->linkAssets($addon);
         $this->bustPanelComponentCache();
-        $this->octane->reload();
+        $this->refreshRuntime();
 
         AddonInstalled::dispatch($addon);
 
@@ -568,6 +582,14 @@ class AddonRegistry
         $staging = $this->freshStagingPath();
         $extracted = $this->fetchIntoStaging($source, $staging);
         $backup = null;
+        $dest = null;
+        $destWasCreated = false;
+
+        // A fatal error or the time limit never reaches the catch below.
+        $this->undoUpdate = function () use ($existing, $prior, &$dest, &$backup, &$destWasCreated): void {
+            $this->restorePreviousVersion($existing, $prior, $dest, $backup, $destWasCreated);
+        };
+        register_shutdown_function($this->restoreInterrupted(...));
 
         try {
             $manifest = $this->validator->validate($extracted);
@@ -629,12 +651,17 @@ class AddonRegistry
             $existing->save();
 
             app(AddonDiscoveryService::class)->rebuildCache();
+            $this->bustPanelComponentCache();
+            // Before the setup, so web and queue workers load the new files. Inside
+            // an Octane worker the reload would kill this request during the setup.
+            $this->refreshRuntime(reloadOctane: !$this->octane->insideWorker());
 
             if ($afterPlace instanceof Closure) {
                 $afterPlace($existing);
             }
         } catch (Throwable $throwable) {
-            $this->restorePreviousVersion($existing, $prior, $dest ?? null, $backup, $destWasCreated ?? false);
+            $this->undoUpdate = null;
+            $this->restorePreviousVersion($existing, $prior, $dest, $backup, $destWasCreated);
             File::deleteDirectory($staging);
 
             throw $throwable instanceof AddonInstallException
@@ -642,6 +669,7 @@ class AddonRegistry
                 : new AddonInstallException(sprintf('Update failed: %s', $throwable->getMessage()), (int) $throwable->getCode(), $throwable);
         }
 
+        $this->undoUpdate = null;
         File::deleteDirectory($staging);
 
         if ($backup !== null) {
@@ -656,15 +684,47 @@ class AddonRegistry
 
         $this->linkAssets($existing);
         $this->bustPanelComponentCache();
-        $this->octane->reload();
 
-        AddonUpdated::dispatch($existing);
+        try {
+            AddonUpdated::dispatch($existing);
 
-        // Parsed again at $dest, as in install(). For an addon that was enabled
-        // the provider class in this process is still the previous version's.
-        $this->callLifecycle(app(ManifestParser::class)->parse($dest), 'onUpdate', (string) $prior['version'], (string) $manifest->version);
+            // This process still has the previous version's provider class.
+            try {
+                app(RunInFreshProcess::class)->handle(['addons:setup', (string) $existing->id, '--updated-from='.$prior['version']]);
+            } catch (Throwable $throwable) {
+                Log::error(sprintf('AddonRegistry: onUpdate() of the "%s" addon failed: %s', $existing->getName(), $throwable->getMessage()), [
+                    'exception' => $throwable,
+                ]);
+            }
+        } finally {
+            // After the setup and onUpdate(), so no worker keeps what it loaded before them.
+            $this->refreshRuntime();
+        }
 
         return $existing->refresh();
+    }
+
+    /**
+     * Restore the old version of an update that PHP stopped. Call this before
+     * you record the failure. It does nothing when no update is open.
+     */
+    public function restoreInterrupted(): void
+    {
+        $undo = $this->undoUpdate;
+        $this->undoUpdate = null;
+
+        if (!$undo instanceof Closure) {
+            return;
+        }
+
+        ini_set('memory_limit', '-1');
+        @set_time_limit(0);
+
+        while (DB::transactionLevel() > 0) {
+            DB::rollBack();
+        }
+
+        $undo();
     }
 
     /**
@@ -698,6 +758,8 @@ class AddonRegistry
             }
         }
 
+        // PHP can stop inside save(): the row is written, the model does not know.
+        $addon->syncOriginal();
         $addon->version = $prior['version'];
         $addon->type = $prior['type'];
         $addon->namespace = $prior['namespace'];
@@ -708,7 +770,7 @@ class AddonRegistry
         app(AddonDiscoveryService::class)->rebuildCache();
         $this->linkAssets($addon);
         $this->bustPanelComponentCache();
-        $this->octane->reload();
+        $this->refreshRuntime();
     }
 
     /**
@@ -882,7 +944,7 @@ class AddonRegistry
 
         app(AddonDiscoveryService::class)->rebuildCache();
         $this->bustPanelComponentCache();
-        $this->octane->reload();
+        $this->refreshRuntime();
     }
 
     /**
@@ -1002,6 +1064,57 @@ class AddonRegistry
                 $themeName,
                 $action,
             ));
+        }
+    }
+
+    /**
+     * Drop what running PHP still holds from before the change.
+     *
+     * PHP can reset only its own opcache: another container, or the web server
+     * after a console or queue update, needs that done by the host.
+     */
+    private function refreshRuntime(bool $reloadOctane = true): void
+    {
+        $this->rebuildLaravelCaches();
+
+        rescue(fn (): int => Artisan::call('view:clear'));
+        // Reaches the workers of every container through the shared cache.
+        rescue(fn (): int => Artisan::call('queue:restart'));
+
+        // Last in the request: FrankenPHP restarts its threads on a reset, and
+        // kills a request that still runs a few seconds later.
+        if (function_exists('opcache_reset')) {
+            app()->terminating(static fn (): bool => @opcache_reset());
+        }
+
+        if ($reloadOctane) {
+            $this->octane->reload();
+        }
+    }
+
+    /**
+     * Rebuild the config, route and event caches that exist, in a new process
+     * that sees the addon files as they are now. A site without one stays so.
+     */
+    private function rebuildLaravelCaches(): void
+    {
+        $cached = array_filter([
+            'config' => app()->configurationIsCached(),
+            'route'  => app()->routesAreCached(),
+            'event'  => app()->eventsAreCached(),
+        ]);
+
+        foreach (array_keys($cached) as $cache) {
+            try {
+                // In this process the cache would hold the old classes' routes.
+                throw_unless(function_exists('proc_open'), RuntimeException::class, 'proc_open is disabled');
+
+                app(RunInFreshProcess::class)->handle([$cache.':cache']);
+            } catch (Throwable $throwable) {
+                // No cache is slow; a stale one breaks the site.
+                Log::warning(sprintf('AddonRegistry: could not rebuild the %s cache, clearing it: %s', $cache, $throwable->getMessage()));
+                rescue(fn (): int => Artisan::call($cache.':clear'));
+            }
         }
     }
 
