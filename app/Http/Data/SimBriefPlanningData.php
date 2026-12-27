@@ -116,7 +116,7 @@ final class SimBriefPlanningData extends Data
                 'static_id'    => $attempt->static_id,
                 'stepclimbs'   => 0,
                 'tlr'          => 1,
-                'type'         => $aircraft->subfleet->simbrief_type ?: $aircraft->icao,
+                'type'         => $aircraft->airframeType(),
                 'units'        => setting('units.weight') === 'kg' ? 'KGS' : 'LBS',
             ],
             callsignEditable: $callsignEditable,

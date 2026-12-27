@@ -30,38 +30,13 @@ class SubfleetForm
 
                         ...($withHomeAirport ? [self::homeAirportField()] : []),
 
-                        Select::make('simbrief_type')
+                        self::simbriefTypeSelect()
                             ->rule('max:20')
-                            ->label(__('common.simbrief_airframe_id'))
-                            ->searchable()
-                            ->native(false)
                             // The opening list, before anything is typed:
                             // airframes for this subfleet's type. Filament
                             // hands `options` to the JS regardless of the
                             // search callback, so the two coexist.
-                            ->options(fn (Get $get, ?Subfleet $record): array => self::airframeOptions($get('type') ?? $record?->type))
-                            ->getSearchResultsUsing(fn (string $search): array => SimBriefAirframe::query()
-                                ->whereNotNull('airframe_id')
-                                ->where('airframe_id', '!=', '')
-                                ->where(function ($query) use ($search): void {
-                                    $query->where('name', 'like', sprintf('%%%s%%', $search))
-                                        ->orWhere('icao', 'like', sprintf('%%%s%%', $search))
-                                        ->orWhere('airframe_id', 'like', sprintf('%%%s%%', $search));
-                                })
-                                ->orderBy('name')
-                                ->limit(50)
-                                ->get()
-                                ->mapWithKeys(fn (SimBriefAirframe $airframe): array => [$airframe->airframe_id => $airframe->name.' ('.$airframe->icao.')'])
-                                ->all())
-                            ->getOptionLabelUsing(function (?string $value): ?string {
-                                if (blank($value)) {
-                                    return null;
-                                }
-
-                                $airframe = SimBriefAirframe::where('airframe_id', $value)->first(['name', 'icao']);
-
-                                return $airframe ? $airframe->name.' ('.$airframe->icao.')' : $value;
-                            }),
+                            ->options(fn (Get $get, ?Subfleet $record): array => self::airframeOptions($get('type') ?? $record?->type)),
 
                         Select::make('fuel_type')
                             ->label(__('common.fuel_type'))
@@ -152,6 +127,40 @@ class SubfleetForm
         ];
     }
 
+    /** The SimBrief airframe picker. The caller adds the length rule and the opening options. */
+    public static function simbriefTypeSelect(): Select
+    {
+        return Select::make('simbrief_type')
+            ->label(__('common.simbrief_airframe_id'))
+            ->searchable()
+            ->native(false)
+            ->getSearchResultsUsing(fn (string $search): array => SimBriefAirframe::query()
+                ->whereNotNull('airframe_id')
+                ->where('airframe_id', '!=', '')
+                ->where(function ($query) use ($search): void {
+                    $query->where('name', 'like', sprintf('%%%s%%', $search))
+                        ->orWhere('icao', 'like', sprintf('%%%s%%', $search))
+                        ->orWhere('airframe_id', 'like', sprintf('%%%s%%', $search));
+                })
+                ->orderBy('name')
+                ->limit(50)
+                ->get()
+                ->mapWithKeys(fn (SimBriefAirframe $airframe): array => [$airframe->airframe_id => $airframe->name.' ('.$airframe->icao.')'])
+                ->all())
+            ->getOptionLabelUsing(fn (?string $value): ?string => self::airframeLabel($value));
+    }
+
+    public static function airframeLabel(?string $value): ?string
+    {
+        if (blank($value)) {
+            return null;
+        }
+
+        $airframe = SimBriefAirframe::where('airframe_id', $value)->first(['name', 'icao']);
+
+        return $airframe ? $airframe->name.' ('.$airframe->icao.')' : $value;
+    }
+
     /**
      * The airframes offered before the admin searches. Scoped to the
      * subfleet's type, falling back to a general slice when the type matches
@@ -159,7 +168,7 @@ class SubfleetForm
      *
      * @return array<string, string>
      */
-    private static function airframeOptions(?string $type): array
+    public static function airframeOptions(?string $type): array
     {
         $query = fn (?string $forType): Builder => SimBriefAirframe::query()
             ->forType($forType)

@@ -113,7 +113,7 @@ class PirepArchiveService extends Service
             'icao'          => $aircraft->icao,
             'iata'          => $aircraft->iata,
             'fin'           => $aircraft->fin,
-            'simbrief_type' => $subfleet?->simbrief_type,
+            'simbrief_type' => $aircraft->airframeType($subfleet),
             'mtow'          => $aircraft->getRawOriginal('mtow') === null ? null : (float) $aircraft->getRawOriginal('mtow'),
             'zfw'           => $aircraft->getRawOriginal('zfw') === null ? null : (float) $aircraft->getRawOriginal('zfw'),
             'flight_time'   => $this->aircraftFlightTimeBefore($aircraft, $pirep),
