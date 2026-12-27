@@ -56,7 +56,7 @@ final readonly class SimBriefPlanningService
             ]);
         }
 
-        if (blank($aircraft->subfleet->simbrief_type) && blank($aircraft->icao)) {
+        if (blank($aircraft->airframeType())) {
             throw ValidationException::withMessages(['aircraftId' => self::MISSING_TYPE]);
         }
 

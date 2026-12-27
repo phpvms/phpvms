@@ -52,6 +52,7 @@ use Znck\Eloquent\Traits\BelongsToThrough;
  * @property mixed|null                      $mtow
  * @property mixed|null                      $mlw
  * @property mixed|null                      $zfw
+ * @property string|null                     $simbrief_type
  * @property mixed|null                      $fuel_onboard
  * @property float|null                      $flight_time
  * @property AircraftStatus                  $status
@@ -111,6 +112,7 @@ use Znck\Eloquent\Traits\BelongsToThrough;
  * @method static Builder<static>|Aircraft whereName($value)
  * @method static Builder<static>|Aircraft whereRegistration($value)
  * @method static Builder<static>|Aircraft whereSelcal($value)
+ * @method static Builder<static>|Aircraft whereSimbriefType($value)
  * @method static Builder<static>|Aircraft whereState($value)
  * @method static Builder<static>|Aircraft whereStatus($value)
  * @method static Builder<static>|Aircraft whereSubfleetId($value)
@@ -157,6 +159,7 @@ class Aircraft extends Model
         'fuel_onboard',
         'status',
         'state',
+        'simbrief_type',
     ];
 
     public $sortable = [
@@ -179,6 +182,7 @@ class Aircraft extends Model
         'fuel_onboard',
         'status',
         'state',
+        'simbrief_type',
     ];
 
     public function active(): Attribute
@@ -220,6 +224,15 @@ class Aircraft extends Model
                 return $attrs['landing_time'];
             }
         );
+    }
+
+    /**
+     * The SimBrief type to plan with: the aircraft's own, else the subfleet's, else the ICAO.
+     * Pass the subfleet when the relation cannot resolve it (soft-deleted).
+     */
+    public function airframeType(?Subfleet $subfleet = null): ?string
+    {
+        return $this->simbrief_type ?: ($subfleet ?? $this->subfleet)?->simbrief_type ?: $this->icao;
     }
 
     public function getActivitylogOptions(): LogOptions

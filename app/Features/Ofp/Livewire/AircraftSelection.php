@@ -111,7 +111,7 @@ class AircraftSelection extends Component
             return;
         }
 
-        if (blank($aircraft->subfleet->simbrief_type) && blank($aircraft->icao)) {
+        if (blank($aircraft->airframeType())) {
             $this->failure = SimBriefPlanningService::MISSING_TYPE;
 
             return;

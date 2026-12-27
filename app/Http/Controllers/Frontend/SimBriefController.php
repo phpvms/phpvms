@@ -147,7 +147,7 @@ class SimBriefController
         /** @var Aircraft $aircraft */
         $aircraft = Aircraft::with(['airline', 'sbaircraft', 'sbairframes', 'subfleet.fares'])->where('id', $aircraft_id)->first();
 
-        if (blank($aircraft->subfleet->simbrief_type) && blank($aircraft->icao)) {
+        if (blank($aircraft->airframeType())) {
             flash()->error(SimBriefPlanningService::MISSING_TYPE);
 
             return redirect(route('frontend.flights.index'));
@@ -286,7 +286,7 @@ class SimBriefController
             'maxpax'  => $acd_maxpax,
         ];
 
-        $actype = (filled(optional($aircraft->subfleet)->simbrief_type)) ? $aircraft->subfleet->simbrief_type : $aircraft->icao;
+        $actype = $aircraft->airframeType();
         $sbaircraft = filled($aircraft->sbaircraft) ? collect(json_decode((string) $aircraft->sbaircraft->details)) : null;
         $sbairframes = (setting('simbrief.use_custom_airframes', false)) ? $aircraft->sbairframes->where('source', AirframeSource::INTERNAL) : $aircraft->sbairframes;
 

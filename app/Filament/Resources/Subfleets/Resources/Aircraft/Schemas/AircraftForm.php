@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Subfleets\Resources\Aircraft\Schemas;
 
 use App\Enums\AircraftStatus;
 use App\Filament\Forms\Components\AirportSelect;
+use App\Filament\Resources\Subfleets\Schemas\SubfleetForm;
 use App\Models\Aircraft;
 use App\Models\SimBriefAirframe;
 use App\Support\Units\Mass;
@@ -20,6 +21,9 @@ class AircraftForm
 {
     /** The weight columns are decimal(10,2); this fits them in kg or lbs. */
     private const int MAX_WEIGHT = 10_000_000;
+
+    /** Form-only value of the "Use subfleet" option; the column stores NULL. */
+    public const string USE_SUBFLEET = '_subfleet';
 
     public static function configure(Schema $schema, bool $withIdentity = true): Schema
     {
@@ -71,6 +75,20 @@ class AircraftForm
                             ->label(__('aircraft.hex_code'))
                             ->string()
                             ->rule('max:10'),
+
+                        SubfleetForm::simbriefTypeSelect()
+                            ->rule('max:25')
+                            ->options(fn (?Aircraft $record, Page $livewire): array => [self::USE_SUBFLEET => __('aircraft.use_subfleet')]
+                                + SubfleetForm::airframeOptions(
+                                    $record?->icao ?: $record?->subfleet?->type ?: $livewire->getParentRecord()?->type,
+                                ))
+                            ->getOptionLabelUsing(fn (?string $value): ?string => $value === self::USE_SUBFLEET
+                                ? __('aircraft.use_subfleet')
+                                : SubfleetForm::airframeLabel($value))
+                            // No clear button: "Use subfleet" is how the field is cleared.
+                            ->selectablePlaceholder(false)
+                            ->formatStateUsing(fn (?string $state): string => $state ?: self::USE_SUBFLEET)
+                            ->dehydrateStateUsing(fn (?string $state): ?string => $state === self::USE_SUBFLEET ? null : $state),
                     ])
                     ->aside()
                     ->description(__('filament.aircraft_identifiers_description'))

@@ -17,11 +17,7 @@
                     <div class="col-sm-4">
                       <label for="type">Type</label>
                       <input type="text" class="form-control" value="{{ $aircraft->icao }}" maxlength="8" disabled>
-                      @if(filled($aircraft->subfleet->simbrief_type))
-                        <input type="hidden" name="type" value="{{ $aircraft->subfleet->simbrief_type }}">
-                      @else
-                        <input type="hidden" name="type" value="{{ $aircraft->icao }}">
-                      @endif
+                      <input type="hidden" name="type" value="{{ $aircraft->airframeType() }}">
                     </div>
                     <div class="col-sm-4">
                       <label for="reg">Registration</label>

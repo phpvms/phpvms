@@ -75,6 +75,8 @@ class AircraftImporter extends Importer
                 })
                 ->numeric()
                 ->rules(['nullable', 'numeric']),
+            ImportColumn::make('simbrief_type')
+                ->rules(['nullable', 'max:25']),
             ImportColumn::make('fuel_onboard')
                 ->fillRecordUsing(function (Aircraft $record, ?float $state): void {
                     $record->fuel_onboard = $state === null ? null : Fuel::make($state, setting('units.fuel'));

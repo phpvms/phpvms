@@ -6,6 +6,7 @@ return [
     'registration'  => 'Registration',
     'last_landing'  => 'Last landing',
     'hex_code'      => 'Hex code',
+    'use_subfleet'  => 'Use subfleet',
     'icao'          => 'ICAO',
     'held_by'       => 'Held by',
     'available'     => 'Available',
