@@ -35,9 +35,9 @@ class RunInFreshProcess
      */
     public function handle(array $command, ?Closure $log = null): void
     {
-        // Run here without proc_open, and when a new process cannot see the rows: an
-        // in-memory database or an open transaction. Classes loaded before stay old.
-        if (!function_exists('proc_open') || DB::transactionLevel() > 0 || config('database.connections.'.config('database.default').'.database') === ':memory:') {
+        // A new process cannot see the rows of an open transaction, as in tests,
+        // so run here. Classes loaded before stay old.
+        if (DB::transactionLevel() > 0) {
             if (Artisan::call(implode(' ', $command)) !== 0) {
                 throw new RuntimeException(Str::limit(trim(Str::afterLast(Artisan::output(), self::REASON)), 600));
             }

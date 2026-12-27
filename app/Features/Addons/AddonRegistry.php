@@ -1106,9 +1106,6 @@ class AddonRegistry
 
         foreach (array_keys($cached) as $cache) {
             try {
-                // In this process the cache would hold the old classes' routes.
-                throw_unless(function_exists('proc_open'), RuntimeException::class, 'proc_open is disabled');
-
                 app(RunInFreshProcess::class)->handle([$cache.':cache']);
             } catch (Throwable $throwable) {
                 // No cache is slow; a stale one breaks the site.
