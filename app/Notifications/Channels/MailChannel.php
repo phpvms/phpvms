@@ -2,8 +2,12 @@
 
 namespace App\Notifications\Channels;
 
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Notifications\Messages\MailMessage;
+use Illuminate\Queue\Attributes\DeleteWhenMissingModels;
 
+// A model deleted before the job runs drops the mail, not a row in failed_jobs
+#[DeleteWhenMissingModels]
 trait MailChannel
 {
     protected $mailSubject;
@@ -23,7 +27,10 @@ trait MailChannel
     {
         $this->mailSubject = $subject;
         $this->mailTemplate = $template;
-        $this->mailTemplateArgs = $args;
+        $this->mailTemplateArgs = array_map(
+            fn (mixed $arg): mixed => $arg instanceof Model ? new QueuedModel($arg) : $arg,
+            $args
+        );
     }
 
     /**
@@ -37,6 +44,9 @@ trait MailChannel
         return new MailMessage()
             ->from(config('mail.from.address', 'no-reply@phpvms.net'), config('mail.from.name'))
             ->subject($this->mailSubject)
-            ->markdown($this->mailTemplate, $this->mailTemplateArgs);
+            ->markdown($this->mailTemplate, array_map(
+                fn (mixed $arg): mixed => $arg instanceof QueuedModel ? $arg->value : $arg,
+                $this->mailTemplateArgs
+            ));
     }
 }
