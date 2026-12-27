@@ -95,3 +95,19 @@ test('a site with no 7.x OFPs has nothing to convert', function (): void {
 
     expect(app(ConvertSimBriefOfps::class)->pending())->toBeFalse();
 });
+
+test('drops the 7.x XML only once the JSON file reads back', function (): void {
+    $xml = legacyOfpXml();
+    legacySimbriefRow('readback', $xml);
+    $disk = Storage::getFacadeRoot();
+    Storage::shouldReceive('put')->once()->andReturn(true);
+    Storage::shouldReceive('get')->once()->andReturn(null);
+
+    expect(fn () => app(ConvertSimBriefOfps::class)->run())->toThrow(RuntimeException::class)
+        ->and(DB::table('simbrief')->where('id', 'readback')->value('ofp_xml'))->toBe($xml);
+
+    Storage::swap($disk);
+    app(ConvertSimBriefOfps::class)->run();
+
+    expect(DB::table('simbrief')->where('id', 'readback')->value('ofp_xml'))->toBeNull();
+});

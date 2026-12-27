@@ -7,6 +7,7 @@ namespace App\Features\Setup\Steps;
 use App\Features\Setup\Contracts\Step;
 use App\Features\Setup\Enums\SetupStep;
 use App\Features\Setup\Support\StepContext;
+use App\Features\Setup\Support\ZeroDateRepair;
 use Illuminate\Support\Facades\DB;
 
 final class ConvertToInnodb implements Step
@@ -23,6 +24,9 @@ final class ConvertToInnodb implements Step
 
     public function run(StepContext $ctx): void
     {
+        // Here because this step is the first to rebuild tables and runs on every pass, Retry included.
+        new ZeroDateRepair()->handle($ctx->log);
+
         $connection = DB::connection();
         $grammar = $connection->getQueryGrammar();
         $prefix = $connection->getTablePrefix();

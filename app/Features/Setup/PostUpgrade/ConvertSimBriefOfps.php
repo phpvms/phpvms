@@ -21,7 +21,7 @@ use Throwable;
 
 /**
  * Writes each 7.x simbrief.ofp_xml out as the JSON file 8.x reads, and links it through ofp_json_path.
- * ofp_xml is never cleared, so an OFP that does not convert is still there to retry.
+ * ofp_xml is cleared once the JSON file reads back; an OFP that does not convert keeps it.
  *
  * @phpstan-type Data array{cursor: ?string, converted: int, total: ?int, skipped: list<string>, skipped_count: int, complete: bool}
  */
@@ -186,11 +186,12 @@ final readonly class ConvertSimBriefOfps implements PostUpgradeTask, SkipsFailin
 
         $path = 'simbrief/'.$row->id.'.json';
 
-        if (!Storage::put($path, $json)) {
+        // Read back before the XML, the only other copy, is dropped.
+        if (!Storage::put($path, $json) || Storage::get($path) !== $json) {
             throw new RuntimeException('Could not write '.$path);
         }
 
-        DB::table('simbrief')->where('id', $row->id)->update(['ofp_json_path' => $path]);
+        DB::table('simbrief')->where('id', $row->id)->update(['ofp_json_path' => $path, 'ofp_xml' => null]);
         $data['converted']++;
     }
 
