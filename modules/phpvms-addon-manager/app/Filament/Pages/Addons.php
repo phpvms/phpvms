@@ -48,6 +48,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Number;
 use Illuminate\Support\Str;
 use Livewire\Attributes\Locked;
+use Livewire\Attributes\On;
 use Livewire\Attributes\Url;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Modules\AddonManager\Jobs\InstallAddonJob;
@@ -207,7 +208,7 @@ class Addons extends Page implements HasTable
 
         return view('addon-manager::filament.addons.head-metrics', [
             'listed'   => $this->tabCounts()[$this->activeTab] ?? $rows->count(),
-            'updates'  => $rows->where('update_available', true)->count(),
+            'updates'  => $rows->filter($this->needsUpdate(...))->count(),
             'disabled' => $rows->where('installed', true)->where('enabled', false)->count(),
         ]);
     }
@@ -302,6 +303,57 @@ class Addons extends Page implements HasTable
         if ($this->installLink !== null) {
             $this->openInstallLink();
         }
+
+        $this->showFailures();
+
+        // Also follow a run this page did not start, so its failure is shown when it ends.
+        $this->startedInstalls = $this->allEntries()->pluck('id')->filter(InstallProgress::isActive(...))->values()->all();
+    }
+
+    private const string FAILURE_ID = 'addon-failed:';
+
+    /** One toast per failed addon, on every load, until it is closed or retried. */
+    private function showFailures(): void
+    {
+        // Only an editor can dismiss it; a viewer has the text on the card.
+        if (!static::canEdit()) {
+            return;
+        }
+
+        foreach ($this->allEntries()->where('failed', true) as $row) {
+            $progress = InstallProgress::get($row['id']);
+
+            Notification::make(self::FAILURE_ID.$row['id'])
+                ->title($row['name'].': '.$this->failureTitle($progress))
+                ->body(e($progress['message'] ?? ''))
+                ->danger()
+                ->persistent()
+                ->send();
+        }
+    }
+
+    /** @param array<int, string> $ids */
+    #[On('notificationsClosed')]
+    public function dismissFailures(array $ids): void
+    {
+        if (!static::canEdit()) {
+            return;
+        }
+
+        foreach ($ids as $id) {
+            $addon = Str::after((string) $id, self::FAILURE_ID);
+
+            if ($addon !== $id && (InstallProgress::get($addon)['status'] ?? null) === 'error') {
+                InstallProgress::clear($addon);
+                $this->refreshEntries();
+            }
+        }
+    }
+
+    /** @param array{update?: bool}|null $progress */
+    public function failureTitle(?array $progress): string
+    {
+        return __('addon-manager::addons.'.(($progress['update'] ?? false) ? 'update_failed' : 'install_failed'));
     }
 
     /**
@@ -441,6 +493,7 @@ class Addons extends Page implements HasTable
 
         return [
             'id'          => (string) $entry['registry_id'],
+            'failed'      => (InstallProgress::get((string) $entry['registry_id'])['status'] ?? null) === 'error',
             'in_catalog'  => $inCatalog,
             'name'        => (string) $entry['name'],
             'description' => (string) ($entry['description'] ?? ''),
@@ -528,7 +581,7 @@ class Addons extends Page implements HasTable
 
         $rows = match ($this->activeTab) {
             'installed' => $rows->where('installed', true),
-            'updates'   => $rows->where('update_available', true),
+            'updates'   => $rows->filter($this->needsUpdate(...)),
             default     => $rows->where('installed', false),
         };
 
@@ -589,7 +642,7 @@ class Addons extends Page implements HasTable
         return [
             'all'       => $all->where('installed', false)->count(),
             'installed' => $all->where('installed', true)->count(),
-            'updates'   => $all->where('update_available', true)->count(),
+            'updates'   => $all->filter($this->needsUpdate(...))->count(),
         ];
     }
 
@@ -739,9 +792,15 @@ class Addons extends Page implements HasTable
         return app(AddonRegistry::class)->all()
             ->filter(function (Addon $addon) use ($lookup): bool {
                 $entry = $lookup->get(Str::lower($addon->registry_id ?: $addon->getName()));
+
+                if ($entry === null) {
+                    return false;
+                }
+
                 $latest = (string) ($entry['version'] ?? '');
 
-                return $entry !== null && $latest !== '' && app(CompatibilityEvaluator::class)->isNewer($latest, (string) $addon->version);
+                return (InstallProgress::get((string) $entry['registry_id'])['status'] ?? null) === 'error'
+                    || ($latest !== '' && app(CompatibilityEvaluator::class)->isNewer($latest, (string) $addon->version));
             })
             ->count();
     }
@@ -817,7 +876,13 @@ class Addons extends Page implements HasTable
     /** @param array<string, mixed> $row */
     private function canInstall(array $row): bool
     {
-        return !$row['installed'] || $row['update_available'];
+        return !$row['installed'] || $this->needsUpdate($row);
+    }
+
+    /** A failed update stays listed, also when its new files are already in place. */
+    private function needsUpdate(array $row): bool
+    {
+        return $row['update_available'] || ($row['installed'] && $row['failed']);
     }
 
     /** Enable/disable and delete are for installed add-ons that are not bundled. */
@@ -829,6 +894,10 @@ class Addons extends Page implements HasTable
     /** @param array<string, mixed> $row */
     private function installLabel(array $row): string
     {
+        if ($row['failed']) {
+            return __('addon-manager::addons.retry');
+        }
+
         return $row['update_available']
             ? __('addon-manager::addons.update_to', ['version' => $row['latest_version']])
             : __('addon-manager::addons.install');
@@ -1012,6 +1081,8 @@ class Addons extends Page implements HasTable
                     (string) $record['installed_key'],
                     (bool) ($data['remove_tables'] ?? false),
                 );
+
+                InstallProgress::clear($record['id']);
 
                 // Two outcomes, and they are genuinely different things: an
                 // uninstall, and a disable (a linked addon's files are not in the
@@ -1199,6 +1270,8 @@ class Addons extends Page implements HasTable
 
                     return;
                 }
+
+                InstallProgress::clear((string) $addon->registry_id);
 
                 try {
                     app(RunAddonSetup::class)->handle($addon);

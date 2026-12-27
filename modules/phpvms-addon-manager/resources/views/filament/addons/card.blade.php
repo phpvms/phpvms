@@ -47,7 +47,7 @@
 
     {{-- Above the facts line: the card's action button sits over that line. --}}
     @if (($card['progress']['status'] ?? null) === 'error')
-        <p class="addon-card__error" role="alert">{{ $card['progress']['message'] }}</p>
+        <p class="addon-card__error" role="alert"><strong>{{ $this->failureTitle($card['progress']) }}.</strong> {{ $card['progress']['message'] }}</p>
     @endif
 
     <div class="addon-card__facts">
