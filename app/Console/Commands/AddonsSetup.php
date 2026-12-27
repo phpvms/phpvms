@@ -9,6 +9,7 @@ use App\Features\Addons\Actions\RunInFreshProcess;
 use App\Features\Addons\AddonRegistry;
 use App\Models\Addon;
 use Illuminate\Console\Attributes\Description;
+use Illuminate\Console\Attributes\Hidden;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 use Symfony\Component\Console\Attribute\AsCommand;
@@ -21,6 +22,7 @@ use Throwable;
  */
 #[AsCommand(name: 'addons:setup', description: 'Run the migrations and seeders of one addon', hidden: true)]
 #[Description('Run the migrations and seeders of one addon')]
+#[Hidden]
 #[Signature('addons:setup
     {id : The id of the addon row}
     {--updated-from= : Call onUpdate() for an update from this version instead}')]
