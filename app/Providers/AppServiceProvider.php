@@ -91,6 +91,7 @@ use App\Support\InstallMarker;
 use App\Support\LegacyAbility;
 use App\Support\LegacyEnumAliases;
 use App\Support\LegacyModuleLinks;
+use App\Support\LegacyModules;
 use App\Support\Logging\JsonLog;
 use App\Support\PirepView\PirepViewTabRegistry;
 use App\Support\PublicPath;
@@ -495,6 +496,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->extend(ChannelManager::class, static fn ($manager, $app): SiteUrlChannelManager => new SiteUrlChannelManager($app));
 
         LegacyEnumAliases::register();
+        LegacyModules::register();
         $this->app->singleton(LegacyModuleLinks::class);
 
         // The admin log viewer's own reader can't parse our JSON lines. It takes every

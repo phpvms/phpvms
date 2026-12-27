@@ -8,6 +8,7 @@ use App\Models\Addon;
 use App\Services\AddonSettingService;
 use App\Services\KvpService;
 use App\Services\SettingService;
+use App\Support\LegacyModules;
 use Carbon\Carbon;
 use Igaster\LaravelTheme\Facades\Theme;
 use Illuminate\Contracts\View\Factory;
@@ -479,6 +480,18 @@ if (!function_exists('check_module')) {
         $phpvms_module = Addon::where('name', $module_name)->first();
 
         return $phpvms_module !== null && $phpvms_module->enabled;
+    }
+}
+
+if (!function_exists('module_path')) {
+    /**
+     * A path inside an add-on, by its name. Kept for 7.x add-ons.
+     *
+     * @deprecated fully removed in phpvms 8.1; use __DIR__ inside the add-on
+     */
+    function module_path(string $name, string $path = ''): string
+    {
+        return LegacyModules::path($name).($path === '' ? '' : '/'.ltrim($path, '/'));
     }
 }
 

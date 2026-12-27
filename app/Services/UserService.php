@@ -18,6 +18,7 @@ use App\Models\Airline;
 use App\Models\Pirep;
 use App\Models\Rank;
 use App\Models\Role;
+use App\Models\Subfleet;
 use App\Models\Typerating;
 use App\Models\User;
 use App\Models\UserField;
@@ -665,5 +666,22 @@ class UserService extends Service
         } catch (Exception $exception) {
             Log::error('Discord OAuth Error: '.$exception->getMessage());
         }
+    }
+
+    /**
+     * The subfleets a pilot may fly, with their fares, as phpvms 7 returned them.
+     * Without a user, every subfleet; when paginating, only the current page's items.
+     *
+     * @deprecated fully removed in phpvms 8.1; use $user->allowedSubfleets()
+     *
+     * @return Collection<int, Subfleet>
+     */
+    public function getAllowableSubfleets(?User $user, bool $paginate = false): Collection
+    {
+        $query = ($user?->allowedSubfleets() ?? Subfleet::query())->with(['aircraft', 'aircraft.bid', 'fares']);
+        $subfleets = $paginate ? $query->paginate()->getCollection() : $query->get();
+        $fareSvc = app(FareService::class);
+
+        return $subfleets->each(fn (Subfleet $subfleet) => $subfleet->setRelation('fares', $fareSvc->getForSubfleet($subfleet)));
     }
 }

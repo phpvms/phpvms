@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Features\Addons\Actions;
 
+use App\Features\Addons\Support\AddonRoots;
 use App\Models\Addon;
 use Illuminate\Database\Migrations\Migrator;
 
@@ -18,7 +19,7 @@ final readonly class PurgeAddonMigrationRecords
      */
     public function handle(Addon $addon, ?string $addonPath = null): void
     {
-        $path = ($addonPath ?? $addon->getPath()).'/database/migrations';
+        $path = AddonRoots::migrations($addonPath ?? $addon->getPath());
 
         if (!is_dir($path)) {
             return;
