@@ -247,7 +247,7 @@ it('does not write to the addons table while a migration is pending', function (
     expect(Addon::count())->toBe(0);
 });
 
-it('moves a phpvms 7 site from a custom theme to Seven, and leaves a bundled one', function (string $before, string $after): void {
+it('moves a phpvms 7 site from a custom theme to Airside, and leaves a bundled one', function (string $before, string $after): void {
     app(KvpService::class)->save('upgraded_from_7', true);
     $settings = app(GeneralSettings::class);
     $settings->theme = $before;
@@ -258,7 +258,7 @@ it('moves a phpvms 7 site from a custom theme to Seven, and leaves a bundled one
     $settings->refresh();
 
     expect($settings->theme)->toBe($after);
-})->with([['MyTheme', 'seven'], ['beta', 'beta']]);
+})->with([['MyTheme', 'airside'], ['beta', 'beta']]);
 
 it('stores J for a flight type no page can show', function (): void {
     $flight = Flight::factory()->create(['flight_type' => '0']);
