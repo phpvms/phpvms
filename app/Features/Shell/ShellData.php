@@ -157,10 +157,17 @@ final class ShellData
         ]);
     }
 
+    private function pilot(): ?User
+    {
+        $user = $this->request->user();
+
+        return $user instanceof User ? $user : null;
+    }
+
     /**
      * Every message to toast: the plain session success/error, then each notifier message.
      *
-     * @return list<array{level: string, message: string}>
+     * @return array<int, mixed> each reads as ['level'] and ['message']
      */
     public function notifications(): array
     {
@@ -168,24 +175,14 @@ final class ShellData
             return [];
         }
 
-        return $this->remember('notifications', function (): array {
-            $plain = array_filter([
-                'success' => $this->request->session()->get('success'),
-                'danger'  => $this->request->session()->get('error'),
-            ], filled(...));
+        $session = $this->request->session();
 
-            return [
-                ...array_map(fn (string $level): array => ['level' => $level, 'message' => (string) $plain[$level]], array_keys($plain)),
-                ...FlashMessages::all($this->request),
-            ];
-        });
-    }
-
-    private function pilot(): ?User
-    {
-        $user = $this->request->user();
-
-        return $user instanceof User ? $user : null;
+        return collect(['success' => $session->get('success'), 'danger' => $session->get('error')])
+            ->filter()
+            ->map(fn (string $message, string $level): array => ['level' => $level, 'message' => $message])
+            ->values()
+            ->concat(FlashMessages::all($this->request))
+            ->all();
     }
 
     /**
