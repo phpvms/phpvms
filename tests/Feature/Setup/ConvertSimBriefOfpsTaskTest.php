@@ -8,6 +8,8 @@ use App\Features\Setup\PostUpgrade\ConvertSimBriefOfps;
 use App\Features\Setup\PostUpgrade\SimBriefXmlToJson;
 use App\Features\Setup\Support\PostUpgradeTaskState;
 use App\Models\SimBrief;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Foundation\Testing\RefreshDatabaseState;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
@@ -17,11 +19,14 @@ use Illuminate\Support\Facades\Storage;
  */
 function legacySimbriefRow(string $id, string $xml): void
 {
+    if (!Schema::hasColumn('simbrief', 'ofp_xml')) {
+        Schema::table('simbrief', fn (Blueprint $table) => $table->longText('ofp_xml')->nullable());
+    }
+
     DB::table('simbrief')->insert([
         'id'            => $id,
         'user_id'       => 1,
         'ofp_xml'       => $xml,
-        'acars_xml'     => '<flightplan/>',
         'ofp_json_path' => null,
         'created_at'    => now(),
         'updated_at'    => now(),
@@ -35,6 +40,13 @@ function legacyOfpXml(): string
 
 beforeEach(function (): void {
     Storage::fake();
+});
+
+// MySQL and MariaDB commit on DDL, so the next test must migrate again.
+afterEach(function (): void {
+    if (in_array(DB::getDriverName(), ['mysql', 'mariadb'], true)) {
+        RefreshDatabaseState::$migrated = false;
+    }
 });
 
 test('converts a 7.x OFP into the JSON file 8.x reads and removes the XML', function (): void {
@@ -111,4 +123,9 @@ test('drops the 7.x XML only once the JSON file reads back', function (): void {
     app(ConvertSimBriefOfps::class)->run();
 
     expect(Schema::hasColumn('simbrief', 'ofp_xml'))->toBeFalse();
+});
+
+test('a fresh install has neither XML column', function (): void {
+    expect(Schema::hasColumn('simbrief', 'ofp_xml'))->toBeFalse()
+        ->and(Schema::hasColumn('simbrief', 'acars_xml'))->toBeFalse();
 });
