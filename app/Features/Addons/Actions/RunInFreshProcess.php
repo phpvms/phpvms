@@ -6,6 +6,7 @@ namespace App\Features\Addons\Actions;
 
 use Closure;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use RuntimeException;
@@ -34,9 +35,9 @@ class RunInFreshProcess
      */
     public function handle(array $command, ?Closure $log = null): void
     {
-        // Run here without proc_open, and for an in-memory database, which a
-        // new process cannot see. Classes loaded before stay old.
-        if (!function_exists('proc_open') || config('database.connections.'.config('database.default').'.database') === ':memory:') {
+        // Run here without proc_open, and when a new process cannot see the rows: an
+        // in-memory database or an open transaction. Classes loaded before stay old.
+        if (!function_exists('proc_open') || DB::transactionLevel() > 0 || config('database.connections.'.config('database.default').'.database') === ':memory:') {
             if (Artisan::call(implode(' ', $command)) !== 0) {
                 throw new RuntimeException(Str::limit(trim(Str::afterLast(Artisan::output(), self::REASON)), 600));
             }

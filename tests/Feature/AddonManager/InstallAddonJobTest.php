@@ -346,7 +346,8 @@ function onDiskSite(string $work): Closure
 
     File::put($work.'/db.sqlite', '');
 
-    $env = ['DB_DATABASE' => $work.'/db.sqlite', 'LARAVEL_STORAGE_PATH' => $storage, 'ADDONS_BOOT_CACHE' => $work.'/boot.php'];
+    // CI names a server database; DB_URL would win over the file here and in the child.
+    $env = ['DB_CONNECTION' => 'sqlite', 'DB_URL' => '', 'DB_DATABASE' => $work.'/db.sqlite', 'LARAVEL_STORAGE_PATH' => $storage, 'ADDONS_BOOT_CACHE' => $work.'/boot.php'];
     $previous = array_map(fn (string $key): string|false => getenv($key), array_combine(array_keys($env), array_keys($env)));
     $default = config('database.default');
 
@@ -356,7 +357,7 @@ function onDiskSite(string $work): Closure
     }
 
     config([
-        'database.connections.disk' => [...config('database.connections.sqlite'), 'database' => $work.'/db.sqlite'],
+        'database.connections.disk' => [...config('database.connections.sqlite'), 'url' => null, 'database' => $work.'/db.sqlite'],
         'database.default'          => 'disk',
         'addons.paths.root'         => $storage.'/app/addons',
         'addons.paths.assets'       => $storage.'/app/public/ext',
