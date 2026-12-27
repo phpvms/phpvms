@@ -17,8 +17,10 @@ class AircraftExporter extends Exporter
             ExportColumn::make('subfleet.type'),
             ExportColumn::make('icao'),
             ExportColumn::make('iata'),
-            ExportColumn::make('airport.id'),
-            ExportColumn::make('hub.id'),
+            ExportColumn::make('airport.icao')
+                ->label('airport_id'),
+            ExportColumn::make('hub.icao')
+                ->label('hub_id'),
             ExportColumn::make('landing_time'),
             ExportColumn::make('name'),
             ExportColumn::make('registration'),

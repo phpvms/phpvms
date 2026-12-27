@@ -179,7 +179,7 @@ class UserController extends Controller
         $perPage = paginate_limit($request->integer('limit') ?: null);
 
         $subfleets = $user->allowedSubfleets()
-            ->with(['aircraft', 'aircraft.bid', 'fares'])
+            ->with(['aircraft', 'aircraft.bid', 'fares', ...SubfleetResource::AIRPORTS])
             ->paginate($perPage)
             ->appends($request->except(['page', 'user']));
 

@@ -46,7 +46,7 @@ class PirepSearchQuery
     public function build(SearchPirepsRequest $request): Builder
     {
         $query = Pirep::query()
-            ->with(['aircraft', 'airline', 'arr_airport', 'dpt_airport']);
+            ->with(['aircraft.airport', 'aircraft.home', 'airline', 'arr_airport', 'dpt_airport']);
 
         $this->applySearch($query, $request);
         $this->applyOrdering($query, $request);

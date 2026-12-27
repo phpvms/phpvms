@@ -2,8 +2,10 @@
 
 namespace App\Contracts;
 
+use App\Models\Aircraft;
 use App\Support\Resources\CustomAnonymousResourceCollection;
 use App\Support\Resources\CustomPaginatedResourceResponse;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -53,27 +55,46 @@ class Resource extends JsonResource
             if (property_exists(static::class, 'preserveKeys')) {
                 // TODO: figure out what is this preserveKeys thing and whether we still need this
                 // @phpstan-ignore-next-line
-                $collection->preserveKeys = (new static([]))->preserveKeys === true;
+                $collection->preserveKeys = new static([])->preserveKeys === true;
             }
         });
     }
 
     /**
-     * Set the `{dpt,arr,alt}_airport_id` fields to ICAO codes. An airport added
-     * from the catalog keeps the catalog id (VHHH can be `okXYmcTgaLmK`), and
-     * API clients such as vmsACARS read these fields as ICAOs. The airport
-     * relations are eager loaded for these, so drop them from the response to
-     * keep its shape.
+     * Set airport id columns to ICAO codes: the flight legs unless told
+     * otherwise. An airport added from the catalog keeps the catalog id (VHHH
+     * can be `okXYmcTgaLmK`), and API clients such as vmsACARS read these
+     * fields as ICAOs. The relations are eager loaded for these, so drop them
+     * from the response to keep its shape.
+     *
+     * @param array<string, string> $columns column => airport relation
      */
-    protected function withAirportIcaos(array $res): array
-    {
-        foreach (['dpt', 'arr', 'alt'] as $leg) {
-            unset($res[$leg.'_airport']);
-            $id = $this->resource->{$leg.'_airport_id'};
+    protected function withAirportIcaos(
+        array $res,
+        ?Model $model = null,
+        array $columns = ['dpt_airport_id' => 'dpt_airport', 'arr_airport_id' => 'arr_airport', 'alt_airport_id' => 'alt_airport'],
+    ): array {
+        $model ??= $this->resource;
+
+        foreach ($columns as $column => $relation) {
+            unset($res[$relation]);
+            $id = $model->{$column};
             if (filled($id)) {
-                $this->resource->loadMissing($leg.'_airport');
-                $res[$leg.'_airport_id'] = $this->resource->{$leg.'_airport'}?->icao ?: $id;
+                $model->loadMissing($relation);
+                $res[$column] = $model->{$relation}?->icao ?: $id;
             }
+        }
+
+        return $res;
+    }
+
+    /** An aircraft's airport and hub, and the hub of its subfleet when that is in the response. */
+    protected function withAircraftIcaos(array $res, Aircraft $aircraft): array
+    {
+        $res = $this->withAirportIcaos($res, $aircraft, ['airport_id' => 'airport', 'hub_id' => 'home']);
+
+        if ($aircraft->relationLoaded('subfleet') && $aircraft->subfleet !== null) {
+            $res['subfleet'] = $this->withAirportIcaos($res['subfleet'], $aircraft->subfleet, ['hub_id' => 'home']);
         }
 
         return $res;

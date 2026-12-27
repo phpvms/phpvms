@@ -20,7 +20,7 @@ class BidSubfleetResource extends SubfleetResource
     #[Override]
     public function toArray($request): array
     {
-        return [
+        return $this->withAirportIcaos([
             'airline_id'                 => $this->airline_id,
             'hub_id'                     => $this->hub_id,
             'type'                       => $this->type,
@@ -36,6 +36,6 @@ class BidSubfleetResource extends SubfleetResource
             'fares'                      => FareResource::collection($this->fares),
             // There should only be one aircraft tied to a bid subfleet, wrap in a collection
             'aircraft' => AircraftResource::collection([$this->aircraft]),
-        ];
+        ], columns: ['hub_id' => 'home']);
     }
 }

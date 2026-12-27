@@ -299,15 +299,15 @@ class GeoService extends Service
 
         // # Departure Airport
         $route->addPoint(optional($flight->dpt_airport)->lat, optional($flight->dpt_airport)->lon, [
-            'name'  => $flight->dpt_airport_id,
-            'popup' => e(optional($flight->dpt_airport)->full_name ?? $flight->dpt_airport_id),
+            'name'  => $flight->dpt_icao,
+            'popup' => e(optional($flight->dpt_airport)->full_name ?? $flight->dpt_icao),
             'icon'  => 'airport',
         ]);
 
         if ($flight->route) {
             $all_route_points = $this->getCoordsFromRoute(
-                $flight->dpt_airport_id,
-                $flight->arr_airport_id,
+                $flight->dpt_icao,
+                $flight->arr_icao,
                 [optional($flight->dpt_airport)->lat, optional($flight->dpt_airport)->lon],
                 $flight->route
             );
@@ -323,8 +323,8 @@ class GeoService extends Service
         }
 
         $route->addPoint(optional($flight->arr_airport)->lat, optional($flight->arr_airport)->lon, [
-            'name'  => $flight->arr_airport_id,
-            'popup' => e(optional($flight->arr_airport)->full_name ?? $flight->arr_airport_id),
+            'name'  => $flight->arr_icao,
+            'popup' => e(optional($flight->arr_airport)->full_name ?? $flight->arr_icao),
             'icon'  => 'airport',
         ]);
 
@@ -346,8 +346,8 @@ class GeoService extends Service
          * PLANNED ROUTE
          */
         $planned->addPoint(optional($pirep->dpt_airport)->lat, optional($pirep->dpt_airport)->lon, [
-            'name'  => $pirep->dpt_airport_id,
-            'popup' => e(optional($pirep->dpt_airport)->full_name ?? $pirep->dpt_airport_id),
+            'name'  => $pirep->dpt_icao,
+            'popup' => e(optional($pirep->dpt_airport)->full_name ?? $pirep->dpt_icao),
         ]);
 
         $planned_route = Acars::query()
@@ -362,8 +362,8 @@ class GeoService extends Service
         }
 
         $planned->addPoint(optional($pirep->arr_airport)->lat, optional($pirep->arr_airport)->lon, [
-            'name'  => $pirep->arr_airport_id,
-            'popup' => e(optional($pirep->arr_airport)->full_name ?? $pirep->arr_airport_id),
+            'name'  => $pirep->arr_icao,
+            'popup' => e(optional($pirep->arr_airport)->full_name ?? $pirep->arr_icao),
             'icon'  => 'airport',
         ]);
 

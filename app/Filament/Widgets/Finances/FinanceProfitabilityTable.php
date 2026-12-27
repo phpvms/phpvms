@@ -8,6 +8,7 @@ use App\Filament\Concerns\BuildsFinanceReport;
 use App\Filament\Concerns\HasFinanceMoneyColumns;
 use App\Filament\Concerns\ReadsPageFilters;
 use App\Filament\Pages\Finances;
+use App\Models\Airport;
 use App\Models\JournalTransaction;
 use Filament\Actions\Action;
 use Filament\Tables\Columns\TextColumn;
@@ -84,7 +85,7 @@ class FinanceProfitabilityTable extends TableWidget
                 TextColumn::make('label')
                     ->label($this->dimension === 'route' ? __('filament.finances.route') : __('common.aircraft'))
                     ->state(fn (JournalTransaction $record): string => $this->dimension === 'route'
-                        ? $record->getAttribute('dpt_airport_id').' → '.$record->getAttribute('arr_airport_id')
+                        ? $this->airportCode($record->getAttribute('dpt_airport_id')).' → '.$this->airportCode($record->getAttribute('arr_airport_id'))
                         : (string) $record->getAttribute('registration'))
                     ->fontFamily('mono'),
 
@@ -128,5 +129,18 @@ class FinanceProfitabilityTable extends TableWidget
             ->label($label)
             ->color($this->dimension === $dimension ? 'primary' : 'gray')
             ->action(fn () => $this->setDimension($dimension));
+    }
+
+    private function airportCode(?string $id): ?string
+    {
+        // One query for the page of routes.
+        $icaos = once(fn () => Airport::withTrashed()
+            ->whereKey($this->getTableRecords()->flatMap(fn (JournalTransaction $record): array => [
+                $record->getAttribute('dpt_airport_id'),
+                $record->getAttribute('arr_airport_id'),
+            ]))
+            ->pluck('icao', 'id'));
+
+        return $icaos[$id] ?? $id;
     }
 }

@@ -592,8 +592,8 @@ class PirepService extends Service
         }
 
         $route = $this->geoSvc->getCoordsFromRoute(
-            $pirep->dpt_airport_id,
-            $pirep->arr_airport_id,
+            $pirep->dpt_icao,
+            $pirep->arr_icao,
             [$pirep->dpt_airport->lat, $pirep->dpt_airport->lon],
             $pirep->route
         );
@@ -1076,13 +1076,13 @@ class PirepService extends Service
 
         // Update pirep details
         $pirep->update([
-            'notes'          => 'DIVERTED FROM '.$pirep->arr_airport_id.' TO '.$diversion_airport->id.' '.$pirep->notes,
+            'notes'          => 'DIVERTED FROM '.$pirep->arr_icao.' TO '.$diversion_airport->icao.' '.$pirep->notes,
             'alt_airport_id' => $pirep->arr_airport_id, // Save intended dest as alternate for fixing it back when needed
             'arr_airport_id' => $diversion_airport->id, // Use diversion dest as the new arrival
             'flight_id'      => null, // Remove the flight id to drop the relationship
             'route_leg'      => null, // Remove the route_leg to exclude this pirep from tour checks
         ]);
 
-        Log::info('Pirep '.$pirep->id.' Flight '.$pirep->ident.' DIVERTED to '.$diversion_airport->id.', assets MOVED to Diversion Airport');
+        Log::info('Pirep '.$pirep->id.' Flight '.$pirep->ident.' DIVERTED to '.$diversion_airport->icao.', assets MOVED to Diversion Airport');
     }
 }

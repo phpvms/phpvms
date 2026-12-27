@@ -75,7 +75,7 @@ class PirepArchiveService extends Service
     }
 
     /**
-     * @return array{callsign: ?string, alt_airport_id: ?string, flight_type: ?string,
+     * @return array{callsign: ?string, alt_airport_id: ?string, alt_icao: ?string, flight_type: ?string,
      *     dpt_time: ?string, arr_time: ?string, flight_time: ?int, load_factor: ?float,
      *     load_factor_variance: ?float, pilot_pay: ?float, fields: array<string, mixed>}
      */
@@ -84,6 +84,7 @@ class PirepArchiveService extends Service
         return [
             'callsign'             => $flight->callsign,
             'alt_airport_id'       => $flight->alt_airport_id,
+            'alt_icao'             => $flight->alt_icao,
             'flight_type'          => $flight->flight_type->value,
             'dpt_time'             => $flight->dpt_time,
             'arr_time'             => $flight->arr_time,

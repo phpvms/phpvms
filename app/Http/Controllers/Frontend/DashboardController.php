@@ -26,6 +26,7 @@ class DashboardController extends Controller
     {
         /** @var User $user */
         $user = Auth::user();
+        $user->loadMissing(['current_airport', 'home_airport']);
 
         // Dual output from one controller (no presenter): the SPA gets the flat,
         // typed DashboardData; Blade keeps its model-rich shape. Each payload is a
@@ -35,8 +36,9 @@ class DashboardController extends Controller
             'dashboard.index',
             bladeData: fn (): array => [
                 'user'            => $user,
-                'current_airport' => $user->curr_airport_id ?? $user->home_airport_id,
-                'last_pirep'      => $user->last_pirep_id
+                'current_airport' => $user->current_airport->icao ?? $user->home_airport->icao
+                    ?? $user->curr_airport_id ?? $user->home_airport_id,
+                'last_pirep' => $user->last_pirep_id
                     ? Pirep::with([
                         'aircraft'    => fn ($q) => $q->withTrashed(),
                         'arr_airport' => fn ($q) => $q->withTrashed(),

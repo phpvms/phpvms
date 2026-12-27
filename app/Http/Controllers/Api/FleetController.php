@@ -23,7 +23,7 @@ class FleetController extends Controller
     {
         $limit = paginate_limit($request->integer('limit') ?: null);
 
-        $subfleets = Subfleet::with(['aircraft', 'airline', 'fares', 'ranks'])
+        $subfleets = Subfleet::with(['aircraft', 'airline', 'fares', 'ranks', ...SubfleetResource::AIRPORTS])
             ->paginate($limit)
             ->appends($request->except(['page', 'user']));
 

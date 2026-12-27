@@ -14,7 +14,7 @@
 
     // Items at the same offset from departure stack in one entry; items without an offset follow in list order.
     $stacks = \Modules\PhpvmsAirsideTheme\Support\TimelineStack::stack($briefing->timeline, fn ($item) => $item->offsetMinutes);
-    $hasAlternate = collect($briefing->timeline)->contains(fn ($item) => $item->role === BriefingStationRole::Alternate);
+    $alternate = collect($briefing->timeline)->first(fn ($item) => $item->role === BriefingStationRole::Alternate);
 
     $clock = function (?\Carbon\CarbonImmutable $at): ?string {
         if ($at === null) {
@@ -141,7 +141,7 @@
                                                 'Block' => $summary->blockTime ?? '—',
                                                 'Cruise' => $flight->cruiseLevel === null ? '—' : 'FL'.$flight->cruiseLevel,
                                                 'Subfleet' => $detail['subfleet'] ?? '—',
-                                                'Alternate' => $flight->alternate?->icao ?? 'None',
+                                                'Alternate' => $alternate?->anchor ?? 'None',
                                             ] as $label => $value)
                                                 <div class="min-w-0">
                                                     <dt class="text-xs font-semibold text-dark-500 dark:text-dark-400">{{ $label }}</dt>
@@ -184,7 +184,7 @@
                         </x-vms::timeline.entry>
                     @endforeach
 
-                    @unless ($hasAlternate)
+                    @unless ($alternate)
                         <x-vms::timeline.entry caption="alternate" node="alt">
                             <p class="m-0 text-[13.5px] text-dark-500 dark:text-dark-400">No alternate airport on this flight.</p>
                         </x-vms::timeline.entry>

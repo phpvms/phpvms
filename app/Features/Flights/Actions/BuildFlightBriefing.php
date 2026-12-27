@@ -46,11 +46,11 @@ final readonly class BuildFlightBriefing
         $ofp = $briefing?->ofp;
 
         $items = [
-            $this->station($flight->dpt_airport, $flight->dpt_airport_id, BriefingStationRole::Departure, 0),
+            $this->station($flight->dpt_airport, $flight->dpt_icao, BriefingStationRole::Departure, 0),
             ...($ofp instanceof SimBriefOfp ? $this->fixes($ofp) : $this->routeRow($flight)),
             $this->station(
                 $flight->arr_airport,
-                $flight->arr_airport_id,
+                $flight->arr_icao,
                 BriefingStationRole::Arrival,
                 $ofp instanceof SimBriefOfp ? $this->minutes($ofp->times->est_time_enroute) : null,
             ),
@@ -102,7 +102,7 @@ final readonly class BuildFlightBriefing
     private function alternate(Flight $flight, ?SimBriefOfp $ofp): ?BriefingTimelineItemData
     {
         if (filled($flight->alt_airport_id)) {
-            return $this->station($flight->alt_airport, $flight->alt_airport_id, BriefingStationRole::Alternate);
+            return $this->station($flight->alt_airport, $flight->alt_icao, BriefingStationRole::Alternate);
         }
 
         $alternate = $ofp?->alternate[0] ?? null;

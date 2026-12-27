@@ -13,6 +13,7 @@ use App\Events\UserStatsChanged;
 use App\Exceptions\PilotIdNotFound;
 use App\Exceptions\PilotIdRangeExhausted;
 use App\Exceptions\UserPilotIdExists;
+use App\Http\Resources\SubfleetResource;
 use App\Models\Airline;
 use App\Models\Pirep;
 use App\Models\Rank;
@@ -65,7 +66,7 @@ class UserService extends Service
         if ($with_subfleets && $user->rank !== null) {
             $user->rank->setRelation(
                 'subfleets',
-                $user->allowedSubfleets()->with(['aircraft', 'fares'])->get(),
+                $user->allowedSubfleets()->with(['aircraft', 'fares', ...SubfleetResource::AIRPORTS])->get(),
             );
         }
 

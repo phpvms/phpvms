@@ -9,6 +9,7 @@ use App\Exceptions\AssetNotFound;
 use App\Http\Requests\SearchFlightsRequest;
 use App\Http\Resources\FlightResource;
 use App\Http\Resources\NavdataResource;
+use App\Http\Resources\SubfleetResource;
 use App\Models\Aircraft;
 use App\Models\Bid;
 use App\Models\Flight;
@@ -68,7 +69,7 @@ class FlightController extends Controller
                 'alt_airport',
                 'fares',
                 'field_values',
-                'simbrief' => fn ($query) => $query->with('aircraft')->where('user_id', $user->id),
+                'simbrief' => fn ($query) => $query->with(['aircraft.airport', 'aircraft.home', 'aircraft.subfleet.home'])->where('user_id', $user->id),
             ])
             ->findOrFail($id);
 
@@ -81,6 +82,7 @@ class FlightController extends Controller
             );
         }
 
+        $flight->subfleets->loadMissing(SubfleetResource::AIRPORTS);
         $flight = $this->fareSvc->getReconciledFaresForFlight($flight);
 
         return new FlightResource($flight);
@@ -121,7 +123,7 @@ class FlightController extends Controller
             'alt_airport',
             'fares',
             'field_values',
-            'simbrief' => fn ($q) => $q->with('aircraft')->where('user_id', $user->id),
+            'simbrief' => fn ($q) => $q->with(['aircraft.airport', 'aircraft.home', 'aircraft.subfleet.home'])->where('user_id', $user->id),
         ];
 
         $withBid = $this->hasBidToken($request);
@@ -144,6 +146,9 @@ class FlightController extends Controller
         foreach ($flights as $flight) {
             $this->fareSvc->getReconciledFaresForFlight($flight);
         }
+
+        // One load for every flight's fleet, not one per flight.
+        $flights->getCollection()->loadMissing(array_map(fn (string $relation): string => 'subfleets.'.$relation, SubfleetResource::AIRPORTS));
 
         return FlightResource::collection($flights);
     }

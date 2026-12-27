@@ -69,8 +69,8 @@ class PirepDiverted extends Notification
 
         return [
             '__'.__('notifications.discord.diverted.flight_no').'__' => $pirep->ident,
-            '__'.__('notifications.discord.diverted.orig').'__'      => $pirep->dpt_airport_id,
-            '__'.__('notifications.discord.diverted.dest').'__'      => $pirep->arr_airport_id,
+            '__'.__('notifications.discord.diverted.orig').'__'      => $pirep->dpt_icao,
+            '__'.__('notifications.discord.diverted.dest').'__'      => $pirep->arr_icao,
             '__'.__('notifications.discord.diverted.equipment').'__' => $pirep->aircraft->ident ?? __('notifications.discord.diverted.not_reported'),
             '__'.__('notifications.discord.diverted.diverted').'__'  => $diversion_apt,
             '__'.__('notifications.discord.diverted.reason').'__'    => $diversion_reason,

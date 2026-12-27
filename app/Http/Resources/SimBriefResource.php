@@ -7,6 +7,7 @@ use App\Models\Fare;
 use App\Models\SimBrief;
 use Exception;
 use Illuminate\Http\Resources\MissingValue;
+use Illuminate\Support\Arr;
 use Override;
 use stdClass;
 
@@ -45,7 +46,9 @@ class SimBriefResource extends Resource
         if (!($this->whenLoaded('aircraft') instanceof MissingValue)) {
             /** @var stdClass $resource */
             $resource = (object) $this->aircraft->subfleet;
-            $resource->aircraft = $this->aircraft->withoutRelations();
+            // Keep the loaded airports, so the aircraft's codes cost no more queries.
+            $resource->aircraft = $this->aircraft->withoutRelations()
+                ->setRelations(Arr::only($this->aircraft->getRelations(), ['airport', 'home']));
             $resource->fares = $fares;
             $data['subfleet'] = new BidSubfleetResource($resource);
         }

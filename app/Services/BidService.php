@@ -15,6 +15,7 @@ use App\Features\Bids\Actions\PlaceBid;
 use App\Features\Bids\Queries\EligibleAircraft;
 use App\Features\Tour\Models\UserTour;
 use App\Features\Tour\TourService;
+use App\Http\Resources\SubfleetResource;
 use App\Models\Aircraft;
 use App\Models\Bid;
 use App\Models\Flight;
@@ -84,6 +85,7 @@ class BidService extends Service
                 );
             }
 
+            $bid->flight->subfleets->loadMissing(SubfleetResource::AIRPORTS);
             $this->fareSvc->getReconciledFaresForFlight($bid->flight);
         }
 
@@ -162,6 +164,20 @@ class BidService extends Service
 
                 $this->fareSvc->getReconciledFaresForFlight($bid->flight);
             }
+        }
+
+        // One load for every bid's aircraft and fleet, not one per bid.
+        $bids->loadMissing([
+            'aircraft.airport',
+            'aircraft.home',
+            ...array_map(fn (string $relation): string => 'flight.subfleets.'.$relation, $loadSubfleets ? SubfleetResource::AIRPORTS : []),
+        ]);
+
+        if (in_array('simbrief_aircraft', $relations, true)) {
+            $bids->loadMissing(array_map(
+                fn (string $relation): string => 'flight.simbrief.aircraft.'.$relation,
+                ['airport', 'home', 'subfleet.home'],
+            ));
         }
 
         return $this->briefedFirst($bids);
@@ -358,7 +374,7 @@ class BidService extends Service
             ->get()
             ->each(fn (UserTour $tour) => app(TourService::class)->dropLegs($tour, $flights->modelKeys()));
 
-        $byId = $flights->loadMissing('airline')->keyBy('id');
+        $byId = $flights->loadMissing(['airline', 'dpt_airport', 'arr_airport'])->keyBy('id');
 
         foreach ($bids as $bid) {
             $flight = $byId->get($bid->flight_id);
@@ -368,7 +384,7 @@ class BidService extends Service
                     $bid->user,
                     $flight->id,
                     $flight->ident,
-                    $flight->dpt_airport_id.' - '.$flight->arr_airport_id,
+                    $flight->dpt_icao.' - '.$flight->arr_icao,
                 ));
             }
         }

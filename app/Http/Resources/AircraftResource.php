@@ -18,6 +18,7 @@ class AircraftResource extends Resource
     public function toArray(Request $request)
     {
         $res = parent::toArray($request);
+        $res = $this->withAircraftIcaos($res, $this->resource);
         $res['ident'] = $this->ident;
 
         // Dry Operating Weight
