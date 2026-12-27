@@ -27,6 +27,16 @@ it('keeps the SimBrief type of an aircraft through the upgrade', function (): vo
         ->and($aircraft->refresh()->simbrief_type)->toBe('3_1677576294832');
 });
 
+// No rows here: MySQL and MariaDB commit the test transaction on a schema change.
+it('gives the column back to a site that already dropped it', function (): void {
+    Schema::dropColumns('aircraft', ['simbrief_type']);
+    DB::table('migrations')->where('migration', '2026_12_27_000000_restore_simbrief_type_to_aircraft')->delete();
+
+    $this->artisan('migrate', ['--force' => true])->assertSuccessful();
+
+    expect(Schema::hasColumn('aircraft', 'simbrief_type'))->toBeTrue();
+});
+
 it('puts the SimBrief type of the aircraft before that of the subfleet in the planning data', function (): void {
     $this->withoutVite();
     $fixture = airsideOfpFixture();
