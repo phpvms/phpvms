@@ -26,13 +26,16 @@ return new class() extends Migration
             });
         }
 
+        // 8.x does not read acars_xml. Dropped first, so the rebuild below does not copy it.
+        if (Schema::hasColumn('simbrief', 'acars_xml')) {
+            Schema::dropColumns('simbrief', 'acars_xml');
+        }
+
         // The 7.x XML stays for the simbrief_ofps post-upgrade task; 8.x never writes it.
-        foreach (['acars_xml', 'ofp_xml'] as $column) {
-            if (Schema::hasColumn('simbrief', $column)) {
-                Schema::table('simbrief', function (Blueprint $table) use ($column): void {
-                    $table->longText($column)->nullable()->change();
-                });
-            }
+        if (Schema::hasColumn('simbrief', 'ofp_xml')) {
+            Schema::table('simbrief', function (Blueprint $table): void {
+                $table->longText('ofp_xml')->nullable()->change();
+            });
         }
     }
 

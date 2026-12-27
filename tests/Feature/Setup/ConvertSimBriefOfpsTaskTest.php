@@ -9,6 +9,7 @@ use App\Features\Setup\PostUpgrade\SimBriefXmlToJson;
 use App\Features\Setup\Support\PostUpgradeTaskState;
 use App\Models\SimBrief;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 
 /**
@@ -36,7 +37,7 @@ beforeEach(function (): void {
     Storage::fake();
 });
 
-test('converts a 7.x OFP into the JSON file 8.x reads and keeps the XML', function (): void {
+test('converts a 7.x OFP into the JSON file 8.x reads and removes the XML', function (): void {
     $xml = legacyOfpXml();
     legacySimbriefRow('1784000000_AAAAAAAAAA', $xml);
 
@@ -48,7 +49,7 @@ test('converts a 7.x OFP into the JSON file 8.x reads and keeps the XML', functi
         ->and($simbrief->ofp->times->est_time_enroute)->toBe('00:37:06')
         ->and($simbrief->files)->not->toBeEmpty()
         ->and($simbrief->xml->params->units)->toBe('kgs')
-        ->and(DB::table('simbrief')->where('id', $simbrief->id)->value('ofp_xml'))->toBe($xml)
+        ->and(Schema::hasColumn('simbrief', 'ofp_xml'))->toBeFalse()
         ->and(app(RunPostUpgradeTasks::class)->status(ConvertSimBriefOfps::KEY))->toBe(PostUpgradeStatus::Done);
 });
 
@@ -109,5 +110,5 @@ test('drops the 7.x XML only once the JSON file reads back', function (): void {
     Storage::swap($disk);
     app(ConvertSimBriefOfps::class)->run();
 
-    expect(DB::table('simbrief')->where('id', 'readback')->value('ofp_xml'))->toBeNull();
+    expect(Schema::hasColumn('simbrief', 'ofp_xml'))->toBeFalse();
 });

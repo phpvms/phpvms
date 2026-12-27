@@ -21,7 +21,8 @@ use Throwable;
 
 /**
  * Writes each 7.x simbrief.ofp_xml out as the JSON file 8.x reads, and links it through ofp_json_path.
- * ofp_xml is cleared once the JSON file reads back; an OFP that does not convert keeps it.
+ * ofp_xml is cleared once the JSON file reads back; an OFP that does not convert keeps it,
+ * and the column is dropped when no row needs it.
  *
  * @phpstan-type Data array{cursor: ?string, converted: int, total: ?int, skipped: list<string>, skipped_count: int, complete: bool}
  */
@@ -55,7 +56,7 @@ final readonly class ConvertSimBriefOfps implements PostUpgradeTask, SkipsFailin
         $data = $this->state->data(self::KEY);
 
         if ($data === []) {
-            return $this->hasColumns() && $this->unconverted()->exists();
+            return $this->hasColumns() && self::unconverted()->exists();
         }
 
         return !($data['complete'] ?? false);
@@ -103,7 +104,7 @@ final readonly class ConvertSimBriefOfps implements PostUpgradeTask, SkipsFailin
         }
 
         if ($data['total'] === null) {
-            $data['total'] = $this->unconverted()->count();
+            $data['total'] = self::unconverted()->count();
             $this->state->putData(self::KEY, $data);
         }
 
@@ -111,6 +112,8 @@ final readonly class ConvertSimBriefOfps implements PostUpgradeTask, SkipsFailin
             $rows = $this->nextChunk($data['cursor']);
 
             if ($rows->isEmpty()) {
+                // Before the task is marked done, so a stop in between drops it on Retry.
+                self::dropUnusedXml();
                 $data['complete'] = true;
                 $this->state->putData(self::KEY, $data);
 
@@ -196,6 +199,16 @@ final readonly class ConvertSimBriefOfps implements PostUpgradeTask, SkipsFailin
     }
 
     /**
+     * Skipped rows are still unconverted, so their XML keeps the column.
+     */
+    public static function dropUnusedXml(): void
+    {
+        if (Schema::hasColumns('simbrief', ['ofp_xml', 'ofp_json_path']) && !self::unconverted()->exists()) {
+            Schema::dropColumns('simbrief', 'ofp_xml');
+        }
+    }
+
+    /**
      * @param Data $data
      */
     private function skip(array &$data, string $id): void
@@ -212,7 +225,7 @@ final readonly class ConvertSimBriefOfps implements PostUpgradeTask, SkipsFailin
         return Schema::hasColumns('simbrief', ['ofp_xml', 'ofp_json_path']);
     }
 
-    private function unconverted(): Builder
+    private static function unconverted(): Builder
     {
         return DB::table('simbrief')
             ->whereNull('ofp_json_path')
@@ -227,7 +240,7 @@ final readonly class ConvertSimBriefOfps implements PostUpgradeTask, SkipsFailin
      */
     private function nextChunk(?string $cursor): Collection
     {
-        return $this->unconverted()
+        return self::unconverted()
             ->select(['id', 'ofp_xml'])
             ->when($cursor !== null, fn (Builder $query) => $query->where('id', '>', $cursor))
             ->orderBy('id')
