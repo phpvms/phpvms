@@ -63,6 +63,11 @@ class UsersTable
                     ->sortable()
                     ->searchable(),
 
+                TextColumn::make('roles.name')
+                    ->label(trans_choice('common.role', 2))
+                    ->badge()
+                    ->toggleable(),
+
                 TextColumn::make('state')
                     ->label(__('common.state'))
                     ->badge()
@@ -84,6 +89,12 @@ class UsersTable
                     ->relationship('current_airport', 'icao')
                     ->getOptionLabelFromRecordUsing(fn (Airport $record): string => $record->icao.' - '.$record->name)
                     ->searchable()
+                    ->preload(),
+
+                SelectFilter::make('roles')
+                    ->label(trans_choice('common.role', 2))
+                    ->relationship('roles', 'name')
+                    ->multiple()
                     ->preload(),
 
                 SelectFilter::make('state')

@@ -29,6 +29,12 @@ class RolesTable
                     ->counts('permissions')
                     ->badge(),
 
+                TextColumn::make('users_count')
+                    ->label(trans_choice('common.user', 2))
+                    ->counts('users')
+                    ->badge()
+                    ->sortable(),
+
                 IconColumn::make('disable_activity_checks')
                     ->label(__('filament.disable_activity_checks'))
                     ->boolean(),

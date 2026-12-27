@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\Roles\Pages;
 
+use App\Filament\Concerns\HasRelationManagerTabs;
 use App\Filament\Concerns\HasSaveBar;
 use App\Filament\Resources\Roles\RoleResource;
 use App\Models\Role;
@@ -14,6 +15,7 @@ use Override;
 
 class EditRole extends EditRecord
 {
+    use HasRelationManagerTabs;
     use HasSaveBar {
         afterSave as saveBarAfterSave;
     }
