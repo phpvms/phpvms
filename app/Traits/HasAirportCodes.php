@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Traits;
 
+use App\Models\Airport;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 
 /**
@@ -46,7 +47,12 @@ trait HasAirportCodes
         }
 
         $this->loadMissing($relation);
+        $airport = $this->getRelation($relation);
+        if ($airport?->exists) {
+            return $airport->icao ?: $id;
+        }
 
-        return $this->getRelation($relation)?->icao ?: $id;
+        // The relation skips a soft-deleted airport, which still has its code.
+        return Airport::onlyTrashed()->whereKey($id)->value('icao') ?: $id;
     }
 }

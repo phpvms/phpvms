@@ -222,6 +222,12 @@ it('sends the airport ICAO to API clients, maps and Discord', function (): void 
     expect(json_decode((string) json_encode(app(GeoService::class)->flightGeoJson($this->flight)), true)['route_points']['features'][0]['properties']['name'])->toBe('VHHH')
         ->and(json_encode(new PirepFiled($this->pirep)->toDiscord(app(PublicBroadcast::class))->toArray()))
         ->toContain('VHHH')->not->toContain('okXYmcTgaLmK');
+
+    // A soft-deleted airport keeps its code.
+    $this->airport->delete();
+
+    expect($this->flight->fresh()->dpt_icao)->toBe('VHHH')
+        ->and($this->pirep->fresh()->dpt_icao)->toBe('VHHH');
 });
 
 it('shows the airport ICAO on the airside dashboard and lists a PIREP whose aircraft was deleted', function (): void {

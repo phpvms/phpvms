@@ -56,7 +56,7 @@ final class DashboardData extends Data
             : null;
 
         $currentAirportId = $user->curr_airport_id ?? $user->home_airport_id;
-        $currentAirportModel = $currentAirportId ? Airport::find($currentAirportId) : null;
+        $currentAirportModel = $currentAirportId ? Airport::withTrashed()->find($currentAirportId) : null;
         $metrics = self::metrics($user);
 
         return new self(

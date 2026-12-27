@@ -11,11 +11,8 @@ use App\Models\Pirep;
 use App\Models\Subfleet;
 use App\Services\PirepArchiveService;
 use App\Services\PirepArchiveSources;
-use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
-use Illuminate\Foundation\Bus\Dispatchable;
-use Illuminate\Queue\InteractsWithQueue;
-use Illuminate\Queue\SerializesModels;
+use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Log;
 use RuntimeException;
 use Throwable;
@@ -29,10 +26,7 @@ use Throwable;
  */
 class BackfillPirepsParentFlight implements ShouldQueue
 {
-    use Dispatchable;
-    use InteractsWithQueue;
     use Queueable;
-    use SerializesModels;
 
     /**
      * @var array<int, PirepState>
@@ -58,7 +52,7 @@ class BackfillPirepsParentFlight implements ShouldQueue
                 $flightIds = $pireps->pluck('flight_id')->filter()->unique()->all();
                 $aircraftIds = $pireps->pluck('aircraft_id')->filter()->unique()->all();
 
-                $flights = Flight::withTrashed()->with('field_values')->findMany($flightIds)->keyBy('id');
+                $flights = Flight::withTrashed()->with(['alt_airport', 'field_values'])->findMany($flightIds)->keyBy('id');
                 $aircraft = Aircraft::withTrashed()->findMany($aircraftIds)->keyBy('id');
                 $subfleetIds = $aircraft->pluck('subfleet_id')->filter()->unique()->all();
                 $subfleets = Subfleet::withTrashed()->findMany($subfleetIds)->keyBy('id');
