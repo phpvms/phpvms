@@ -129,9 +129,11 @@ test('seeding settings does not depend on where the id counter is', function ():
     // id written in seed.yml.
     $fixedId = Yaml::parse(file_get_contents(base_path('tests/data/seed.yml')))['settings']['data'][0]['id'];
 
-    DB::table('settings')
-        ->where(['group' => 'airports', 'name' => 'default_100ll_fuel_cost'])
-        ->update(['id' => $fixedId]);
+    if (DB::table('settings')->where('id', $fixedId)->doesntExist()) {
+        DB::table('settings')
+            ->where(['group' => 'airports', 'name' => 'default_100ll_fuel_cost'])
+            ->update(['id' => $fixedId]);
+    }
 
     app(YamlDatabaseService::class)->seedFromYaml(settingsSeedYaml());
 
