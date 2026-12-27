@@ -129,3 +129,16 @@ test('a fresh install has neither XML column', function (): void {
     expect(Schema::hasColumn('simbrief', 'ofp_xml'))->toBeFalse()
         ->and(Schema::hasColumn('simbrief', 'acars_xml'))->toBeFalse();
 });
+
+test('rebuilds simbrief only when the XML column goes', function (): void {
+    legacySimbriefRow('b', '<OFP><params>');
+    DB::enableQueryLog();
+    $optimized = fn (): int => collect(DB::getQueryLog())->filter(fn (array $query): bool => str_starts_with($query['query'], 'OPTIMIZE'))->count();
+
+    app(ConvertSimBriefOfps::class)->run();
+    expect($optimized())->toBe(0);
+
+    DB::table('simbrief')->delete();
+    ConvertSimBriefOfps::dropUnusedXml();
+    expect($optimized())->toBe(1);
+})->skip(fn (): bool => !in_array(DB::getDriverName(), ['mysql', 'mariadb'], true), 'MySQL/MariaDB only');

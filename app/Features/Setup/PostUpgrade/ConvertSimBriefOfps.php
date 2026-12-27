@@ -205,6 +205,12 @@ final readonly class ConvertSimBriefOfps implements PostUpgradeTask, SkipsFailin
     {
         if (Schema::hasColumns('simbrief', ['ofp_xml', 'ofp_json_path']) && !self::unconverted()->exists()) {
             Schema::dropColumns('simbrief', 'ofp_xml');
+
+            // A dropped column's data stays in the file until the table is rebuilt.
+            if (in_array(DB::getDriverName(), ['mysql', 'mariadb'], true)) {
+                // select(), because OPTIMIZE returns rows that have to be read.
+                DB::select('OPTIMIZE TABLE '.DB::getQueryGrammar()->wrapTable('simbrief'));
+            }
         }
     }
 
