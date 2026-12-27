@@ -12,7 +12,7 @@ use RuntimeException;
 
 /**
  * Low-level read/write API over the exported boot manifest
- * bootstrap/cache/addons.php (STATE-02, D-10, D-14).
+ * config addons.paths.boot_cache (STATE-02, D-10, D-14).
  *
  * Merges the former BootCache (atomic file I/O) and AddonRegistry (cache-backed
  * read helpers) into a single surface. Operates exclusively on the boot cache
@@ -66,6 +66,7 @@ class BootCache
     private function entries(): Collection
     {
         $cached = collect($this->read());
+
         $ids = $cached->pluck('registryId')->all();
 
         return collect($this->bundled())
@@ -112,11 +113,11 @@ class BootCache
      * Absolute path to the boot cache file.
      *
      * Config-driven so tests can redirect writes to a temp path instead of
-     * clobbering the real bootstrap/cache/addons.php.
+     * clobbering the site's own list.
      */
     public function path(): string
     {
-        return (string) config('addons.paths.boot_cache', base_path('bootstrap/cache/addons.php'));
+        return (string) config('addons.paths.boot_cache', storage_path('framework/phpvms-addons.json'));
     }
 
     /**
@@ -243,8 +244,8 @@ class BootCache
      *
      * Wraps rows in a versioned envelope with schema and generated_at fields.
      *
-     * Serializes exclusively via var_export() — never string-concatenates
-     * addon-controlled values into the PHP body (T-03-01).
+     * JSON and not PHP: another container or the CLI writes this file, and a web
+     * process with opcache.validate_timestamps=0 would keep the old PHP.
      *
      * Uses a per-process temp file in the same directory so rename() is
      * POSIX-atomic and never crosses filesystems (T-03-02, T-03-03).
@@ -305,7 +306,7 @@ class BootCache
      */
     private function writeEnvelope(array $wrapper): void
     {
-        $content = '<?php'.PHP_EOL.'return '.var_export($wrapper, true).';'.PHP_EOL;
+        $content = json_encode($wrapper, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES);
 
         $tmp = $this->path().'.tmp.'.getmypid().'.'.uniqid();
 
@@ -316,10 +317,11 @@ class BootCache
             throw new RuntimeException('BootCache: failed to atomically rename cache file.');
         }
 
-        // The cache is loaded via require(); under OPcache long-running workers
-        // (e.g. Octane) would otherwise keep serving the pre-rename bytecode.
-        if (function_exists('opcache_invalidate')) {
-            opcache_invalidate($this->path(), true);
+        // Up to 8.0 the list lived here. Removed so nothing reads an old copy again.
+        $legacy = base_path('bootstrap/cache/addons.php');
+
+        if ($this->path() !== $legacy && is_file($legacy)) {
+            @unlink($legacy);
         }
     }
 
@@ -336,7 +338,7 @@ class BootCache
             return null;
         }
 
-        $data = require $this->path();
+        $data = json_decode((string) @file_get_contents($this->path()), true);
 
         return is_array($data) ? $data : null;
     }
