@@ -13,8 +13,8 @@ use App\Models\User;
 use App\Services\MapConfigService;
 use App\Services\NavigationService;
 use App\Support\Branding;
+use App\Support\FlashMessages;
 use Illuminate\Http\Request;
-use Illuminate\Support\Collection;
 
 /**
  * Shell data for Blade pilot themes: the same values an SPA theme receives as
@@ -151,8 +151,8 @@ final class ShellData
         }
 
         return $this->remember('flash', fn (): array => [
-            'success'        => $this->request->session()->get('success') ?? $this->flashNotification('success'),
-            'error'          => $this->request->session()->get('error') ?? $this->flashNotification('danger'),
+            'success'        => $this->request->session()->get('success') ?? FlashMessages::first($this->request, 'success'),
+            'error'          => $this->request->session()->get('error') ?? FlashMessages::first($this->request, 'danger'),
             'plainTextToken' => $this->request->session()->get('plain_text_token'),
         ]);
     }
@@ -165,23 +165,24 @@ final class ShellData
     }
 
     /**
-     * First laracasts/flash message at the given level ('success' or 'danger').
+     * Every message to toast: the plain session success/error, then each notifier message.
+     *
+     * @return array<int, mixed> each reads as ['level'] and ['message']
      */
-    private function flashNotification(string $level): ?string
+    public function notifications(): array
     {
-        $messages = $this->request->session()->get('flash_notification');
-
-        if (!$messages instanceof Collection) {
-            return null;
+        if (!$this->request->hasSession()) {
+            return [];
         }
 
-        $match = $messages->first(
-            fn (mixed $message): bool => is_object($message)
-                && ($message->level ?? null) === $level
-                && filled($message->message ?? null),
-        );
+        $session = $this->request->session();
 
-        return $match === null ? null : (string) $match->message;
+        return collect(['success' => $session->get('success'), 'danger' => $session->get('error')])
+            ->filter()
+            ->map(fn (string $message, string $level): array => ['level' => $level, 'message' => $message])
+            ->values()
+            ->concat(FlashMessages::all($this->request))
+            ->all();
     }
 
     /**
