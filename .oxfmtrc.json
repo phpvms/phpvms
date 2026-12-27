@@ -9,6 +9,7 @@
     "*.toml",
     "renovate.json",
     "**/generated.d.ts",
-    "docs/**"
+    "docs/**",
+    "tests/.pest/**"
   ]
 }
