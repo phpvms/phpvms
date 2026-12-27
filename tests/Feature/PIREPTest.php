@@ -936,3 +936,24 @@ it('redirects the seven PIREP page to the list when the PIREP does not exist', f
         ->get('/pireps/does-not-exist')
         ->assertRedirect(route('frontend.pireps.index'));
 });
+
+it('keeps an accepted PIREP unchanged in the web form', function (string $submit): void {
+    $user = User::factory()->create();
+    $pirep = Pirep::factory()->create(['user_id' => $user->id, 'state' => PirepState::ACCEPTED]);
+    $before = $pirep->fresh()->getAttributes();
+
+    $this->actingAs($user)->put(route('frontend.pireps.update', $pirep->id), [
+        'airline_id'     => $pirep->airline_id,
+        'flight_number'  => 100,
+        'dpt_airport_id' => $pirep->dpt_airport_id,
+        'arr_airport_id' => $pirep->arr_airport_id,
+        'hours'          => 1,
+        'minutes'        => 0,
+        'block_fuel'     => 100,
+        'fuel_used'      => 50,
+        'notes'          => 'changed',
+        'submit'         => $submit,
+    ])->assertRedirect(route('frontend.pireps.show', $pirep->id));
+
+    expect($pirep->fresh()?->getAttributes())->toBe($before);
+})->with(['save', 'delete', 'cancel']);

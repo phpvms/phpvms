@@ -400,6 +400,12 @@ class PirepController extends Controller
             return redirect(PirepResource::getUrl());
         }
 
+        if ($pirep->read_only) {
+            Flash::error('This PIREP has already been finalized and cannot be changed!');
+
+            return redirect(route('frontend.pireps.show', [$pirep->id]));
+        }
+
         $outcome = $this->saveManualPirep->update($pirep, $request->all(), (string) $request->input('submit'));
 
         if ($outcome === 'save') {
