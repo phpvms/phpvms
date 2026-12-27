@@ -4,14 +4,23 @@ declare(strict_types=1);
 
 namespace App\Filament\Plugins;
 
+use App\Features\Addons\Models\AddonBootCache;
 use App\Features\Addons\Support\AddonIcon;
 use App\Features\Addons\Support\BootCache;
+use App\Features\LegacyAdmin\RequireAdminAccess;
+use App\Models\User;
 use App\Support\Branding;
+use App\Support\LegacyAbility;
+use App\Support\LegacyModuleLinks;
 use Filament\Contracts\Plugin;
 use Filament\Facades\Filament;
 use Filament\Panel;
 use Filament\View\PanelsRenderHook;
 use Illuminate\Contracts\View\View;
+use Illuminate\Http\Request;
+use Illuminate\Routing\Route as RoutingRoute;
+use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Str;
 use Modules\AddonManager\Filament\Pages\Addons;
 use Throwable;
 
@@ -50,6 +59,17 @@ final class PanelSwitcherPlugin implements Plugin
                 'brandName' => app(Branding::class)->name(),
                 'brandMark' => $this->brandMark(),
             ]),
+        );
+
+        // An old add-on page has no rail, so its brand block leads the topbar instead.
+        $panel->renderHook(
+            PanelsRenderHook::TOPBAR_LOGO_AFTER,
+            fn (): ?View => request()->attributes->has('legacy_admin_page') ? view('filament.plugins.panel-brand', [
+                'current'   => Filament::getCurrentOrDefaultPanel(),
+                'brandName' => app(Branding::class)->name(),
+                'brandMark' => $this->brandMark(),
+                'panelName' => collect($this->addonLinks())->firstWhere('current', true)['title'] ?? null,
+            ]) : null,
         );
 
         // theme.css orders it ahead of the search trigger in the tools cluster.
@@ -97,7 +117,108 @@ final class PanelSwitcherPlugin implements Plugin
             'brandMark'  => $this->brandMark(),
             'addonsUrl'  => $this->addonsUrl(),
             'panelIcons' => $this->panelIcons($panels),
+            'addonLinks' => $this->addonLinks(),
         ]);
+    }
+
+    /**
+     * The 7.x add-on admin links the user may open. The one holding the current
+     * old page (the deepest match) is marked current; a page below no link marks
+     * the first link of the add-on that owns its controller.
+     *
+     * @return list<array{title: string, url: string, path: string, icon: ?string, current: bool}>
+     */
+    private function addonLinks(): array
+    {
+        $user = auth()->user();
+
+        if (!$user instanceof User) {
+            return [];
+        }
+
+        $onOldPage = request()->attributes->has('legacy_admin_page');
+        $pageAddon = $onOldPage ? $this->addonOf(request()->route()) : null;
+        $links = [];
+        $below = null;
+        $owned = null;
+
+        foreach (app(LegacyModuleLinks::class)->getAdminLinks() as $link) {
+            $url = url($link['url']);
+            $path = trim((string) Str::of($url)->chopStart(url(''))->before('?')->before('#'), '/');
+
+            if (!RequireAdminAccess::allows($path, $user)) {
+                continue;
+            }
+
+            // matches() rather than match(): match() would rebind the current route's parameters.
+            $target = Request::create('/'.$path);
+            $route = collect(Route::getRoutes()->get('GET'))->first(fn (RoutingRoute $route): bool => !$route->isFallback && $route->matches($target));
+
+            if ($route !== null && !$this->passesAbility($route, $user)) {
+                continue;
+            }
+
+            $addon = $this->addonOf($route);
+
+            if ($onOldPage
+                && Str::is([$path, $path.'/*'], request()->path())
+                && ($below === null || strlen($path) > strlen($links[$below]['path']))) {
+                $below = count($links);
+            }
+
+            if ($owned === null && $pageAddon instanceof AddonBootCache && $addon?->path === $pageAddon->path) {
+                $owned = count($links);
+            }
+
+            $links[] = [
+                'title'   => $link['title'],
+                'url'     => $url,
+                'path'    => $path,
+                'icon'    => $addon instanceof AddonBootCache ? AddonIcon::url($addon->name, $addon->path, $addon->icon) : null,
+                'current' => false,
+            ];
+        }
+
+        $current = $below ?? $owned;
+
+        if ($current !== null) {
+            $links[$current]['current'] = true;
+        }
+
+        return $links;
+    }
+
+    /**
+     * The 7.x `ability:` rules on the link's route. The route itself still enforces every other check.
+     */
+    private function passesAbility(RoutingRoute $route, User $user): bool
+    {
+        foreach ($route->middleware() as $middleware) {
+            if (str_starts_with($middleware, 'ability:')) {
+                [$roles, $permissions] = array_pad(explode(',', Str::after($middleware, ':'), 2), 2, '');
+
+                if (!LegacyAbility::check($user, $roles, $permissions)) {
+                    return false;
+                }
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * The add-on whose namespace holds the route's controller. A closure has none.
+     */
+    private function addonOf(?RoutingRoute $route): ?AddonBootCache
+    {
+        $class = $route?->getControllerClass();
+
+        if ($class === null) {
+            return null;
+        }
+
+        return app(BootCache::class)->enabled()
+            ->first(fn (AddonBootCache $entry): bool => str_starts_with($class, rtrim($entry->namespace, '\\').'\\'));
     }
 
     /**

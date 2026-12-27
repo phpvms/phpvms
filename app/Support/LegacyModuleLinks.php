@@ -11,12 +11,16 @@ namespace App\Support;
  */
 final class LegacyModuleLinks
 {
-    /** @var array<int, list<array{title: string, url: string, icon: string}>> */
+    // Keyed by URL: this object lives as long as an Octane worker, so a repeated add must not stack.
+    /** @var array<int, array<string, array{title: string, url: string, icon: string}>> */
     private array $frontendLinks = [0 => [], 1 => []];
+
+    /** @var array<string, array{title: string, url: string, icon: string}> */
+    private array $adminLinks = [];
 
     public function addFrontendLink(string $title, string $url, string $icon = '', bool $logged_in = true): void
     {
-        $this->frontendLinks[(int) $logged_in][] = ['title' => $title, 'url' => $url, 'icon' => $icon];
+        $this->frontendLinks[(int) $logged_in][$url] = ['title' => $title, 'url' => $url, 'icon' => $icon];
     }
 
     /**
@@ -24,9 +28,19 @@ final class LegacyModuleLinks
      */
     public function getFrontendLinks(mixed $logged_in): array
     {
-        return $this->frontendLinks[(int) (bool) $logged_in];
+        return array_values($this->frontendLinks[(int) (bool) $logged_in]);
     }
 
-    // The 7.x admin sidebar is gone; each add-on has its own panel now.
-    public function addAdminLink(string $title, string $url, string $icon = ''): void {}
+    public function addAdminLink(string $title, string $url, string $icon = ''): void
+    {
+        $this->adminLinks[$url] = ['title' => $title, 'url' => $url, 'icon' => $icon];
+    }
+
+    /**
+     * @return list<array{title: string, url: string, icon: string}>
+     */
+    public function getAdminLinks(): array
+    {
+        return array_values($this->adminLinks);
+    }
 }

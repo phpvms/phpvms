@@ -3,6 +3,8 @@
     $brandName ??= 'phpvms';
     // Null means no airline logo uploaded: the mark keeps its built-in artwork.
     $brandMark ??= null;
+    // An old add-on page names its add-on instead of the panel.
+    $panelName ??= $current->getId() === 'admin' ? __('common.administration') : \Illuminate\Support\Str::headline($current->getId());
 @endphp
 
 {{--
@@ -17,7 +19,7 @@
         </span>
         <span class="fi-brandbtn-text">
             <span class="fi-brandbtn-name">{{ $brandName }}</span>
-            <span class="fi-brandbtn-panel">{{ $current->getId() === 'admin' ? __('common.administration') : \Illuminate\Support\Str::headline($current->getId()) }}</span>
+            <span class="fi-brandbtn-panel">{{ $panelName }}</span>
         </span>
     </div>
 </div>

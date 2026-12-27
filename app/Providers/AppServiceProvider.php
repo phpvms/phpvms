@@ -16,6 +16,7 @@ use App\Features\Assets\AssetService;
 use App\Features\Assets\AssetTypes;
 use App\Features\Hooks\Facades\Hooks;
 use App\Features\Hooks\RenderHook;
+use App\Features\LegacyAdmin\RequireAdminAccess;
 use App\Features\OAuth\Helpers\OAuthConnectionService;
 use App\Features\OAuth\Helpers\SocialiteProviderRegistry;
 use App\Features\Pages\Sections\HtmlSection;
@@ -55,7 +56,6 @@ use App\Features\Themes\Support\ThemeViewFinder;
 use App\Filament\Support\SidebarNotificationCount;
 use App\Filament\Support\WriteGuards;
 use App\Http\Composers\PageLinksComposer;
-use App\Http\Composers\VersionComposer;
 use App\Http\Middleware\AdminGate;
 use App\Http\Middleware\InstalledCheck;
 use App\Http\Middleware\SetupGate;
@@ -171,7 +171,7 @@ class AppServiceProvider extends ServiceProvider
         });
 
         // Gates must also hold for Livewire updates from a page opened before setup was reset.
-        Livewire::addPersistentMiddleware([SetupGate::class, AdminGate::class, InstalledCheck::class]);
+        Livewire::addPersistentMiddleware([SetupGate::class, AdminGate::class, InstalledCheck::class, RequireAdminAccess::class]);
 
         // Global Filament component defaults. Registered here rather than in a
         // panel's bootUsing() because provider boot writes to the base
@@ -417,7 +417,6 @@ class AppServiceProvider extends ServiceProvider
         /**
          * Data automatically injected in views
          */
-        View::composer('admin.sidebar', VersionComposer::class);
 
         /** @noinspection LaravelUnknownViewInspection */
         View::composer('nav', PageLinksComposer::class);

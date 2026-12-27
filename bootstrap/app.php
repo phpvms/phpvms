@@ -7,6 +7,8 @@ use App\Exceptions\Converters\SymfonyException;
 use App\Exceptions\Converters\ValidationException;
 use App\Exceptions\SiteUnavailable;
 use App\Exceptions\Unauthenticated;
+use App\Features\LegacyAdmin\LegacyAbilityMiddleware;
+use App\Features\LegacyAdmin\RequireAdminAccess;
 use App\Features\Setup\Support\LegacyFiles;
 use App\Http\Middleware\ApiAuth;
 use App\Http\Middleware\ApiAuthOptional;
@@ -102,7 +104,11 @@ $app = Application::configure(basePath: dirname(__DIR__))
         // Keeps the update page reachable while setup has the site down.
         $middleware->replace(PreventRequestsDuringMaintenance::class, PreventRequestsDuringSetup::class);
 
+        // 7.x add-ons put admin routes under /admin with nothing but `web`.
+        $middleware->appendToGroup('web', RequireAdminAccess::class);
+
         $middleware->alias([
+            'ability'            => LegacyAbilityMiddleware::class,
             'api.auth'           => ApiAuth::class,
             'api.auth.optional'  => ApiAuthOptional::class,
             'scope'              => CheckApiScope::class,
