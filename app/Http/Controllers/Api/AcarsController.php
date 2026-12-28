@@ -112,7 +112,6 @@ class AcarsController extends Controller
     public function acars_get(string $id, ReadPirepRequest $request): AcarsRouteResource
     {
         $acars = Acars::query()
-            ->with('pirep')
             ->forPirep($id)
             ->flightPath()
             ->orderedBySimTime()

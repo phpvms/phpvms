@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Contracts;
 
+use App\Traits\SerializesDates;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
@@ -14,6 +15,8 @@ use Illuminate\Database\Eloquent\Builder;
  */
 abstract class Model extends \Illuminate\Database\Eloquent\Model
 {
+    use SerializesDates;
+
     /**
      * Max length of ID for string columns
      */

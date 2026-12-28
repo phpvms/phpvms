@@ -431,7 +431,7 @@ class PirepController extends Controller
 
     public function route_get(string $id, ReadPirepRequest $request): AnonymousResourceCollection
     {
-        return AcarsRouteResource::collection(Acars::with('pirep')->where([
+        return AcarsRouteResource::collection(Acars::where([
             'pirep_id' => $id,
             'type'     => AcarsType::ROUTE,
         ])->orderBy('order', 'asc')->get());
