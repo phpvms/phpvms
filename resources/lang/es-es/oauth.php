@@ -56,7 +56,7 @@ return [
         'fleet_read'     => 'Leer flota y aeronaves',
         'flights_read'   => 'Leer vuelos, programaciones y briefings',
         'pireps_read'    => 'Leer tus PIREPs y sus detalles',
-        'pireps_write'   => 'Archivar y actualizar PIREPs, y enviar datos ACARS',
+        'pireps_write'   => 'Enviar y actualizar PIREPs, y enviar datos ACARS',
         'user_read'      => 'Leer tu perfil, flota y PIREPs',
         'bids_write'     => 'Crear y eliminar reservas de vuelos',
         'settings_write' => 'Actualizar los ajustes de tu cuenta',

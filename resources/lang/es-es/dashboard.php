@@ -7,9 +7,9 @@ return [
     'your_balance'     => 'Tu balance',
     'your_last_report' => 'Tu último informe',
     'no_reports_yet'   => 'No hay informes todavía.',
-    'fileonenow'       => 'Archivar uno ahora.',
+    'fileonenow'       => 'Enviar uno ahora.',
     'weatherat'        => 'Clima en :ICAO',
     'recentreports'    => 'Informes recientes',
-    'on_leave_notice'  => '¡Estás en excedencia! ¡Archiva un PIREP para volver al estado activo!',
+    'on_leave_notice'  => '¡Estás en excedencia! ¡Envía un PIREP para volver al estado activo!',
     'nav_display'      => 'Pantalla de navegación',
 ];

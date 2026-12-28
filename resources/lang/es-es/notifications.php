@@ -17,7 +17,7 @@ return [
             'landing_rate' => 'Tasa de aterrizaje',
         ],
 
-        'pirep_filed'        => 'Vuelo :ident archivado',
+        'pirep_filed'        => 'Vuelo :ident enviado',
         'pirep_filed_status' => 'Vuelo :ident :verb',
         'pirep_diverted'     => 'Vuelo :ident desviado',
 

@@ -118,7 +118,7 @@ return [
         ],
         'idle_time' => [
             'label'       => 'Tiempo de vuelos parados',
-            'description' => 'Cuánto tiempo permanece en el mapa un vuelo que no se mueve, en minutos. Incluye los vuelos en pausa y los prearchivados que todavía no han salido',
+            'description' => 'Cuánto tiempo permanece en el mapa un vuelo que no se mueve, en minutos. Incluye los vuelos en pausa y los preenviados que todavía no han salido',
         ],
         'center_coords' => [
             'label'       => 'Coordenadas del centro',
@@ -320,7 +320,7 @@ return [
     'pireps' => [
         'disable_manual' => [
             'label'       => 'Desactivar PIREPs manuales',
-            'description' => 'Impide que los pilotos archiven PIREPs desde la web',
+            'description' => 'Impide que los pilotos envíen PIREPs desde la web',
         ],
         'duplicate_check_time' => [
             'label'       => 'Margen para PIREPs duplicados',
@@ -341,6 +341,10 @@ return [
         'handle_diversion' => [
             'label'       => 'Gestionar desvíos de PIREPs',
             'description' => 'Gestiona los desvíos automáticamente (mueve los recursos y crea un vuelo de reposicionamiento)',
+        ],
+        'auto_accept_flagged' => [
+            'label'       => 'Aceptar automáticamente los PIREPs marcados',
+            'description' => 'Acepta automáticamente un PIREP marcado para revisión si el piloto o el rango lo permiten. Sigue marcado',
         ],
     ],
     'pilots' => [
@@ -411,8 +415,8 @@ return [
             'description' => 'Mensajes de estado de PIREPs (solo se envían los eventos clave)',
         ],
         'mail_pirep_admin' => [
-            'label'       => 'PIREP archivado (administrador)',
-            'description' => 'Correos de PIREP archivado que se envían a los administradores',
+            'label'       => 'PIREP enviado (administrador)',
+            'description' => 'Correos de PIREP enviado que se envían a los administradores',
         ],
         'mail_pirep_user_ack' => [
             'label'       => 'PIREP aceptado (piloto)',
@@ -439,8 +443,8 @@ return [
             'description' => 'Enviar una notificación de Discord cuando se desvía un PIREP',
         ],
         'discord_pirep_filed' => [
-            'label'       => 'Mensaje de PIREP archivado en Discord (público)',
-            'description' => 'Enviar una notificación de Discord cuando se archiva un PIREP',
+            'label'       => 'Mensaje de PIREP enviado en Discord (público)',
+            'description' => 'Enviar una notificación de Discord cuando se envía un PIREP',
         ],
     ],
     'fares' => [

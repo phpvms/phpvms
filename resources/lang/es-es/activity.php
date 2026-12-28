@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 // Activity feed verb phrases; the entry's target follows (App\Features\ActivityFeed\Queries\Feed).
 return [
-    'prefiled'       => 'prearchivado',
+    'prefiled'       => 'preenviado',
     'started'        => 'iniciado',
     'arrived'        => 'completado',
     'bid'            => 'reservado',

@@ -20,6 +20,11 @@ return [
         'title'   => 'Error interno',
         'message' => 'Ocurrió un error',
     ],
+    'addon_process' => [
+        'timeout' => 'La actualización no terminó en :seconds segundos.',
+        'killed'  => 'El servidor detuvo el proceso de PHP (señal :signal). Puede que el servidor se haya quedado sin memoria.',
+        'stopped' => 'El proceso de PHP terminó con el código :code.',
+    ],
     'database_unreachable' => [
         'title'   => 'No disponible temporalmente',
         'message' => 'Este sitio está caído en este momento. Vuelve a intentarlo en breve.',
