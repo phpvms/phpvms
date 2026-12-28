@@ -439,8 +439,8 @@ it('can receive acars updates', function (): void {
     // Read that if the ACARS record posted
     $response = $this->get($uri);
     $acars_data = $response->json('data')[0];
-    expect(round($acars_data['lat'], 2))->toEqual(round($acars['lat'], 2))
-        ->and(round($acars_data['lon'], 2))->toEqual(round($acars['lon'], 2))
+    expect($acars_data['lat'])->toEqualWithDelta($acars['lat'], 0.001)
+        ->and($acars_data['lon'])->toEqualWithDelta($acars['lon'], 0.001)
         ->and($acars_data['log'])->toEqual($acars['log']);
 
     // Make sure PIREP state moved into ENROUTE
@@ -455,8 +455,8 @@ it('can receive acars updates', function (): void {
 
     expect($body)->not->toBeNull()
         ->and($body)->toHaveCount(1)
-        ->and(round($body[0]['lat'], 2))->toEqual(round($acars['lat'], 2))
-        ->and(round($body[0]['lon'], 2))->toEqual(round($acars['lon'], 2));
+        ->and($body[0]['lat'])->toEqualWithDelta($acars['lat'], 0.001)
+        ->and($body[0]['lon'])->toEqualWithDelta($acars['lon'], 0.001);
 
     // Update fields standalone
     $uri = '/api/pireps/'.$pirep_id.'/fields';
