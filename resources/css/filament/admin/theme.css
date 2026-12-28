@@ -3843,6 +3843,12 @@ html[data-density="comfortable"] .fi-page-main {
   /* An aside section has no head band, so it is inset as a whole. */
   &.fi-aside {
     padding-inline: var(--start) var(--end);
+
+    /* The focus wash is placed against the content, not the padded box. */
+    &::before {
+      inset-inline-start: calc(var(--start) - 14px);
+      width: calc(min(100% - var(--start) - var(--end), 1000px) + 28px);
+    }
   }
 
   &.fi-section:not(.fi-aside),
@@ -5698,6 +5704,9 @@ html[data-density="comfortable"] .tbl tbody td {
   /* Derived from --section-pad, never hardcoded, so it stays exact when the
    * density picker moves it. */
   margin: calc(var(--section-pad) * -1);
+  /* --start/--end: the section runs to the window edge, so the table does too. */
+  margin-inline: calc(-1 * (var(--section-pad) + var(--start, 0px)))
+    calc(-1 * (var(--section-pad) + var(--end, 0px)));
 }
 
 /* Vendor insets the card grid 16px/24px; take the section's own padding
@@ -5705,6 +5714,12 @@ html[data-density="comfortable"] .tbl tbody td {
 .live-flights .fi-ta-content-grid {
   gap: var(--section-pad);
   padding: var(--section-pad);
+  padding-inline: calc(var(--section-pad) + var(--start, 0px))
+    calc(var(--section-pad) + var(--end, 0px));
+}
+
+.live-flights .fi-pagination {
+  padding-inline: calc(12px + var(--start, 0px)) calc(12px + var(--end, 0px));
 }
 
 /* A horizontal card: identity grows, the triage fields sit to its right and
