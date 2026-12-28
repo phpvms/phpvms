@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Pireps\Pages;
 
 use App\Filament\Resources\Pireps\Actions\AcceptAction;
+use App\Filament\Resources\Pireps\Actions\ClearFlagAction;
 use App\Filament\Resources\Pireps\Actions\RejectAction;
 use App\Filament\Resources\Pireps\PirepResource;
 use App\Models\Pirep;
@@ -295,6 +296,14 @@ class ViewPirep extends ViewRecord
     public function rejectAction(): Action
     {
         return RejectAction::make()->record($this->record)->button()->size(Size::Medium);
+    }
+
+    /**
+     * Clear flag button in the "Flagged" notice; see acceptAction().
+     */
+    public function clearFlagAction(): Action
+    {
+        return ClearFlagAction::make()->record($this->record)->button()->size(Size::Medium);
     }
 
     /**

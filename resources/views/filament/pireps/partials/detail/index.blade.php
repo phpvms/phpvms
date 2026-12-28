@@ -63,6 +63,23 @@
         @endif
 
         <div class="rec-main">
+            @if ($record->needs_review)
+                <div class="p-3">
+                    <x-filament::callout
+                        color="warning"
+                        :icon="\Filafly\Icons\Phosphor\Enums\Phosphor::Flag"
+                        :heading="__('pireps.flagged')"
+                        :description="$record->review_reason"
+                    >
+                        @if ($this->clearFlagAction->isVisible())
+                            <x-slot name="footer">
+                                {{ $this->clearFlagAction }}
+                            </x-slot>
+                        @endif
+                    </x-filament::callout>
+                </div>
+            @endif
+
             {{-- Flight tab: figures strip + route + map + vertical profile + touchdown + notes --}}
             <div id="tab-flight" role="tabpanel" aria-labelledby="t-flight" x-show="activeTab === 'flight'" x-cloak>
                 @include('filament.pireps.partials.detail.header', ['record' => $record])

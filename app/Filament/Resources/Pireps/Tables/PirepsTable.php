@@ -23,6 +23,7 @@ use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Support\Enums\FontFamily;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Enums\FiltersLayout;
 use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
@@ -63,6 +64,12 @@ class PirepsTable
                         PirepState::REJECTED => 'danger',
                         default              => 'info'
                     }),
+
+                ViewColumn::make('needs_review')
+                    ->label('')
+                    ->view('filament.pireps.columns.review-flag')
+                    // The cell opens nothing: a tap on the flag shows the reason
+                    ->disabledClick(),
 
                 /*TextColumn::make('state')
                     ->label(__('common.state'))
@@ -151,6 +158,7 @@ class PirepsTable
             ->recordUrl(null)
             ->recordAction(PeekAction::NAME)
             ->extraAttributes(['data-pirep-table' => true])
+            ->recordClasses(fn (Pirep $record): ?string => $record->needs_review ? 'pirep-flagged' : null)
             ->filters([
                 SelectFilter::make('state')
                     ->label(__('common.state'))

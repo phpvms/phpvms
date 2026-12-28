@@ -30,6 +30,7 @@ use App\Exceptions\UserNotAtAirport;
 use App\Features\AircraftHolds\Actions\HoldAircraft;
 use App\Features\AircraftHolds\Actions\TransferAircraftHold;
 use App\Features\AircraftHolds\Exceptions\AircraftAlreadyHeld;
+use App\Features\Pireps\Actions\ClearPirepReviewFlag;
 use App\Models\Acars;
 use App\Models\Aircraft;
 use App\Models\Airport;
@@ -68,7 +69,8 @@ class PirepService extends Service
         private readonly PirepArchiveService $pirepArchiveSvc,
         private readonly PirepFinanceService $pirepFinanceSvc,
         private readonly SimBriefService $simBriefSvc,
-        private readonly UserService $userSvc
+        private readonly UserService $userSvc,
+        private readonly ClearPirepReviewFlag $clearReviewFlag
     ) {}
 
     /**
@@ -660,7 +662,8 @@ class PirepService extends Service
 
         // If pirep is still at PENDING or DRAFT state decide the default behavior by looking at
         // the user's own flag first, then falling back to their rank settings
-        if ($pirep->state === PirepState::PENDING || $pirep->state === PirepState::DRAFT) {
+        if (($pirep->state === PirepState::PENDING || $pirep->state === PirepState::DRAFT)
+            && (!$pirep->needs_review || setting('pireps.auto_accept_flagged'))) {
             if ($pirep->user->auto_accept_pireps) {
                 $default_state = PirepState::ACCEPTED;
             } elseif ($pirep->source === PirepSource::ACARS && $pirep->user->rank?->auto_approve_acars) {
@@ -895,7 +898,7 @@ class PirepService extends Service
      */
     public function accept(Pirep $pirep, bool $automatic = false): Pirep
     {
-        $counted = DB::transaction(fn (): bool => $this->countAccepted($pirep));
+        $counted = DB::transaction(fn (): bool => $this->countAccepted($pirep, $automatic));
         if (!$counted) {
             return $pirep;
         }
@@ -911,7 +914,7 @@ class PirepService extends Service
      * Move a PIREP to ACCEPTED and add it to the pilot and aircraft totals.
      * False when it already was accepted.
      */
-    private function countAccepted(Pirep $pirep): bool
+    private function countAccepted(Pirep $pirep, bool $automatic): bool
     {
         // moving from a REJECTED state to ACCEPTED, reconcile statuses
         if ($pirep->state === PirepState::ACCEPTED || $this->lockState($pirep) === PirepState::ACCEPTED) {
@@ -928,6 +931,10 @@ class PirepService extends Service
         $this->userSvc->calculatePilotRank($pilot);
 
         $pirep->user->refresh();
+
+        if (!$automatic) {
+            $this->clearReviewFlag->handle($pirep);
+        }
 
         // Change the status
         $pirep->state = PirepState::ACCEPTED;
@@ -956,7 +963,7 @@ class PirepService extends Service
 
     public function reject(Pirep $pirep, bool $automatic = false): Pirep
     {
-        $rejected = DB::transaction(function () use ($pirep): bool {
+        $rejected = DB::transaction(function () use ($pirep, $automatic): bool {
             $current = $this->lockState($pirep);
             // Another request got here first. A caller that already set REJECTED still
             // needs the event, which is how an automatic rejection reaches the pilot
@@ -970,6 +977,10 @@ class PirepService extends Service
             // that have already been counted, etc
             if ($current === PirepState::ACCEPTED) {
                 $this->uncountAccepted($pirep);
+            }
+
+            if (!$automatic) {
+                $this->clearReviewFlag->handle($pirep);
             }
 
             // Change the status
@@ -1009,7 +1020,7 @@ class PirepService extends Service
     }
 
     /** The stored state, with the row locked until the transaction ends */
-    private function lockState(Pirep $pirep): ?PirepState
+    public function lockState(Pirep $pirep): ?PirepState
     {
         return Pirep::withTrashed()->whereKey($pirep->getKey())->lockForUpdate()->value('state');
     }
