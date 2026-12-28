@@ -21,8 +21,10 @@ use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
 use Filament\Navigation\NavigationItem;
+use Filament\Notifications\Livewire\Notifications;
 use Filament\Panel;
 use Filament\PanelProvider as FilamentPanelProvider;
+use Filament\Support\Enums\VerticalAlignment;
 use Filament\Support\Enums\Width;
 use Filament\View\PanelsRenderHook;
 use Illuminate\Contracts\View\Factory;
@@ -56,6 +58,11 @@ abstract class BasePanelProvider extends FilamentPanelProvider
         // No ->login(): guests sign in on the site's own login page (Fortify), which has
         // two-factor, passkeys and social sign-in. Filament's Authenticate middleware sends
         // them there with the panel URL as the intended page; /admin/login redirects too.
+
+        // Bottom right, so a toast never covers the top bar or the page buttons. The
+        // static is a constant, so it is safe to keep between Octane requests.
+        Notifications::verticalAlignment(VerticalAlignment::End);
+
         return $panel
             ->middleware([
                 // Before the session and auth: a fresh or 7.x database has no tables they read.

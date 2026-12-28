@@ -6578,3 +6578,9 @@ html.fi-editor-expanded-lock {
 .maintenance-row .fi-ac-btn-action {
   @apply w-24 justify-center;
 }
+
+/* Toasts sit bottom right (BasePanelProvider), one distance on every page that
+ * clears the tallest save bar: 113px, French on a phone. */
+.fi-no.fi-vertical-align-end {
+  bottom: 8rem;
+}
