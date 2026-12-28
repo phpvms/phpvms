@@ -75,6 +75,8 @@ use Throwable;
  * @property PirepSource|null $source
  * @property string|null      $source_name
  * @property PirepState       $state
+ * @property bool             $needs_review
+ * @property string|null      $review_reason
  * @property PirepPhase       $status
  * @property mixed|null       $submitted_at
  * @property Carbon|null      $scheduled_arrival_at
@@ -238,6 +240,9 @@ class Pirep extends Model implements HoldsAircraft
         'created_at',
         'updated_at',
     ];
+
+    /** Staff only: a pilot gets PIREPs through the API */
+    protected $hidden = ['needs_review', 'review_reason'];
 
     public static array $rules = [
         'airline_id'     => 'required|exists:airlines,id',
@@ -731,6 +736,7 @@ class Pirep extends Model implements HoldsAircraft
             'state'                => PirepState::class,
             'status'               => PirepPhase::class,
             'submitted_at'         => CarbonCast::class,
+            'needs_review'         => 'boolean',
         ];
     }
 

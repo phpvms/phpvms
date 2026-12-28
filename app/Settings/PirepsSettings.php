@@ -26,6 +26,8 @@ final class PirepsSettings extends Settings
 
     public bool $handle_diversion = true;
 
+    public bool $auto_accept_flagged = false;
+
     #[Override]
     public static function group(): string
     {

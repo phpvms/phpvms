@@ -342,6 +342,10 @@ return [
             'label'       => 'Handle pirep diversion',
             'description' => 'Auto Handle Diversions (move assets and create re position flight)',
         ],
+        'auto_accept_flagged' => [
+            'label'       => 'Auto-accept flagged PIREPs',
+            'description' => 'Accept a PIREP that is flagged for review automatically, if the pilot or rank allows it. It stays flagged',
+        ],
     ],
     'pilots' => [
         'id_length' => [

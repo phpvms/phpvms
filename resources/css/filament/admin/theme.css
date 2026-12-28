@@ -1648,6 +1648,16 @@
   @apply bg-(--surface-2);
 }
 
+/* PIREP flagged for review. The row has a flag icon, so colour is not the
+ * only cue. Before the selected rule so selection wins. */
+.fi-ta-row.pirep-flagged .fi-ta-cell {
+  background-color: color-mix(in oklab, var(--warning-500) 10%, var(--surface));
+}
+
+.fi-ta-row.pirep-flagged .fi-ta-cell:first-child {
+  box-shadow: inset 2px 0 0 var(--warning-500);
+}
+
 /* Preview-selected row (PIREP list hover preview) — accent-tinted with an
  * inset left bar, per the mockup's tr[aria-selected] (theme.css:1349-1355;
  * the mockup's --accent-soft is derived here from the panel accent). After
