@@ -3743,6 +3743,13 @@ html[data-density="comfortable"] .fi-page-main {
   @apply flex-1 content-start pb-6;
 }
 
+/* Pages of separate cards (app mount roots, the dashboard) keep a gutter above,
+ * as at the sides. Full-width bands stay against the header. */
+.fi-page-content > div[id$="-root"],
+.fi-page-content .dashboard-canvas {
+  padding-top: var(--page-gutter);
+}
+
 .fi-page,
 .fi-page-header-main-ctn {
   @apply gap-0;
@@ -3750,9 +3757,256 @@ html[data-density="comfortable"] .fi-page-main {
 
 /* The main table is the sheet: no card box, no outer radius, no side rules. */
 
-.fi-resource-list-records-page .fi-ta-ctn,
-.fi-resource-relation-manager .fi-ta-ctn {
-  @apply rounded-none border-0 bg-transparent;
+/* ---------------------------------------------------------------------------
+ * Full width. .fi-page-main keeps the gutter, so content is inset by default.
+ * A band listed here cancels it and pads its content back by --start/--end, so
+ * its fills and rules reach the window edge.
+ * ------------------------------------------------------------------------- */
+.fi-page-content
+  :is(
+    .fi-ta-ctn,
+    .fi-sc-section > .fi-section:not(.fi-section-not-contained),
+    .fi-wi-stats-overview .fi-section,
+    .fi-page-content > div > .fi-section,
+    .fi-grid:has(> .fi-sc-liberated > .fi-wi-widget > .fi-section),
+    .fi-grid:has(> .fi-grid-col > .fi-sc-component > .fi-theme-preview),
+    .fi-sc-tabs:not(.fi-contained) > .fi-tabs,
+    .banner-tabs,
+    .overview,
+    .secnav,
+    .settings-page,
+    .addon-bar,
+    .rec
+  ):not(.fi-section-content *, .fi-modal *, .dashboard-canvas *, .settings-page *, .rec *) {
+  --start: var(--page-gutter);
+  --end: var(--page-gutter);
+
+  margin-inline: calc(-1 * var(--bleed, var(--page-gutter)));
+
+  /* Nothing inside a band bleeds a second time. */
+  > * {
+    --bleed: 0px;
+  }
+
+  &.fi-ta-ctn {
+    @apply rounded-none border-0 bg-transparent shadow-none;
+    --tw-ring-shadow: 0 0 #0000;
+
+    :is(.fi-ta-header, .fi-ta-header-toolbar, .fi-ta-filter-indicators, .filters, .fi-pagination) {
+      padding-inline: calc(12px + var(--start)) calc(12px + var(--end));
+    }
+
+    /* A filter bar and the toolbar share a row: no gutter where they meet. */
+    .filters:has(+ .fi-ta-header-toolbar) {
+      padding-inline-end: 12px;
+    }
+
+    .filters + .fi-ta-header-toolbar {
+      padding-inline-start: 12px;
+    }
+
+    .fi-ta-selection-indicator {
+      padding-inline: calc(24px + var(--start)) calc(24px + var(--end));
+    }
+
+    .fi-ta-table > * > tr > :first-child {
+      padding-inline-start: calc(10px + var(--start));
+    }
+
+    .fi-ta-table > * > tr > :last-child {
+      padding-inline-end: calc(10px + var(--end));
+    }
+
+    &:is(.addon-cards *) :is(.fi-pagination, .fi-ta-content-grid) {
+      padding-inline: calc(14px + var(--start)) calc(14px + var(--end));
+    }
+  }
+
+  &.addon-bar {
+    padding-inline: calc(14px + var(--start)) calc(14px + var(--end));
+  }
+
+  &.fi-tabs,
+  &.banner-tabs,
+  &.rec > .banner-tabs {
+    width: auto;
+    max-width: none;
+    padding-inline: calc(10px + var(--start)) calc(10px + var(--end));
+    scroll-padding-inline: calc(10px + var(--page-gutter));
+  }
+
+  &.secnav {
+    @apply rounded-none border-x-0;
+    padding-inline: var(--start) calc(8px + var(--end));
+  }
+
+  /* An aside section has no head band, so it is inset as a whole. */
+  &.fi-aside {
+    padding-inline: var(--start) var(--end);
+  }
+
+  &.fi-section:not(.fi-aside),
+  &.settings-page .fi-section .fi-section,
+  .fi-wi-widget > .fi-section,
+  &.fi-grid .fi-sc-section > .fi-section:not(.fi-section-content *) {
+    > :is(.fi-section-header, .fi-section-footer),
+    > .fi-section-content-ctn > .fi-section-footer {
+      padding-inline: calc(12px + var(--start)) calc(12px + var(--end));
+    }
+
+    > .fi-section-content-ctn > .fi-section-content {
+      padding-inline: calc(var(--section-pad) + var(--start)) calc(var(--section-pad) + var(--end));
+    }
+  }
+
+  /* A full-width section inside a section. A column of a grid in that section keeps its place. */
+  &.fi-section:not(.fi-aside)
+    .fi-section-content
+    .fi-sc-section
+    > .fi-section:not(.fi-section-content [class*=":fi-grid-cols"] *) {
+    margin-inline: calc(-1 * var(--start)) calc(-1 * var(--end));
+
+    > :is(.fi-section-header, .fi-section-footer),
+    > .fi-section-content-ctn > :is(.fi-section-content, .fi-section-footer) {
+      padding-inline: calc(12px + var(--start)) calc(12px + var(--end));
+    }
+  }
+
+  /* The theme page: the form column and the preview share the sheet. */
+  .fi-theme-preview {
+    padding-inline: var(--start) var(--end);
+
+    @media (width >= 64rem) {
+      padding-inline-start: 0;
+    }
+  }
+
+  &.settings-page {
+    > .fi-sc {
+      @apply lg:grid-cols-[calc(14rem+var(--page-gutter))_minmax(0,1fr)];
+    }
+
+    .settings-nav {
+      padding-inline: calc(--spacing(1.5) + var(--start)) calc(--spacing(1.5) + var(--end));
+    }
+
+    /* Beside the settings nav, the nav holds the start side. */
+    @media (width >= 64rem) {
+      .settings-nav {
+        padding-inline: var(--start) 0;
+      }
+
+      .fi-section .fi-section {
+        --start: 0px;
+      }
+    }
+  }
+
+  &.overview,
+  .rec-main .overview {
+    padding-inline: var(--start) var(--end);
+
+    /* Wrapped, the strip has a rule under each row: the outer cells carry the
+     * gutter instead. */
+    @media (width <= 1240px) {
+      padding-inline: 0;
+
+      .overview__edit {
+        right: calc(--spacing(2) + var(--end));
+      }
+    }
+
+    @media (720px < width <= 1240px) {
+      &:not(.overview--4) .overview__cell:nth-child(3n + 1),
+      &.overview--4 .overview__cell:nth-child(odd) {
+        padding-inline-start: calc(var(--cell, 14px) + var(--start));
+      }
+
+      &:not(.overview--4) .overview__cell:nth-child(3n),
+      &.overview--4 .overview__cell:nth-child(even) {
+        padding-inline-end: calc(var(--cell, 14px) + var(--end));
+      }
+    }
+
+    @media (width <= 720px) {
+      .overview__cell:nth-child(odd),
+      .overview__cell:last-child {
+        padding-inline-start: calc(var(--cell, 14px) + var(--start));
+      }
+
+      &:not(.overview--3) .overview__cell:nth-child(even),
+      .overview__cell:last-child {
+        padding-inline-end: calc(var(--cell, 14px) + var(--end));
+      }
+    }
+  }
+
+  /* The PIREP sheet: beside each other, the main column holds the start edge
+   * and the rail the end edge. Stacked, each holds both. */
+  &.rec {
+    --cell: 20px;
+
+    /* At 1080px and below the sheet is one column. */
+    @media (width > 1080px) {
+      .rec-sheet {
+        grid-template-columns: minmax(0, 1fr) calc(270px + var(--page-gutter));
+      }
+    }
+
+    @media (width > 1100px) {
+      .rec-sheet {
+        grid-template-columns: minmax(0, 1fr) calc(320px + var(--page-gutter));
+      }
+
+      .rec-main {
+        --end: 0px;
+      }
+
+      :is(.rec-acts, .rec-rail) {
+        --start: 0px;
+      }
+    }
+
+    .rec-main .fi-callout {
+      width: auto;
+      margin-inline: var(--page-gutter);
+    }
+
+    .rec-main :is(.route-bar, .route-string) {
+      padding-inline: calc(20px + var(--start)) calc(20px + var(--end));
+    }
+
+    .rec-main .readout > div {
+      padding-inline-start: calc(12px + var(--start));
+    }
+
+    .rec-main :is(.panel__head, .panel__body:not(.panel__body--flush), .panel__foot, .filters, .queue__item) {
+      padding-inline: calc(12px + var(--start)) calc(12px + var(--end));
+    }
+
+    .rec-main .tbl tr > :first-child {
+      padding-inline-start: calc(10px + var(--start));
+    }
+
+    .rec-main .tbl tr > :last-child {
+      padding-inline-end: calc(10px + var(--end));
+    }
+
+    .rec-acts,
+    .rec-rail :is(.rec-rail__head, .rec-who, .rec-mini) {
+      padding-inline: calc(16px + var(--start)) calc(16px + var(--end));
+    }
+
+    .rec-rail .rec-props {
+      padding-inline: calc(10px + var(--start)) calc(10px + var(--end));
+    }
+  }
+}
+
+/* A page-level empty state is inset, but has no card around it. */
+.fi-page-content .fi-empty-state:not(.fi-section *, .fi-modal *, .fi-ta *) {
+  @apply rounded-none shadow-none;
+  --tw-ring-shadow: 0 0 #0000;
 }
 
 .fi-resource-list-records-page .fi-ta-header-ctn,
@@ -5035,14 +5289,8 @@ html[data-density="comfortable"] .tbl tbody td {
 /* Card grid (C1): each record is its own bordered, rounded surface with a 14px gap. Scoped to `.addon-cards` (the table's extra attribute)
  * and written to out-rank the page-level `.fi-grid { gap-0 }` rule above rather
  * than change it. */
-.addon-cards .fi-ta-ctn {
-  /* The cards are the surfaces; no outer box around the grid and pager. */
-  @apply rounded-none border-0 bg-transparent;
-  box-shadow: none;
-}
-
 .addon-cards .fi-pagination {
-  @apply border-t border-(--line-soft) px-3.5;
+  @apply border-t border-(--line-soft);
 }
 
 .fi-page-content .addon-cards .fi-ta-content-grid.fi-grid:not(.fi-section *, .fi-modal *) {
