@@ -50,7 +50,7 @@
     "esbuild": "^0.28.2",
     "happy-dom": "^21.0.0",
     "laravel-vite-plugin": "^3.2.0",
-    "oxfmt": "^0.83.0",
+    "oxfmt": "^0.84.0",
     "oxlint": "^1.94.0",
     "sass": "^1.105.2",
     "tailwindcss": "^4.3.3",
