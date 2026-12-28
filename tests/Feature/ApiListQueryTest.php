@@ -3,6 +3,8 @@
 use App\Enums\PirepFieldSource;
 use App\Enums\PirepSource;
 use App\Enums\PirepState;
+use App\Models\Flight;
+use App\Models\Navdata;
 use App\Models\Pirep;
 use App\Models\PirepField;
 use App\Models\PirepFieldValue;
@@ -66,4 +68,14 @@ test('the live flights list has no query per pilot', function (): void {
     $fly();
 
     expect(queriesFor('/api/acars'))->toBe($one);
+});
+
+test('a flight route leaves out what is not in the navigation data', function (): void {
+    apiAs(User::factory()->create());
+    [$first, $second] = Navdata::factory()->count(2)->create();
+    $flight = Flight::factory()->create(['route' => "{$second->id} DCT {$first->id}"]);
+
+    $route = test()->getJson('/api/flights/'.$flight->id.'/route')->assertOk()->json('data');
+
+    expect(array_column($route, 'id'))->toBe([$second->id, $first->id]);
 });
