@@ -18,6 +18,7 @@ use App\Http\Resources\UserResource;
 use App\Models\Aircraft;
 use App\Models\Bid;
 use App\Models\Flight;
+use App\Models\Pirep;
 use App\Models\User;
 use App\Queries\PirepSearchQuery;
 use App\Services\BidService;
@@ -209,7 +210,10 @@ class UserController extends Controller
 
         $perPage = paginate_limit($request->integer('limit') ?: null);
 
-        return PirepResource::collection($query->paginate($perPage));
+        $pireps = $query->paginate($perPage);
+        Pirep::loadFields($pireps->getCollection());
+
+        return PirepResource::collection($pireps);
     }
 
     /**

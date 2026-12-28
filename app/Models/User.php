@@ -10,6 +10,7 @@ use App\Services\EmailFailureReporter;
 use App\Services\PermissionRegistry;
 use App\Support\Branding;
 use App\Traits\JournalTrait;
+use App\Traits\SerializesDates;
 use Database\Factories\UserFactory;
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Models\Contracts\HasAvatar;
@@ -202,6 +203,7 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, MustVerif
     use LogsActivity;
     use Notifiable;
     use PasskeyAuthenticatable;
+    use SerializesDates;
     use SoftDeletes;
     use Sortable;
     use TwoFactorAuthenticatable;

@@ -303,7 +303,8 @@ class FlightService extends Service
             $return_points[] = $route->where('id', $rp)->first();
         }
 
-        return collect($return_points);
+        // A route can name airways or "DCT", which are not in the navdata
+        return collect($return_points)->filter()->values();
     }
 
     public function removeExpiredRepositionFlights(): void
