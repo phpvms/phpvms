@@ -342,6 +342,10 @@ return [
             'label'       => 'PIREP-Ausweichlandung behandeln',
             'description' => 'Ausweichlandungen automatisch behandeln (Assets verschieben und Positionierungsflug erstellen)',
         ],
+        'auto_accept_flagged' => [
+            'label'       => 'Markierte PIREPs automatisch annehmen',
+            'description' => 'Nimmt einen zur Prüfung markierten PIREP automatisch an, wenn Pilot oder Rang es erlauben. Er bleibt markiert',
+        ],
     ],
     'pilots' => [
         'id_length' => [

@@ -6,6 +6,7 @@ return [
     'registration'  => 'Kennzeichen',
     'last_landing'  => 'Letzte Landung',
     'hex_code'      => 'Hex-Code',
+    'use_subfleet'  => 'Teilflotte verwenden',
     'icao'          => 'ICAO',
     'held_by'       => 'Reserviert von',
     'available'     => 'Verfügbar',

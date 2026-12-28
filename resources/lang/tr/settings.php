@@ -342,6 +342,10 @@ return [
             'label'       => 'PIREP farklı meydana inişini yönet',
             'description' => 'Farklı meydana inişleri otomatik yönet (varlıkları taşı ve yeniden konumlandırma uçuşu oluştur)',
         ],
+        'auto_accept_flagged' => [
+            'label'       => 'İşaretli PIREP kayıtlarını otomatik kabul et',
+            'description' => 'İnceleme için işaretlenen bir PIREP kaydını, pilot veya rütbe izin veriyorsa otomatik kabul eder. Kayıt işaretli kalır',
+        ],
     ],
     'pilots' => [
         'id_length' => [

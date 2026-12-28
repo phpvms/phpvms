@@ -342,6 +342,10 @@ return [
             'label'       => 'Gérer les déroutements',
             'description' => 'Gérer automatiquement les déroutements (déplacer les actifs et créer un vol de repositionnement)',
         ],
+        'auto_accept_flagged' => [
+            'label'       => 'Accepter automatiquement les PIREPs signalés',
+            'description' => 'Accepte automatiquement un PIREP signalé pour examen si le pilote ou le grade le permet. Il reste signalé',
+        ],
     ],
     'pilots' => [
         'id_length' => [

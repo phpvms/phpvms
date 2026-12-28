@@ -342,6 +342,10 @@ return [
             'label'       => 'PIREPのダイバート処理',
             'description' => 'ダイバートを自動処理します(資産を移動し、回送フライトを作成します)',
         ],
+        'auto_accept_flagged' => [
+            'label'       => 'フラグ付きPIREPを自動承認',
+            'description' => '審査のためフラグが付いたPIREPを、パイロットまたはランクで許可されている場合に自動で承認します。フラグは残ります',
+        ],
     ],
     'pilots' => [
         'id_length' => [

@@ -6,6 +6,7 @@ return [
     'registration'  => '登録記号',
     'last_landing'  => '最終着陸',
     'hex_code'      => 'Hexコード',
+    'use_subfleet'  => '機体種の設定を使用',
     'icao'          => 'ICAO',
     'held_by'       => 'ホールド中の利用者',
     'available'     => '利用可能',

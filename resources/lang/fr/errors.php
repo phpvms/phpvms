@@ -20,6 +20,11 @@ return [
         'title'   => 'Erreur Interne',
         'message' => "Une Erreur s'est Produite",
     ],
+    'addon_process' => [
+        'timeout' => 'La mise à jour ne s’est pas terminée en :seconds secondes.',
+        'killed'  => 'Le serveur a arrêté le processus PHP (signal :signal). Le serveur manque peut-être de mémoire.',
+        'stopped' => 'Le processus PHP s’est terminé avec le code :code.',
+    ],
     'database_unreachable' => [
         'title'   => 'Temporairement indisponible',
         'message' => 'Ce site est actuellement hors service. Veuillez réessayer dans quelques instants.',

@@ -6,6 +6,7 @@ return [
     'registration'  => 'Immatricolazione',
     'last_landing'  => 'Ultimo atterraggio',
     'hex_code'      => 'Codice hex',
+    'use_subfleet'  => 'Usa subfleet',
     'icao'          => 'ICAO',
     'held_by'       => 'Bloccato da',
     'available'     => 'Disponibile',

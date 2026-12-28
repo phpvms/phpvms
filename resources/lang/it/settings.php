@@ -342,6 +342,10 @@ return [
             'label'       => 'Gestione dei dirottamenti',
             'description' => 'Gestisci automaticamente i dirottamenti (sposta le risorse e crea un volo di riposizionamento)',
         ],
+        'auto_accept_flagged' => [
+            'label'       => 'Accetta automaticamente i PIREP segnalati',
+            'description' => 'Accetta automaticamente un PIREP segnalato per la revisione, se il pilota o il grado lo consente. Resta segnalato',
+        ],
     ],
     'pilots' => [
         'id_length' => [

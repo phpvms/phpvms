@@ -20,6 +20,11 @@ return [
         'title'   => 'Interner Fehler',
         'message' => 'Ein Fehler ist aufgetreten',
     ],
+    'addon_process' => [
+        'timeout' => 'Die Aktualisierung wurde nicht innerhalb von :seconds Sekunden abgeschlossen.',
+        'killed'  => 'Der Server hat den PHP-Prozess beendet (Signal :signal). Möglicherweise hat der Server zu wenig Arbeitsspeicher.',
+        'stopped' => 'Der PHP-Prozess wurde mit Code :code beendet.',
+    ],
     'database_unreachable' => [
         'title'   => 'Vorübergehend nicht verfügbar',
         'message' => 'Diese Website ist gerade nicht erreichbar. Bitte versuche es in Kürze erneut.',

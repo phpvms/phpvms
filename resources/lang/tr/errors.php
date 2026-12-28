@@ -20,6 +20,11 @@ return [
         'title'   => 'Sistem Hatası',
         'message' => 'Çalışma sırasında hata oluştu.',
     ],
+    'addon_process' => [
+        'timeout' => 'Güncelleme :seconds saniye içinde tamamlanmadı.',
+        'killed'  => 'Sunucu PHP işlemini durdurdu (sinyal :signal). Sunucunun belleği yetersiz olabilir.',
+        'stopped' => 'PHP işlemi :code koduyla sona erdi.',
+    ],
     'database_unreachable' => [
         'title'   => 'Geçici olarak kullanılamıyor',
         'message' => 'Bu site şu anda kapalı. Lütfen kısa süre sonra tekrar deneyin.',

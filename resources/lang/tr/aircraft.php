@@ -6,6 +6,7 @@ return [
     'registration'  => 'Tescil',
     'last_landing'  => 'Son iniş',
     'hex_code'      => 'Hex kodu',
+    'use_subfleet'  => 'Filoyu kullan',
     'icao'          => 'ICAO',
     'held_by'       => 'Bloke Eden',
     'available'     => 'Müsait',

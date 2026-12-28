@@ -150,8 +150,6 @@ return [
     'updating'               => 'Updating…',
     'running_migrations'     => 'Running migrations…',
     'installed_done'         => 'Installed.',
-    'addon_ready'            => ':name is ready.',
-    'addon_install_failed'   => 'Addon install failed',
     'migration_failed'       => 'Migration failed: :error',
     'registry_incomplete'    => 'The registry response was incomplete.',
     'registry_other_addon'   => 'The registry answered for a different addon.',

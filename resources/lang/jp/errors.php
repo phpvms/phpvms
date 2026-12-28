@@ -20,6 +20,11 @@ return [
         'title'   => 'サーバーエラー',
         'message' => 'エラーが発生しました',
     ],
+    'addon_process' => [
+        'timeout' => '更新が :seconds 秒以内に完了しませんでした。',
+        'killed'  => 'サーバーがPHPプロセスを停止しました(シグナル :signal)。サーバーのメモリが不足している可能性があります。',
+        'stopped' => 'PHPプロセスがコード :code で終了しました。',
+    ],
     'database_unreachable' => [
         'title'   => '一時的に利用できません',
         'message' => '現在このサイトは停止しています。しばらくしてからもう一度お試しください。',

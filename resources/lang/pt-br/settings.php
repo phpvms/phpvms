@@ -342,6 +342,10 @@ return [
             'label'       => 'Tratar desvio de PIREP',
             'description' => 'Tratar desvios automaticamente (mover os recursos e criar um voo de reposicionamento)',
         ],
+        'auto_accept_flagged' => [
+            'label'       => 'Aceitar automaticamente PIREPs sinalizados',
+            'description' => 'Aceita automaticamente um PIREP sinalizado para revisão, se o piloto ou a patente permitir. Ele continua sinalizado',
+        ],
     ],
     'pilots' => [
         'id_length' => [
