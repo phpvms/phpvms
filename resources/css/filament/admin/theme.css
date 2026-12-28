@@ -3980,7 +3980,14 @@ html[data-density="comfortable"] .fi-page-main {
       padding-inline-start: calc(12px + var(--start));
     }
 
-    .rec-main :is(.panel__head, .panel__body:not(.panel__body--flush), .panel__foot, .filters, .queue__item) {
+    .rec-main
+      :is(
+        .panel__head,
+        .panel__body:not(.panel__body--flush),
+        .panel__foot,
+        .filters,
+        .queue__item
+      ) {
       padding-inline: calc(12px + var(--start)) calc(12px + var(--end));
     }
 
