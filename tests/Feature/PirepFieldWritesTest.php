@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Enums\PirepFieldSource;
 use App\Enums\PirepState;
 use App\Models\Pirep;
+use App\Models\PirepField;
 use App\Models\PirepFieldValue;
 use App\Models\User;
 use App\Services\PirepService;
@@ -99,4 +100,28 @@ it('still lets server code change fields after the pirep is filed', function ():
     setFieldAsServer($pirep, 'Network Check', 'passed');
 
     expect(fieldValue($pirep, 'network-check'))->toBe('passed');
+});
+
+it('keeps values from acars when the pilot edits the pirep on the web', function (): void {
+    PirepField::create(['name' => 'Network Check', 'pirep_source' => PirepFieldSource::BOTH]);
+    PirepField::create(['name' => 'Remarks', 'pirep_source' => PirepFieldSource::MANUAL]);
+    $pirep = pilotPirep($this->pilot, PirepState::PENDING);
+    setFieldAsServer($pirep, 'Network Check', 'failed');
+
+    $this->actingAs($this->pilot)->put(route('frontend.pireps.update', $pirep->id), [
+        'airline_id'     => $pirep->airline_id,
+        'flight_number'  => 100,
+        'dpt_airport_id' => $pirep->dpt_airport_id,
+        'arr_airport_id' => $pirep->arr_airport_id,
+        'hours'          => 1,
+        'minutes'        => 0,
+        'block_fuel'     => 100,
+        'fuel_used'      => 50,
+        'submit'         => 'save',
+        'network-check'  => 'passed',
+        'remarks'        => 'Diverted for weather',
+    ])->assertRedirect();
+
+    expect(fieldValue($pirep, 'network-check'))->toBe('failed')
+        ->and(fieldValue($pirep, 'remarks'))->toBe('Diverted for weather');
 });
