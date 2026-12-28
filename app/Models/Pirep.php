@@ -315,7 +315,7 @@ class Pirep extends Model implements HoldsAircraft
      * that is until the PIREP is filed. Values set at filing, by the client
      * or by server code, then stay as they are while the PIREP is reviewed.
      */
-    public static $fields_writable_states = [
+    public static array $fields_writable_states = [
         PirepState::IN_PROGRESS,
         PirepState::PAUSED,
         PirepState::DRAFT,
@@ -395,7 +395,7 @@ class Pirep extends Model implements HoldsAircraft
      */
     public function fieldsWritable(): Attribute
     {
-        return Attribute::make(get: fn ($_, $attrs): bool => \in_array(
+        return Attribute::make(get: fn (mixed $_, array $attrs): bool => \in_array(
             $this->state,
             static::$fields_writable_states,
             true
