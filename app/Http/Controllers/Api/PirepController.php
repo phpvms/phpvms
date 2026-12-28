@@ -434,7 +434,9 @@ class PirepController extends Controller
         return AcarsRouteResource::collection(Acars::where([
             'pirep_id' => $id,
             'type'     => AcarsType::ROUTE,
-        ])->orderBy('order', 'asc')->get());
+        ])->orderBy('order', 'asc')->get()
+            // The unit objects have no JSON form, so send the stored numbers
+            ->each->mergeCasts(['distance' => 'float', 'fuel' => 'float']));
     }
 
     /**

@@ -115,7 +115,9 @@ class AcarsController extends Controller
             ->forPirep($id)
             ->flightPath()
             ->orderedBySimTime()
-            ->get();
+            ->get()
+            // The unit objects have no JSON form, so send the stored numbers
+            ->each->mergeCasts(['distance' => 'float', 'fuel' => 'float']);
 
         return new AcarsRouteResource($acars);
     }
