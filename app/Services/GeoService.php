@@ -26,6 +26,14 @@ use Throwable;
 class GeoService extends Service
 {
     /**
+     * @param int $maxTrailPoints The most breadcrumbs a live trail is drawn from, as in the map API.
+     *                            A parameter so a test can bind a small cap.
+     */
+    public function __construct(
+        private readonly int $maxTrailPoints = 5000,
+    ) {}
+
+    /**
      * Determine the closest set of coordinates from the starting position
      *
      * @param  array $coordStart
@@ -212,10 +220,16 @@ class GeoService extends Service
 
         $route = new GeoJson();
 
+        // Map refreshes reload this, so it is capped, newest points kept, with only the columns drawn.
+        // Rows without a created_at (written by updateOrInsert) sort last: Postgres would put them first.
         $actual_route = Acars::query()
             ->where(['pirep_id' => $pirep->id, 'type' => AcarsType::FLIGHT_PATH])
-            ->orderBy('created_at', 'asc')
-            ->get();
+            ->orderByRaw('created_at is null')
+            ->orderBy('created_at', 'desc')
+            ->limit($this->maxTrailPoints)
+            ->get(['lat', 'lon', 'altitude_msl'])
+            ->reverse()
+            ->values();
         foreach ($actual_route as $point) {
             $route->addPoint($point->lat, $point->lon, [
                 'pirep_id' => $pirep->id,

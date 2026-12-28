@@ -191,3 +191,98 @@ test('a single PIREP flown route still comes from acars', function (): void {
         ->and($route[0]['lat'])->toEqual(33.0)
         ->and($route[1]['lat'])->toEqual(35.0);
 });
+
+test('the public live list loads no linked identities', function (): void {
+    flightOnLiveMap();
+    flightOnLiveMap();
+    flightOnLiveMap();
+
+    $queries = [];
+    DB::listen(function ($query) use (&$queries): void {
+        $queries[] = $query->sql;
+    });
+
+    test()->get('/api/acars')
+        ->assertOk()
+        ->assertJsonPath('data.0.user.vatsim_id', null);
+
+    // Anonymous visitors never see provider ids, so there is nothing to load per pilot.
+    $identityQueries = array_filter($queries, fn (string $sql): bool => str_contains($sql, 'user_identities'));
+
+    expect($identityQueries)->toBe([]);
+});
+
+test('a capped trail keeps the newest breadcrumbs and still ends at the live position', function (): void {
+    app()->instance(GeoService::class, new GeoService(maxTrailPoints: 2));
+    $pirep = flightOnLiveMap(positionAttrs: ['lat' => 40.0, 'lon' => -80.0]);
+
+    foreach ([[33.0, -90.0], [35.0, -88.0], [37.0, -85.0]] as $i => [$lat, $lon]) {
+        Acars::factory()->create([
+            'pirep_id'   => $pirep->id,
+            'type'       => AcarsType::FLIGHT_PATH,
+            'lat'        => $lat,
+            'lon'        => $lon,
+            'created_at' => Carbon::now('UTC')->subMinutes(10 - $i),
+        ]);
+    }
+
+    $coords = trailCoordinates(app(GeoService::class)->getFeatureFromAcars($pirep->fresh()));
+
+    // The oldest breadcrumb is dropped, the two newest stay in order, then the live position.
+    expect($coords)->toBe([[-88.0, 35.0], [-85.0, 37.0], [-80.0, 40.0]]);
+});
+
+dataset('polled live map endpoints', [
+    'flight list'    => ['/api/acars', 'data'],
+    'flight markers' => ['/api/acars/geojson', 'data.features'],
+    'live map index' => ['/api/map/live', null],
+]);
+
+test('a polled live map endpoint is built once for a few seconds', function (string $uri, ?string $path): void {
+    flightOnLiveMap();
+    expect(test()->getJson($uri)->assertOk()->json($path))->toHaveCount(1);
+
+    // Inside the window, every visitor gets the payload already built.
+    flightOnLiveMap();
+    expect(test()->getJson($uri)->assertOk()->json($path))->toHaveCount(1);
+
+    test()->travel(config('cache.keys.LIVE_MAP.time') + 1)->seconds();
+
+    expect(test()->getJson($uri)->assertOk()->json($path))->toHaveCount(2);
+})->with('polled live map endpoints');
+
+test('a signed-in caller gets a flight list built for them', function (): void {
+    flightOnLiveMap();
+    test()->getJson('/api/acars')->assertOk();
+
+    // The pilot fields depend on who asks, so the anonymous payload is not reused.
+    flightOnLiveMap();
+    test()->actingAs(User::factory()->create());
+
+    expect(test()->getJson('/api/acars')->assertOk()->json('data'))->toHaveCount(2);
+});
+
+test('breadcrumbs without a collection time never displace the newest ones from a capped trail', function (): void {
+    app()->instance(GeoService::class, new GeoService(maxTrailPoints: 2));
+    $pirep = flightOnLiveMap(positionAttrs: ['lat' => 40.0, 'lon' => -80.0]);
+
+    foreach ([[33.0, -90.0], [35.0, -88.0], [37.0, -85.0]] as $i => [$lat, $lon]) {
+        Acars::factory()->create([
+            'pirep_id'   => $pirep->id,
+            'type'       => AcarsType::FLIGHT_PATH,
+            'lat'        => $lat,
+            'lon'        => $lon,
+            'created_at' => Carbon::now('UTC')->subMinutes(10 - $i),
+        ]);
+    }
+
+    // Rows written through updateOrInsert carry no created_at; Postgres sorts those first in a descending order.
+    foreach ([[50.0, -70.0], [51.0, -71.0]] as [$lat, $lon]) {
+        $undated = Acars::factory()->create(['pirep_id' => $pirep->id, 'type' => AcarsType::FLIGHT_PATH, 'lat' => $lat, 'lon' => $lon]);
+        DB::table('acars')->where('id', $undated->id)->update(['created_at' => null]);
+    }
+
+    $coords = trailCoordinates(app(GeoService::class)->getFeatureFromAcars($pirep->fresh()));
+
+    expect($coords)->toBe([[-88.0, 35.0], [-85.0, 37.0], [-80.0, 40.0]]);
+});

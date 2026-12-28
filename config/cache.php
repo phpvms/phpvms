@@ -154,6 +154,10 @@ return [
             'key'  => 'countries',
             'time' => 60 * 60 * 24, // Cache for 1 day; busted by Countries::flush() on any change
         ],
+        'LIVE_MAP' => [
+            'key'  => 'livemap.', // append the endpoint
+            'time' => 5,  // Seconds: the maps refresh every 60 by default, every 5 at the fastest
+        ],
         'MODULES' => [
             'key'  => 'modules',
             'time' => 60 * 60 * 24, // Cache for 1 day
