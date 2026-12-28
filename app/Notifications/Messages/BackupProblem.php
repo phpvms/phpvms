@@ -19,7 +19,7 @@ class BackupProblem extends Notification
     /**
      * @return string[]
      */
-    public function via($notifiable): array
+    public function via(object $notifiable): array
     {
         return ['mail'];
     }

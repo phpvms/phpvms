@@ -8,6 +8,7 @@ use App\Models\Role;
 use App\Models\User;
 use App\Notifications\Messages\BackupProblem;
 use App\Support\AdminNotice;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Notification as NotificationFacade;
 use Illuminate\Support\Str;
 use Spatie\Backup\Notifications\Notifiable;
@@ -53,7 +54,7 @@ class Backups extends Notifiable
     {
         rescue(fn (): bool => AdminNotice::send($title, e($reason)));
 
-        $admins = rescue(fn () => User::whereHas('roles', fn ($query) => $query->where('name', Role::superAdminName()))->get(), collect());
+        $admins = rescue(fn () => User::whereHas('roles', fn (Builder $query) => $query->where('name', Role::superAdminName()))->get(), collect());
 
         // One at a time, so one bad address does not stop the rest
         foreach ($admins as $admin) {
