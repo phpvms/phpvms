@@ -52,7 +52,7 @@
     "laravel-vite-plugin": "^3.2.0",
     "oxfmt": "^0.84.0",
     "oxlint": "^1.94.0",
-    "sass": "^1.105.2",
+    "sass": "^2.0.0",
     "tailwindcss": "^4.3.3",
     "typescript": "^6.0.3",
     "vite": "^8.3.4",
