@@ -33,7 +33,7 @@ class UserResource extends Resource
             'discord_id'        => $seesIds ? $identityIds->get('discord') : null,
             'vatsim_id'         => $seesIds ? $identityIds->get('vatsim') : null,
             'ivao_id'           => $seesIds ? $identityIds->get('ivao') : null,
-            'simbrief_username' => $this->simbrief_username,
+            'simbrief_username' => $seesIds ? $this->simbrief_username : null,
             'rank_id'           => $this->rank_id,
             'home_airport'      => $this->home_airport->icao ?? $this->home_airport_id,
             'curr_airport'      => $this->current_airport->icao ?? $this->curr_airport_id,

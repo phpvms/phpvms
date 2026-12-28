@@ -79,3 +79,18 @@ test('a flight route leaves out what is not in the navigation data', function ()
 
     expect(array_column($route, 'id'))->toBe([$second->id, $first->id]);
 });
+
+test('a SimBrief username is shown to its owner only', function (): void {
+    $owner = User::factory()->create(['simbrief_username' => 'owner']);
+
+    apiAs($owner);
+    expect(test()->getJson('/api/user')->json('data.simbrief_username'))->toBe('owner');
+
+    apiAsToken($owner);
+    expect(test()->getJson('/api/user')->json('data.simbrief_username'))->toBe('owner');
+
+    test()->flushHeaders();
+    app('auth')->forgetGuards();
+    apiAs(User::factory()->create());
+    expect(test()->getJson('/api/users/'.$owner->id)->assertOk()->json('data'))->toHaveKey('simbrief_username', null);
+});
