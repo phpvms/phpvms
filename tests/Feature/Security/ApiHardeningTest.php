@@ -290,16 +290,16 @@ it('hides the text of an unexpected error unless debug is on', function (bool $d
 
 it('returns custom fields to the pilot and PIREP staff only', function (): void {
     $pirep = pirepIn(PirepState::ACCEPTED);
-    PirepFieldValue::create(['pirep_id' => $pirep->id, 'name' => 'Gate', 'slug' => 'gate', 'value' => 'C41', 'source' => 0]);
+    PirepFieldValue::create(['pirep_id' => $pirep->id, 'name' => 'Gate', 'slug' => 'gate', 'value' => 'gate-value-hidden', 'source' => 0]);
     $uri = '/api/pireps/'.$pirep->id;
 
-    $this->getJson($uri)->assertOk()->assertDontSee('C41');
+    $this->getJson($uri)->assertOk()->assertDontSee('gate-value-hidden');
 
     // A token without pireps:read gets none, even the pilot's own
     Passport::actingAs($pirep->user, ['user:read']);
-    $this->withHeader('Authorization', 'Bearer x')->getJson('/api/user/pireps')->assertOk()->assertDontSee('C41');
+    $this->withHeader('Authorization', 'Bearer x')->getJson('/api/user/pireps')->assertOk()->assertDontSee('gate-value-hidden');
     apiAs($pirep->user);
-    $this->getJson($uri)->assertJsonPath('data.fields.Gate', 'C41');
+    $this->getJson($uri)->assertJsonPath('data.fields.Gate', 'gate-value-hidden');
     $this->postJson($uri.'/update', ['fields' => array_fill(0, 201, 'x')])->assertStatus(400);
 });
 
