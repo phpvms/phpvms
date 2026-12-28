@@ -31,6 +31,7 @@ it('fires when selected aircraft are below half the row count', function (): voi
         ->and($issues[0]->ruleId)->toBe('L1')
         ->and($issues[0]->severity)->toBe(LintSeverity::Warning)
         ->and($issues[0]->rowIndex)->toBeNull()
+        ->and($issues[0]->message)->toBe('Only 9 active aircraft selected for 20 flights (threshold 10).')
         ->and($issues[0]->details)->toMatchArray([
             'selected_aircraft_count' => 9,
             'row_count'               => 20,

@@ -106,12 +106,12 @@ class TourList extends Component
         try {
             app(RemoveBid::class)->handle($this->pilot(), $tour->activeLegFlightId);
         } catch (ValidationException $exception) {
-            $this->cancelErrors[$tourId] = collect($exception->errors())->flatten()->first() ?? 'The tour could not be cancelled. Try again.';
+            $this->cancelErrors[$tourId] = collect($exception->errors())->flatten()->first() ?? __('tours.cancel_failed');
 
             return;
         } catch (Throwable $exception) {
             report($exception);
-            $this->cancelErrors[$tourId] = 'The tour could not be cancelled. Try again.';
+            $this->cancelErrors[$tourId] = __('tours.cancel_failed');
 
             return;
         }

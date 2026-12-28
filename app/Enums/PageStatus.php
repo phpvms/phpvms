@@ -21,8 +21,8 @@ enum PageStatus: int implements HasLabel
     public function getLabel(): string
     {
         return match ($this) {
-            self::DRAFT     => 'Draft',
-            self::PUBLISHED => 'Published',
+            self::DRAFT     => __('filament.page_status.draft'),
+            self::PUBLISHED => __('filament.page_status.published'),
         };
     }
 }

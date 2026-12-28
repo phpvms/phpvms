@@ -15,7 +15,7 @@
                         <dt>@lang('widgets.weather.wind')</dt>
                         <dd>
                             @if ($metar['wind_speed'] < '1')
-                                Calm
+                                {{ __('widgets.weather.calm') }}
                             @else
                                 {{ $metar['wind_speed'] }} kts @lang('common.from') {{ $metar['wind_direction_label'] }} ({{ $metar['wind_direction'] }}&deg;)
                             @endif
@@ -25,12 +25,12 @@
                         </dd>
 
                         @if ($metar['visibility'])
-                            <dt>Visibility</dt>
+                            <dt>{{ __('widgets.weather.visibility_label') }}</dt>
                             <dd>{{ $metar['visibility'][$unit_dist] }} {{ $unit_dist }}</dd>
                         @endif
 
                         @if ($metar['present_weather_report'] && $metar['present_weather_report'] != 'Dry')
-                            <dt>Phenomena</dt>
+                            <dt>{{ __('widgets.weather.phenomena') }}</dt>
                             <dd>{{ $metar['present_weather_report'] }}</dd>
                         @endif
 
@@ -39,7 +39,7 @@
                             <dd>
                                 {{ $unit_alt === 'ft' ? $metar['clouds_report_ft'] : $metar['clouds_report'] }}
                                 @if ($metar['cavok'] == 1)
-                                    Ceiling and Visibility OK
+                                    {{ __('widgets.weather.cavok') }}
                                 @endif
                             </dd>
                         @endif

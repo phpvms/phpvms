@@ -10,6 +10,7 @@ use App\Features\Addons\Models\AddonBootCache;
 use App\Features\Addons\Support\BootCache;
 use Filament\Facades\Filament;
 use Filament\Panel;
+use Illuminate\Support\Facades\Lang;
 use Illuminate\Support\Str;
 
 /**
@@ -183,13 +184,13 @@ class PermissionRegistry
                 $permissions[] = [
                     'name'    => $ability->permission($subject),
                     'ability' => $ability->value,
-                    'label'   => Str::headline($ability->value),
+                    'label'   => $ability->getLabel(),
                 ];
             }
 
             $groups[] = [
                 'key'         => 'resource:'.$subject,
-                'label'       => Str::headline(Str::plural(class_basename($model))),
+                'label'       => $this->resourceLabel($model),
                 'type'        => 'resource',
                 'scope'       => $scope,
                 'scope_key'   => $scopeKey,
@@ -201,7 +202,7 @@ class PermissionRegistry
         foreach ($this->componentDefinitions() as $component) {
             $groups[] = [
                 'key'         => 'page:'.$component['key'],
-                'label'       => $component['label'],
+                'label'       => $this->translate('permission_groups.page.'.$component['key'], $component['label']),
                 'type'        => 'page',
                 'scope'       => $component['scope'],
                 'scope_key'   => $component['scope_key'],
@@ -216,14 +217,14 @@ class PermissionRegistry
             $customByGroup[$meta['group']][] = [
                 'name'    => $name,
                 'ability' => null,
-                'label'   => $meta['label'],
+                'label'   => $this->translate('permission_names.'.$name, $meta['label']),
             ];
         }
 
         foreach ($customByGroup as $group => $permissions) {
             $groups[] = [
                 'key'         => 'custom:'.$group,
-                'label'       => $group,
+                'label'       => $this->translate('permission_groups.custom.'.$group, $group),
                 'type'        => 'custom',
                 'scope'       => self::CORE_SCOPE,
                 'scope_key'   => self::CORE_SCOPE,
@@ -232,6 +233,26 @@ class PermissionRegistry
         }
 
         return $groups;
+    }
+
+    /**
+     * @param class-string $model
+     */
+    private function resourceLabel(string $model): string
+    {
+        return $this->translate(
+            'permission_groups.resource.'.Str::kebab(class_basename($model)),
+            Str::headline(Str::plural(class_basename($model))),
+        );
+    }
+
+    /**
+     * Translates a label phpVMS ships. One that a site or an addon wrote differs
+     * from the shipped English text, so it is shown as it is.
+     */
+    private function translate(string $key, string $label): string
+    {
+        return Lang::get('filament.'.$key, [], 'en') === $label ? __('filament.'.$key) : $label;
     }
 
     /**
@@ -244,7 +265,7 @@ class PermissionRegistry
         $subjects = [];
 
         foreach ($this->resourceModels() as $model) {
-            $subjects[Str::kebab(class_basename($model))] = Str::headline(Str::plural(class_basename($model)));
+            $subjects[Str::kebab(class_basename($model))] = $this->resourceLabel($model);
         }
 
         ksort($subjects);

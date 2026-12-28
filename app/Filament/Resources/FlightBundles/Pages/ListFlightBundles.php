@@ -29,8 +29,8 @@ class ListFlightBundles extends ListRecords
     {
         return [
             ExportAction::make('exportAllFlights')
-                ->label('Export all flights to CSV')
-                ->modalHeading('Export all flights to CSV')
+                ->label(__('filament.export_all_flights'))
+                ->modalHeading(__('filament.export_all_flights'))
                 ->exporter(FlightExporter::class)
                 ->visible(!static::$forTours)
                 ->authorize(fn (): bool => Gate::allows('viewAny', Flight::class))

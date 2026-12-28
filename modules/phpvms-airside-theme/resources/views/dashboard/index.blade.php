@@ -7,25 +7,25 @@
 @php
     $pilot = $shell->user();
     $number = fn (int|float|null $value): string => $value === null ? '—' : rtrim(rtrim(number_format((float) $value, 2, '.', ','), '0'), '.');
-    $pilotName = $pilot['name'] ?? $name ?? 'Pilot';
+    $pilotName = $pilot['name'] ?? $name ?? __('ui.role_pilot');
 
     $stateColor = \Modules\PhpvmsAirsideTheme\Support\StateColor::tallstack($state['color'] ?? null);
-    $stateLabel = $state['label'] ?? ($onLeave ? __('ui.on_leave') : 'Status unavailable');
+    $stateLabel = $state['label'] ?? ($onLeave ? __('ui.on_leave') : __('airside.dashboard.status_unavailable'));
 
     $promotion = match (true) {
-        $rank === null => 'Rank target unavailable',
-        $rank['to'] === null => 'Highest rank reached',
-        $rank['hoursRemaining'] === null => 'Rank target unavailable',
-        default => $number($rank['hoursRemaining']).' hrs to promotion',
+        $rank === null => __('airside.dashboard.rank_target_unavailable'),
+        $rank['to'] === null => __('airside.dashboard.highest_rank'),
+        $rank['hoursRemaining'] === null => __('airside.dashboard.rank_target_unavailable'),
+        default => __('airside.dashboard.hours_to_promotion', ['hours' => $number($rank['hoursRemaining'])]),
     };
 
     // The pilot's own timezone when they set one, else the app's.
     $timezone = \Illuminate\Support\Facades\Auth::user()?->timezone;
     $hour = (int) now(in_array($timezone, \DateTimeZone::listIdentifiers(), true) ? $timezone : config('app.timezone'))->format('G');
     $greeting = match (true) {
-        $hour < 12 => 'Good morning,',
-        $hour < 18 => 'Good afternoon,',
-        default => 'Good evening,',
+        $hour < 12 => __('airside.dashboard.good_morning'),
+        $hour < 18 => __('airside.dashboard.good_afternoon'),
+        default => __('airside.dashboard.good_evening'),
     };
 
     // "312h 24m" becomes a large number with a small muted unit; text before the first number ("$") stays large.
@@ -35,17 +35,17 @@
         ->all();
 
     $metrics = [
-        'Flights'     => $number($flights),
-        'Hours'       => $flightTimeMinutes ?? '—',
-        'Transfer'    => $transferTimeMinutes ?? '—',
-        'Balance'     => $balance['formatted'] ?? '—',
-        'Pilot score' => $number($pilotScore),
+        trans_choice('common.flight', 2)     => $number($flights),
+        trans_choice('common.hour', 2)       => $flightTimeMinutes ?? '—',
+        __('airside.dashboard.transfer')    => $transferTimeMinutes ?? '—',
+        __('airside.dashboard.balance')     => $balance['formatted'] ?? '—',
+        __('airside.dashboard.pilot_score') => $number($pilotScore),
     ];
 @endphp
 
 <x-vms::layouts.app :title="__('common.dashboard')">
     <div class="grid gap-3.5">
-        <section class="vms-pilot-summary relative grid items-end gap-8 overflow-hidden rounded-(--vms-radius-xl) p-6 sm:p-10 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-10" aria-label="Pilot summary">
+        <section class="vms-pilot-summary relative grid items-end gap-8 overflow-hidden rounded-(--vms-radius-xl) p-6 sm:p-10 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-10" aria-label="{{ __('airside.dashboard.pilot_summary') }}">
             {{-- Full 16:10 art pinned to the bottom, so the short hero shows the ring centre instead of a slice through the middle. --}}
             <x-vms::landing-hero-art class="absolute inset-x-0 bottom-0 aspect-[1600/1000] h-auto min-h-full w-full" />
 
@@ -63,20 +63,20 @@
                         <x-ts-badge color="black" light round class="font-mono">{{ $pilot['callsign'] }}</x-ts-badge>
                     @endif
                     @if (filled($currentAirport ?? null))
-                        <x-ts-badge color="black" light round class="gap-1">At <b class="font-mono font-semibold">{{ $currentAirport }}</b></x-ts-badge>
+                        <x-ts-badge color="black" light round class="gap-1">{!! __('airside.dashboard.at_airport', ['airport' => '<b class="font-mono font-semibold">'.e($currentAirport).'</b>']) !!}</x-ts-badge>
                     @endif
                 </p>
             </div>
 
-            <div class="vms-rank relative grid min-w-0 gap-2.5 rounded-(--vms-radius-lg) bg-white/95 p-6 backdrop-blur-md dark:bg-dark-800/95" aria-label="Rank progress">
+            <div class="vms-rank relative grid min-w-0 gap-2.5 rounded-(--vms-radius-lg) bg-white/95 p-6 backdrop-blur-md dark:bg-dark-800/95" aria-label="{{ __('airside.dashboard.rank_progress') }}">
                 <div class="flex flex-wrap justify-between gap-x-2.5 gap-y-0.5 text-xs text-dark-600 dark:text-dark-400">
-                    <span class="vms-rank-label font-bold whitespace-nowrap tracking-[0.12em] uppercase">Rank progress</span>
+                    <span class="vms-rank-label font-bold whitespace-nowrap tracking-[0.12em] uppercase">{{ __('airside.dashboard.rank_progress') }}</span>
                     <span>{{ $rank['from'] ?? '—' }}@if (($rank['to'] ?? null) !== null) <span aria-hidden="true">→</span> {{ $rank['to'] }}@endif</span>
                 </div>
-                <strong class="font-mono text-[26px] font-extrabold tracking-tight">{{ $number($rank['currentHours'] ?? null) }} <small class="text-sm font-medium tracking-normal text-dark-600 dark:text-dark-400">@if (($rank['targetHours'] ?? null) !== null)/ {{ $number($rank['targetHours']) }} @endif hrs</small></strong>
+                <strong class="font-mono text-[26px] font-extrabold tracking-tight">{{ $number($rank['currentHours'] ?? null) }} <small class="text-sm font-medium tracking-normal text-dark-600 dark:text-dark-400">@if (($rank['targetHours'] ?? null) !== null)/ {{ $number($rank['targetHours']) }} @endif {{ __('airside.dashboard.hours_short') }}</small></strong>
                 @if (($rank['targetHours'] ?? null) !== null)
                     {{-- The native element: TallStackUI's bar renders role="progressbar" with no accessible name. --}}
-                    <progress class="h-2 w-full appearance-none overflow-hidden rounded-full bg-dark-200 accent-primary-600 dark:bg-dark-700 [&::-moz-progress-bar]:bg-primary-600 [&::-webkit-progress-bar]:bg-dark-200 dark:[&::-webkit-progress-bar]:bg-dark-700 [&::-webkit-progress-value]:rounded-full [&::-webkit-progress-value]:bg-primary-600" value="{{ $rank['pct'] }}" max="100" aria-label="{{ $rank['from'] }} progress: {{ $rank['pct'] }}%">{{ $rank['pct'] }}%</progress>
+                    <progress class="h-2 w-full appearance-none overflow-hidden rounded-full bg-dark-200 accent-primary-600 dark:bg-dark-700 [&::-moz-progress-bar]:bg-primary-600 [&::-webkit-progress-bar]:bg-dark-200 dark:[&::-webkit-progress-bar]:bg-dark-700 [&::-webkit-progress-value]:rounded-full [&::-webkit-progress-value]:bg-primary-600" value="{{ $rank['pct'] }}" max="100" aria-label="{{ __('airside.dashboard.rank_progress_of', ['rank' => $rank['from'], 'percent' => $rank['pct']]) }}">{{ $rank['pct'] }}%</progress>
                 @endif
                 <p class="vms-rank-label flex justify-between gap-2.5 text-[13px]">
                     @if (($rank['targetHours'] ?? null) !== null)
@@ -87,11 +87,11 @@
             </div>
         </section>
 
-        <dl class="vms-metrics grid grid-cols-2 gap-3.5 sm:grid-cols-3 min-[75rem]:grid-cols-5" aria-label="Pilot statistics">
+        <dl class="vms-metrics grid grid-cols-2 gap-3.5 sm:grid-cols-3 min-[75rem]:grid-cols-5" aria-label="{{ __('airside.dashboard.pilot_statistics') }}">
             @foreach ($metrics as $label => $value)
                 <div class="vms-metric min-w-0 rounded-(--vms-radius-lg) px-5 pt-4.5 pb-5">
                     <dt class="text-xs font-semibold text-dark-400">{{ $label }}</dt>
-                    <dd @class(['m-0 mt-2 text-2xl font-bold tracking-tight tabular-nums', 'whitespace-nowrap' => $label === 'Balance', 'wrap-anywhere' => $label !== 'Balance'])>
+                    <dd @class(['m-0 mt-2 text-2xl font-bold tracking-tight tabular-nums', 'whitespace-nowrap' => $label === __('airside.dashboard.balance'), 'wrap-anywhere' => $label !== __('airside.dashboard.balance')])>
                         @foreach ($metricParts($value) as $part)@if ($part['unit'])<small class="mr-1.5 ml-0.5 text-[13px] font-medium tracking-normal text-dark-400">{{ $part['text'] }}</small>@else{{ $part['text'] }}@endif@endforeach
                     </dd>
                 </div>

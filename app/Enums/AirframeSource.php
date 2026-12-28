@@ -17,7 +17,7 @@ enum AirframeSource: int implements HasLabel
     public function getLabel(): string
     {
         return match ($this) {
-            self::INTERNAL => 'Custom',
+            self::INTERNAL => __('aircraft.airframe_source.internal'),
             self::SIMBRIEF => 'SimBrief',
         };
     }

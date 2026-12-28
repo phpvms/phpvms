@@ -12,7 +12,7 @@
     @php
         $marginPct = $summary['credits'] > 0 ? round(($summary['net'] / $summary['credits']) * 100) : null;
     @endphp
-    <div class="overview [grid-template-columns:repeat(3,minmax(0,1fr))]" aria-label="Finance figures">
+    <div class="overview [grid-template-columns:repeat(3,minmax(0,1fr))]" aria-label="{{ __('filament.pirep_view.finance_figures') }}">
         <div class="overview__cell">
             <span class="overview__icon overview__icon--blue">@svg('phosphor-money-light')</span>
             <span class="overview__label">{{ __('common.revenue') }}</span>
@@ -29,7 +29,7 @@
             <span class="overview__icon overview__icon--teal">@svg('phosphor-gauge-light')</span>
             <span class="overview__label">{{ __('common.net') }}</span>
             <span class="overview__value {{ $summary['net'] >= 0 ? 'text-ok' : 'text-bad' }}">{{ $fmtMoney($summary['net'], (string) $rowCurrency) }}</span>
-            <span class="overview__note">{{ $marginPct !== null ? $marginPct.'% margin' : '—' }}</span>
+            <span class="overview__note">{{ $marginPct !== null ? __('filament.pirep_view.margin', ['percent' => $marginPct]) : '—' }}</span>
         </div>
     </div>
 @endforeach
@@ -43,10 +43,10 @@
             <thead>
                 <tr>
                     <th scope="col">{{ trans_choice('pireps.fare', 1) }}</th>
-                    <th scope="col">Code</th>
+                    <th scope="col">{{ __('common.code') }}</th>
                     <th scope="col" class="r">{{ __('pireps.count') }}</th>
                     <th scope="col" class="r">{{ __('common.capacity') }}</th>
-                    <th scope="col" class="r">Load</th>
+                    <th scope="col" class="r">{{ __('filament.pirep_view.load') }}</th>
                     <th scope="col" class="r">{{ __('common.price') }}</th>
                 </tr>
             </thead>
@@ -70,7 +70,7 @@
 @endif
 
 <div class="panel__head border-t border-line rounded-none">
-    <h2 class="panel__title">@svg('phosphor-receipt-light') Journal transactions <em>{{ $record->transactions->count() }}</em></h2>
+    <h2 class="panel__title">@svg('phosphor-receipt-light') {{ __('filament.pirep_view.journal_transactions') }} <em>{{ $record->transactions->count() }}</em></h2>
     <div class="panel__tools">
         <button type="button" class="ghost-btn" wire:click="recalculateFinances">
             @svg('phosphor-arrows-clockwise-light') {{ __('filament.recalculate_finances') }}
@@ -83,7 +83,7 @@
             <thead>
                 <tr>
                     <th scope="col">{{ __('common.memo') }}</th>
-                    <th scope="col">Group</th>
+                    <th scope="col">{{ __('filament.pirep_view.group') }}</th>
                     <th scope="col" class="r">{{ __('common.credit') }}</th>
                     <th scope="col" class="r">{{ __('common.debit') }}</th>
                 </tr>
@@ -113,6 +113,6 @@
     </div>
 @else
     <div class="panel__body panel__body--centred">
-        <p class="text-ink-3 text-sm">No journal transactions for this PIREP yet.</p>
+        <p class="text-ink-3 text-sm">{{ __('filament.pirep_view.no_transactions') }}</p>
     </div>
 @endif

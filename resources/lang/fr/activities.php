@@ -11,7 +11,7 @@ return [
     'subject_information' => 'Informations sur le sujet',
     'subject_type'        => 'Type du sujet',
     'subject_id'          => 'ID du sujet',
-    'event_type'          => 'Type d\'événement',
+    'event_type'          => "Type d'événement",
 
     'changes'   => 'Modifications',
     'field'     => 'Champ',

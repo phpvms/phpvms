@@ -20,10 +20,15 @@ class InviteLink extends Notification
     ) {
 
         $this->setMailable(
-            'You have been invited to join '.config('app.name'),
+            $this->mailSubject(),
             'notifications.mail.user.invite',
             ['invite' => $invite]
         );
+    }
+
+    protected function mailSubject(): string
+    {
+        return __('notifications.mail.invite.subject', ['app' => config('app.name')]);
     }
 
     public function via($notifiable): array

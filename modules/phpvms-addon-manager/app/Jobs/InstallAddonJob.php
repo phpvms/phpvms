@@ -137,7 +137,7 @@ class InstallAddonJob implements ShouldQueue
         $this->recordFatalOnShutdown($prior, $finished);
 
         try {
-            InstallProgress::set($this->registryId, 'minting', 10, 'Requesting a download from the registry…', $installed instanceof Addon);
+            InstallProgress::set($this->registryId, 'minting', 10, __('addon-manager::addons.requesting_download'), $installed instanceof Addon);
 
             // A job queued before the key existed unserializes without it (no constructor runs).
             if (!isset($this->idempotencyKey)) {
@@ -170,7 +170,7 @@ class InstallAddonJob implements ShouldQueue
             $sha256 = (string) ($payload['sha256'] ?? '');
 
             if ($url === '' || $sha256 === '') {
-                throw new AddonInstallException('The registry response was incomplete.');
+                throw new AddonInstallException(__('addon-manager::addons.registry_incomplete'));
             }
 
             $this->assertSignedFieldsMatch($payload);
@@ -179,18 +179,18 @@ class InstallAddonJob implements ShouldQueue
             $existing = $this->installedAddon();
 
             if ($existing instanceof Addon) {
-                InstallProgress::set($this->registryId, 'updating', 60, 'Updating…');
+                InstallProgress::set($this->registryId, 'updating', 60, __('addon-manager::addons.updating'));
                 $registry->update(
                     $existing->getName(),
                     $source,
                     $this->runMigrations ? $this->migrationHook() : null,
                 );
             } else {
-                InstallProgress::set($this->registryId, 'installing', 60, 'Installing…');
+                InstallProgress::set($this->registryId, 'installing', 60, __('addon-manager::addons.installing'));
                 $this->freshInstall($registry, $source);
             }
 
-            InstallProgress::set($this->registryId, 'done', 100, 'Installed.');
+            InstallProgress::set($this->registryId, 'done', 100, __('addon-manager::addons.installed_done'));
             $this->notify(
                 true,
                 __('addon-manager::addons.'.($existing instanceof Addon ? 'addon_updated' : 'addon_installed')),
@@ -325,12 +325,12 @@ class InstallAddonJob implements ShouldQueue
         $tablesBefore = Schema::getTableListing();
 
         try {
-            InstallProgress::set($this->registryId, 'migrating', 85, 'Running migrations…');
+            InstallProgress::set($this->registryId, 'migrating', 85, __('addon-manager::addons.running_migrations'));
             $this->runAddonSetup($addon);
         } catch (Throwable $throwable) {
             $this->rollbackFreshInstall($registry, $addon, $tablesBefore);
 
-            throw new AddonInstallException(sprintf('Migration failed: %s', $throwable->getMessage()), (int) $throwable->getCode(), $throwable);
+            throw new AddonInstallException(__('addon-manager::addons.migration_failed', ['error' => $throwable->getMessage()]), (int) $throwable->getCode(), $throwable);
         }
     }
 
@@ -374,7 +374,7 @@ class InstallAddonJob implements ShouldQueue
     private function migrationHook(): Closure
     {
         return function (Addon $addon): void {
-            InstallProgress::set($this->registryId, 'migrating', 85, 'Running migrations…');
+            InstallProgress::set($this->registryId, 'migrating', 85, __('addon-manager::addons.running_migrations'));
             app(RunInFreshProcess::class)->handle(['addons:setup', (string) $addon->id], function (string $line): void {
                 InstallProgress::set($this->registryId, 'migrating', 85, $line);
             });
@@ -397,24 +397,24 @@ class InstallAddonJob implements ShouldQueue
     private function assertSignedFieldsMatch(array $payload): void
     {
         if (isset($payload['name']) && strcasecmp((string) $payload['name'], $this->registryId) !== 0) {
-            throw new AddonInstallException('The registry answered for a different addon.');
+            throw new AddonInstallException(__('addon-manager::addons.registry_other_addon'));
         }
 
         if (isset($payload['version']) && ltrim((string) $payload['version'], 'vV') !== ltrim($this->version, 'vV')) {
-            throw new AddonInstallException('The registry answered for a different version.');
+            throw new AddonInstallException(__('addon-manager::addons.registry_other_version'));
         }
 
         if (isset($payload['expires_at']) && !(strtotime((string) $payload['expires_at']) > now()->getTimestamp())) {
-            throw new AddonInstallException('The registry answer has expired.');
+            throw new AddonInstallException(__('addon-manager::addons.registry_expired'));
         }
     }
 
     private function mintErrorMessage(int $status): string
     {
         return match ($status) {
-            404     => 'This release is no longer available (it may have been yanked).',
-            503     => 'This release is not ready to download yet — try again shortly.',
-            default => sprintf('The registry could not mint a download (HTTP %d).', $status),
+            404     => __('addon-manager::addons.release_unavailable'),
+            503     => __('addon-manager::addons.release_not_ready'),
+            default => __('addon-manager::addons.mint_failed', ['status' => $status]),
         };
     }
 

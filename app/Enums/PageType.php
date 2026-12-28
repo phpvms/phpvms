@@ -17,8 +17,8 @@ enum PageType: int implements HasLabel
     public function getLabel(): string
     {
         return match ($this) {
-            self::PAGE => 'Page',
-            self::LINK => 'Link',
+            self::PAGE => __('common.page'),
+            self::LINK => __('common.link'),
         };
     }
 }

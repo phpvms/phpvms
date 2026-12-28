@@ -5,22 +5,22 @@
     <div class="row justify-content-center">
       <div class="col-md-8">
         <div class="card">
-          <div class="card-header bg-primary text-white">{{ __('Verify Your Email Address') }}</div>
+          <div class="card-header bg-primary text-white">{{ __('auth.verify.title') }}</div>
 
           <div class="card-body">
             @if (session('resent'))
               <div class="alert alert-success" role="alert">
-                {{ __('A fresh verification link has been sent to your email address.') }}
+                {{ __('auth.verify.resent') }}
               </div>
             @endif
 
-            {{ __('Before proceeding, please check your email for a verification link.') }}
-            {{ __('If you did not receive the email') }},
+            {{ __('auth.verify.check_email') }}
+            {{ __('auth.verify.not_received') }},
 
             <form class="d-inline" method="POST" action="{{ route('verification.resend') }}">
               @csrf
               <button type="submit" class="btn btn-link p-0 m-0 align-baseline">
-                {{ __('click here to request another') }}
+                {{ __('auth.verify.request_another') }}
               </button>
               .
             </form>

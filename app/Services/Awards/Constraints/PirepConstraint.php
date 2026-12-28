@@ -45,7 +45,7 @@ class PirepConstraint extends Constraint
     {
         parent::setUp();
 
-        $this->label('PIREPs');
+        $this->label(trans_choice('common.pirep', 2));
 
         $this->icon(Heroicon::PaperAirplane);
 

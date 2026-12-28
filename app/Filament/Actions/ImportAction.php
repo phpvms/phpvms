@@ -17,8 +17,8 @@ class ImportAction extends FilamentImportAction
     {
         parent::setUp();
 
-        $this->label('Import from CSV');
-        $this->modalHeading('Import from CSV');
+        $this->label(__('filament.import_from_csv'));
+        $this->modalHeading(__('filament.import_from_csv'));
         $this->icon(Phosphor::FileArrowUpLight);
         $this->groupedIcon(Phosphor::FileArrowUpLight);
 

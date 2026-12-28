@@ -45,4 +45,5 @@ return [
     'staff_comments_private' => 'Only the pilot and staff can see these.',
     'public_to_members'      => 'Comments are public. All logged-in users can see them.',
     'public_to_anyone'       => 'Comments are public. Anyone can see them.',
+    'reply_other_pirep'      => 'The comment you reply to is on another PIREP.',
 ];

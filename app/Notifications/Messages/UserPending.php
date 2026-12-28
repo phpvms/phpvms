@@ -18,10 +18,15 @@ class UserPending extends Notification implements ShouldQueue
     ) {
 
         $this->setMailable(
-            'Your registration is pending',
+            $this->mailSubject(),
             'notifications.mail.user.pending',
             ['user' => $this->user]
         );
+    }
+
+    protected function mailSubject(): string
+    {
+        return __('notifications.mail.user_pending.subject');
     }
 
     public function via($notifiable): array

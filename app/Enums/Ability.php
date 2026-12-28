@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Enums;
 
 use Filament\Support\Contracts\HasLabel;
-use Illuminate\Support\Str;
 
 /**
  * The three abilities phpVMS exposes for every subject (resource model or page).
@@ -21,7 +20,7 @@ enum Ability: string implements HasLabel
 
     public function getLabel(): string
     {
-        return Str::headline($this->value);
+        return __('filament.abilities.'.$this->value);
     }
 
     /**

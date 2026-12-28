@@ -35,13 +35,13 @@
 
         <div class="mb-3">
           <label for="dep_icao" class="form-label">@lang('airports.departure')</label>
-          <select name="dep_icao" placeholder="Type To Begin Search" id="dep_icao" class="form-select airport_search">
+          <select name="dep_icao" placeholder="{{ __('common.type_to_search') }}" id="dep_icao" class="form-select airport_search">
           </select>
         </div>
 
         <div class="mb-3">
           <label for="arr_icao" class="form-label">@lang('airports.arrival')</label>
-          <select name="arr_icao" placeholder="Type To Begin Search" id="arr_icao" class="form-select airport_search">
+          <select name="arr_icao" placeholder="{{ __('common.type_to_search') }}" id="arr_icao" class="form-select airport_search">
           </select>
         </div>
 
@@ -56,7 +56,7 @@
 
         @if(filled($type_ratings))
           <div class="mb-3">
-            <label for="type_rating_id" class="form-label">Type Rating</label>
+            <label for="type_rating_id" class="form-label">{{ __('flights.type_rating') }}</label>
             <select name="type_rating_id" id="type_rating_id" class="form-select select2">
               <option value=""></option>
               @foreach($type_ratings as $tr)
@@ -68,7 +68,7 @@
 
         @if(filled($icao_codes))
           <div class="mb-3">
-            <label for="icao_type" class="form-label">ICAO Type</label>
+            <label for="icao_type" class="form-label">{{ __('flights.icao_type') }}</label>
             <select name="icao_type" id="icao_type" class="form-select select2">
               <option value=""></option>
               @foreach($icao_codes as $icao)

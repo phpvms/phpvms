@@ -4,14 +4,14 @@
 @section('title', $airport->full_name)
 
 @section('content')
-    <x-vms::page name="airport" label="Airport">
+    <x-vms::page name="airport" :label="__('common.airport')">
         <x-vms::page.header :title="$airport->full_name">
             <x-slot:links>
                 @if (filled($airport->elevation))
                     <x-ts-badge color="slate" light :text="$airport->elevation.' ft'" />
                 @endif
                 @if ($airport->hub)
-                    <x-ts-badge color="sky" light text="Hub" />
+                    <x-ts-badge color="sky" light :text="__('airports.hub')" />
                 @endif
             </x-slot:links>
         </x-vms::page.header>
@@ -39,7 +39,7 @@
                         ], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_SLASHES) !!}</script>
                     </div>
                 @else
-                    <x-vms::ui.empty icon="map" title="No map" description="This airport has no coordinates." />
+                    <x-vms::ui.empty icon="map" :title="__('airside.airport.no_map_title')" :description="__('airside.airport.no_map_description')" />
                 @endif
             </x-ts-card>
         </div>

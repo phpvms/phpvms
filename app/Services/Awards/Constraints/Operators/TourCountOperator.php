@@ -35,7 +35,7 @@ class TourCountOperator extends TourOperator
     #[Override]
     public function getLabel(): string
     {
-        return $this->isInverse() ? 'count is not' : 'count is';
+        return $this->isInverse() ? __('awards.operators.count_is_not') : __('awards.operators.count_is');
     }
 
     #[Override]
@@ -43,12 +43,10 @@ class TourCountOperator extends TourOperator
     {
         $count = $this->getNumericSetting(static::COUNT_NAME);
 
-        return trim(sprintf(
-            'Tours count is %s%s %s',
-            $this->isInverse() ? 'not ' : '',
-            strtolower($this->getComparisonLabel() ?? ''),
-            $count === null ? '' : (string) (int) $count,
-        ));
+        return trim((string) __($this->isInverse() ? 'awards.operators.tour_count_summary_inverse' : 'awards.operators.tour_count_summary', [
+            'comparison' => mb_strtolower($this->getComparisonLabel() ?? ''),
+            'count'      => $count === null ? '' : (string) (int) $count,
+        ]));
     }
 
     /**
@@ -61,7 +59,7 @@ class TourCountOperator extends TourOperator
             $this->getInnerRulesComponent(),
             $this->getComparisonComponent(),
             TextInput::make(static::COUNT_NAME)
-                ->label('Number of tours')
+                ->label(__('awards.operators.number_of_tours'))
                 ->numeric()
                 ->integer()
                 ->required()

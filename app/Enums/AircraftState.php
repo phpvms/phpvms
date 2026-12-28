@@ -19,9 +19,9 @@ enum AircraftState: int implements HasColor, HasLabel
     public function getLabel(): string
     {
         return match ($this) {
-            self::PARKED => 'On Ground',
-            self::IN_USE => 'In Use',
-            self::IN_AIR => 'In Air',
+            self::PARKED => __('aircraft.state.parked'),
+            self::IN_USE => __('aircraft.state.in_use'),
+            self::IN_AIR => __('aircraft.state.in_air'),
         };
     }
 

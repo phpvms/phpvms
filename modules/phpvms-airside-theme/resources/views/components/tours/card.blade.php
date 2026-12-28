@@ -9,21 +9,21 @@
     $format = fn (string $date): string => \Illuminate\Support\Carbon::parse($date)->format('M j, Y');
     $window = match (true) {
         $tour->startDate && $tour->endDate => $format($tour->startDate).' – '.$format($tour->endDate),
-        (bool) $tour->startDate => 'From '.$format($tour->startDate),
-        (bool) $tour->endDate => 'Until '.$format($tour->endDate),
+        (bool) $tour->startDate => __('airside.tours.from_date', ['date' => $format($tour->startDate)]),
+        (bool) $tour->endDate => __('airside.tours.until_date', ['date' => $format($tour->endDate)]),
         default => null,
     };
     $status = match ($tour->status) {
-        'in_progress' => ['info', 'In progress · '.$tour->legsCompleted.' of '.count($tour->legs).' legs'],
-        'completed' => ['success', 'Completed'],
-        'cancelled' => ['gray', 'Cancelled'],
-        'expired' => ['warning', 'Expired'],
+        'in_progress' => ['info', __('tours.in_progress', ['completed' => $tour->legsCompleted, 'total' => count($tour->legs)])],
+        'completed' => ['success', __('tours.completed')],
+        'cancelled' => ['gray', __('airside.tours.cancelled')],
+        'expired' => ['warning', __('airside.tours.expired')],
         default => null,
     };
     $actionLabel = match ($tour->status) {
-        'in_progress' => 'Continue tour',
-        'completed' => 'Fly it again',
-        default => 'Bid this tour',
+        'in_progress' => __('airside.tours.continue'),
+        'completed' => __('airside.tours.fly_again'),
+        default => __('airside.tours.bid'),
     };
 @endphp
 <article
@@ -61,7 +61,7 @@
             @if (count($tour->legs) > 8)
                 <div class="flex justify-center">
                     <x-ts-button type="button" sm color="slate" light x-on:click="expanded = ! expanded" x-bind:aria-expanded="expanded ? 'true' : 'false'">
-                        <span x-text="expanded ? 'Show fewer legs' : 'Show all {{ count($tour->legs) }} legs'">Show all {{ count($tour->legs) }} legs</span>
+                        <span x-text="expanded ? @js(__('airside.tours.show_fewer_legs')) : @js(trans_choice('airside.tours.show_all_legs', count($tour->legs)))">{{ trans_choice('airside.tours.show_all_legs', count($tour->legs)) }}</span>
                     </x-ts-button>
                 </div>
             @endif
@@ -74,13 +74,13 @@
         @endif
 
         @if ($tour->status === 'in_progress')
-            <x-ts-button type="button" sm color="slate" light data-prompt="Cancel this tour?" data-confirm="Yes, cancel it" data-keep="Keep flying" x-on:click="$tsui.interaction('dialog').wireable($wire.$id).question($escapeHtml($el.dataset.prompt)).confirm($el.dataset.confirm, 'cancelTour', {{ $tour->id }}).cancel($el.dataset.keep).send()">Cancel tour</x-ts-button>
+            <x-ts-button type="button" sm color="slate" light :data-prompt="__('airside.tours.cancel_prompt')" :data-confirm="__('airside.tours.cancel_confirm')" :data-keep="__('airside.tours.keep_flying')" x-on:click="$tsui.interaction('dialog').wireable($wire.$id).question($escapeHtml($el.dataset.prompt)).confirm($el.dataset.confirm, 'cancelTour', {{ $tour->id }}).cancel($el.dataset.keep).send()">{{ __('airside.tours.cancel_tour') }}</x-ts-button>
         @endif
 
         @if ($tour->activeLegFlightId)
             <x-ts-button type="button" sm x-on:click="$dispatch('assignment-drawer.open', { flightId: '{{ $tour->activeLegFlightId }}' })">{{ $actionLabel }}</x-ts-button>
         @else
-            <span class="text-[13px]">This tour's legs are still being set up.</span>
+            <span class="text-[13px]">{{ __('airside.tours.legs_not_ready') }}</span>
         @endif
     </div>
 </article>

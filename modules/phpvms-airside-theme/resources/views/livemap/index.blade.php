@@ -10,7 +10,7 @@
     $topbar = $guest || theme_option('layout') === 'topbar';
 @endphp
 
-<x-vms::layouts.app title="Live map" :topbar="$guest ? true : null">
+<x-vms::layouts.app :title="__('airside.live_map.page_title')" :topbar="$guest ? true : null">
     <x-vms::livemap
         :update-interval-seconds="$updateIntervalSeconds"
         :initial-center="$initialCenter"

@@ -21,10 +21,15 @@ class PirepFiled extends Notification implements ShouldQueue
     ) {
 
         $this->setMailable(
-            'New PIREP Submitted',
+            $this->mailSubject(),
             'notifications.mail.admin.pirep.submitted',
             ['pirep' => $this->pirep->withoutRelations()]
         );
+    }
+
+    protected function mailSubject(): string
+    {
+        return __('notifications.mail.pirep_submitted.subject');
     }
 
     public function via($notifiable): array

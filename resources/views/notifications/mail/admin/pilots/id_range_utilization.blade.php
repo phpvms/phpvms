@@ -1,9 +1,9 @@
 @component('mail::message')
-  # Pilot ID Range Utilization
+  # {{ __('notifications.mail.pilot_id_range.title') }}
 
-  The configured pilot ID range ({{ $range_start }}-{{ $range_end }}) is at {{ round($utilization) }}% capacity.
+  {{ __('notifications.mail.pilot_id_range.capacity', ['start' => $range_start, 'end' => $range_end, 'percent' => round($utilization)]) }}
 
-  {{ $taken }} of {{ $total }} pilot IDs are in use.
+  {{ __('notifications.mail.pilot_id_range.in_use', ['taken' => $taken, 'total' => $total]) }}
 
   {{ config('app.name') }}
 @endcomponent

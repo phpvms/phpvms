@@ -29,7 +29,7 @@ class ApiAccess extends Component
 
         unset($this->apiKey);
 
-        $this->dispatch('toast', kind: 'success', text: 'New API key generated!');
+        $this->dispatch('toast', kind: 'success', text: __('profile.api_key_generated'));
     }
 
     public function render(): View

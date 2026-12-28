@@ -34,8 +34,8 @@ class ListSubfleets extends ListRecords
                 ->exporter(SubfleetExporter::class),
 
             ExportAction::make('exportAllAircraft')
-                ->label('Export all aircraft to CSV')
-                ->modalHeading('Export all aircraft to CSV')
+                ->label(__('filament.export_all_aircraft'))
+                ->modalHeading(__('filament.export_all_aircraft'))
                 ->exporter(AircraftExporter::class)
                 ->authorize(fn (): bool => Gate::allows('viewAny', Aircraft::class))
                 // Without this the action would export the subfleet table.

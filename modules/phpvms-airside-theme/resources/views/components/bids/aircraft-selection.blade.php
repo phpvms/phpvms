@@ -25,93 +25,93 @@
 @endphp
 
 <fieldset {{ $attributes->class('vms-aircraft-selection m-0 grid min-w-0 gap-3 p-0') }}>
-    <legend @class(['mb-1 p-0 text-[15px] font-semibold', 'sr-only' => ! $heading])>Select Aircraft</legend>
+    <legend @class(['mb-1 p-0 text-[15px] font-semibold', 'sr-only' => ! $heading])>{{ __('airside.bids.select_aircraft') }}</legend>
 
     @if ($heading && ! $chosenSubfleet)
-        <p class="text-xs">Select the subfleet and aircraft to fly with.</p>
+        <p class="text-xs">{{ __('airside.bids.select_aircraft_hint') }}</p>
     @endif
 
     @if ($editingSubfleet || ! $chosenSubfleet)
         <div class="grid gap-1.5">
             <div class="flex items-center justify-between gap-2">
-                <span class="text-xs font-semibold tracking-wider uppercase">Subfleet</span>
+                <span class="text-xs font-semibold tracking-wider uppercase">{{ trans_choice('common.subfleet', 1) }}</span>
                 @if ($chosenSubfleet)
-                    <x-ts-button type="button" xs light wire:click="selectSubfleet({{ $chosenSubfleet->id }})">Cancel</x-ts-button>
+                    <x-ts-button type="button" xs light wire:click="selectSubfleet({{ $chosenSubfleet->id }})">{{ __('common.cancel') }}</x-ts-button>
                 @endif
             </div>
             <x-vms::ui.select-menu
                 wire:key="subfleet-select-{{ $subfleetId ?? 'none' }}"
-                placeholder="Select an eligible subfleet"
-                search-placeholder="Search subfleets"
-                empty-text="No configured subfleet matches this search."
+                :placeholder="__('airside.bids.select_eligible_subfleet')"
+                :search-placeholder="__('airside.bids.search_subfleets')"
+                :empty-text="__('airside.bids.no_subfleet_matches')"
                 :disabled="$subfleets->isEmpty()"
                 :items="$subfleets->map(fn ($subfleet) => [
                     'value' => $subfleet->id,
                     'title' => $subfleet->displayName,
-                    'sub' => $line([$subfleet->airlineIcao, $subfleet->icaoType]) ?: 'Configured subfleet',
-                    'meta' => $subfleet->availabilityLabel ?? $subfleet->eligibleAircraftCount.' available',
+                    'sub' => $line([$subfleet->airlineIcao, $subfleet->icaoType]) ?: __('airside.bids.configured_subfleet'),
+                    'meta' => $subfleet->availabilityLabel ?? trans_choice('airside.bids.available_count', $subfleet->eligibleAircraftCount),
                     'disabled' => $subfleet->disabled,
                 ])->values()->all()"
                 x-on:select="$wire.selectSubfleet($event.detail.value)"
             />
         </div>
     @else
-        <x-ts-card round="md" shadowless bordered role="article" aria-label="Selected subfleet" class="grid min-w-0 gap-0.5 px-3! py-2.5!">
+        <x-ts-card round="md" shadowless bordered role="article" :aria-label="__('airside.bids.selected_subfleet')" class="grid min-w-0 gap-0.5 px-3! py-2.5!">
             <header class="flex items-center justify-between gap-2">
-                <span>Selected subfleet</span>
-                <x-ts-button type="button" xs light wire:click="editSubfleet">Edit</x-ts-button>
+                <span>{{ __('airside.bids.selected_subfleet') }}</span>
+                <x-ts-button type="button" xs light wire:click="editSubfleet">{{ __('common.edit') }}</x-ts-button>
             </header>
             <strong class="text-[13px]">{{ $chosenSubfleet->displayName }}</strong>
-            <span class="text-xs">{{ $chosenSubfleet->eligibleAircraftCount }} eligible aircraft currently available</span>
+            <span class="text-xs">{{ trans_choice('airside.bids.eligible_aircraft_count', $chosenSubfleet->eligibleAircraftCount) }}</span>
         </x-ts-card>
     @endif
 
     @if ($subfleetId !== null)
         <div wire:loading wire:target="selectSubfleet,editAircraft,retryAircraft">
-            <div class="inline-flex min-w-0 items-center" role="status" aria-live="polite" aria-label="Loading current eligible aircraft"><x-ts-spinner sm text="Loading current eligible aircraft" /></div>
+            <div class="inline-flex min-w-0 items-center" role="status" aria-live="polite" aria-label="{{ __('airside.bids.loading_aircraft') }}"><x-ts-spinner sm :text="__('airside.bids.loading_aircraft')" /></div>
         </div>
 
         @if ($aircraft === null)
             <div class="grid gap-1.5 rounded-md px-3 py-2.5 text-[13px]" role="alert">
-                <strong>Aircraft unavailable</strong>
-                <span>Eligible aircraft could not be loaded. Choose another subfleet or try again.</span>
-                <div><x-ts-button type="button" xs light wire:click="retryAircraft">Try again</x-ts-button></div>
+                <strong>{{ __('airside.bids.aircraft_unavailable') }}</strong>
+                <span>{{ __('airside.bids.aircraft_load_failed') }}</span>
+                <div><x-ts-button type="button" xs light wire:click="retryAircraft">{{ __('airside.bids.try_again') }}</x-ts-button></div>
             </div>
         @elseif ($aircraft === [])
             <div class="grid gap-1 rounded-md px-3 py-2.5 text-[13px]" role="status">
-                <strong>No eligible aircraft</strong>
+                <strong>{{ __('airside.bids.no_eligible_aircraft') }}</strong>
                 @if ($required)
-                    <span>No active, parked aircraft meets the current server policy for this flight.</span>
+                    <span>{{ __('airside.bids.no_aircraft_meets_policy') }}</span>
                 @else
-                    <span>You can still create a flight-only bid.</span>
+                    <span>{{ __('airside.bids.flight_only_bid_possible') }}</span>
                 @endif
             </div>
         @elseif ($editingAircraft || ! $chosenAircraft)
             <div class="grid gap-1.5">
                 <div class="flex items-center justify-between gap-2">
-                    <span class="text-xs font-semibold tracking-wider uppercase">Eligible aircraft</span>
+                    <span class="text-xs font-semibold tracking-wider uppercase">{{ __('airside.bids.eligible_aircraft') }}</span>
                     @if ($chosenAircraft)
-                        <x-ts-button type="button" xs light wire:click="selectAircraft({{ $chosenAircraft->id }})">Cancel</x-ts-button>
+                        <x-ts-button type="button" xs light wire:click="selectAircraft({{ $chosenAircraft->id }})">{{ __('common.cancel') }}</x-ts-button>
                     @endif
                 </div>
                 <x-vms::ui.select-menu
                     wire:key="aircraft-select-{{ $subfleetId }}"
-                    placeholder="Select an eligible aircraft"
-                    search-placeholder="Search registrations or types"
-                    empty-text="No eligible aircraft matches this search."
+                    :placeholder="__('airside.bids.select_eligible_aircraft')"
+                    :search-placeholder="__('airside.bids.search_aircraft')"
+                    :empty-text="__('airside.bids.no_aircraft_matches')"
                     :items="array_map(fn ($item) => [
                         'value' => $item->id,
                         'title' => $item->registration,
                         'sub' => $item->icaoType.' · '.$item->subfleetName,
-                        'meta' => $item->airport?->icao ?? 'Airport unavailable',
+                        'meta' => $item->airport?->icao ?? __('airside.bids.airport_unavailable'),
                     ], $aircraft)"
                     x-on:select="$wire.selectAircraft($event.detail.value)"
                 />
             </div>
         @else
-            <x-vms::bids.aircraft-card label="Selected aircraft" :aircraft="$chosenAircraft">
+            <x-vms::bids.aircraft-card :label="__('airside.bids.selected_aircraft')" :aircraft="$chosenAircraft">
                 <x-slot:action>
-                    <x-ts-button type="button" xs light wire:click="editAircraft">Edit</x-ts-button>
+                    <x-ts-button type="button" xs light wire:click="editAircraft">{{ __('common.edit') }}</x-ts-button>
                 </x-slot:action>
             </x-vms::bids.aircraft-card>
         @endif

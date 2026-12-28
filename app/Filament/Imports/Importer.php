@@ -21,6 +21,7 @@ use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Lang;
 use Illuminate\Support\Number;
 use Illuminate\Validation\ValidationException;
 use Override;
@@ -61,7 +62,7 @@ abstract class Importer extends FilamentImporter
 
             $message = $e instanceof QueryException ? ($e->errorInfo[2] ?? null) : $e->getMessage();
 
-            throw new RowImportFailedException($message ?: 'Unexpected error: '.$e::class, previous: $e);
+            throw new RowImportFailedException($message ?: __('filament.import_errors.unexpected_type', ['type' => $e::class]), previous: $e);
         }
     }
 
@@ -111,7 +112,7 @@ abstract class Importer extends FilamentImporter
         }
 
         return app(AirportService::class)->lookupAirportIfNotFound($id)
-            ?? throw new RowImportFailedException('Could not find airport '.$id);
+            ?? throw new RowImportFailedException(__('filament.import_errors.airport_not_found', ['icao' => $id]));
     }
 
     public static function subfleet(?string $type): ?Subfleet
@@ -173,7 +174,7 @@ abstract class Importer extends FilamentImporter
             $value = trim((string) ($data[$header ?? ''] ?? ''));
 
             if ($value !== '' && !is_numeric($value)) {
-                throw new RowImportFailedException("{$header} must be a number, got \"{$value}\".");
+                throw new RowImportFailedException(__('filament.import_errors.not_a_number', ['column' => $header, 'value' => $value]));
             }
         }
     }
@@ -188,7 +189,7 @@ abstract class Importer extends FilamentImporter
     {
         // A hidden field is not dehydrated, so this is also the permission check.
         return Toggle::make('deletePrevious')
-            ->label('Delete Existing Data')
+            ->label(__('filament.import_delete_existing'))
             ->default(false)
             ->visible(fn (): bool => Gate::allows('deleteAny', static::getModel()));
     }
@@ -211,25 +212,26 @@ abstract class Importer extends FilamentImporter
     #[Override]
     public static function getCompletedNotificationBody(Import $import): string
     {
-        $noun = str(class_basename(static::getModel()))->lower();
+        $noun = str(class_basename(static::getModel()))->lower()->toString();
+        $record = Lang::has('filament.csv_records.'.$noun) ? __('filament.csv_records.'.$noun) : $noun;
         $failed = $import->failedRows()->count();
 
         if (static::isReplacing($import->getOptions()) && $import->successful_rows === 0) {
             if ($failed > 0) {
                 $rows = $import->failedRows()->limit(10)->pluck('validation_error')->map(fn (mixed $error): string => e((string) $error))->implode('<br>');
 
-                return "Nothing was deleted or imported. Wrong rows: {$failed}.<br>{$rows}";
+                return __('filament.import_nothing_imported', ['count' => $failed]).'<br>'.$rows;
             }
 
             if ($import->processed_rows === 0) {
-                return 'The import did not finish. Nothing was deleted or imported.';
+                return __('filament.import_unfinished');
             }
         }
 
-        $body = "Your {$noun} import has completed and ".Number::format($import->successful_rows).' '.str('row')->plural($import->successful_rows).' imported.';
+        $body = trans_choice('filament.import_completed', $import->successful_rows, ['record' => $record, 'count' => Number::format($import->successful_rows)]);
 
         if (($failedRowsCount = $import->getFailedRowsCount()) !== 0) {
-            $body .= ' '.Number::format($failedRowsCount).' '.str('row')->plural($failedRowsCount).' failed to import.';
+            $body .= ' '.trans_choice('filament.import_failed_rows', $failedRowsCount, ['count' => Number::format($failedRowsCount)]);
         }
 
         return $body;

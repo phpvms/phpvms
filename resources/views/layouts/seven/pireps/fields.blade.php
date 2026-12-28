@@ -370,7 +370,7 @@ flight reports that have been filed. You've been warned!
         <input type="hidden" name="sb_id" value="{{ $simbrief_id }}"/>
 
         @if(isset($pirep) && !$pirep->read_only)
-          <button name="submit" type="submit" class="btn btn-warning" value="Delete" onclick="return confirm('Are you sure you want to delete this PIREP?')">
+          <button name="submit" type="submit" class="btn btn-warning" value="Delete" onclick="return confirm(@js(__('pireps.delete_prompt')))">
             @lang('pireps.delete_pirep')
           </button>
         @endif

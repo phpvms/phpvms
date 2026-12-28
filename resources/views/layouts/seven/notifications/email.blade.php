@@ -144,7 +144,7 @@ $style = [
                       <tr>
                         <td style="{{ $fontFamily }}">
                           <p style="{{ $style['paragraph-sub'] }}">
-                            @lang('email.buttontroubles')
+                            {{ __('email.buttontroubles', ['actiontext' => $actionText]) }}
                           </p>
                           <p style="{{ $style['paragraph-sub'] }}">
                             <a style="{{ $style['anchor'] }}"

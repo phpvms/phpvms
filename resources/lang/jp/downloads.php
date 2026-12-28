@@ -3,5 +3,7 @@
 declare(strict_types=1);
 
 return [
-    'none' => 'ダウンロードできるものはありません!',
+    'none'         => 'ダウンロードできるものはありません!',
+    'file_missing' => 'ファイルが存在しません',
+    'acars_client' => 'ACARSクライアント',
 ];

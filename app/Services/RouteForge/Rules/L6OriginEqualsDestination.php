@@ -49,12 +49,12 @@ final class L6OriginEqualsDestination implements LintRule
             $issues[] = new LintIssue(
                 ruleId: self::ID,
                 severity: self::SEVERITY,
-                message: __('filament.routeforge.lint.l6_origin_equals_destination', [
+                message: __('filament.routeforge.lint.l6_origin_equals_dest', [
                     'airport' => $ctx->airportCode($dpt),
                 ]),
                 rowIndex: $row->index,
                 details: [
-                    'airport' => $dpt,
+                    'airport' => $ctx->airportCode($dpt),
                 ],
             );
         }

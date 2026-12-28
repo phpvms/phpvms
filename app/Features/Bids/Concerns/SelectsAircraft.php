@@ -162,7 +162,7 @@ trait SelectsAircraft
         }
 
         if ($policy->aircraftRequired && $this->aircraftId === null) {
-            $this->fail('validation', 'Select an aircraft before placing this bid.');
+            $this->fail('validation', __('bids.select_aircraft_first'));
 
             return false;
         }
@@ -171,7 +171,7 @@ trait SelectsAircraft
         $flight = app(VisibleFlights::class)->for($user)->find($flightId);
 
         if (!$flight instanceof Flight) {
-            $this->fail('network', 'The bid could not be placed. Try again.');
+            $this->fail('network', __('bids.place_failed'));
 
             return false;
         }
@@ -179,7 +179,7 @@ trait SelectsAircraft
         $aircraft = $this->aircraftId === null ? null : Aircraft::query()->find($this->aircraftId);
 
         if ($this->aircraftId !== null && !$aircraft instanceof Aircraft) {
-            $this->staleAircraft('This aircraft is no longer available. Refresh the aircraft list.');
+            $this->staleAircraft(__('bids.aircraft_unavailable'));
 
             return false;
         }

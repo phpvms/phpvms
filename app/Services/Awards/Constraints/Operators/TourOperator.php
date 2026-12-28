@@ -38,11 +38,11 @@ abstract class TourOperator extends Operator
         'exactly' => ['=', '!='],
     ];
 
-    /** @var array<string, string> */
+    /** @var array<string, string> Lang keys by comparison */
     protected const array COMPARISON_LABELS = [
-        'atLeast' => 'At least',
-        'atMost'  => 'At most',
-        'exactly' => 'Exactly',
+        'atLeast' => 'awards.operators.comparison.at_least',
+        'atMost'  => 'awards.operators.comparison.at_most',
+        'exactly' => 'awards.operators.comparison.exactly',
     ];
 
     /**
@@ -85,17 +85,23 @@ abstract class TourOperator extends Operator
         return static::COMPARISONS[$comparison][$this->isInverse() ? 1 : 0];
     }
 
+    /** @return array<string, string> */
+    protected function getComparisonOptions(): array
+    {
+        return array_map(fn (string $key): string => __($key), static::COMPARISON_LABELS);
+    }
+
     protected function getComparisonLabel(): ?string
     {
         $comparison = $this->getStringSetting(static::COMPARISON_NAME);
 
-        return static::COMPARISON_LABELS[$comparison] ?? null;
+        return $this->getComparisonOptions()[$comparison] ?? null;
     }
 
     protected function getInnerRulesComponent(): RuleBuilder
     {
         return RuleBuilder::make(static::INNER_RULES_NAME)
-            ->label('Matching tours')
+            ->label(__('awards.operators.matching_tours'))
             ->constraints(TourConstraints::make())
             ->columnSpanFull();
     }
@@ -103,8 +109,8 @@ abstract class TourOperator extends Operator
     protected function getComparisonComponent(): Select
     {
         return Select::make(static::COMPARISON_NAME)
-            ->label('Comparison')
-            ->options(static::COMPARISON_LABELS)
+            ->label(__('awards.operators.comparison_field'))
+            ->options($this->getComparisonOptions())
             ->default(array_key_first(static::COMPARISON_LABELS))
             // Same reasoning as the aggregate select: no placeholder means the
             // first option is shown even when the state is empty, so read it

@@ -20,10 +20,15 @@ class UserRejected extends Notification implements ShouldQueue
     ) {
 
         $this->setMailable(
-            'Your registration has been denied',
+            $this->mailSubject(),
             'notifications.mail.user.rejected',
             ['user' => $this->user]
         );
+    }
+
+    protected function mailSubject(): string
+    {
+        return __('notifications.mail.user_rejected.subject');
     }
 
     public function via($notifiable): array

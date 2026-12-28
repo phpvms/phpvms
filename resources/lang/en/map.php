@@ -47,4 +47,13 @@ return [
     'test_style_unreachable' => 'Could not reach that URL.',
     'test_style_bad_status'  => 'The server responded with status :status.',
     'test_style_invalid'     => 'That response is not a valid maplibre style document.',
+    'navaid_type'            => [
+        'loc'          => 'Localizer',
+        'loc_dme'      => 'Localizer DME',
+        'ndb'          => 'Non-directional Beacon',
+        'unknown'      => 'Unknown',
+        'inner_marker' => 'Inner Marker',
+        'outer_marker' => 'Outer Marker',
+        'fix'          => 'Fix',
+    ],
 ];

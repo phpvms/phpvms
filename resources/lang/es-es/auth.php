@@ -3,39 +3,66 @@
 declare(strict_types=1);
 
 return [
-    /*
-    |--------------------------------------------------------------------------
-    | Líneas de autenticación del idioma
-    |--------------------------------------------------------------------------
-    |
-    | Las siguientes líneas de idioma se utilizan durante la autenticación para varios
-    | mensajes que necesitamos mostrar al usuario. Usted es libre de modificar
-    | estas líneas de idioma de acuerdo a los requisitos de su aplicación.
-    |
-    */
-
-    'failed'   => 'Estas credenciales no coinciden con nuestros registros.',
-    'throttle' => 'Demasiados intentos de inicio de sesión. Por favor intente nuevamente en :seconds segundos.',
-
-    'password'                  => 'Contraseña',
-    'create_account'            => 'Crear cuenta',
-    'forgot_password'           => 'Olvidé la contraseña',
-    'full_name'                 => 'Nombre completo',
-    'email_address'             => 'Dirección de correo electrónico',
-    'fill_captcha'              => 'Completa el captcha',
-    'toc_accept'                => 'Al registrarse, acepta los términos y condiciones.',
-    'register'                  => 'Registrarse',
-    'registration_pending'      => 'Registro pendiente',
-    'pending_message'           => 'Tu registro está pendiente de aprobación. Por favor, revise su correo electrónico.',
-    'registration_submitted'    => 'Registro enviado',
-    'registration_confirmation' => 'Confirmación de registro',
-    'confirmation_message'      => 'Tu solicitud ha sido enviada. Requiere la aprobación de un miembro del Staff. Una vez haya sido revisado, recibirás un correo de confirmación.',
-    'registration_denied'       => 'Registro denegado',
-    'denied_message'            => 'Tu registro fue denegado. Por favor, contacta con un administrador.',
-    'account_suspended'         => 'Cuenta suspendida',
-    'suspended_message'         => 'Tu cuenta ha sido suspendida. Por favor, contacta con un administrador.',
-    'transfer_hours'            => 'Transferir horas',
-    'login_with'                => 'Iniciar sesión con :provider',
-    'send_reset_link'           => 'Enviar enlace para restablecer la contraseña',
-
+    'failed'                          => 'Estas credenciales no coinciden con nuestros registros.',
+    'throttle'                        => 'Demasiados intentos de inicio de sesión. Por favor intente nuevamente en :seconds segundos.',
+    'password'                        => 'Contraseña',
+    'create_account'                  => 'Crear cuenta',
+    'forgot_password'                 => 'Olvidé la contraseña',
+    'full_name'                       => 'Nombre completo',
+    'email_address'                   => 'Dirección de correo electrónico',
+    'fill_captcha'                    => 'Completa el captcha',
+    'toc_accept'                      => 'Al registrarse, acepta los términos y condiciones.',
+    'or'                              => 'o',
+    'register'                        => 'Registrarse',
+    'registration_pending'            => 'Registro pendiente',
+    'pending_message'                 => 'Tu registro está pendiente de aprobación. Por favor, revise su correo electrónico.',
+    'registration_submitted'          => 'Registro enviado',
+    'registration_confirmation'       => 'Confirmación de registro',
+    'confirmation_message'            => 'Tu solicitud ha sido enviada. Requiere la aprobación de un miembro del Staff. Una vez haya sido revisado, recibirás un correo de confirmación.',
+    'registration_denied'             => 'Registro denegado',
+    'denied_message'                  => 'Tu registro fue denegado. Por favor, contacta con un administrador.',
+    'account_suspended'               => 'Cuenta suspendida',
+    'suspended_message'               => 'Tu cuenta ha sido suspendida. Por favor, contacta con un administrador.',
+    'transfer_hours'                  => 'Transferir horas',
+    'login_with'                      => 'Iniciar sesión con :provider',
+    'register_with'                   => 'Registrarse con :provider',
+    'connected_accounts'              => 'Cuentas conectadas',
+    'link_provider'                   => 'Conectar :provider',
+    'unlink_provider'                 => 'Desconectar :provider',
+    'oauth_connected'                 => 'Conectada',
+    'oauth_not_connected'             => 'No conectada',
+    'oauth_not_linked_title'          => 'Tu cuenta no está vinculada',
+    'oauth_not_linked_message'        => 'Esta cuenta de :provider no está conectada a ninguna cuenta de piloto de esta aerolínea.',
+    'oauth_verified_email_match'      => 'Hemos encontrado una cuenta de piloto existente con :email. Inicia sesión una vez para conectarla.',
+    'oauth_create_pilot'              => 'Crear cuenta de piloto',
+    'oauth_link_existing'             => 'Vincular cuenta existente',
+    'oauth_cancel'                    => 'Volver al inicio de sesión',
+    'oauth_complete_registration'     => 'Completa el registro para continuar con tu inicio de sesión con :provider',
+    'oauth_registration_expired'      => 'Tu registro mediante inicio de sesión social ha caducado. Vuelve a empezar.',
+    'oauth_linked'                    => 'Cuenta de :provider conectada.',
+    'oauth_unlinked'                  => 'Cuenta de :provider desconectada.',
+    'oauth_missing_subject'           => 'El proveedor no ha devuelto un identificador de cuenta válido.',
+    'oauth_identity_already_linked'   => 'Esa cuenta del proveedor ya está vinculada a otro piloto.',
+    'oauth_connection_already_linked' => 'Ya hay otra cuenta de este proveedor vinculada a tu cuenta de piloto.',
+    'oauth_identity_not_linked'       => 'Esa cuenta del proveedor no está vinculada a tu cuenta de piloto.',
+    'oauth_unlink_last_method'        => 'Añade otro método de inicio de sesión antes de desconectar esta cuenta.',
+    'send_reset_link'                 => 'Enviar enlace para restablecer la contraseña',
+    'registration'                    => [
+        'disabled'           => 'Los registros están desactivados',
+        'invite_only'        => 'El registro es solo por invitación',
+        'invite_invalid'     => 'Invitación no válida',
+        'invite_used'        => 'La invitación se ha usado demasiadas veces',
+        'invite_expired'     => 'La invitación ha caducado',
+        'invite_other_email' => 'La invitación es para otra dirección de correo electrónico',
+        'captcha_failed'     => 'La verificación del captcha ha fallado, inténtalo de nuevo.',
+    ],
+    'verify' => [
+        'title'           => 'Verifica tu dirección de correo electrónico',
+        'resent'          => 'Se ha enviado un nuevo enlace de verificación a tu correo electrónico.',
+        'check_email'     => 'Antes de continuar, busca en tu correo el enlace de verificación.',
+        'not_received'    => 'Si no has recibido el correo',
+        'request_another' => 'haz clic aquí para solicitar otro',
+    ],
+    'reset_password'      => 'Restablecer contraseña',
+    'reset_password_link' => 'Haz clic aquí para restablecer tu contraseña',
 ];

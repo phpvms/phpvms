@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 
 {{-- Standalone on purpose: maintenance mode must render with no database, session or build manifest. --}}
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Server maintenance</title>
+    <title>{{ __('airside.errors.server_maintenance') }}</title>
     <style>
         :root { color-scheme: light dark; }
         body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px; font-family: Inter, system-ui, sans-serif; background: #f7f8fa; color: #22262f; text-align: center; }
@@ -21,8 +21,8 @@
 <body>
     <main>
         <p class="code">503</p>
-        <h1>We will be right back</h1>
-        <p>The server is in maintenance. It will be online again shortly. Thank you for your patience.</p>
+        <h1>{{ __('airside.errors.maintenance_title') }}</h1>
+        <p>{{ __('airside.errors.maintenance_message') }}</p>
     </main>
 </body>
 

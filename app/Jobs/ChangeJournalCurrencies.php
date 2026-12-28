@@ -40,8 +40,8 @@ class ChangeJournalCurrencies implements ShouldQueue
 
         $this->notify(
             Notification::make()
-                ->title('Journal currencies updated')
-                ->body("Journals and transactions are now in {$currency}.")
+                ->title(__('notifications.journal_currency.updated'))
+                ->body(__('notifications.journal_currency.updated_body', ['currency' => $currency]))
                 ->success()
         );
     }
@@ -50,7 +50,7 @@ class ChangeJournalCurrencies implements ShouldQueue
     {
         $this->notify(
             Notification::make()
-                ->title('Journal currency update failed')
+                ->title(__('notifications.journal_currency.failed'))
                 ->body($exception?->getMessage())
                 ->danger()
         );

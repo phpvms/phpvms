@@ -47,4 +47,22 @@ return [
     'oauth_identity_not_linked'       => 'That provider account is not linked to your pilot account.',
     'oauth_unlink_last_method'        => 'Add another sign-in method before disconnecting this account.',
     'send_reset_link'                 => 'Send Password Reset Link',
+    'registration'                    => [
+        'disabled'           => 'Registrations are disabled',
+        'invite_only'        => 'Registrations are invite only',
+        'invite_invalid'     => 'Invalid invite',
+        'invite_used'        => 'Invite has been used too many times',
+        'invite_expired'     => 'Invite has expired',
+        'invite_other_email' => 'Invite is for a different email address',
+        'captcha_failed'     => 'Captcha verification failed, please try again.',
+    ],
+    'verify' => [
+        'title'           => 'Verify Your Email Address',
+        'resent'          => 'A fresh verification link has been sent to your email address.',
+        'check_email'     => 'Before proceeding, please check your email for a verification link.',
+        'not_received'    => 'If you did not receive the email',
+        'request_another' => 'click here to request another',
+    ],
+    'reset_password'      => 'Reset Password',
+    'reset_password_link' => 'Click here to reset your password',
 ];

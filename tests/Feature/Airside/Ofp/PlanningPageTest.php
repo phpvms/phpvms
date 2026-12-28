@@ -62,7 +62,7 @@ it('refuses to plan an aircraft with no SimBrief type', function (): void {
     $this->actingAs($this->fixture['user'])
         ->get('/ofp/planning?flight_id='.$this->fixture['flight']->id.'&aircraft_id='.$this->fixture['aircraft']->id)
         ->assertOk()
-        ->assertSee(SimBriefPlanningService::MISSING_TYPE);
+        ->assertSee(__(SimBriefPlanningService::MISSING_TYPE));
 
     expect(SimBriefAttempt::query()->count())->toBe(0);
 });
@@ -78,5 +78,5 @@ it('refuses the seven SimBrief form for an aircraft with no SimBrief type', func
         ->get(route('frontend.simbrief.generate', ['flight_id' => $this->fixture['flight']->id, 'aircraft_id' => $this->fixture['aircraft']->id]))
         ->assertRedirect(route('frontend.flights.index'));
 
-    expect(session('flash_notification')->first()->message)->toBe(SimBriefPlanningService::MISSING_TYPE);
+    expect(session('flash_notification')->first()->message)->toBe(__(SimBriefPlanningService::MISSING_TYPE));
 });

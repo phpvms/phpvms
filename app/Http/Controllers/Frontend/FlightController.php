@@ -331,7 +331,7 @@ class FlightController extends Controller
             ->with($with_flight)
             ->find($id);
         if (empty($flight)) {
-            Flash::error('Flight not found!');
+            Flash::error(__('flights.not_found'));
 
             return redirect(route('frontend.dashboard.index'));
         }
@@ -411,8 +411,8 @@ class FlightController extends Controller
         if ($aircraftId !== null && !($aircraft instanceof Aircraft)) {
             return response()->json([
                 'type'    => 'stale-aircraft',
-                'message' => 'This aircraft is no longer available. Refresh the aircraft list.',
-                'errors'  => ['aircraftId' => ['This aircraft is no longer available.']],
+                'message' => __('bids.aircraft_unavailable'),
+                'errors'  => ['aircraftId' => [__('bids.aircraft_unavailable_short')]],
             ], 422);
         }
 

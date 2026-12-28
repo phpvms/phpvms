@@ -21,10 +21,15 @@ class AdminUserRegistered extends Notification implements ShouldQueue
     ) {
 
         $this->setMailable(
-            'A new user registered',
+            $this->mailSubject(),
             'notifications.mail.admin.user.registered',
             ['user' => $user]
         );
+    }
+
+    protected function mailSubject(): string
+    {
+        return __('notifications.mail.admin_user_registered.subject');
     }
 
     /**

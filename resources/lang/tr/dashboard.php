@@ -10,4 +10,6 @@ return [
     'fileonenow'       => 'Yeni bir rapor oluşturun.',
     'weatherat'        => ':ICAO Hava Durumu',
     'recentreports'    => 'Son Raporlar',
+    'on_leave_notice'  => 'İzindesiniz! Durumunuzu aktif yapmak için bir PIREP gönderin!',
+    'nav_display'      => 'Gezinme ekranı',
 ];

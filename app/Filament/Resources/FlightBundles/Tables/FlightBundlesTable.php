@@ -83,9 +83,11 @@ class FlightBundlesTable
                     ->options(BundleType::class)
                     ->visible(!$forTours),
 
-                TernaryFilter::make('enabled'),
+                TernaryFilter::make('enabled')
+                    ->label(__('common.enabled')),
 
-                TernaryFilter::make('visible'),
+                TernaryFilter::make('visible')
+                    ->label(__('common.visible')),
             ])
             ->recordActions([
                 ActionGroup::make([

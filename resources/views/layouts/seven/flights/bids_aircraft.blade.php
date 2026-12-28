@@ -5,7 +5,7 @@
             <div class="modal-header">
                 <h5 class="modal-title" id="bidModalLabel">{{ __('flights.aircraftbooking') }}</h5>
                 <button type="button" class="btn-close" id="btn-close" data-bs-dismiss="modal"
-                    aria-label="Close"></button>
+                    aria-label="{{ __('common.close') }}"></button>
             </div>
             <div class="modal-body">
                 <select name="" id="aircraft_select" class="bid_aircraft form-control"></select>

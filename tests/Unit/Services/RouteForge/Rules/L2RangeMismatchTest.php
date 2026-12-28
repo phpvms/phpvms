@@ -31,6 +31,7 @@ it('fires per row when every selected subfleet falls short of the distance', fun
         ->and(array_map(static fn (LintIssue $i): int => $i->rowIndex, $issues))->toBe([0, 2])
         ->and($issues[0]->ruleId)->toBe('L2')
         ->and($issues[0]->severity)->toBe(LintSeverity::Warning)
+        ->and($issues[0]->message)->toBe('Row distance 3500 nm exceeds best subfleet range 2000 nm.')
         ->and($issues[0]->details)->toMatchArray([
             'distance_nm'        => 3500.0,
             'max_subfleet_range' => 2000,

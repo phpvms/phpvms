@@ -8,7 +8,7 @@
         (<a href="{{route('frontend.airports.show', [
                           'id' => $pirep->dpt_airport->icao
                           ])}}">{{$pirep->dpt_airport->icao}}</a>)
-        <span class="description">to</span>
+        <span class="description">{{ __('common.to') }}</span>
         {{ $pirep->arr_airport->name }}
         (<a href="{{route('frontend.airports.show', [
                           'id' => $pirep->arr_airport->icao

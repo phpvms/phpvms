@@ -73,4 +73,86 @@ return [
             'EMG' => 'in emergency descent',
         ],
     ],
+    'mail' => [
+        'thanks'         => 'Thanks,',
+        'pirep_accepted' => [
+            'title'   => 'PIREP Accepted!',
+            'body'    => 'Your PIREP has been accepted',
+            'subject' => 'PIREP Accepted!',
+        ],
+        'pirep_rejected' => [
+            'title'   => 'PIREP Rejected!',
+            'body'    => 'Your PIREP has been rejected',
+            'subject' => 'PIREP Rejected!',
+        ],
+        'invite' => [
+            'title'   => 'You have been invited to join :app!',
+            'body'    => 'You can use the link below to register an account with this email address.',
+            'button'  => 'Register now',
+            'subject' => 'You have been invited to join :app',
+        ],
+        'management'        => 'Management, :app',
+        'new_login_details' => [
+            'intro'          => 'Your new login details for :app follow:',
+            'do_not_share'   => 'Do not share this information with anyone else!',
+            'email'          => 'E-Mail Address:',
+            'password'       => 'Temporary Password:',
+            'ready'          => 'Your account is now ready for use.',
+            'reset_password' => 'Upon first login, please reset your password.',
+            'button'         => 'Login & Reset Password',
+        ],
+        'thanks_for_signing_up' => 'Thanks for signing up, :name!',
+        'user_pending'          => [
+            'body'    => 'You will be notified as soon as your account is approved!',
+            'subject' => 'Your registration is pending',
+        ],
+        'user_registered' => [
+            'body'    => 'Your account is ready to use.',
+            'button'  => 'Visit your account now!',
+            'subject' => 'Welcome to :app!',
+        ],
+        'user_rejected' => [
+            'title'   => 'Hi :name,',
+            'body'    => 'Your registration to our airline was denied. Please contact an administrator with any questions you may have.',
+            'subject' => 'Your registration has been denied',
+        ],
+        'pilot_id_range' => [
+            'title'    => 'Pilot ID Range Utilization',
+            'capacity' => 'The configured pilot ID range (:start-:end) is at :percent% capacity.',
+            'in_use'   => ':taken of :total pilot IDs are in use.',
+            'subject'  => 'Pilot ID range utilization at :percent%',
+        ],
+        'pirep_submitted' => [
+            'title'   => 'New PIREP Submitted',
+            'body'    => 'A new PIREP has been submitted by :pilot',
+            'subject' => 'New PIREP Submitted',
+        ],
+        'admin_user_registered' => [
+            'title'   => 'A new user has signed up!',
+            'name'    => 'Name: :name!',
+            'email'   => 'Email: :email',
+            'state'   => 'State: :state',
+            'subject' => 'A new user registered',
+        ],
+    ],
+    'email_failure' => [
+        'title'          => 'Email delivery failed',
+        'body'           => 'Email delivery failed: :error',
+        'body_recipient' => 'Email to :recipient failed: :error',
+    ],
+    'journal_currency' => [
+        'updated'      => 'Journal currencies updated',
+        'updated_body' => 'Journals and transactions are now in :currency.',
+        'failed'       => 'Journal currency update failed',
+    ],
+    'addons' => [
+        'v7_skipped'      => 'phpvms 7 modules were skipped',
+        'v7_skipped_body' => 'These modules need an 8.x version and are not loaded: :modules. Their files and data are kept.',
+        'disabled'        => 'Addon ":name" was disabled',
+        'disabled_body'   => ':source failed: :error Fix the addon, then enable it again.',
+    ],
+    'pilot_id_range' => [
+        'title' => 'Pilot ID range utilization at :percent%',
+        'body'  => ':taken of :total pilot IDs are in use (range :start-:end).',
+    ],
 ];

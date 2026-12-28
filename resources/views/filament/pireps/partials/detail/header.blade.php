@@ -36,9 +36,9 @@
         default                                             => '',
     };
     $landingNote = match ($rateClass) {
-        'rate--good' => 'Normal band',
-        'rate--firm' => 'Elevated rate',
-        'rate--hard' => 'Hard landing',
+        'rate--good' => __('filament.pirep_view.normal_band'),
+        'rate--firm' => __('filament.pirep_view.elevated_rate'),
+        'rate--hard' => __('filament.pirep_view.hard_landing'),
         default      => '—',
     };
 
@@ -48,7 +48,7 @@
         : null;
 @endphp
 
-<section class="overview" aria-label="Flight figures">
+<section class="overview" aria-label="{{ __('filament.pirep_view.flight_figures') }}">
     <div class="overview__cell">
         <span class="overview__icon overview__icon--blue">@svg('phosphor-clock-light')</span>
         <span class="overview__label">{{ __('pireps.flight_time') }}</span>
@@ -56,9 +56,9 @@
         @if ($timeDelta !== null)
             <span class="overview__note {{ $timeDelta <= 0 ? 'overview__note--ok' : '' }}">
                 @if ($timeDelta <= 0)
-                    @svg('phosphor-check-light') On plan
+                    @svg('phosphor-check-light') {{ __('filament.pirep_view.on_plan') }}
                 @else
-                    +{{ $timeDelta }}m vs plan
+                    {{ __('filament.pirep_view.versus_plan', ['time' => $timeDelta.'m']) }}
                 @endif
             </span>
         @else
@@ -72,14 +72,14 @@
         <span class="overview__value">
             @if ($record->distance){{ number_format((float) $record->distance->local()) }}<small>{{ $unitDistance }}</small>@else —@endif
         </span>
-        <span class="overview__note">{{ $distancePlanned ? number_format((float) $distancePlanned).' planned' : '—' }}</span>
+        <span class="overview__note">{{ $distancePlanned ? __('filament.pirep_view.planned_value', ['value' => number_format((float) $distancePlanned)]) : '—' }}</span>
     </div>
 
     <div class="overview__cell">
         <span class="overview__icon overview__icon--violet">@svg('phosphor-gauge-light')</span>
         <span class="overview__label">{{ __('pireps.score') }}</span>
         <span class="overview__value">{{ $record->score ?? '—' }}<small>/100</small></span>
-        <span class="overview__note">out of 100</span>
+        <span class="overview__note">{{ __('filament.pirep_view.out_of_100') }}</span>
     </div>
 
     <div class="overview__cell">
@@ -97,6 +97,6 @@
         <span class="overview__value">
             @if ($record->fuel_used){{ number_format((float) $record->fuel_used->local()) }}<small>{{ $unitFuel }}</small>@else —@endif
         </span>
-        <span class="overview__note">{{ $fuelRemaining !== null ? number_format($fuelRemaining).' remaining' : '—' }}</span>
+        <span class="overview__note">{{ $fuelRemaining !== null ? __('filament.pirep_view.fuel_remaining', ['value' => number_format($fuelRemaining)]) : '—' }}</span>
     </div>
 </section>

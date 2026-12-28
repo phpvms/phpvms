@@ -43,13 +43,13 @@
               location.reload();
             } else {
               errorBox.classList.remove('d-none');
-              errorBox.textContent = response.data.message || 'An error occurred.';
+              errorBox.textContent = response.data.message || @js(__('simbrief.error_occurred'));
             }
           })
           .catch(error => {
             console.log(error)
             errorBox.classList.remove('d-none');
-            errorBox.textContent = error.response.data.message || error.message || 'Something went wrong.';
+            errorBox.textContent = error.response.data.message || error.message || @js(__('simbrief.something_went_wrong'));
           });
       });
     });

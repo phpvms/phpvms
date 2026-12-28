@@ -66,7 +66,7 @@ class OAuthController extends Controller
         parse_str((string) parse_url($response->getTargetUrl(), PHP_URL_QUERY), $query);
         $state = $query['state'] ?? null;
         if (!is_string($state) || $state === '') {
-            abort(500, 'The social login provider did not create an OAuth state value.');
+            abort(500, __('social_login.errors.no_state'));
         }
 
         $this->sessions->rememberFlow($request, $state, $oauthConnection, $intent, $registrationContext);
@@ -82,7 +82,7 @@ class OAuthController extends Controller
         $flow = $this->sessions->flow($request, $state);
 
         if ($flow === null || $flow['connection_id'] !== $connection) {
-            abort(419, 'The social login request has expired or is invalid.');
+            abort(419, __('social_login.errors.expired'));
         }
 
         if (!in_array($flow['intent'], self::INTENTS, true)
@@ -143,7 +143,7 @@ class OAuthController extends Controller
         $oauthConnection = $this->resolveConnection($connection);
         $registrationAttempt = $pending['registration_attempt'] ?? null;
         if (!is_string($registrationAttempt) || $registrationAttempt === '') {
-            abort(419, 'The social login request has expired or is invalid.');
+            abort(419, __('social_login.errors.expired'));
         }
 
         if (!$oauthConnection->registration_enabled || setting('general.disable_registrations', false)) {
@@ -326,7 +326,7 @@ class OAuthController extends Controller
     {
         $pending = $this->sessions->pending($request);
         if ($pending === null || $pending['connection_id'] !== $connection) {
-            abort(419, 'The social login request has expired or is invalid.');
+            abort(419, __('social_login.errors.expired'));
         }
 
         return $pending;

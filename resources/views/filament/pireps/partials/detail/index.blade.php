@@ -17,7 +17,7 @@
     $extensionTabs = $extensionTabs ?? [];
 
     $bannerTabs = [
-        ['key' => 'flight', 'label' => 'Flight', 'icon' => 'phosphor-airplane-light', 'panel' => 'tab-flight'],
+        ['key' => 'flight', 'label' => trans_choice('common.flight', 1), 'icon' => 'phosphor-airplane-light', 'panel' => 'tab-flight'],
         ['key' => 'log', 'label' => __('pireps.flight_log'), 'icon' => 'phosphor-list-light', 'badge' => $logEntries->count(), 'panel' => 'tab-log'],
         ['key' => 'finances', 'label' => __('pireps.finance'), 'icon' => 'phosphor-money-light', 'panel' => 'tab-fin'],
         ['key' => 'archive', 'label' => __('filament.original_flight'), 'icon' => 'phosphor-archive-light', 'panel' => 'tab-arc'],
@@ -50,7 +50,7 @@
     }"
     @keydown.window="pick($event)"
 >
-    <x-admin.banner-tabs model="activeTab" aria-label="Report sections" :tabs="$bannerTabs" />
+    <x-admin.banner-tabs model="activeTab" :aria-label="__('filament.pirep_view.report_sections')" :tabs="$bannerTabs" />
 
     <div class="rec-sheet">
         {{-- First in the DOM so phones reach the decision before the content;

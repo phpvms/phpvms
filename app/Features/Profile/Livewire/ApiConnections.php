@@ -65,7 +65,7 @@ class ApiConnections extends Component
 
         $this->reset('name', 'scopes');
         unset($this->connections);
-        $this->dispatch('toast', kind: 'success', text: 'Token created.');
+        $this->dispatch('toast', kind: 'success', text: __('profile.token_created'));
     }
 
     public function revokeToken(string $tokenId): void
@@ -73,7 +73,7 @@ class ApiConnections extends Component
         app(RevokeToken::class)->handle($this->pilot(), $tokenId);
 
         unset($this->connections);
-        $this->dispatch('toast', kind: 'success', text: 'Token revoked.');
+        $this->dispatch('toast', kind: 'success', text: __('profile.token_revoked'));
     }
 
     public function revokeApp(string $clientId): void
@@ -81,7 +81,7 @@ class ApiConnections extends Component
         app(RevokeAuthorizedApp::class)->handle($this->pilot(), $clientId);
 
         unset($this->connections);
-        $this->dispatch('toast', kind: 'success', text: 'Application access revoked.');
+        $this->dispatch('toast', kind: 'success', text: __('profile.app_revoked'));
     }
 
     public function render(): View

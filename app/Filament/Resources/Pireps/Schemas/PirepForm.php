@@ -85,8 +85,8 @@ class PirepForm
                             ->integer()
                             ->minValue(0)
                             ->maxValue(2147483647)
-                            ->hint('In ft')
-                            ->label('Flight Level'),
+                            ->hint(__('common.in_feet'))
+                            ->label(__('pireps.flight_level')),
 
                         TextInput::make('block_fuel')
                             ->minValue(0)

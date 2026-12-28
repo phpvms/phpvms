@@ -28,7 +28,7 @@
 
             @if (filled($flight->dpt))
                 <div class="vms-next-flight-metar min-w-0">
-                    <livewire:flights::airport-weather lazy :key="'next-flight-weather-'.$flight->dpt" label="Departure weather" :icao="$flight->dpt" />
+                    <livewire:flights::airport-weather lazy :key="'next-flight-weather-'.$flight->dpt" :label="__('airside.weather.departure')" :icao="$flight->dpt" />
                 </div>
             @endif
         </div>
@@ -38,21 +38,21 @@
                 <div class="vms-next-flight-stat flex items-center gap-2 pr-5">
                     <x-ts-icon name="phosphor.clock.light" class="size-5 shrink-0" />
                     <div>
-                        <dt class="text-xs text-dark-400">Block time</dt>
+                        <dt class="text-xs text-dark-400">{{ __('airside.dashboard.block_time') }}</dt>
                         <dd class="m-0 text-sm font-semibold tabular-nums">{{ $flight->blockTime ?? '—' }}</dd>
                     </div>
                 </div>
                 <div class="vms-next-flight-stat flex items-center gap-2 border-l border-dark-400/25 px-5">
                     <x-ts-icon name="phosphor.path.light" class="size-5 shrink-0" />
                     <div>
-                        <dt class="text-xs text-dark-400">Distance</dt>
+                        <dt class="text-xs text-dark-400">{{ __('common.distance') }}</dt>
                         <dd class="m-0 text-sm font-semibold tabular-nums">{{ $flight->distanceNm === null ? '—' : number_format($flight->distanceNm).' nm' }}</dd>
                     </div>
                 </div>
                 <div class="vms-next-flight-stat flex items-center gap-2 border-l border-dark-400/25 pl-5">
                     <x-ts-icon :name="$bid->ofpUrl ? 'phosphor.check-circle.light' : 'phosphor.minus-circle.light'" class="size-5 shrink-0" />
                     <div>
-                        <dt class="text-xs text-dark-400">Briefing</dt>
+                        <dt class="text-xs text-dark-400">{{ __('airside.dashboard.briefing') }}</dt>
                         <dd class="m-0 text-sm font-semibold">
                             @if ($bid->ofpUrl)
                                 <a href="{{ $bid->ofpUrl }}" wire:navigate class="hover:underline">{{ __('ui.ofp_ready') }}</a>
@@ -67,9 +67,9 @@
             <div class="vms-next-flight-actions flex flex-wrap items-center gap-2">
                 <x-ts-button type="button" light x-on:click="$dispatch('assignment-drawer.open', { flightId: '{{ $flight->id }}' })">{{ __('ui.start_flight_planning') }}</x-ts-button>
                 @if ($this->canGenerateOfp)
-                    <x-ts-button :href="$this->ofpPlanningUrl" wire:navigate light>Generate OFP</x-ts-button>
+                    <x-ts-button :href="$this->ofpPlanningUrl" wire:navigate light>{{ __('airside.ofp.generate') }}</x-ts-button>
                 @endif
-                <x-ts-button :href="route('frontend.flights.show', $flight->id)" wire:navigate flat>Details</x-ts-button>
+                <x-ts-button :href="route('frontend.flights.show', $flight->id)" wire:navigate flat>{{ __('airside.flights.details') }}</x-ts-button>
                 @if ($detail)
                     <x-render-hook :hook="new \App\Hooks\Slots\SlotFlightActions($detail['flight']->summary, $detail['policy'], auth()->user(), null, null)" />
                 @endif
@@ -109,7 +109,7 @@
             <x-slot:details>
                 @if ($airport?->icao)
                     <div class="vms-next-flight-metar min-w-0">
-                        <livewire:flights::airport-weather lazy :key="'ready-weather-'.$airport->icao" label="Current weather" :icao="$airport->icao" />
+                        <livewire:flights::airport-weather lazy :key="'ready-weather-'.$airport->icao" :label="__('airside.weather.current')" :icao="$airport->icao" />
                     </div>
                 @endif
                 <x-render-hook :hook="new \App\Hooks\Slots\SlotDashboardReadyDetails($airport, auth()->user(), auth()->user()->last_pirep)" />

@@ -52,9 +52,9 @@ final class L1AircraftCapacity implements LintRule
                 ruleId: self::ID,
                 severity: self::SEVERITY,
                 message: __('filament.routeforge.lint.l1_capacity', [
-                    'selected' => $selectedAircraftCount,
-                    'needed'   => $threshold,
-                    'rows'     => $rowCount,
+                    'selected'  => $selectedAircraftCount,
+                    'threshold' => $threshold,
+                    'count'     => $rowCount,
                 ]),
                 details: [
                     'selected_aircraft_count' => $selectedAircraftCount,

@@ -61,8 +61,9 @@ final class L8EventDatesOutsideWindow implements LintRule
             new LintIssue(
                 ruleId: self::ID,
                 severity: self::SEVERITY,
-                message: __('filament.routeforge.lint.l8_event_dates_outside_window', [
-                    'event' => $event->name,
+                message: __('filament.routeforge.lint.l8_event_outside', [
+                    'start' => $eventStart->toDateString(),
+                    'end'   => $eventEnd->toDateString(),
                 ]),
                 details: [
                     'event_id'          => $event->id,

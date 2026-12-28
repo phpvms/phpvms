@@ -74,8 +74,8 @@ class SnippetConstraint extends Constraint
 
         $this->operators([
             Operator::make('matches')
-                ->label(fn (?bool $isInverse): string => $isInverse ? 'Does not match' : 'Matches')
-                ->summary(fn (?bool $isInverse): string => ($isInverse ? 'Does not match ' : 'Matches ').$this->getLabel())
+                ->label(fn (?bool $isInverse): string => $isInverse ? __('awards.operators.does_not_match') : __('awards.operators.matches'))
+                ->summary(fn (?bool $isInverse): string => __($isInverse ? 'awards.operators.snippet_summary_inverse' : 'awards.operators.snippet_summary', ['snippet' => $this->getLabel()]))
                 ->query(fn (Builder $query, ?bool $isInverse): Builder => $isInverse
                     ? $query->whereNot(fn (Builder $query): Builder => $this->expand($query))
                     : $query->where(fn (Builder $query): Builder => $this->expand($query))),

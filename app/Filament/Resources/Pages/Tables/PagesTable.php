@@ -55,6 +55,7 @@ class PagesTable
                     ->sortable(),
 
                 IconColumn::make('enabled')
+                    ->label(__('common.enabled'))
                     ->boolean()
                     ->sortable(),
             ])

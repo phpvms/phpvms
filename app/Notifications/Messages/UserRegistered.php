@@ -21,10 +21,15 @@ class UserRegistered extends Notification implements ShouldQueue
     ) {
 
         $this->setMailable(
-            'Welcome to '.config('app.name').'!',
+            $this->mailSubject(),
             'notifications.mail.user.registered',
             ['user' => $this->user]
         );
+    }
+
+    protected function mailSubject(): string
+    {
+        return __('notifications.mail.user_registered.subject', ['app' => config('app.name')]);
     }
 
     public function via($notifiable): array

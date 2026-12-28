@@ -5,7 +5,7 @@
     <x-vms::page name="pirep-form" :label="__('pireps.edit_flight_report')">
         <x-vms::page.header :title="__('pireps.edit_flight_report')">
             <x-slot:links>
-                <x-ts-link :href="route('frontend.pireps.show', [$pirep->id])" text="Back to {{ $pirep->ident }}" icon="phosphor.arrow-left.light" sm navigate class="w-fit" />
+                <x-ts-link :href="route('frontend.pireps.show', [$pirep->id])" :text="__('airside.pireps.back_to', ['ident' => $pirep->ident])" icon="phosphor.arrow-left.light" sm navigate class="w-fit" />
             </x-slot:links>
         </x-vms::page.header>
 

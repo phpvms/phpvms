@@ -7,10 +7,10 @@
       <h1 class="display-1 fw-bold">401</h1>
       <h3 class="fs-3">@lang('errors.401.title')</h3>
       <p class="lead">
-        Well, this is embarrassing, you are not authorized to access or perform this function.
+        {{ __('errors.not_authorized') }}
       </p>
-      <a href="{{ route('frontend.home') }}" class="btn btn-primary">Go Home</a>
-      <a href="{{ url()->previous() }}" class="btn btn-primary">Go Back</a>
+      <a href="{{ route('frontend.home') }}" class="btn btn-primary">{{ __('errors.go_home') }}</a>
+      <a href="{{ url()->previous() }}" class="btn btn-primary">{{ __('errors.go_back') }}</a>
     </div>
   </div>
 @endsection

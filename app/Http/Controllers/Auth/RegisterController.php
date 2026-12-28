@@ -62,7 +62,7 @@ class RegisterController extends Controller
     public function showRegistrationForm(Request $request): RedirectResponse|View
     {
         if (setting('general.disable_registrations', false)) {
-            abort(403, 'Registrations are disabled');
+            abort(403, __('auth.registration.disabled'));
         }
 
         $oauthRegistration = $request->old('oauth_registration');
@@ -85,20 +85,20 @@ class RegisterController extends Controller
 
         if (setting('general.invite_only_registrations', false)) {
             if (!$request->has('invite') && !$request->has('token')) {
-                abort(403, 'Registrations are invite only');
+                abort(403, __('auth.registration.invite_only'));
             }
 
             $invite = Invite::find($request->input('invite'));
             if (!$invite || !hash_equals($invite->token, (string) $request->input('token'))) {
-                abort(403, 'Invalid invite');
+                abort(403, __('auth.registration.invite_invalid'));
             }
 
             if ($invite->usage_limit && $invite->usage_count >= $invite->usage_limit) {
-                abort(403, 'Invite has been used too many times');
+                abort(403, __('auth.registration.invite_used'));
             }
 
             if ($invite->expires_at && $invite->expires_at->isPast()) {
-                abort(403, 'Invite has expired');
+                abort(403, __('auth.registration.invite_expired'));
             }
         }
 
@@ -170,7 +170,7 @@ class RegisterController extends Controller
 
                     if ($response['success'] !== true) {
                         Log::error('Captcha failed '.json_encode($response));
-                        $fail('Captcha verification failed, please try again.');
+                        $fail(__('auth.registration.captcha_failed'));
                     }
                 },
             ];
@@ -188,7 +188,7 @@ class RegisterController extends Controller
     protected function create(Request $request, bool $oauthRegistration = false): User
     {
         if (setting('general.disable_registrations', false)) {
-            abort(403, 'Registrations are disabled');
+            abort(403, __('auth.registration.disabled'));
         }
 
         $request->merge([
@@ -197,24 +197,24 @@ class RegisterController extends Controller
 
         if (setting('general.invite_only_registrations', false)) {
             if (!$request->has('invite') && !$request->has('invite_token')) {
-                abort(403, 'Registrations are invite only');
+                abort(403, __('auth.registration.invite_only'));
             }
 
             $invite = Invite::find($request->input('invite'));
             if (!$invite || !hash_equals($invite->token, base64_decode((string) $request->input('invite_token')))) {
-                abort(403, 'Invalid invite');
+                abort(403, __('auth.registration.invite_invalid'));
             }
 
             if ($invite->usage_limit && $invite->usage_count >= $invite->usage_limit) {
-                abort(403, 'Invite has been used too many times');
+                abort(403, __('auth.registration.invite_used'));
             }
 
             if ($invite->expires_at && $invite->expires_at->isPast()) {
-                abort(403, 'Invite has expired');
+                abort(403, __('auth.registration.invite_expired'));
             }
 
             if ($invite->email && $invite->email !== $request->input('email')) {
-                abort(403, 'Invite is for a different email address');
+                abort(403, __('auth.registration.invite_other_email'));
             }
 
             // Count the use in one statement, so the limit holds.
@@ -225,7 +225,7 @@ class RegisterController extends Controller
                     ->orWhereColumn('usage_count', '<', 'usage_limit'))
                 ->increment('usage_count');
 
-            abort_if($claimed === 0, 403, 'Invite has been used too many times');
+            abort_if($claimed === 0, 403, __('auth.registration.invite_used'));
         }
 
         // Take the form's fields only; the model's other columns are set by phpvms and by staff.

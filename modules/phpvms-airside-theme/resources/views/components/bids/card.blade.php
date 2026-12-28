@@ -9,8 +9,8 @@
     $flight = $row->flight;
     $stats = [
         ['label' => 'ETE', 'value' => $flight?->blockTime],
-        ['label' => 'Dist', 'value' => $flight?->distanceNm !== null ? $flight->distanceNm.'NM' : null],
-        ['label' => 'Aircraft', 'value' => $row->aircraft ? $row->aircraft->registration.' · '.$row->aircraft->icaoType : null],
+        ['label' => __('airside.bids.dist'), 'value' => $flight?->distanceNm !== null ? $flight->distanceNm.'NM' : null],
+        ['label' => __('common.aircraft'), 'value' => $row->aircraft ? $row->aircraft->registration.' · '.$row->aircraft->icaoType : null],
     ];
 @endphp
 <x-ts-card {{ $attributes->class('vms-bid-card') }}>
@@ -31,21 +31,21 @@
             @endif
 
             @if ($row->tourName)
-                <x-ts-badge color="primary" light sm>Tour{{ $row->tourLeg ? ' · Leg '.$row->tourLeg : '' }}</x-ts-badge>
+                <x-ts-badge color="primary" light sm>{{ $row->tourLeg ? __('airside.bids.tour_leg', ['leg' => $row->tourLeg]) : __('bids.tour') }}</x-ts-badge>
             @endif
         </div>
     </x-slot:header>
 
     <x-vms::ui.stats :items="$stats" :columns="3" />
     @if ($row->bid->aircraftReleased)
-        <x-ts-alert color="amber" light shadowless class="mt-2" role="status">Your aircraft was released. Pick another before generating a flight plan.</x-ts-alert>
+        <x-ts-alert color="amber" light shadowless class="mt-2" role="status">{{ __('airside.bids.aircraft_released') }}</x-ts-alert>
     @endif
     <p class="mt-2 text-xs">
         @if ($row->expiresAt)
             @php($expires = \Illuminate\Support\Carbon::parse($row->expiresAt)->utc())
-            Expires <time datetime="{{ $expires->toIso8601String() }}" x-data x-text="new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date($el.dateTime))">{{ $expires->format('M j, Y, g:i A') }} UTC</time>
+            {{ __('common.expires') }} <time datetime="{{ $expires->toIso8601String() }}" x-data x-text="new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date($el.dateTime))">{{ $expires->format('M j, Y, g:i A') }} UTC</time>
         @else
-            No expiry
+            {{ __('aircraft.no_expiry') }}
         @endif
     </p>
 
@@ -56,17 +56,17 @@
                     type="button"
                     sm
                     light
-                    data-prompt="{{ $row->tourName ? 'Cancelling this leg ends “'.$row->tourName.'”.' : 'Cancel this bid?' }}"
-                    data-confirm="{{ $row->tourName ? 'Cancel the tour' : 'Cancel bid' }}"
-                    data-keep="Keep"
+                    data-prompt="{{ $row->tourName ? __('airside.bids.cancel_leg_prompt', ['tour' => $row->tourName]) : __('airside.bids.cancel_bid_prompt') }}"
+                    data-confirm="{{ $row->tourName ? __('airside.bids.cancel_the_tour') : __('airside.bids.cancel_bid') }}"
+                    :data-keep="__('airside.bids.keep')"
                     x-on:click="$tsui.interaction('dialog').wireable($wire.$id).question($escapeHtml($el.dataset.prompt)).confirm($el.dataset.confirm, 'removeBid', @js($row->bid->flightId)).cancel($el.dataset.keep).send()"
-                >Cancel</x-ts-button>
+                >{{ __('common.cancel') }}</x-ts-button>
             @endif
 
             @if ($row->ofpUrl)
-                <x-ts-button :href="$row->ofpUrl" wire:navigate sm outline>View OFP</x-ts-button>
+                <x-ts-button :href="$row->ofpUrl" wire:navigate sm outline>{{ __('airside.ofp.view') }}</x-ts-button>
             @elseif ($row->canGenerateSimBrief)
-                <x-ts-button :href="route('frontend.ofp.planning', ['bid_id' => $row->bid->id])" wire:navigate sm outline>Generate OFP</x-ts-button>
+                <x-ts-button :href="route('frontend.ofp.planning', ['bid_id' => $row->bid->id])" wire:navigate sm outline>{{ __('airside.ofp.generate') }}</x-ts-button>
             @endif
 
             <x-render-hook :hook="new \App\Hooks\Slots\SlotBidRowActions($row->bid, $row->flight)" />

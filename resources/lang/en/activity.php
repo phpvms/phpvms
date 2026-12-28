@@ -17,4 +17,12 @@ return [
     'permalink' => 'Permalink',
     'previous'  => 'Previous',
     'next'      => 'Next',
+    'time_ago'  => [
+        'now'     => 'just now',
+        'minutes' => ':countm ago',
+        'hours'   => ':counth ago',
+        'days'    => ':countd ago',
+        'months'  => ':countmo ago',
+        'years'   => ':county ago',
+    ],
 ];
