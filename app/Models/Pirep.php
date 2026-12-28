@@ -405,37 +405,67 @@ class Pirep extends Model implements HoldsAircraft
         });
     }
 
+    /** Set by loadFields(), so a list does not query once for each PIREP */
+    protected ?Collection $loadedFields = null;
+
     /**
      * Get the pirep_fields and then the pirep_field_values and
      * merge them together. If a field value doesn't exist then add in a fake one
      */
     public function fields(): Attribute
     {
-        return Attribute::make(get: function ($_, $attrs) {
-            $custom_fields = PirepField::whereIn('pirep_source', [$this->source, PirepFieldSource::BOTH])->get();
-            $field_values = PirepFieldValue::where('pirep_id', $this->id)->orderBy(
-                'created_at',
-                'asc'
-            )->get();
+        return Attribute::make(get: fn (): Collection => $this->loadedFields ?? $this->mergeFields(
+            PirepField::whereIn('pirep_source', [$this->source, PirepFieldSource::BOTH])->get(),
+            PirepFieldValue::where('pirep_id', $this->id)->orderBy('created_at', 'asc')->get(),
+        ));
+    }
 
-            // Merge the field values into $fields
-            foreach ($custom_fields as $field) {
-                $has_value = $field_values->firstWhere('slug', $field->slug);
-                if (!$has_value) {
-                    $field_values->push(
-                        new PirepFieldValue([
-                            'pirep_id' => $this->id,
-                            'name'     => $field->name,
-                            'slug'     => $field->slug,
-                            'value'    => '',
-                            'source'   => PirepFieldSource::MANUAL,
-                        ])
-                    );
-                }
+    /**
+     * Load `fields` for a list of PIREPs in two queries
+     *
+     * @param Collection<int, Pirep> $pireps
+     */
+    public static function loadFields(Collection $pireps): void
+    {
+        $definitions = PirepField::all();
+        $values = PirepFieldValue::whereIn('pirep_id', $pireps->modelKeys())->orderBy('created_at', 'asc')->get()->groupBy('pirep_id');
+
+        foreach ($pireps as $pirep) {
+            // By value: a PIREP's source and a field's source are different enums
+            $sources = [$pirep->source?->value, PirepFieldSource::BOTH->value];
+
+            $pirep->loadedFields = $pirep->mergeFields(
+                $definitions->filter(fn (PirepField $field): bool => in_array($field->pirep_source?->value, $sources, true)),
+                new Collection($values->get($pirep->id)?->all() ?? []),
+            );
+        }
+    }
+
+    /**
+     * Add an empty value for each field that has none
+     *
+     * @param  Collection<int, PirepField>      $definitions
+     * @param  Collection<int, PirepFieldValue> $field_values
+     * @return Collection<int, PirepFieldValue>
+     */
+    private function mergeFields(Collection $definitions, Collection $field_values): Collection
+    {
+        foreach ($definitions as $field) {
+            $has_value = $field_values->firstWhere('slug', $field->slug);
+            if (!$has_value) {
+                $field_values->push(
+                    new PirepFieldValue([
+                        'pirep_id' => $this->id,
+                        'name'     => $field->name,
+                        'slug'     => $field->slug,
+                        'value'    => '',
+                        'source'   => PirepFieldSource::MANUAL,
+                    ])
+                );
             }
+        }
 
-            return $field_values;
-        });
+        return $field_values;
     }
 
     /**

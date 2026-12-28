@@ -43,6 +43,9 @@ class PirepSearchQuery
         return DB::connection()->getDriverName() === 'pgsql' ? 'ilike' : 'like';
     }
 
+    /**
+     * @return Builder<Pirep>
+     */
     public function build(SearchPirepsRequest $request): Builder
     {
         $query = Pirep::query()
