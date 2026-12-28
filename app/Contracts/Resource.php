@@ -40,7 +40,7 @@ class Resource extends JsonResource
      * @param  Request      $request
      * @return JsonResponse
      */
-    #[Override]
+    #[Override] // @pest-ignore-type
     public function toResponse($request)
     {
         return $this->resource instanceof AbstractPaginator
@@ -48,10 +48,14 @@ class Resource extends JsonResource
                     : parent::toResponse($request);
     }
 
-    #[Override]
+    /**
+     * @param  mixed                             $resource
+     * @return CustomAnonymousResourceCollection
+     */
+    #[Override] // @pest-ignore-type
     public static function collection($resource)
     {
-        return tap(new CustomAnonymousResourceCollection($resource, static::class), function ($collection): void {
+        return tap(new CustomAnonymousResourceCollection($resource, static::class), function (CustomAnonymousResourceCollection $collection): void {
             if (property_exists(static::class, 'preserveKeys')) {
                 // TODO: figure out what is this preserveKeys thing and whether we still need this
                 // @phpstan-ignore-next-line

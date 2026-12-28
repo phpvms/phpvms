@@ -16,6 +16,7 @@ use Carbon\CarbonInterface;
 use Flowframe\Trend\Trend;
 use Illuminate\Contracts\Database\Query\Expression;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
@@ -78,7 +79,7 @@ final readonly class FinanceReportQuery
             ->orderByRaw('CASE WHEN journal_transactions.currency = ? THEN 0 ELSE 1 END', [(string) setting('units.currency')])
             ->orderBy('journal_transactions.currency')
             ->pluck('currency')
-            ->map(fn ($currency): string => (string) $currency)
+            ->map(fn (?string $currency): string => (string) $currency)
             ->values()
             ->all();
     }
@@ -138,12 +139,12 @@ final readonly class FinanceReportQuery
             ->toBase()
             ->where('type', JournalType::AIRLINE)
             ->where('morphed_type', Airline::class)
-            ->when($this->airlineIds !== [], fn ($query) => $query->whereIn('morphed_id', $this->airlineIds))
-            ->when($this->currency !== null, fn ($query) => $query->where('currency', $this->currency))
+            ->when($this->airlineIds !== [], fn (QueryBuilder $query) => $query->whereIn('morphed_id', $this->airlineIds))
+            ->when($this->currency !== null, fn (QueryBuilder $query) => $query->where('currency', $this->currency))
             ->groupBy('currency')
             ->selectRaw('currency, COALESCE(SUM(balance), 0) as total')
             ->pluck('total', 'currency')
-            ->map(fn ($total): int => (int) $total)
+            ->map(fn (int|float|string $total): int => (int) $total)
             ->all();
 
         return $this->baseCurrencyFirst($balances);

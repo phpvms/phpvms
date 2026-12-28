@@ -21,7 +21,7 @@ class ManifestParser
     /**
      * Manifest file names, in lookup order. module.json is the legacy name.
      */
-    public const MANIFEST_FILES = ['manifest.json', 'module.json'];
+    public const array MANIFEST_FILES = ['manifest.json', 'module.json'];
 
     /**
      * The addon's manifest file. Null when there is none.

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Support;
 
 use GeoJson\Feature\Feature;
@@ -13,20 +15,17 @@ use GeoJson\Geometry\Point;
  */
 class GeoJson
 {
-    /**
-     * @var int
-     */
-    protected $counter;
+    protected int $counter = 0;
 
     /**
      * @var array [lon, lat] pairs
      */
-    protected $line_coords = [];
+    protected array $line_coords = [];
 
     /**
      * @var Feature[]
      */
-    protected $point_coords = [];
+    protected array $point_coords = [];
 
     /**
      * Add a point to the line + point collections. Silently drops rows whose
@@ -37,7 +36,7 @@ class GeoJson
      *
      * @param array $attrs Attributes of the Feature
      */
-    public function addPoint($lat, $lon, array $attrs): void
+    public function addPoint(mixed $lat, mixed $lon, array $attrs): void
     {
         if (!is_numeric($lat) || !is_numeric($lon)) {
             return;

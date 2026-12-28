@@ -17,6 +17,7 @@ use App\Models\User;
 use App\Support\Days;
 use App\Support\Units\Time;
 use Exception;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 
 class FlightService extends Service
@@ -178,7 +179,7 @@ class FlightService extends Service
         $userSubfleets = $user->allowedSubfleets()->pluck('id')->all();
 
         $userFlights = Flight::query()
-            ->whereHas('subfleets', static function ($query) use ($userSubfleets): void {
+            ->whereHas('subfleets', static function (Builder $query) use ($userSubfleets): void {
                 $query->whereIn('subfleets.id', $userSubfleets);
             })
             ->pluck('id')
@@ -228,7 +229,7 @@ class FlightService extends Service
             $value = $flight->{$column};
 
             if (in_array($value, [null, '', '0'], true)) {
-                $query->where(function ($q) use ($column): void {
+                $query->where(function (Builder $q) use ($column): void {
                     $q->whereNull($column)
                         ->orWhere($column, '')
                         ->orWhere($column, 0);
@@ -242,7 +243,7 @@ class FlightService extends Service
             $value = $flight->{$column};
 
             if (in_array($value, [null, '', 0, '0'], true)) {
-                $query->where(function ($q) use ($column): void {
+                $query->where(function (Builder $q) use ($column): void {
                     $q->whereNull($column)
                         ->orWhere($column, 0);
                 });

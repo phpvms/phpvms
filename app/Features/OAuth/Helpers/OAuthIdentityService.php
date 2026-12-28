@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Models\UserIdentity;
 use App\Models\UserOAuthToken;
 use App\Services\UserService;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -132,7 +133,7 @@ final readonly class OAuthIdentityService
         $hasOtherLogin = UserIdentity::query()
             ->where('user_id', $user->id)
             ->where('connection_id', '!=', $connection->connection_id)
-            ->whereHas('connection', static fn ($query) => $query
+            ->whereHas('connection', static fn (Builder $query) => $query
                 ->where('enabled', true)
                 ->where('login_enabled', true))
             ->with('connection')

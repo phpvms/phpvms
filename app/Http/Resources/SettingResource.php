@@ -16,7 +16,7 @@ use Override;
 class SettingResource extends Resource
 {
     #[Override]
-    public function toArray($request)
+    public function toArray($request): array
     {
         $definition = $this->resource;
 

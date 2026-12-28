@@ -29,17 +29,15 @@ class UserPending extends Notification implements ShouldQueue
         return __('notifications.mail.user_pending.subject');
     }
 
-    public function via($notifiable): array
+    public function via(object $notifiable): array
     {
         return ['mail'];
     }
 
     /**
      * Get the array representation of the notification.
-     *
-     * @param mixed $notifiable
      */
-    public function toArray($notifiable): array
+    public function toArray(object $notifiable): array
     {
         return [
             'user_id' => $this->user->id,

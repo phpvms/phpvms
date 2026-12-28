@@ -7,6 +7,7 @@ namespace App\Http\Requests\RouteForge;
 use App\Contracts\FormRequest;
 use App\Enums\FlightType;
 use App\Models\FlightBundle;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Validation\Rule;
 use Override;
 
@@ -67,7 +68,7 @@ abstract class BaseRouteForgeBatchRequest extends FormRequest
             'subfleet_ids.*' => [
                 'integer',
                 Rule::exists('subfleets', 'id')->where(
-                    fn ($q) => $q->where('airline_id', $this->input('airline_id'))
+                    fn (Builder $q) => $q->where('airline_id', $this->input('airline_id'))
                 ),
             ],
 
@@ -227,7 +228,7 @@ abstract class BaseRouteForgeBatchRequest extends FormRequest
             $values = $this->input($field);
             if (is_array($values)) {
                 $merge[$field] = array_map(
-                    fn ($v): mixed => is_string($v) ? trim($v) : $v,
+                    fn (mixed $v): mixed => is_string($v) ? trim($v) : $v,
                     $values,
                 );
             }

@@ -10,17 +10,11 @@ use Stringable;
 
 class Time implements Arrayable, Stringable
 {
-    /**
-     * @var float|int
-     */
-    public $hours;
+    public int|float $hours;
 
-    /**
-     * @var int
-     */
-    public $minutes;
+    public int $minutes;
 
-    public static function init($minutes, $hours): self
+    public static function init(int|float|string|null $minutes, int|float|string|null $hours): self
     {
         return new self($minutes, $hours);
     }
@@ -29,7 +23,7 @@ class Time implements Arrayable, Stringable
      * Pass just minutes to figure out how many hours
      * Or both hours and minutes
      */
-    public function __construct($minutes, $hours = null)
+    public function __construct(int|float|string|null $minutes, int|float|string|null $hours = null)
     {
         $minutes = (int) $minutes;
 
@@ -80,7 +74,7 @@ class Time implements Arrayable, Stringable
     /**
      * @param int $minutes
      */
-    public static function minutesToTimeParts($minutes): array
+    public static function minutesToTimeParts(int|float|string|null $minutes): array
     {
         $hours = floor($minutes / 60);
         $minutes %= 60;
@@ -88,7 +82,7 @@ class Time implements Arrayable, Stringable
         return ['h' => $hours, 'm' => $minutes];
     }
 
-    public static function minutesToTimeString($minutes): string
+    public static function minutesToTimeString(int|float|string|null $minutes): string
     {
         $hm = self::minutesToTimeParts($minutes);
 
@@ -103,7 +97,7 @@ class Time implements Arrayable, Stringable
      *
      * @throws Exception
      */
-    public static function secondsToTimeParts($seconds): array
+    public static function secondsToTimeParts(int|float|string $seconds): array
     {
         $dtF = new DateTimeImmutable('@0', new DateTimeZone('UTC'));
         $dtT = new DateTimeImmutable('@'.$seconds, new DateTimeZone('UTC'));
@@ -121,12 +115,11 @@ class Time implements Arrayable, Stringable
     /**
      * Convert seconds to HH MM format
      *
-     * @param int  $seconds
-     * @param bool $incl_sec
+     * @param int $seconds
      *
      * @throws Exception
      */
-    public static function secondsToTimeString($seconds, $incl_sec = false): string
+    public static function secondsToTimeString(int|float|string $seconds, bool $incl_sec = false): string
     {
         $hms = self::secondsToTimeParts($seconds);
         $format = $hms['h'].'h '.$hms['m'].'m';
@@ -137,7 +130,7 @@ class Time implements Arrayable, Stringable
         return $format;
     }
 
-    public static function minutesToSeconds($minutes): int|float
+    public static function minutesToSeconds(int|float|string|null $minutes): int|float
     {
         return $minutes * 60;
     }
@@ -145,7 +138,7 @@ class Time implements Arrayable, Stringable
     /**
      * Convert the seconds to minutes and then round it up
      */
-    public static function secondsToMinutes($seconds): float
+    public static function secondsToMinutes(int|float|string|null $seconds): float
     {
         return ceil($seconds / 60);
     }
@@ -153,7 +146,7 @@ class Time implements Arrayable, Stringable
     /**
      * Convert hours to minutes. Pretty complex
      */
-    public static function minutesToHours($minutes): int|float
+    public static function minutesToHours(int|float|string|null $minutes): int|float
     {
         return $minutes / 60;
     }

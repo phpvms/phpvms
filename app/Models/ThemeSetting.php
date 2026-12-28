@@ -116,7 +116,7 @@ class ThemeSetting extends Model
      * @return Builder<static>
      */
     #[Override]
-    protected function setKeysForSaveQuery($query)
+    protected function setKeysForSaveQuery($query): Builder
     {
         return $query
             ->where('theme', $this->getOriginal('theme') ?? $this->theme)
@@ -128,7 +128,7 @@ class ThemeSetting extends Model
      * @return Builder<static>
      */
     #[Override]
-    protected function setKeysForSelectQuery($query)
+    protected function setKeysForSelectQuery($query): Builder
     {
         return $this->setKeysForSaveQuery($query);
     }

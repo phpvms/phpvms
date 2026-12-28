@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Support;
 
 use GuzzleHttp\Client as GuzzleClient;
@@ -33,7 +35,7 @@ class HttpClient
      *
      * @throws GuzzleException
      */
-    public function get($uri, array $opts = [])
+    public function get(string $uri, array $opts = []): mixed
     {
         $opts = array_merge([
             'connect_timeout' => 2, // wait two seconds by default
@@ -54,7 +56,7 @@ class HttpClient
     /**
      * @throws GuzzleException
      */
-    public function post($uri, $body, array $opts = []): mixed
+    public function post(string $uri, mixed $body, array $opts = []): mixed
     {
         $opts = array_merge([
             'connect_timeout'    => 2,
@@ -76,7 +78,7 @@ class HttpClient
     /**
      * @throws GuzzleException
      */
-    public function form_post($uri, $body, array $opts = []): mixed
+    public function form_post(string $uri, array $body, array $opts = []): mixed
     {
         $opts = array_merge([
             'connect_timeout' => 2,
@@ -101,7 +103,7 @@ class HttpClient
      *
      * @return string
      */
-    public function download($uri, $local_path)
+    public function download(string $uri, ?string $local_path): mixed
     {
         $opts = [];
         if ($local_path !== null) {

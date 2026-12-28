@@ -1,12 +1,14 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Exceptions;
 
 use App\Models\Aircraft;
 
 class AircraftNotAvailable extends AbstractHttpException
 {
-    public const MESSAGE = 'The aircraft is not available for flight';
+    public const string MESSAGE = 'The aircraft is not available for flight';
 
     public function __construct(
         private readonly Aircraft $aircraft

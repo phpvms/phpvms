@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support;
 
+use Igaster\LaravelTheme\Theme;
 use Igaster\LaravelTheme\Themes as BaseThemes;
 use Override;
 use RuntimeException;
@@ -25,7 +26,7 @@ class Themes extends BaseThemes
     private const string FALLBACK = 'seven';
 
     #[Override]
-    public function set($themeName)
+    public function set($themeName): Theme
     {
         $theme = parent::set($themeName);
 

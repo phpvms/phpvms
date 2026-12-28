@@ -51,6 +51,6 @@ final class FilterBriefingTimeline extends FilterHook
             return false;
         }
 
-        return array_all($value, fn ($item): bool => $item instanceof BriefingTimelineItemData);
+        return array_all($value, fn (mixed $item): bool => $item instanceof BriefingTimelineItemData);
     }
 }

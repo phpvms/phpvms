@@ -18,7 +18,7 @@ class ICAO
      *
      * @throws Exception
      */
-    public static function createHexCode($country = null): string
+    public static function createHexCode(?string $country = null): string
     {
         $bytes = random_bytes(4);
 

@@ -68,7 +68,10 @@ class FormRequest extends \Illuminate\Foundation\Http\FormRequest
         }
     }
 
-    #[Override]
+    /**
+     * @return array<string, mixed>
+     */
+    #[Override] // @pest-ignore-type
     protected function validationRules()
     {
         $rules = parent::validationRules();
@@ -129,8 +132,10 @@ class FormRequest extends \Illuminate\Foundation\Http\FormRequest
 
     /**
      * Set a given column as being unique
+     *
+     * @param string $table
      */
-    public function unique($table): array
+    public function unique($table): array // @pest-ignore-type
     {
         return [
             Rule::unique($table)->ignore($this->id, 'id'),

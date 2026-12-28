@@ -54,7 +54,7 @@ class Days
     public static function labels(): array
     {
         return collect(static::$labels)
-            ->mapWithKeys(fn ($label, $value): array => [$value => __($label)])
+            ->mapWithKeys(fn (string $label, int $value): array => [$value => __($label)])
             ->toArray();
     }
 

@@ -99,7 +99,7 @@ class Rank extends Model
         'manual_base_pay_rate' => 'nullable|numeric',
     ];
 
-    public $sortable = [
+    public array $sortable = [
         'id',
         'name',
         'hours',
@@ -125,7 +125,7 @@ class Rank extends Model
     public function imageUrl(): Attribute
     {
         return Attribute::make(
-            get: function ($value): ?string {
+            get: function (?string $value): ?string {
                 $url = $this->assetUrl();
 
                 if ($url !== null) {

@@ -20,6 +20,7 @@ use Filament\Facades\Filament;
 use Filament\Livewire\DatabaseNotifications;
 use Filament\Livewire\Notifications;
 use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\Response;
 use Throwable;
 
 /**
@@ -48,7 +49,7 @@ class AdminGate implements Middleware
 
     public function __construct(private readonly RequestSiteState $state) {}
 
-    public function handle(Request $request, Closure $next)
+    public function handle(Request $request, Closure $next): Response
     {
         $user = Filament::auth()->user();
 

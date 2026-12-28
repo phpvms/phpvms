@@ -20,7 +20,7 @@ class UserRankChanged extends Notification implements ShouldQueue
      */
     public function __construct(private readonly User $user) {}
 
-    public function via($notifiable): array
+    public function via(object $notifiable): array
     {
         return ['discord'];
     }
@@ -29,7 +29,7 @@ class UserRankChanged extends Notification implements ShouldQueue
      * Send a Discord notification. The destination comes from the notifiable,
      * so this only builds content.
      */
-    public function toDiscord($notifiable): DiscordMessage
+    public function toDiscord(object $notifiable): DiscordMessage
     {
         $user = $this->user;
 
@@ -53,10 +53,8 @@ class UserRankChanged extends Notification implements ShouldQueue
 
     /**
      * Get the array representation of the notification.
-     *
-     * @param mixed $notifiable
      */
-    public function toArray($notifiable): array
+    public function toArray(object $notifiable): array
     {
         return [
             'user_id' => $this->user->id,

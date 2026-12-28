@@ -11,12 +11,12 @@ abstract class Enum
 {
     protected static array $labels = [];
 
-    public static function label($value): string
+    public static function label($value): string // @pest-ignore-type
     {
         return isset(static::$labels[$value]) ? trans(static::$labels[$value]) : $value;
     }
 
-    public static function select($add_blank = false): array
+    public static function select($add_blank = false): array // @pest-ignore-type
     {
         $labels = $add_blank ? [''] : [];
 

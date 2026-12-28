@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Exceptions;
 
 use App\Models\Aircraft;
@@ -7,7 +9,7 @@ use App\Models\User;
 
 class AircraftPermissionDenied extends AbstractHttpException
 {
-    public const MESSAGE = 'User is not allowed to fly this aircraft';
+    public const string MESSAGE = 'User is not allowed to fly this aircraft';
 
     public function __construct(
         private readonly User $user,

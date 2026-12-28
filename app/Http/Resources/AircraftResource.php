@@ -15,7 +15,7 @@ use Override;
 class AircraftResource extends Resource
 {
     #[Override]
-    public function toArray(Request $request)
+    public function toArray(Request $request): array
     {
         $res = parent::toArray($request);
         $res = $this->withAircraftIcaos($res, $this->resource);

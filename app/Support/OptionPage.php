@@ -27,7 +27,7 @@ final class OptionPage
             ->offset(($page - 1) * $perPage)
             ->limit($perPage + 1)
             ->get()
-            ->map(fn ($model): array => [
+            ->map(fn (Model $model): array => [
                 'value' => $model->getKey(),
                 'label' => (string) $label($model),
             ])

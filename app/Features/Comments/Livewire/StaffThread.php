@@ -9,6 +9,7 @@ use App\Models\Pirep;
 use App\Models\PirepComment;
 use App\Models\User;
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
@@ -55,7 +56,7 @@ class StaffThread extends Component
             'comments' => PirepComment::query()
                 ->where('pirep_id', $pirep->id)
                 // No foreign key: an author without PIREPs is deleted outright and leaves the row behind
-                ->with(['user' => fn ($query) => $query->withTrashed()->withDefault(['name' => 'Deleted User', 'email' => ''])->with('airline')])
+                ->with(['user' => fn (BelongsTo $query) => $query->withTrashed()->withDefault(['name' => 'Deleted User', 'email' => ''])->with('airline')])
                 ->oldest()
                 ->orderBy('id')
                 ->get(),

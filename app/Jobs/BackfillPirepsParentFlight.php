@@ -12,6 +12,7 @@ use App\Models\Subfleet;
 use App\Services\PirepArchiveService;
 use App\Services\PirepArchiveSources;
 use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Log;
 use RuntimeException;
@@ -31,7 +32,7 @@ class BackfillPirepsParentFlight implements ShouldQueue
     /**
      * @var array<int, PirepState>
      */
-    public const FILED_STATES = [
+    public const array FILED_STATES = [
         PirepState::ACCEPTED,
     ];
 
@@ -48,7 +49,7 @@ class BackfillPirepsParentFlight implements ShouldQueue
         Pirep::whereIn('state', self::FILED_STATES)
             ->whereDoesntHave('metadata')
             ->with('simbrief')
-            ->chunkById(500, function ($pireps) use ($archiveService, &$failedIds): void {
+            ->chunkById(500, function (Collection $pireps) use ($archiveService, &$failedIds): void {
                 $flightIds = $pireps->pluck('flight_id')->filter()->unique()->all();
                 $aircraftIds = $pireps->pluck('aircraft_id')->filter()->unique()->all();
 

@@ -66,7 +66,7 @@ class Typerating extends Model
         'image_url'   => 'nullable',
     ];
 
-    public $sortable = [
+    public array $sortable = [
         'id',
         'name',
         'type',

@@ -111,7 +111,7 @@ class Award extends Model
         'active'           => 'nullable',
     ];
 
-    public $sortable = [
+    public array $sortable = [
         'id',
         'name',
         'description',

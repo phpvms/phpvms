@@ -13,6 +13,8 @@ use App\Contracts\Model;
 use App\Support\Money;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Support\Carbon;
 use InvalidArgumentException;
 use UnexpectedValueException;
@@ -45,7 +47,7 @@ class Ledger extends Model
 {
     public $table = 'ledgers';
 
-    public function journals()
+    public function journals(): HasMany
     {
         return $this->hasMany(Journal::class);
     }
@@ -53,7 +55,7 @@ class Ledger extends Model
     /**
      * Get all of the posts for the country.
      */
-    public function journal_transctions()
+    public function journal_transctions(): HasManyThrough
     {
         return $this->hasManyThrough(JournalTransaction::class, Journal::class);
     }

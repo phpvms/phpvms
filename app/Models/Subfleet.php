@@ -133,7 +133,7 @@ class Subfleet extends Model
 
     public $table = 'subfleets';
 
-    public $sortable = [
+    public array $sortable = [
         'id',
         'airline_id',
         'hub_id',
@@ -144,7 +144,7 @@ class Subfleet extends Model
     public function type(): Attribute
     {
         return Attribute::make(
-            set: fn ($type): string|array => str_replace([' ', ','], ['-', ''], $type)
+            set: fn (?string $type): string => str_replace([' ', ','], ['-', ''], $type)
         );
     }
 

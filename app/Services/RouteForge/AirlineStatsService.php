@@ -41,7 +41,7 @@ final class AirlineStatsService
             ->whereNotNull('hub_id')
             ->distinct()
             ->pluck('hub_id')
-            ->map(static fn ($id): string => (string) $id)
+            ->map(static fn (int|string $id): string => (string) $id)
             ->values()
             ->all();
 

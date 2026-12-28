@@ -32,7 +32,7 @@ class AwardRule extends Model
      * Constraint-name prefix marking a rule as a reference to an
      * `award_snippets` row, e.g. `snippet:active-pilot`.
      */
-    public const SNIPPET_PREFIX = 'snippet:';
+    public const string SNIPPET_PREFIX = 'snippet:';
 
     public $table = 'award_rules';
 

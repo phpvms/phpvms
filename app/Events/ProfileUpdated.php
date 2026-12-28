@@ -16,21 +16,7 @@ class ProfileUpdated
     use SerializesModels;
 
     /**
-     * @var User
-     */
-    public $user;
-
-    /**
-     * @var bool
-     */
-    public $avatarUpdated;
-
-    /**
      * Create a new event instance.
      */
-    public function __construct(User $user, bool $avatarUpdated)
-    {
-        $this->user = $user;
-        $this->avatarUpdated = $avatarUpdated;
-    }
+    public function __construct(public User $user, public bool $avatarUpdated) {}
 }

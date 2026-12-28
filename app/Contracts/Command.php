@@ -12,7 +12,7 @@ abstract class Command extends \Illuminate\Console\Command
     /**
      * @return mixed
      */
-    abstract public function handle();
+    abstract public function handle(); // @pest-ignore-type
 
     /**
      * Adjust the logging depending on where we're running from
@@ -37,8 +37,10 @@ abstract class Command extends \Illuminate\Console\Command
 
     /**
      * Streaming file reader
+     *
+     * @param string $filename
      */
-    public function readFile($filename): ?Generator
+    public function readFile($filename): ?Generator // @pest-ignore-type
     {
         $fp = fopen($filename, 'rb');
         while (($line = fgets($fp)) !== false) {

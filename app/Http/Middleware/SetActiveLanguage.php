@@ -7,6 +7,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\App;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 class SetActiveLanguage
 {
@@ -16,7 +17,7 @@ class SetActiveLanguage
      * @param  Closure(Request):((Response|RedirectResponse)) $next
      * @return Response|RedirectResponse
      */
-    public function handle(Request $request, Closure $next)
+    public function handle(Request $request, Closure $next): SymfonyResponse
     {
         if ((setting('general.auto_language_detection', false) && !$request->hasCookie('lang'))) {
             $preferredLanguage = $request->getPreferredLanguage(array_keys(config('phpvms.languages')));

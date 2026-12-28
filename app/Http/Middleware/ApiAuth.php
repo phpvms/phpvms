@@ -15,6 +15,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 use Laravel\Passport\TransientToken;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 /**
  * Composite API authentication.
@@ -37,10 +38,8 @@ class ApiAuth implements Middleware
 {
     /**
      * Handle an incoming request.
-     *
-     * @return mixed
      */
-    public function handle(Request $request, Closure $next)
+    public function handle(Request $request, Closure $next): SymfonyResponse
     {
         // 1. Prefer Passport, but only when an actual bearer token is present.
         //    Resolving the `api` guard builds Passport's OAuth resource server
@@ -79,10 +78,8 @@ class ApiAuth implements Middleware
 
     /**
      * Apply the shared state gate, bind the user to the request, and continue.
-     *
-     * @return mixed
      */
-    private function authenticate(Request $request, Closure $next, User $user)
+    private function authenticate(Request $request, Closure $next, User $user): SymfonyResponse
     {
         if (!BlockedUserResponse::canSignIn($user)) {
             return $this->unauthorized('User is not ACTIVE, please contact an administrator');

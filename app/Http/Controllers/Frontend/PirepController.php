@@ -33,6 +33,7 @@ use App\Support\Units\Time;
 use Closure;
 use Exception;
 use Illuminate\Auth\AuthenticationException;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -105,11 +106,11 @@ class PirepController extends Controller
 
         // Support retrieval of deleted relationships
         $with = [
-            'aircraft'    => fn ($query) => $query->withTrashed(),
-            'airline'     => fn ($query) => $query->withTrashed(),
-            'arr_airport' => fn ($query) => $query->withTrashed(),
+            'aircraft'    => fn (Relation $query) => $query->withTrashed(),
+            'airline'     => fn (Relation $query) => $query->withTrashed(),
+            'arr_airport' => fn (Relation $query) => $query->withTrashed(),
             'comments',
-            'dpt_airport' => fn ($query) => $query->withTrashed(),
+            'dpt_airport' => fn (Relation $query) => $query->withTrashed(),
             'fares',
         ];
 
@@ -160,15 +161,15 @@ class PirepController extends Controller
         $with = [
             'acars_logs',
             'field_values', // the `fields` accessor (custom PIREP fields) needs this loaded
-            'aircraft'    => fn ($query) => $query->withTrashed()->with(['airline' => fn ($query) => $query->withTrashed()]),
-            'airline'     => fn ($query) => $query->withTrashed()->with('journal'),
-            'arr_airport' => fn ($query) => $query->withTrashed(),
+            'aircraft'    => fn (Relation $query) => $query->withTrashed()->with(['airline' => fn (Relation $query) => $query->withTrashed()]),
+            'airline'     => fn (Relation $query) => $query->withTrashed()->with('journal'),
+            'arr_airport' => fn (Relation $query) => $query->withTrashed(),
             'comments',
-            'dpt_airport' => fn ($query) => $query->withTrashed(),
+            'dpt_airport' => fn (Relation $query) => $query->withTrashed(),
             'fares',
             'simbrief',
             'transactions',
-            'user' => fn ($query) => $query->withTrashed()->with(['rank' => fn ($query) => $query->withTrashed()]),
+            'user' => fn (Relation $query) => $query->withTrashed()->with(['rank' => fn (Relation $query) => $query->withTrashed()]),
         ];
 
         $pirep = Pirep::with($with)->find($id);

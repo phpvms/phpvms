@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Notifications\Messages\PilotIdRangeUtilization;
 use App\Services\KvpService;
 use Filament\Notifications\Notification;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification as NotificationFacade;
 
@@ -77,7 +78,7 @@ class CheckPilotIdRange extends Listener
      * UserService's taken-set semantics: active users always, trashed users too
      * unless `pilots.id_reuse_deleted` is on.
      */
-    private function takenPilotIdsInRangeQuery(int $floor, int $ceil)
+    private function takenPilotIdsInRangeQuery(int $floor, int $ceil): Builder
     {
         $query = User::query();
 
@@ -90,7 +91,7 @@ class CheckPilotIdRange extends Listener
 
     private function notifySuperAdmins(int $taken, int $rangeSize, float $utilization, int $floor, int $ceil): void
     {
-        $admins = User::whereHas('roles', function ($query): void {
+        $admins = User::whereHas('roles', function (Builder $query): void {
             $query->where('name', Role::superAdminName());
         })->get();
 

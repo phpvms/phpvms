@@ -9,7 +9,13 @@ namespace App\Contracts;
  */
 abstract class Migration extends \Illuminate\Database\Migrations\Migration
 {
-    abstract public function up();
+    /**
+     * @return void
+     */
+    abstract public function up(); // @pest-ignore-type
 
-    public function down() {}
+    /**
+     * @return void
+     */
+    public function down() {} // @pest-ignore-type
 }

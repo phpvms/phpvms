@@ -30,6 +30,7 @@ use Exception;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Query\JoinClause;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -91,7 +92,7 @@ class UserService extends Service
         ?bool $only_public_fields = null,
         bool $with_internal_fields = false,
     ): Collection {
-        $fields = UserField::when(!$with_internal_fields, fn ($query) => $query->where('internal', false));
+        $fields = UserField::when(!$with_internal_fields, fn (Builder $query) => $query->where('internal', false));
 
         if (is_bool($only_public_fields)) {
             $fields = $fields->where(['private' => !$only_public_fields]);
@@ -100,7 +101,7 @@ class UserService extends Service
         $fields = $fields->get();
         $user->loadMissing('fields.field');
 
-        return $fields->map(function (UserField $field, $_) use ($user): UserField {
+        return $fields->map(function (UserField $field, int $_) use ($user): UserField {
             foreach ($user->fields as $userFieldValue) {
                 if ($userFieldValue->field->slug === $field->slug) {
                     $field->value = $userFieldValue->value;
@@ -248,7 +249,7 @@ class UserService extends Service
         $table = new User()->getTable();
 
         $query = DB::table($table.' as u1')
-            ->leftJoin($table.' as u2', function ($join) use ($reuseDeleted): void {
+            ->leftJoin($table.' as u2', function (JoinClause $join) use ($reuseDeleted): void {
                 $join->on('u2.pilot_id', '=', DB::raw('u1.pilot_id + 1'));
 
                 if ($reuseDeleted) {
@@ -302,7 +303,7 @@ class UserService extends Service
     /**
      * Base query over users whose pilot_id counts as "taken", per `pilots.id_reuse_deleted`.
      */
-    private function takenPilotIdsQuery(bool $reuseDeleted)
+    private function takenPilotIdsQuery(bool $reuseDeleted): Builder
     {
         $query = User::query();
 
@@ -430,7 +431,7 @@ class UserService extends Service
      * currently active users. If the user doesn't have a PIREP, then the creation date
      * of the user record is used to determine the difference
      */
-    public function findUsersOnLeave()
+    public function findUsersOnLeave(): Collection|array
     {
         $leave_days = setting('pilots.auto_leave_days');
         if ($leave_days === 0) {
@@ -440,7 +441,7 @@ class UserService extends Service
         $date = Carbon::now('UTC');
         $users = User::where('state', UserState::ACTIVE)->get();
 
-        return $users->filter(function (User $user, $i) use ($date, $leave_days): bool {
+        return $users->filter(function (User $user, int $i) use ($date, $leave_days): bool {
             // If any role for this user has the "disable_activity_check" feature activated, skip this user
             foreach ($user->roles()->get() as $role) {
                 /** @var Role $role */
@@ -462,7 +463,7 @@ class UserService extends Service
      * Change the user's state. PENDING to ACCEPTED, etc
      * Send out an email
      */
-    public function changeUserState(User $user, $old_state): User
+    public function changeUserState(User $user, UserState $old_state): User
     {
         if ($user->state === $old_state) {
             return $user;

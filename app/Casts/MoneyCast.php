@@ -13,11 +13,10 @@ class MoneyCast implements CastsAttributes
     /**
      * Transform the attribute from the underlying model values.
      *
-     * @param  Model $model
-     * @param  mixed $value
-     * @return mixed
+     * @param Model $model
+     * @param mixed $value
      */
-    public function get($model, string $key, $value, array $attributes)
+    public function get($model, string $key, $value, array $attributes): mixed
     {
         if ($value instanceof Money) {
             return $value;

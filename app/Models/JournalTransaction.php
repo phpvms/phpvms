@@ -80,10 +80,7 @@ class JournalTransaction extends Model
         return $this->belongsTo(Journal::class);
     }
 
-    /**
-     * @param string $currency
-     */
-    public function setCurrency($currency): void
+    public function setCurrency(string $currency): void
     {
         $this->currency = $currency;
     }

@@ -7,6 +7,7 @@ use App\Enums\PirepPhase;
 use App\Models\Acars;
 use App\Models\Pirep;
 use App\Models\PirepEvent;
+use App\Models\PirepFieldValue;
 use DateTimeInterface;
 use Illuminate\Support\Collection;
 
@@ -103,7 +104,7 @@ class PerformanceChartService
 
         if ($cruiseAltitude === null) {
             $alts = $samples
-                ->map(fn ($s): ?float => $s->altitude_msl !== null ? (float) $s->altitude_msl : null)
+                ->map(fn (Acars $s): ?float => $s->altitude_msl !== null ? (float) $s->altitude_msl : null)
                 ->filter(fn (?float $v): bool => $v !== null)
                 ->all();
 
@@ -170,14 +171,14 @@ class PerformanceChartService
     private function buildLandingBlock(Pirep $pirep): ?array
     {
         $fields = $pirep->field_values
-            ->mapWithKeys(fn ($f): array => [strtolower((string) $f->name) => $f->value]);
+            ->mapWithKeys(fn (PirepFieldValue $f): array => [strtolower((string) $f->name) => $f->value]);
 
         if ($fields->isEmpty()) {
             return null;
         }
 
         $get = fn (string $needle): ?string => $fields
-            ->first(fn ($_v, $k): bool => str_contains($k, $needle));
+            ->first(fn (mixed $_v, string $k): bool => str_contains($k, $needle));
 
         $departure = [
             'runway'            => $get('departure runway'),
@@ -345,20 +346,20 @@ class PerformanceChartService
         // shows touchdown / arrival even when (count - 1) is not divisible by
         // step. Index 0 is already preserved by the modulo (0 % step === 0).
         return $samples->values()
-            ->filter(fn ($_, int $i): bool => $i % $step === 0 || $i === $lastIndex)
+            ->filter(fn (Acars $_, int $i): bool => $i % $step === 0 || $i === $lastIndex)
             ->values();
     }
 
     /** @return array{data: array<int, array{0: int, 1: float|null}>, min: float, max: float, avg_cruise: float|null} */
     private function altitudeSeries(Collection $samples): array
     {
-        $points = $samples->map(fn ($s): array => [$this->ts($s), $s->altitude_msl])->all();
-        $alts = array_filter(array_column($points, 1), fn ($v): bool => $v !== null);
+        $points = $samples->map(fn (Acars $s): array => [$this->ts($s), $s->altitude_msl])->all();
+        $alts = array_filter(array_column($points, 1), fn (int|float|null $v): bool => $v !== null);
 
         return [
             'data'       => $points,
-            'min'        => $alts === [] ? 0.0 : (float) min($alts),
-            'max'        => $alts === [] ? 0.0 : (float) max($alts),
+            'min'        => $alts === [] ? 0.0 : min($alts),
+            'max'        => $alts === [] ? 0.0 : max($alts),
             'avg_cruise' => null, // populated when phase detection runs
         ];
     }
@@ -366,13 +367,13 @@ class PerformanceChartService
     /** @return array{gs: array<int, array{0: int, 1: int|null}>, ias: array<int, array{0: int, 1: int|null}>, gs_max: int} */
     private function speedSeries(Collection $samples): array
     {
-        $gs = $samples->map(fn ($s): array => [$this->ts($s), $s->gs])->all();
-        $ias = $samples->map(fn ($s): array => [$this->ts($s), $s->ias])->all();
+        $gs = $samples->map(fn (Acars $s): array => [$this->ts($s), $s->gs])->all();
+        $ias = $samples->map(fn (Acars $s): array => [$this->ts($s), $s->ias])->all();
 
         return [
             'gs'     => $gs,
             'ias'    => $ias,
-            'gs_max' => (int) max(0, ...array_filter(array_column($gs, 1))),
+            'gs_max' => max(0, ...array_filter(array_column($gs, 1))),
         ];
     }
 
@@ -380,8 +381,8 @@ class PerformanceChartService
     private function fuelSeries(Collection $samples): array
     {
         // Preserve legitimate zero-fuel samples — `$s->fuel ? ... : null` would drop them.
-        $points = $samples->map(fn ($s): array => [$this->ts($s), $s->fuel->toUnit('lbs') !== null ? (float) $s->fuel->toUnit('lbs') : null])->all();
-        $flows = array_filter($samples->pluck('fuel_flow')->all(), fn ($v): bool => $v !== null);
+        $points = $samples->map(fn (Acars $s): array => [$this->ts($s), $s->fuel->toUnit('lbs') !== null ? (float) $s->fuel->toUnit('lbs') : null])->all();
+        $flows = array_filter($samples->pluck('fuel_flow')->all(), fn (int|float|null $v): bool => $v !== null);
 
         return [
             'data'     => $points,
@@ -392,13 +393,13 @@ class PerformanceChartService
     /** @return array{data: array<int, array{0: int, 1: float|null}>, max_climb: float, max_descent: float} */
     private function vsSeries(Collection $samples): array
     {
-        $points = $samples->map(fn ($s): array => [$this->ts($s), $s->vs])->all();
-        $vs = array_filter(array_column($points, 1), fn ($v): bool => $v !== null);
+        $points = $samples->map(fn (Acars $s): array => [$this->ts($s), $s->vs])->all();
+        $vs = array_filter(array_column($points, 1), fn (int|float|null $v): bool => $v !== null);
 
         return [
             'data'        => $points,
-            'max_climb'   => $vs === [] ? 0.0 : (float) max($vs),
-            'max_descent' => $vs === [] ? 0.0 : (float) min($vs),
+            'max_climb'   => $vs === [] ? 0.0 : max($vs),
+            'max_descent' => $vs === [] ? 0.0 : min($vs),
         ];
     }
 
@@ -438,12 +439,12 @@ class PerformanceChartService
      */
     private function detectPhases(Pirep $pirep, Collection $samples): array
     {
-        $hasRealStatus = $samples->contains(fn ($s): bool => $s->status !== null && $s->status !== 'SCH');
+        $hasRealStatus = $samples->contains(fn (Acars $s): bool => $s->status !== null && $s->status !== 'SCH');
 
         if ($hasRealStatus) {
             return $this->collapseToPhases(
                 $samples,
-                fn ($s): string => (string) ($s->status ?? 'SCH'),
+                fn (Acars $s): string => (string) ($s->status ?? 'SCH'),
             );
         }
 
@@ -551,7 +552,7 @@ class PerformanceChartService
     {
         return $this->collapseToPhases(
             $samples,
-            fn ($s): string => match (true) {
+            fn (Acars $s): string => match (true) {
                 (float) ($s->vs ?? 0) > 200  => PirepPhase::INIT_CLIM->value,
                 (float) ($s->vs ?? 0) < -200 => PirepPhase::APPROACH_ICAO->value,
                 default                      => PirepPhase::ENROUTE->value,

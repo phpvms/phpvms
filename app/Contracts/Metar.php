@@ -17,14 +17,18 @@ abstract class Metar
      * since this shouldn't be directly called. Call `metar($icao)`. If not implemented,
      * return a blank string. Throw when the request fails, so the failure isn't cached
      * as the station having no report.
+     *
+     * @param string $icao
      */
-    abstract protected function get_metar($icao): string;
+    abstract protected function get_metar($icao): string; // @pest-ignore-type
 
     /**
      * Implement retrieving the TAF - return the string. Call `taf($icao)`. If not implemented,
      * return a blank string
+     *
+     * @param string $icao
      */
-    abstract protected function get_taf($icao): string;
+    abstract protected function get_taf($icao): string; // @pest-ignore-type
 
     /**
      * Download the METAR, wrap in caching
