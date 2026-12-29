@@ -9,11 +9,8 @@ use App\Filament\Pages\Branding;
 use App\Models\Asset;
 use App\Services\ImageUploadService;
 use App\Support\Branding as BrandingSupport;
-use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
-use Illuminate\Foundation\Bus\Dispatchable;
-use Illuminate\Queue\InteractsWithQueue;
-use Illuminate\Queue\SerializesModels;
+use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Intervention\Image\ImageManager;
@@ -36,10 +33,7 @@ use Throwable;
  */
 class GenerateBrandingSizes implements ShouldQueue
 {
-    use Dispatchable;
-    use InteractsWithQueue;
     use Queueable;
-    use SerializesModels;
 
     /**
      * @param string $assetId id of the stored `branding`/`logo` asset

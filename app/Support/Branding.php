@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Support;
 
 use App\Features\Assets\AssetService;
+use App\Features\Email\Actions\MakeMailLogo;
 use App\Http\Data\BrandingData;
 use App\Jobs\GenerateBrandingSizes;
 use App\Models\Asset;
@@ -76,6 +77,9 @@ final class Branding
      * @var list<int>
      */
     public const array LOGO_SIZES = [32, 64, 180];
+
+    /** PNG copy of the logo for mail clients, which show neither SVG nor, everywhere, WebP. */
+    public const string KEY_LOGO_MAIL = 'logo-mail';
 
     /** Asset key for a logo derivative -- `logo-32`, `logo-64`, `logo-180`. */
     public static function logoKey(int $size): string
@@ -184,6 +188,7 @@ final class Branding
             hasLogo: $urls->has(self::KEY_LOGO),
             hasDarkLogo: $urls->has(self::KEY_LOGO_DARK),
             hasFavicon: $urls->has(self::KEY_FAVICON),
+            mailLogo: $urls->get(self::KEY_LOGO_MAIL),
         );
     }
 
@@ -211,6 +216,9 @@ final class Branding
 
         if ($key === self::KEY_LOGO) {
             GenerateBrandingSizes::dispatch($asset->id);
+
+            // Now and not in the job: a mail must not show the previous logo until a worker runs
+            app(MakeMailLogo::class)->handle($asset);
         }
 
         return $asset;
@@ -225,6 +233,10 @@ final class Branding
         app(AssetService::class)->find(Asset::SLOT_BRANDING, $key)?->delete();
 
         self::flush();
+
+        if ($key === self::KEY_LOGO) {
+            $this->forget(self::KEY_LOGO_MAIL);
+        }
     }
 
     /**
@@ -264,6 +276,13 @@ final class Branding
     public function hasLogo(): bool
     {
         return $this->getBranding()->hasLogo;
+    }
+
+    /** PNG logo for mail, or null when there is no logo or no PNG of it. */
+    public function mailLogo(): ?string
+    {
+        // The derivative outlives a removed logo, so it only counts while there is one.
+        return $this->hasLogo() ? $this->getBranding()->mailLogo : null;
     }
 
     /**

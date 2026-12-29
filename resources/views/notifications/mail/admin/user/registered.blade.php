@@ -5,5 +5,5 @@
   {{ __('notifications.mail.admin_user_registered.email', ['email' => $user->email]) }}
   {{ __('notifications.mail.admin_user_registered.state', ['state' => $user->state->getLabel()]) }}
 
-  {{ config('app.name') }}
+  {{ $airline }}
 @endcomponent

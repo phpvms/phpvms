@@ -7,6 +7,7 @@ namespace App\Notifications\Messages;
 use App\Contracts\Notification;
 use App\Models\User;
 use App\Notifications\Channels\MailChannel;
+use App\Support\Branding;
 use Illuminate\Contracts\Queue\ShouldQueue;
 
 class UserRegistered extends Notification implements ShouldQueue
@@ -29,7 +30,7 @@ class UserRegistered extends Notification implements ShouldQueue
 
     protected function mailSubject(): string
     {
-        return __('notifications.mail.user_registered.subject', ['app' => config('app.name')]);
+        return __('notifications.mail.user_registered.subject', ['app' => app(Branding::class)->name()]);
     }
 
     public function via(object $notifiable): array
