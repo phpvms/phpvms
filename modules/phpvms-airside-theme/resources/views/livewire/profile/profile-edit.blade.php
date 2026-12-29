@@ -22,7 +22,7 @@
 
         <x-vms::form.section id="settings-airline" save="airline" :title="__('airside.profile.airline_and_location')" :description="__('airside.profile.airline_and_location_description')">
             <x-vms::form.field inline class="px-5" :label="__('common.airline')" for="profile_airline" error="form.airline_id" :hint="__('airside.profile.airline_hint')" required>
-                <x-ts-select.native id="profile_airline" wire:model="form.airline_id" invalidate>
+                <x-ts-select.native id="profile_airline" wire:model.live="form.airline_id" invalidate>
                     @foreach ($this->edit->airlines as $airline)
                         <option value="{{ $airline->value }}" wire:key="airline-{{ $airline->value }}">{{ $airline->label }}</option>
                     @endforeach

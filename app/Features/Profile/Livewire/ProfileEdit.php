@@ -7,6 +7,7 @@ namespace App\Features\Profile\Livewire;
 use App\Features\Profile\Actions\SearchAirports;
 use App\Features\Profile\Livewire\Forms\ProfileEditForm;
 use App\Http\Data\ProfileEditData;
+use App\Models\Airport;
 use App\Models\User;
 use App\Services\UserService;
 use Illuminate\Contracts\View\View;
@@ -63,7 +64,39 @@ class ProfileEdit extends Component
     #[Computed]
     public function airportResults(): array
     {
-        return app(SearchAirports::class)->handle($this->airportSearch, $this->edit()->hubsOnly);
+        return app(SearchAirports::class)->handle($this->airportSearch, $this->edit()->hubsOnly, airlineId: $this->form->airline_id);
+    }
+
+    /**
+     * Keep the home airport among the hubs of the chosen airline: the saved
+     * one comes back with the saved airline, one that still fits stays, and
+     * otherwise the airline's only hub is selected, if it has just one.
+     */
+    public function updatedFormAirlineId(): void
+    {
+        $edit = $this->edit();
+
+        if (!$edit->hubsOnly) {
+            return;
+        }
+
+        $this->airportSearch = '';
+        $airlineId = $this->form->airline_id;
+
+        if ($airlineId === $edit->airlineId) {
+            $this->form->home_airport_id = $edit->homeAirport?->value;
+            $this->airportLabel = (string) $edit->homeAirport?->label;
+
+            return;
+        }
+
+        if (Airport::query()->hubFor($airlineId)->whereKey($this->form->home_airport_id)->exists()) {
+            return;
+        }
+
+        $hub = Airport::onlyHubFor($airlineId);
+        $this->form->home_airport_id = $hub?->id;
+        $this->airportLabel = (string) $hub?->description;
     }
 
     public function chooseAirport(string $airportId): void

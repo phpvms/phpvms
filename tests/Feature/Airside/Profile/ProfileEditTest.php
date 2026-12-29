@@ -5,6 +5,7 @@ declare(strict_types=1);
 require_once __DIR__.'/../Support.php';
 
 use App\Features\Profile\Livewire\ProfileEdit;
+use App\Models\Airline;
 use App\Models\Airport;
 use App\Models\User;
 use App\Models\UserField;
@@ -286,3 +287,92 @@ it('lands back on the tab the section was saved from', function (string $part, s
     'settings' => ['profile', 'integrations'],
     'security' => ['password', 'password'],
 ]);
+
+/**
+ * "Hubs as home airport" is on: the pilot's home is a hub of their airline,
+ * and $other has a hub of its own.
+ *
+ * @return array{home: Airport, other: Airline, otherHub: Airport}
+ */
+function hubsOfTwoAirlines(User $pilot): array
+{
+    updateSetting('operations.home_hubs_only', true);
+
+    $home = Airport::factory()->create(['name' => 'Hub Home', 'hub' => true]);
+    $home->airlines()->attach($pilot->airline_id);
+    $pilot->update(['home_airport_id' => $home->id]);
+
+    $other = Airline::factory()->create();
+    $otherHub = Airport::factory()->create(['name' => 'Hub Other', 'hub' => true]);
+    $otherHub->airlines()->attach($other->id);
+
+    return ['home' => $home, 'other' => $other, 'otherHub' => $otherHub];
+}
+
+it('searches only the hubs of the chosen airline', function (): void {
+    ['other' => $other, 'otherHub' => $otherHub] = hubsOfTwoAirlines($this->pilot);
+
+    $component = Livewire::test(ProfileEdit::class)
+        ->set('form.airline_id', (string) $other->id)
+        ->set('airportSearch', 'Hub');
+
+    expect(array_column($component->get('airportResults'), 'value'))->toBe([$otherHub->id]);
+});
+
+it('selects the only hub when the airline changes', function (): void {
+    ['other' => $other, 'otherHub' => $otherHub] = hubsOfTwoAirlines($this->pilot);
+
+    Livewire::test(ProfileEdit::class)
+        ->set('form.airline_id', (string) $other->id)
+        ->assertSet('form.home_airport_id', $otherHub->id)
+        ->assertSet('airportLabel', $otherHub->description)
+        ->call('save', 'airline')
+        ->assertHasNoErrors();
+
+    expect($this->pilot->refresh()->home_airport_id)->toBe($otherHub->id);
+});
+
+it('clears a home that no longer fits when there are several hubs', function (): void {
+    ['other' => $other] = hubsOfTwoAirlines($this->pilot);
+    Airport::factory()->create(['hub' => true]);
+
+    Livewire::test(ProfileEdit::class)
+        ->set('form.airline_id', (string) $other->id)
+        ->assertSet('form.home_airport_id', null)
+        ->assertSet('airportLabel', '');
+});
+
+it('keeps a shared hub when the airline changes', function (): void {
+    ['home' => $home, 'other' => $other] = hubsOfTwoAirlines($this->pilot);
+    $home->airlines()->attach($other->id);
+
+    Livewire::test(ProfileEdit::class)
+        ->set('form.airline_id', (string) $other->id)
+        ->assertSet('form.home_airport_id', $home->id)
+        ->assertSet('airportLabel', $home->description);
+});
+
+it('brings the saved home back when the airline is changed back', function (): void {
+    ['home' => $home, 'other' => $other] = hubsOfTwoAirlines($this->pilot);
+    // The saved home does not fit the saved airline either.
+    $home->airlines()->sync([Airline::factory()->create()->id]);
+
+    Livewire::test(ProfileEdit::class)
+        ->set('form.airline_id', (string) $other->id)
+        ->set('form.airline_id', (string) $this->pilot->airline_id)
+        ->assertSet('form.home_airport_id', $home->id)
+        ->assertSet('airportLabel', $home->description);
+});
+
+it('leaves the home alone when any airport is allowed', function (): void {
+    ['home' => $home, 'other' => $other] = hubsOfTwoAirlines($this->pilot);
+    updateSetting('operations.home_hubs_only', false);
+
+    Livewire::test(ProfileEdit::class)
+        ->set('form.airline_id', (string) $other->id)
+        ->assertSet('form.home_airport_id', $home->id);
+});
+
+it('sends the airline as soon as it changes', function (): void {
+    Livewire::test(ProfileEdit::class)->assertSeeHtml('wire:model.live="form.airline_id"');
+});
