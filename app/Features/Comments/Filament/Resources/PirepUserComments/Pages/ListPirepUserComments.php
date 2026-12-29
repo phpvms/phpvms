@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Features\Comments\Filament\Resources\PirepUserComments\Pages;
 
 use App\Features\Comments\Filament\Resources\PirepUserComments\PirepUserCommentResource;
+use App\Features\Hooks\Facades\Hooks;
+use App\Hooks\Filters\FilterAdminListTabs;
 use Filafly\Icons\Phosphor\Enums\Phosphor;
 use Filament\Resources\Pages\ListRecords;
 use Filament\Schemas\Components\Tabs\Tab;
@@ -21,7 +23,7 @@ class ListPirepUserComments extends ListRecords
     #[Override]
     public function getTabs(): array
     {
-        return [
+        return Hooks::filter(new FilterAdminListTabs(static::class, [
             'reported' => Tab::make(__('comments.reported'))
                 ->icon(Phosphor::FlagLight)
                 ->badge(fn (): ?string => PirepUserCommentResource::getNavigationBadge())
@@ -34,6 +36,6 @@ class ListPirepUserComments extends ListRecords
                 ->modifyQueryUsing(fn (Builder $query): Builder => $query->whereNotNull('deleted_at')),
             'all' => Tab::make(__('comments.all'))
                 ->icon(Phosphor::ListBulletsLight),
-        ];
+        ]));
     }
 }

@@ -8,8 +8,10 @@ use App\Features\Hooks\Facades\Hooks;
 use App\Features\Hooks\Fill;
 use App\Filament\Pages\Finances;
 use App\Filament\Resources\Airports\Pages\EditAirport;
+use App\Filament\Resources\Pireps\Pages\ListPireps;
 use App\Filament\Resources\Pireps\Pages\ViewPirep;
 use App\Filament\Resources\Subfleets\Resources\Aircraft\Pages\EditAircraft;
+use App\Hooks\Filters\FilterAdminListTabs;
 use App\Hooks\Filters\FilterAdminPageTabs;
 use App\Models\Aircraft;
 use App\Models\Airport;
@@ -17,6 +19,7 @@ use App\Models\Pirep;
 use App\Models\User;
 use Database\Seeders\RolesPermissionsSeeder;
 use Filament\Facades\Filament;
+use Filament\Schemas\Components\Tabs\Tab;
 use Livewire\Livewire;
 
 class AdminPageTabProbe
@@ -27,6 +30,14 @@ class AdminPageTabProbe
     public function handle(FilterAdminPageTabs $hook): array
     {
         return [...$hook->value, ...self::$tabs];
+    }
+}
+
+class AdminListTabProbe
+{
+    public function handle(FilterAdminListTabs $hook): array
+    {
+        return [...$hook->value, 'acme.none' => Tab::make('ZZ-LIST-TAB')];
     }
 }
 
@@ -108,4 +119,10 @@ it('adds a tab to Finances', function (): void {
         ->test(Finances::class)
         ->assertSet('book', 'acme.wear')
         ->assertSee('addon-tab-panel', false);
+});
+
+it('adds a filter tab to the PIREP list', function (): void {
+    Hooks::listen(FilterAdminListTabs::class, AdminListTabProbe::class);
+
+    Livewire::test(ListPireps::class)->assertSee('ZZ-LIST-TAB');
 });
