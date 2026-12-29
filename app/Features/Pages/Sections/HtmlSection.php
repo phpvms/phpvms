@@ -41,7 +41,7 @@ class HtmlSection extends SectionType
         return [
             CodeEditor::make('html')
                 ->label(__('filament.page_section_editor.html_content'))
-                ->helperText(__('filament.page_section_editor.html_helper'))
+                ->helperText(__('filament.page_section_editor.html_helper').' '.__('filament.page_section_editor.placeholders_helper'))
                 ->language(Language::Html)
                 ->default(''),
         ];
@@ -54,6 +54,6 @@ class HtmlSection extends SectionType
 
     public function renderData(array $options, bool $preview): array
     {
-        return ['html' => (string) ($options['html'] ?? '')];
+        return ['html' => Placeholders::fill((string) ($options['html'] ?? ''))];
     }
 }

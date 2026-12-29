@@ -793,6 +793,15 @@
         padding: 110px 64px 0;
     }
 
+    /* A page with a title has its own spacing; only line the text up with the title. */
+    .vms-content-page :is(.vms-landing-news, .vms-landing-copy) {
+        padding: 0 0.375rem;
+    }
+
+    .vms-content-page .vms-page-header + .vms-landing-copy .vms-prose > :first-child {
+        margin-top: 0;
+    }
+
     .vms-section-head {
         display: flex;
         justify-content: space-between;
