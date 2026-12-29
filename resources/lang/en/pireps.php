@@ -101,7 +101,7 @@ return [
     'reject_selected'      => 'Reject selected',
     'bulk_accepted'        => ':count PIREP accepted|:count PIREPs accepted',
     'bulk_rejected'        => ':count PIREP rejected|:count PIREPs rejected',
-    'bulk_skipped'         => ':count skipped because it was not pending.|:count skipped because they were not pending.',
+    'bulk_skipped'         => ':count skipped because it was not In-Review.|:count skipped because they were not In-Review.',
     'bulk_failed'          => ':count could not be changed.|:count could not be changed.',
     'error_changing_state' => "There was an unexpected error while changing the PIREP's state",
     'delete_prompt'        => 'Are you sure you want to delete this PIREP?',
