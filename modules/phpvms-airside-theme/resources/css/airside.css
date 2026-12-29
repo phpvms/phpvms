@@ -222,6 +222,13 @@
         }
     }
 
+    /* Room for the longest state label on one line, only where the route column can spare it. */
+    @media (width >= 80rem) {
+        .vms-logbook-cols {
+            grid-template-columns: 3rem minmax(0, 11rem) minmax(0, 1fr) 4.5rem 3.5rem 10.5rem;
+        }
+    }
+
     .vms-logbook-head,
     .vms-logbook-muted,
     .vms-logbook-date small,

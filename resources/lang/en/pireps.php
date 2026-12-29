@@ -52,7 +52,7 @@ return [
     ],
     'state' => [
         'accepted'    => 'Accepted',
-        'pending'     => 'Pending Approval',
+        'pending'     => 'In-Review',
         'rejected'    => 'Rejected',
         'in_progress' => 'In Progress',
         'cancelled'   => 'Cancelled',

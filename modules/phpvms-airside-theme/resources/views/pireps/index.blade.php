@@ -24,7 +24,7 @@
                     <span>{{ __('flights.route') }}</span>
                     <span class="text-right">{{ __('airside.pireps.time') }}</span>
                     <span class="text-right">{{ __('pireps.score') }}</span>
-                    <span class="text-right">{{ __('common.status') }}</span>
+                    <span class="text-center">{{ __('common.status') }}</span>
                 </div>
 
                 @foreach ($months as $month => $entries)

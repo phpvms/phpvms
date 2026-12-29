@@ -57,7 +57,7 @@
         <span class="vms-logbook-num"><span class="vms-logbook-label">{{ __('pireps.score') }} </span>{{ $pirep->score ?? '—' }}</span>
     </span>
 
-    <span class="vms-logbook-state md:justify-self-end">
+    <span class="vms-logbook-state md:justify-self-center md:text-center xl:whitespace-nowrap">
         <x-ts-badge :color="\Modules\PhpvmsAirsideTheme\Support\StateColor::tallstack($pirep->stateColor)" light data-state="{{ $pirep->stateColor }}">{{ $pirep->state }}</x-ts-badge>
     </span>
 </a>
