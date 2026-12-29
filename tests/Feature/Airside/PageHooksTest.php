@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 require_once __DIR__.'/Flights/Support.php';
 
+use App\Features\Dashboard\DashboardWidget;
+use App\Features\Dashboard\Livewire\DashboardBoard;
 use App\Features\Flights\Livewire\FlightManifest;
 use App\Features\Hooks\Facades\Hooks;
 use App\Features\Hooks\Fill;
 use App\Features\Profile\ProfileTab;
 use App\Features\Tour\Livewire\TourList;
+use App\Hooks\Filters\FilterDashboardWidgets;
 use App\Hooks\Filters\FilterProfileTabs;
 use App\Hooks\Slots\SlotAuthForm;
 use App\Hooks\Slots\SlotFlightCards;
@@ -92,6 +95,14 @@ final class PageHooksTabProbe
     }
 }
 
+final class PageHooksWidgetProbe
+{
+    public function handle(FilterDashboardWidgets $hook): array
+    {
+        return [...$hook->value, new DashboardWidget('acme.widget', 'Acme widget', Fill::html('<b>probe:widget</b>'))];
+    }
+}
+
 beforeEach(function (): void {
     useAirside();
     airsideFlightsBaseline();
@@ -157,6 +168,17 @@ it('places addon cards on the PIREP page', function (): void {
 
     $this->get(route('frontend.pireps.show', $id))
         ->assertSeeInOrder(['probe:row:'.$id, 'pirep-timeline-title', 'probe:side:'.$id], false);
+});
+
+it('places and draws an addon dashboard widget', function (): void {
+    Hooks::listen(FilterDashboardWidgets::class, PageHooksWidgetProbe::class);
+
+    Livewire::test(DashboardBoard::class)
+        ->call('loadLayout', null)
+        ->assertDontSee('probe:widget', false)
+        ->call('addWidget', 'acme.widget')
+        ->assertSet('grid', fn (array $ids): bool => in_array('acme.widget', $ids, true))
+        ->assertSee('probe:widget', false);
 });
 
 it('draws content below the login and register forms', function (): void {

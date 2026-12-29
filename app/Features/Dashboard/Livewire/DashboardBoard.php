@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Features\Dashboard\Livewire;
 
 use App\Features\Dashboard\WidgetCatalog;
+use App\Features\Hooks\Fill;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
@@ -121,7 +122,7 @@ class DashboardBoard extends Component
     /**
      * The widgets that are not placed (the Add widget menu).
      *
-     * @return list<array{id: string, title: string, icon: string, zone: string, span: int, default: bool, bare: bool}>
+     * @return list<array{id: string, title: string, icon: string, zone: string, span: int, default: bool, bare: bool, content?: Fill}>
      */
     #[Computed]
     public function availableWidgets(): array
