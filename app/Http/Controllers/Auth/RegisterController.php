@@ -231,7 +231,8 @@ class RegisterController extends Controller
                 abort(403, __('auth.registration.invite_expired'));
             }
 
-            if ($invite->email && $invite->email !== $request->input('email')) {
+            // Staff type the address by hand; the submitted one is already lowercased.
+            if ($invite->email && mb_strtolower(trim($invite->email)) !== $request->input('email')) {
                 abort(403, __('auth.registration.invite_other_email'));
             }
 

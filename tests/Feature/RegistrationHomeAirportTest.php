@@ -62,3 +62,24 @@ test('the admin cannot invite an address that already has an account', function 
 
     expect(Invite::count())->toBe(0);
 });
+
+test('an invite typed with capitals still registers its pilot', function (): void {
+    updateSetting('general.invite_only_registrations', true);
+    $invite = Invite::create(['email' => 'Invited@phpvms.net', 'token' => 'abc', 'usage_limit' => 1]);
+
+    $this->post('/register', [
+        'invite'                => $invite->id,
+        'invite_token'          => base64_encode('abc'),
+        'name'                  => 'Invited Pilot',
+        'email'                 => 'Invited@phpvms.net',
+        'password'              => 'secret-password',
+        'password_confirmation' => 'secret-password',
+        'airline_id'            => Airline::factory()->create()->id,
+        'home_airport_id'       => Airport::factory()->create()->id,
+        'country'               => 'us',
+        'timezone'              => 'America/New_York',
+        'toc_accepted'          => '1',
+    ])->assertSessionHasNoErrors();
+
+    expect(User::where('email', 'invited@phpvms.net')->exists())->toBeTrue();
+});
