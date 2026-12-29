@@ -7,7 +7,7 @@
         $initials = collect(preg_split('/\s+/', trim($profile->name)))->filter()->take(2)->map(fn ($part) => mb_strtoupper(mb_substr($part, 0, 1)))->implode('');
     @endphp
 
-    <x-vms::page name="profile" :label="$profile->name.', pilot profile'">
+    <x-vms::page name="profile" :label="$profile->name.', pilot profile'" :record="$profile">
         <div class="contents" data-profile-live="header">
         <x-vms::page.header :title="$profile->name">
             <div class="flex flex-wrap items-center gap-2">
@@ -50,6 +50,14 @@
                     <x-ts-tab.items tab="security" :title="__('security.title')">
                         <div class="pt-6">@include('profile.security-tab')</div>
                     </x-ts-tab.items>
+
+                    @foreach (\App\Features\Hooks\Facades\Hooks::filter(new \App\Hooks\Filters\FilterProfileTabs($profile)) as $tab)
+                        <x-ts-tab.items :tab="$tab->id" :title="$tab->label" wire:key="profile-tab-{{ $tab->id }}">
+                            <div class="pt-6">
+                                <x-render-hook :fills="[$tab->content]" />
+                            </div>
+                        </x-ts-tab.items>
+                    @endforeach
                 </x-ts-tab>
             </div>
         @else

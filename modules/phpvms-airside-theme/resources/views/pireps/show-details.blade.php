@@ -1,4 +1,4 @@
-{{-- Summary tab, right rail: the flight report numbers, the flight details, notes and fares. Empty values are left out. Variable: $pirep (PirepData). --}}
+{{-- Summary tab, right rail: the flight report numbers, the flight details, notes and fares. Empty values are left out. Variables: $pirep (PirepData), $record (Pirep). --}}
 @php
     $numbers = collect([
         [__('airside.pireps.flight_time'), $pirep->flightTime, $pirep->plannedFlightTime ? __('airside.pireps.planned_value', ['value' => $pirep->plannedFlightTime]) : null],
@@ -14,7 +14,8 @@
         [__('flights.route'), $pirep->route],
     ])->filter(fn (array $detail): bool => filled($detail[1]));
 @endphp
-<aside class="vms-pirep-rail grid gap-1 rounded-(--vms-radius-lg) border border-gray-200 bg-white p-2 min-[1100px]:sticky min-[1100px]:top-5 dark:border-dark-700 dark:bg-dark-800" aria-label="{{ __('pireps.flight_report') }}">
+<div class="grid min-w-0 content-start gap-4 min-[1100px]:has-[>aside:only-child]:sticky min-[1100px]:has-[>aside:only-child]:top-5">
+<aside class="vms-pirep-rail grid gap-1 rounded-(--vms-radius-lg) border border-gray-200 bg-white p-2 dark:border-dark-700 dark:bg-dark-800" aria-label="{{ __('pireps.flight_report') }}">
     <div class="flex items-end justify-between gap-3 px-4 pt-3.5 pb-2">
         <h2 class="m-0 text-lg font-extrabold tracking-tight">{{ __('pireps.flight_report') }}</h2>
         @if ($pirep->score !== null)
@@ -67,3 +68,5 @@
         </div>
     @endif
 </aside>
+<x-render-hook :hook="new \App\Hooks\Slots\SlotPirepCards(\App\Hooks\Slots\SlotPirepCards::SIDE, $record)" />
+</div>

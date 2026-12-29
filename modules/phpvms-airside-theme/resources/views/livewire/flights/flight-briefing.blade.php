@@ -48,14 +48,17 @@
 
 <div class="grid gap-4">
     <header class="vms-briefing-head grid gap-3.5 px-1 pt-1.5">
-        <x-vms::flights.ident
-            size="lg"
-            :callsign="$summary->callsign"
-            :dpt="$summary->dpt"
-            :arr="$summary->arr"
-            :airline="$summary->airline?->name"
-            :logo="$summary->airline?->logo"
-        />
+        <div class="flex flex-wrap items-center justify-between gap-4">
+            <x-vms::flights.ident
+                size="lg"
+                :callsign="$summary->callsign"
+                :dpt="$summary->dpt"
+                :arr="$summary->arr"
+                :airline="$summary->airline?->name"
+                :logo="$summary->airline?->logo"
+            />
+            <x-vms::page.actions hook="flight-show" :record="$flight" />
+        </div>
         <div class="flex flex-wrap gap-1.5">
             @if ($summary->type)
                 <x-ts-badge color="secondary" light round class="vms-flight-pill">{{ $summary->type }}</x-ts-badge>
@@ -83,6 +86,8 @@
             <section class="vms-briefing-map rounded-(--vms-radius-lg) border border-gray-200 bg-white p-3.5 dark:border-dark-700 dark:bg-dark-800" aria-label="{{ __('flights.route') }}">
                 <x-vms::flights.route-map :flight="$flight" :fixes="$briefing->plannedFixes" :overlay="false" />
             </section>
+
+            <x-render-hook :hook="new \App\Hooks\Slots\SlotFlightCards(\App\Hooks\Slots\SlotFlightCards::ROW, $flight, $bid, auth()->user())" />
 
             <section class="vms-briefing-timeline rounded-(--vms-radius-lg) border border-gray-200 bg-white py-2 pr-4 pl-2 sm:pr-7 sm:pl-4.5 dark:border-dark-700 dark:bg-dark-800" aria-label="{{ __('airside.flights.timeline') }}">
                 <x-vms::timeline>
@@ -193,7 +198,9 @@
             </section>
         </div>
 
-        <aside class="vms-briefing-rail grid gap-1 rounded-(--vms-radius-lg) border border-gray-200 bg-white p-2 min-[1100px]:sticky min-[1100px]:top-5 dark:border-dark-700 dark:bg-dark-800" aria-label="{{ __('airside.flights.before_you_fly') }}">
+        {{-- The rail sticks only while it is alone: a sticky column with addon cards would pin them out of reach. --}}
+        <div class="grid min-w-0 content-start gap-4 min-[1100px]:has-[>aside:only-child]:sticky min-[1100px]:has-[>aside:only-child]:top-5">
+        <aside class="vms-briefing-rail grid gap-1 rounded-(--vms-radius-lg) border border-gray-200 bg-white p-2 dark:border-dark-700 dark:bg-dark-800" aria-label="{{ __('airside.flights.before_you_fly') }}">
             <div class="px-4 pt-4 pb-3">
                 <h2 class="m-0 text-lg font-extrabold tracking-tight">{{ __('airside.flights.before_you_fly') }}</h2>
                 <p class="m-0 mt-1 text-[13px] text-dark-500 dark:text-dark-400">{{ __('airside.flights.steps_done', ['done' => $done, 'total' => count($steps)]) }}</p>
@@ -298,5 +305,7 @@
                 @endforeach
             </ol>
         </aside>
+        <x-render-hook :hook="new \App\Hooks\Slots\SlotFlightCards(\App\Hooks\Slots\SlotFlightCards::SIDE, $flight, $bid, auth()->user())" />
+        </div>
     </div>
 </div>

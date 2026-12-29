@@ -42,6 +42,7 @@
             <x-ts-dropdown.items :text="__('ui.go_to_admin')" icon="phosphor.gear.light" :href="\Filament\Facades\Filament::getPanel('admin')->getUrl()" />
         @endif
         <x-ts-dropdown.items :text="__('common.profile')" icon="phosphor.user.light" :href="url('/profile')" navigate />
+        <x-render-hook :hook="new \App\Hooks\Slots\SlotMenuItems(\App\Hooks\Slots\SlotMenuItems::ACCOUNT, auth()->user())" />
         <x-ts-dropdown.items :text="__('ui.sign_out')" icon="phosphor.sign-out.light" :href="url('/logout')" separator />
     @else
         <x-ts-dropdown.items :text="__('ui.sign_in')" icon="phosphor.sign-in.light" :href="url('/login')" />

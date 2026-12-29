@@ -504,9 +504,20 @@ The line under the title, in a muted colour.
 
 ### `vms-page-links`
 
-The right side of the header: counts, badges and buttons from the `links` slot, in a muted colour.
+The right side of the header: counts, badges and buttons from the `links` slot, then the addon buttons (`page.content`, `SlotPage` header), in a muted colour. It is a `vms-page-actions` element, hidden while it holds nothing.
 
 - **View:** `resources/views/components/page/header.blade.php`
+- **Element:** the `<div>`.
+- **Parts:** none.
+- **State:** none.
+- **Variables:** none.
+- **Stability:** draft.
+
+### `vms-page-actions`
+
+The button row next to a page title (`x-vms::page.actions`): the page's own controls, then the addon buttons (`page.content`, `SlotPage` header). Pages without the shared header (dashboard, PIREP, flight, OFP planning and briefing, news, feed) draw it next to their own title. Hidden while it holds nothing.
+
+- **View:** `resources/views/components/page/actions.blade.php`
 - **Element:** the `<div>`.
 - **Parts:** none.
 - **State:** none.
@@ -1151,6 +1162,17 @@ Why a flight is unavailable. Also used in the flight overview drawer.
 - **Variables:** none.
 - **Stability:** draft.
 
+### `vms-logbook-row-line`
+
+Wraps the `pireps.row` (`SlotPirepRow`, placement `line`) slot under a logbook row, outside the row link. Hidden while it holds nothing. With content, the row divider moves below it.
+
+- **View:** `resources/views/pireps/index.blade.php`
+- **Element:** the `<div>`.
+- **Parts:** none.
+- **State:** none.
+- **Variables:** none.
+- **Stability:** draft.
+
 ### `vms-flight-row-actions`
 
 Wraps the `flights.row.actions` (`SlotFlightRowActions`) slot on a card.
@@ -1676,7 +1698,7 @@ The route map card of the flight page: just the map.
 
 ### `vms-briefing-timeline`
 
-The timeline card of the flight page. Its entries are ordered by offset from departure; items at the same offset stack in one entry.
+The timeline card of the flight page. Its entries are ordered by offset from departure; items at the same offset stack in one entry. Addon rows (`flights.detail.cards`, `SlotFlightCards`, placement `row`) sit between the map and this card.
 
 - **View:** `resources/views/livewire/flights/flight-briefing.blade.php`
 - **Element:** the `<section>`.
@@ -1786,7 +1808,7 @@ An addon notice on the timeline, stacked with the other items at its offset: ico
 
 ### `vms-briefing-rail`
 
-The sticky "Before you fly" rail: the progress meter and the steps.
+The "Before you fly" rail: the progress meter and the steps. The column around it is sticky from 1100px while the rail is alone; with `flights.detail.cards` (`SlotFlightCards`, placement `side`) cards under the rail, the column scrolls with the page.
 
 - **View:** `resources/views/livewire/flights/flight-briefing.blade.php`
 - **Element:** the `<aside>`.

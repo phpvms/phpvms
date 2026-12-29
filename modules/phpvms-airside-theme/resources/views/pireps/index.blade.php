@@ -37,6 +37,9 @@
                             @foreach ($entries as $pirep)
                                 <li wire:key="pirep-{{ $pirep->id }}">
                                     <x-vms::pireps.card :pirep="$pirep" />
+                                    <div class="vms-logbook-row-line flex items-center gap-2 px-4 pb-3 not-has-[*]:hidden sm:px-5">
+                                        <x-render-hook :hook="new \App\Hooks\Slots\SlotPirepRow(\App\Hooks\Slots\SlotPirepRow::LINE, $pirep)" />
+                                    </div>
                                 </li>
                             @endforeach
                         </ul>

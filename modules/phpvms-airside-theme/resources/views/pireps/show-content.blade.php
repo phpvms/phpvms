@@ -38,6 +38,8 @@
         @endif
     </x-ts-card>
 
+    <x-render-hook :hook="new \App\Hooks\Slots\SlotPirepCards(\App\Hooks\Slots\SlotPirepCards::ROW, $record)" />
+
     <section class="vms-pirep-timeline rounded-(--vms-radius-lg) border border-gray-200 bg-white dark:border-dark-700 dark:bg-dark-800" aria-labelledby="pirep-timeline-title" x-data="{ all: false }">
         <div class="flex flex-wrap items-center justify-between gap-3 border-b border-gray-200 px-5 py-3.5 dark:border-dark-700">
             <h2 id="pirep-timeline-title" class="m-0 text-base font-extrabold tracking-tight">{{ __('airside.pireps.timeline') }}</h2>

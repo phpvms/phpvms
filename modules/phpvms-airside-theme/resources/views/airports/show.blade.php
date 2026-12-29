@@ -4,7 +4,7 @@
 @section('title', $airport->full_name)
 
 @section('content')
-    <x-vms::page name="airport" :label="__('common.airport')">
+    <x-vms::page name="airport" :label="__('common.airport')" :record="$airport">
         <x-vms::page.header :title="$airport->full_name">
             <x-slot:links>
                 @if (filled($airport->elevation))

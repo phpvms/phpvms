@@ -21,7 +21,7 @@
 @endphp
 
 @section('content')
-<x-vms::page name="simbrief-briefing" :label="__('airside.ofp.briefing_title')">
+<x-vms::page name="simbrief-briefing" :label="__('airside.ofp.briefing_title')" :record="$briefing">
     <header class="flex flex-wrap items-center justify-between gap-4 pb-4">
         <x-vms::flights.ident
             size="lg"
@@ -32,7 +32,9 @@
             :logo="$flight->summary->airline?->logo"
             :aircraft="$briefing->aircraft->registration.' · '.$briefing->aircraft->icaoType"
         />
-        <x-ts-badge color="slate" light class="uppercase">{{ __('airside.ofp.completed_briefing') }}</x-ts-badge>
+        <x-vms::page.actions hook="simbrief-briefing" :record="$briefing">
+            <x-ts-badge color="slate" light class="uppercase">{{ __('airside.ofp.completed_briefing') }}</x-ts-badge>
+        </x-vms::page.actions>
     </header>
 
     <x-ts-card :header="__('flights.route')">

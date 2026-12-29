@@ -2,7 +2,7 @@
 @php($unread = \App\Features\Inbox\Inbox::unreadCount(auth()->user()))
 
 <div class="vms-inbox mx-auto grid w-full max-w-3xl min-w-0 gap-6" wire:poll.visible.30s>
-    <x-vms::page.header :title="__('inbox.inbox')" :description="trans_choice('inbox.unread_count', $unread)">
+    <x-vms::page.header hook="inbox" :title="__('inbox.inbox')" :description="trans_choice('inbox.unread_count', $unread)">
         @if ($items->isNotEmpty())
             <x-slot:links>
                 <div class="vms-inbox-actions flex flex-wrap gap-2">

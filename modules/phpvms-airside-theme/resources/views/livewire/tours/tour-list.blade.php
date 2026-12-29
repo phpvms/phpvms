@@ -6,6 +6,7 @@
 @endphp
 <div class="grid gap-6" x-data="{ filter: 'all', all: {{ $allCount }}, mine: {{ $mineCount }}, get count() { return this.filter === 'mine' ? this.mine : this.all } }">
     <x-vms::page.header
+        hook="tours"
         :title="__('ui.nav_tours')"
         :description="__('airside.tours.description')"
     >

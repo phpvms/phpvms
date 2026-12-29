@@ -57,6 +57,7 @@
                         @elseif ($flight->primaryAction === 'unavailable')
                             <x-ts-badge color="amber" light round class="vms-flight-pill vms-flight-pill--off">{{ __('airside.flights.unavailable') }}</x-ts-badge>
                         @endif
+                        <x-render-hook :hook="new \App\Hooks\Slots\SlotFlightRowBadges($flight, $policy)" />
                     </x-vms::flights.summary>
 
                     <div class="vms-flight-route grid min-w-0 grid-cols-[auto_minmax(60px,1fr)_auto] items-center gap-4">

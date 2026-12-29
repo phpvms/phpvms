@@ -7,7 +7,7 @@
 @endphp
 
 @section('content')
-    <x-vms::page name="pirep-detail" :label="__('airside.pireps.detail')">
+    <x-vms::page name="pirep-detail" :label="__('airside.pireps.detail')" :record="$record">
         <x-ts-link :href="route('frontend.pireps.index')" :text="__('airside.pireps.back_to_logbook')" icon="phosphor.arrow-left.light" sm navigate class="w-fit" wire:navigate />
 
         @include('pireps.show-summary', ['pirep' => $pirep])
@@ -20,7 +20,7 @@
             <x-ts-tab.items tab="summary" :title="__('airside.pireps.summary')">
                 <div class="grid items-start gap-4 pt-4 min-[1100px]:grid-cols-[minmax(0,1fr)_22.5rem]">
                     @include('pireps.show-content', ['pirep' => $pirep, 'record' => $record])
-                    @include('pireps.show-details', ['pirep' => $pirep])
+                    @include('pireps.show-details', ['pirep' => $pirep, 'record' => $record])
                 </div>
 
                 <x-render-hook :hook="new \App\Hooks\Slots\SlotPirepDetail($record)" />

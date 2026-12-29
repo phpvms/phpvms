@@ -254,6 +254,15 @@
         border-bottom: 0;
     }
 
+    /* An addon line belongs to the row above it, so the divider moves below the line. */
+    li:has(> .vms-logbook-row-line > *) > .vms-logbook-row {
+        border-bottom: 0;
+    }
+
+    li:not(:last-child) > .vms-logbook-row-line {
+        @apply border-b border-gray-100 dark:border-dark-700/60;
+    }
+
     .vms-logbook-row:focus-visible {
         outline: 2px solid var(--vms-brand);
         outline-offset: -2px;

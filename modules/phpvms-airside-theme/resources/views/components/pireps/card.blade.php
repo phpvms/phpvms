@@ -4,6 +4,7 @@
   One logbook line (PirepCard). Prop: pirep (PirepListItemData). The whole line links to the PIREP.
   From md up the cells sit on the shared .vms-logbook-cols grid under the column heads; below md they wrap
   into three short lines and the .vms-logbook-label spans show as inline labels.
+  Addon badges (SlotPirepRow badges) are inside the link: no links or buttons there.
 --}}
 @php
     $filed = $pirep->submittedAt ? \Illuminate\Support\Carbon::parse($pirep->submittedAt) : null;
@@ -29,7 +30,10 @@
             @endif
         </span>
         <span class="grid min-w-0">
-            <b class="vms-logbook-ident font-mono text-[13px] font-semibold">{{ $pirep->ident }}</b>
+            <span class="flex min-w-0 flex-wrap items-center gap-x-1.5">
+                <b class="vms-logbook-ident font-mono text-[13px] font-semibold">{{ $pirep->ident }}</b>
+                <x-render-hook :hook="new \App\Hooks\Slots\SlotPirepRow(\App\Hooks\Slots\SlotPirepRow::BADGES, $pirep)" />
+            </span>
             <small class="vms-logbook-muted truncate text-xs">{{ $pirep->aircraft ?? '—' }}</small>
         </span>
     </span>

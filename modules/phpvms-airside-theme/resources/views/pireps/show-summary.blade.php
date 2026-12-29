@@ -1,4 +1,4 @@
-{{-- PIREP header: the flight identity (as on the flight briefing), the facts as pills, and the state. Variable: $pirep (PirepData). --}}
+{{-- PIREP header: the flight identity (as on the flight briefing), the facts as pills, and the state. Variables: $pirep (PirepData), $record (Pirep). --}}
 @php
     $filed = $pirep->submittedAt ? \Illuminate\Support\Carbon::parse($pirep->submittedAt)->format('j M Y, H:i').'Z' : null;
     $source = $pirep->sourceName ? $pirep->source.' · '.$pirep->sourceName : $pirep->source;
@@ -30,5 +30,7 @@
             @endif
         </div>
     </div>
-    <x-ts-badge :color="\Modules\PhpvmsAirsideTheme\Support\StateColor::tallstack($pirep->stateColor)" light data-state="{{ $pirep->stateColor }}" class="shrink-0">{{ $pirep->state }}</x-ts-badge>
+    <x-vms::page.actions hook="pirep-detail" :record="$record">
+        <x-ts-badge :color="\Modules\PhpvmsAirsideTheme\Support\StateColor::tallstack($pirep->stateColor)" light data-state="{{ $pirep->stateColor }}" class="shrink-0">{{ $pirep->state }}</x-ts-badge>
+    </x-vms::page.actions>
 </header>

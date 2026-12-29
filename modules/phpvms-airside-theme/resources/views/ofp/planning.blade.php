@@ -17,7 +17,7 @@
 @endphp
 
 @section('content')
-<x-vms::page name="simbrief-planning" :label="__('airside.ofp.planning_title')">
+<x-vms::page name="simbrief-planning" :label="__('airside.ofp.planning_title')" :record="$flight">
     <div @if ($attemptData) data-airside-island="simbrief-attempt" data-state="ready" @endif class="grid gap-4">
         @if ($attemptData)
             <script type="application/json">{!! json_encode($attemptData, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR) !!}</script>
@@ -46,9 +46,11 @@
                             </p>
                         </div>
                     </div>
-                    @if ($planning)
-                        <x-ts-badge color="gray" light round class="px-2.5! py-1! text-xs! font-semibold! uppercase" data-role="state-badge">{{ __('airside.ofp.state_ready') }}</x-ts-badge>
-                    @endif
+                    <x-vms::page.actions hook="simbrief-planning" :record="$flight">
+                        @if ($planning)
+                            <x-ts-badge color="gray" light round class="px-2.5! py-1! text-xs! font-semibold! uppercase" data-role="state-badge">{{ __('airside.ofp.state_ready') }}</x-ts-badge>
+                        @endif
+                    </x-vms::page.actions>
                 </header>
             @endif
 
