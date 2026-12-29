@@ -55,7 +55,7 @@ trait HasSaveBar
      * submit action points at it by id (`formId`).
      *
      * On a page with relation-manager tabs the bar is hidden while a manager's
-     * tab is active, since the form is not on screen then (`activeRelationManager`
+     * or an addon's tab is active, since the form is not on screen then (`activeRelationManager`
      * is empty or unknown while the Details tab is showing).
      */
     public function getFooter(): View
@@ -76,7 +76,8 @@ trait HasSaveBar
             return false;
         }
 
-        return array_key_exists($this->activeRelationManager, $this->getCachedRelationManagers());
+        return array_key_exists($this->activeRelationManager, $this->getCachedRelationManagers())
+            || method_exists($this, 'addonTabs') && isset($this->addonTabs()[$this->activeRelationManager]);
     }
 
     /**

@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Filament\Resources\Pireps\Pages;
 
 use App\Enums\PirepState;
+use App\Features\Hooks\Facades\Hooks;
 use App\Filament\Resources\Pireps\Actions\PirepFieldsAction;
 use App\Filament\Resources\Pireps\PirepResource;
+use App\Hooks\Filters\FilterAdminListTabs;
 use App\Models\Pirep;
 use Filafly\Icons\Phosphor\Enums\Phosphor;
 use Filament\Resources\Pages\ListRecords;
@@ -134,7 +136,7 @@ class ListPireps extends ListRecords
     #[Override]
     public function getTabs(): array
     {
-        return [
+        return Hooks::filter(new FilterAdminListTabs(static::class, [
             'needs_review' => Tab::make(__('pireps.needs_review'))
                 ->icon(Phosphor::ClipboardTextLight)
                 ->badge(fn (): int => Pirep::where('state', PirepState::PENDING)->count())
@@ -147,7 +149,7 @@ class ListPireps extends ListRecords
                 ->modifyQueryUsing(fn (Builder $query): Builder => $query->where('state', PirepState::REJECTED)),
             'all' => Tab::make(__('pireps.tab_all'))
                 ->icon(Phosphor::ListBulletsLight),
-        ];
+        ]));
     }
 
     /**
