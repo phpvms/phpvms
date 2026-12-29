@@ -4653,6 +4653,15 @@ html[data-density="comfortable"] .fi-page-content {
   @apply font-mono text-(--ink-3);
 }
 
+.tbl tbody .log-row td {
+  @apply align-top;
+}
+
+/* The message takes the remaining width and wraps, long words included. */
+.tbl tbody .log-row td:last-child {
+  @apply w-full whitespace-normal wrap-anywhere;
+}
+
 .phase-tag {
   @apply inline-flex items-center h-4.25 py-0 px-1.25 rounded-[2px] border font-mono text-[11px] tracking-[0.03em];
   font-weight: 550;

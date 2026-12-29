@@ -3,7 +3,11 @@
 namespace App\Filament\Resources\Pireps\Tables;
 
 use App\Enums\PirepState;
+use App\Filament\Resources\Pireps\Actions\AcceptAction;
+use App\Filament\Resources\Pireps\Actions\DecideBulkAction;
 use App\Filament\Resources\Pireps\Actions\PeekAction;
+use App\Filament\Resources\Pireps\Actions\RejectAction;
+use App\Filament\Resources\Pireps\Pages\ListPireps;
 use App\Filament\Resources\Pireps\PirepResource;
 use App\Filament\Resources\Subfleets\Resources\Aircraft\AircraftResource;
 use App\Models\Airport;
@@ -24,6 +28,7 @@ use Filament\Forms\Components\DateTimePicker;
 use Filament\Support\Enums\FontFamily;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\ViewColumn;
+use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Enums\FiltersLayout;
 use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
@@ -149,7 +154,8 @@ class PirepsTable
             ])
             ->paginated([25])
             ->defaultPaginationPageOption(25)
-            ->defaultSort('submitted_at', 'desc')
+            // The review queue is worked in order; the other tabs show the newest
+            ->defaultSort('submitted_at', fn (HasTable $livewire): string => $livewire instanceof ListPireps && $livewire->activeTab === 'needs_review' ? 'asc' : 'desc')
             // Row click opens the read-only slide-over. Filament renders a
             // recordUrl in preference to a recordAction, and ListRecords falls
             // back to the edit page unless a custom URL is set, so null is
@@ -260,6 +266,8 @@ class PirepsTable
                 ActionGroup::make([
                     PeekAction::make(),
                     EditAction::make(),
+                    AcceptAction::make(),
+                    RejectAction::make(),
                     DeleteAction::make(),
                     ForceDeleteAction::make(),
                     RestoreAction::make(),
@@ -267,6 +275,8 @@ class PirepsTable
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
+                    DecideBulkAction::accept(),
+                    DecideBulkAction::reject(),
                     DeleteBulkAction::make(),
                     ForceDeleteBulkAction::make(),
                     RestoreBulkAction::make(),
