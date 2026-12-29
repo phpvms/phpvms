@@ -13,9 +13,6 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
-use Imagick;
-use ImagickPixel;
-use Intervention\Image\Constraint;
 use Intervention\Image\ImageManager;
 use Throwable;
 
@@ -50,8 +47,6 @@ class GenerateBrandingSizes implements ShouldQueue
         foreach (BrandingSupport::LOGO_SIZES as $size) {
             $branding->forget(BrandingSupport::logoKey($size));
         }
-
-        $branding->forget(BrandingSupport::KEY_LOGO_MAIL);
 
         $source = Asset::query()->find($this->assetId);
 
@@ -89,8 +84,6 @@ class GenerateBrandingSizes implements ShouldQueue
             foreach (BrandingSupport::LOGO_SIZES as $size) {
                 $branding->store(BrandingSupport::logoKey($size), $contents);
             }
-
-            $this->rasteriseSvgForMail($contents, $branding);
 
             return;
         }
@@ -154,35 +147,6 @@ class GenerateBrandingSizes implements ShouldQueue
             $encoded = (string) $manager->make($source)->fit($size, $size)->encode($format, ImageUploadService::WEBP_QUALITY);
 
             $branding->store(BrandingSupport::logoKey($size), $encoded);
-        }
-
-        // Keeps the shape: a mail has room for a wide logo.
-        $png = (string) $manager->make($source)->resize(480, 96, function (Constraint $constraint): void {
-            $constraint->aspectRatio();
-            $constraint->upsize();
-        })->encode('png');
-
-        $branding->store(BrandingSupport::KEY_LOGO_MAIL, $png);
-    }
-
-    /** Only Imagick reads SVG. Without it, mail shows the airline name alone. */
-    private function rasteriseSvgForMail(string $contents, BrandingSupport $branding): void
-    {
-        if (!extension_loaded('imagick')) {
-            return;
-        }
-
-        try {
-            $image = new Imagick();
-            $image->setBackgroundColor(new ImagickPixel('transparent'));
-            $image->setResolution(300, 300);
-            $image->readImageBlob($contents, 'logo.svg');
-            $image->thumbnailImage(480, 96, true);
-            $image->setImageFormat('png32');
-
-            $branding->store(BrandingSupport::KEY_LOGO_MAIL, $image->getImageBlob());
-        } catch (Throwable $throwable) {
-            Log::warning('GenerateBrandingSizes: could not rasterise the SVG logo for mail: '.$throwable->getMessage());
         }
     }
 }

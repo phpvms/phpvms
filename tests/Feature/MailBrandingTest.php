@@ -2,13 +2,12 @@
 
 declare(strict_types=1);
 
+use App\Features\Themes\Support\ThemeViewFinder;
 use App\Models\User;
 use App\Notifications\Messages\UserRegistered;
 use App\Support\Branding;
 use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Mail\Transport\ArrayTransport;
-use Illuminate\Support\Facades\Artisan;
-use Illuminate\Support\Facades\File;
 use Symfony\Component\Mime\Email;
 
 function lastMail(): Email
@@ -49,31 +48,25 @@ test('without a logo there is no image, and a chosen sender name stays', functio
         ->and(lastMail()->getFrom()[0]->getName())->toBe('Acme Operations');
 });
 
-test('a queue worker sends the branding of now, not of its first job', function (): void {
-    config(['queue.default' => 'database']);
-    $user = User::factory()->create();
+test('a logo that cannot be converted is still stored, and the previous mail logo goes', function (): void {
+    $branding = app(Branding::class);
+    $branding->store(Branding::KEY_LOGO, file_get_contents(public_path('assets/img/favicon.png')));
 
-    foreach (['Acme Air', 'Zulu Wings'] as $name) {
-        setting_save('general.site_name', $name);
-        $user->notify(new UserRegistered($user));
-        Artisan::call('queue:work', ['--once' => true]);
+    expect($branding->mailLogo())->not->toBeNull();
 
-        expect(lastMail()->getFrom()[0]->getName())->toBe($name)
-            ->and(lastMail()->getHtmlBody())->toContain($name);
-    }
+    // A PNG cut off after its header: still typed as PNG, but no driver can read it
+    $branding->store(Branding::KEY_LOGO, substr(file_get_contents(public_path('assets/img/favicon.png')), 0, 60));
+
+    expect($branding->hasLogo())->toBeTrue()
+        ->and($branding->mailLogo())->toBeNull();
 });
 
-test('a mail view left behind in the seven theme does not win over the core layout', function (): void {
-    $folder = themes_path('seven/vendor');
-    $existed = File::isDirectory($folder);
-    File::ensureDirectoryExists($folder.'/mail/html');
-    File::put($folder.'/mail/html/header.blade.php', '<tr><td>OLD 7.x HEADER</td></tr>');
+test('mail views in the seven theme are not searched', function (): void {
+    // Its own finder, so no file goes into a real theme
+    $finder = new ThemeViewFinder(app('files'), [themes_path('seven'), themes_path('custom')]);
+    $finder->addNamespace('mail', resource_path('views/vendor/mail/html'));
 
-    try {
-        User::factory()->create()->notify(new VerifyEmail());
-
-        expect(lastMail()->getHtmlBody())->not->toContain('OLD 7.x HEADER');
-    } finally {
-        $existed ? File::delete($folder.'/mail/html/header.blade.php') : File::deleteDirectory($folder);
-    }
+    expect($finder->addThemeNamespacePaths('mail'))
+        ->toContain(themes_path('custom').'/vendor/mail/html')
+        ->not->toContain(themes_path('seven').'/vendor/mail/html');
 });

@@ -1,7 +1,7 @@
 <?php
 
 use App\Features\Assets\AssetService;
-use App\Jobs\GenerateBrandingSizes;
+use App\Features\Email\Actions\MakeMailLogo;
 use App\Models\Asset;
 use App\Support\Branding;
 use Illuminate\Database\Migrations\Migration;
@@ -20,9 +20,8 @@ return new class() extends Migration
 
         $logo = app(AssetService::class)->find(Asset::SLOT_BRANDING, Branding::KEY_LOGO);
 
-        // A link logo has no file to read, and the job clears the other sizes before it finds that out.
-        if ($logo !== null && !$logo->isLink()) {
-            GenerateBrandingSizes::dispatch($logo->id);
+        if ($logo !== null) {
+            app(MakeMailLogo::class)->handle($logo);
         }
     }
 };

@@ -8,6 +8,7 @@ use App\Features\AircraftHolds\AircraftHoldsServiceProvider;
 use App\Features\Bids\BidsServiceProvider;
 use App\Features\Comments\CommentsServiceProvider;
 use App\Features\Dashboard\DashboardServiceProvider;
+use App\Features\Email\EmailServiceProvider;
 use App\Features\Flights\FlightsServiceProvider;
 use App\Features\Hooks\HooksServiceProvider;
 use App\Features\Inbox\InboxServiceProvider;
@@ -73,6 +74,7 @@ return [
     BidsServiceProvider::class,
     ProfileServiceProvider::class,
     DashboardServiceProvider::class,
+    EmailServiceProvider::class,
     PirepsServiceProvider::class,
     OfpServiceProvider::class,
     ShellServiceProvider::class,

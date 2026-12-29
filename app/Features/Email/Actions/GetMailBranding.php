@@ -2,39 +2,36 @@
 
 declare(strict_types=1);
 
-namespace App\Http\Composers;
+namespace App\Features\Email\Actions;
 
-use App\Contracts\Composer;
 use App\Support\Branding;
 use Filament\Support\Colors\Color;
 use Illuminate\Support\HtmlString;
-use Illuminate\View\View;
 
 /**
- * The airline's name, logo and colour, for every mail view.
+ * What a mail view needs to look like the airline's.
  */
-class MailBrandingComposer extends Composer
+final readonly class GetMailBranding
 {
-    public function __construct(private readonly Branding $branding) {}
+    public function __construct(private Branding $branding) {}
 
-    public function compose(View $view): void
+    /**
+     * @return array{airline: string, mailLogo: ?string, accent: string, accentText: string, salutation: HtmlString}
+     */
+    public function handle(): array
     {
         $airline = $this->branding->name();
         $accent = $this->accent();
 
-        $view->with([
+        return [
             'airline'    => $airline,
             'mailLogo'   => $this->branding->mailLogo(),
             'accent'     => $accent,
             'accentText' => Color::calculateContrastRatio($accent, '#ffffff') >= Color::calculateContrastRatio($accent, '#18181b')
                 ? '#ffffff'
                 : '#18181b',
-        ]);
-
-        // Laravel's own mails sign with config('app.name')
-        if ($view->name() === 'notifications::email' && empty($view->getData()['salutation'])) {
-            $view->with('salutation', new HtmlString(e(__('Regards,'))."<br>\n".e($airline)));
-        }
+            'salutation' => new HtmlString(e(__('Regards,'))."<br>\n".e($airline)),
+        ];
     }
 
     /** The brand colour as hex: the setting may hold a palette name, which mail clients do not know. */

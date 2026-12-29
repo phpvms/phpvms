@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Support;
 
 use App\Features\Assets\AssetService;
+use App\Features\Email\Actions\MakeMailLogo;
 use App\Http\Data\BrandingData;
 use App\Jobs\GenerateBrandingSizes;
 use App\Models\Asset;
@@ -215,6 +216,9 @@ final class Branding
 
         if ($key === self::KEY_LOGO) {
             GenerateBrandingSizes::dispatch($asset->id);
+
+            // Now and not in the job: a mail must not show the previous logo until a worker runs
+            app(MakeMailLogo::class)->handle($asset);
         }
 
         return $asset;
@@ -229,6 +233,10 @@ final class Branding
         app(AssetService::class)->find(Asset::SLOT_BRANDING, $key)?->delete();
 
         self::flush();
+
+        if ($key === self::KEY_LOGO) {
+            $this->forget(self::KEY_LOGO_MAIL);
+        }
     }
 
     /**
