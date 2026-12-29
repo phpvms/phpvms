@@ -20,7 +20,8 @@ return new class() extends Migration
 
         $logo = app(AssetService::class)->find(Asset::SLOT_BRANDING, Branding::KEY_LOGO);
 
-        if ($logo !== null) {
+        // A link logo has no file to read, and the job clears the other sizes before it finds that out.
+        if ($logo !== null && !$logo->isLink()) {
             GenerateBrandingSizes::dispatch($logo->id);
         }
     }
