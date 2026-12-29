@@ -90,6 +90,9 @@ class AirportSearchQueryV1
         }
     }
 
+    /**
+     * @param Builder<Airport> $query
+     */
     private function applyAirlineFilter(Builder $query, array $data): void
     {
         if (isset($data['airline_id'])) {
