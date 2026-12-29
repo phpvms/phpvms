@@ -82,7 +82,8 @@
     </header>
 
     <div class="grid items-start gap-4 min-[1100px]:grid-cols-[minmax(0,1fr)_22.5rem]">
-        <div class="grid min-w-0 gap-4">
+        {{-- grid-cols-1: the map canvas keeps a pixel width, which would hold an auto track open. --}}
+        <div class="grid min-w-0 grid-cols-1 gap-4">
             <section class="vms-briefing-map rounded-(--vms-radius-lg) border border-gray-200 bg-white p-3.5 dark:border-dark-700 dark:bg-dark-800" aria-label="{{ __('flights.route') }}">
                 <x-vms::flights.route-map :flight="$flight" :fixes="$briefing->plannedFixes" :overlay="false" />
             </section>
