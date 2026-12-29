@@ -8,7 +8,7 @@ use Closure;
 use InvalidArgumentException;
 
 /**
- * The addon tab list behind PirepViewTabRegistry and AircraftViewTabRegistry.
+ * The addon tab list behind PirepViewTabRegistry.
  * The using class documents its keys and names itself, with article, in `SUBJECT`.
  */
 trait RegistersViewTabs

@@ -1,1 +1,0 @@
-<div>{{ $panel }}</div>
