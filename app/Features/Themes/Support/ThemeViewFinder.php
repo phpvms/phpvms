@@ -79,6 +79,11 @@ class ThemeViewFinder extends \Igaster\LaravelTheme\themeViewFinder
         $newPaths = [];
         $searchPaths = array_diff($this->paths, Theme::getLaravelViewPaths());
         foreach ($searchPaths as $path1) {
+            // A copy-over upgrade leaves 7.x mail views in the seven theme, and they must not beat the core layout
+            if ($namespace === 'mail' && $path1 === themes_path('seven')) {
+                continue;
+            }
+
             foreach ($themeSubPaths as $path2) {
                 $newPaths[] = $path1.'/'.$path2;
             }

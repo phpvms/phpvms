@@ -8,6 +8,7 @@ use App\Support\Branding;
 use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Mail\Transport\ArrayTransport;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\File;
 use Symfony\Component\Mime\Email;
 
 function lastMail(): Email
@@ -59,5 +60,20 @@ test('a queue worker sends the branding of now, not of its first job', function 
 
         expect(lastMail()->getFrom()[0]->getName())->toBe($name)
             ->and(lastMail()->getHtmlBody())->toContain($name);
+    }
+});
+
+test('a mail view left behind in the seven theme does not win over the core layout', function (): void {
+    $folder = themes_path('seven/vendor');
+    $existed = File::isDirectory($folder);
+    File::ensureDirectoryExists($folder.'/mail/html');
+    File::put($folder.'/mail/html/header.blade.php', '<tr><td>OLD 7.x HEADER</td></tr>');
+
+    try {
+        User::factory()->create()->notify(new VerifyEmail());
+
+        expect(lastMail()->getHtmlBody())->not->toContain('OLD 7.x HEADER');
+    } finally {
+        $existed ? File::delete($folder.'/mail/html/header.blade.php') : File::deleteDirectory($folder);
     }
 });
