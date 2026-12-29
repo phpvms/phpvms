@@ -21,6 +21,8 @@ return [
     'fuel_mogas_cost'             => 'MOGAS Fuel Cost',
     'hub'                         => 'Hub',
     'only_hubs'                   => 'Only Hubs',
+    'hub_airlines'                => 'Airlines',
+    'hub_airlines_helper'         => 'Leave empty to open this hub to every airline. Only applies when "Hubs as home airport" is on in the settings.',
 
     'bulk_add'                   => 'Bulk Add',
     'lookup'                     => 'Lookup',

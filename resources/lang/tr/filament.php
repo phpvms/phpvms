@@ -96,6 +96,8 @@ return [
     'fare_probe_inputs_from_subfleet'             => 'girdiler bu filo tarafından geçersiz kılındı',
     'airline_low_cost'                            => 'Düşük maliyetli havayolu',
     'airline_low_cost_hint'                       => 'Bu havayolu altında uçulan ücretlere düşük maliyet otomatik fiyatlandırma çarpanını uygula.',
+    'airline_hubs'                                => 'Ana Üsler',
+    'airline_hubs_helper'                         => 'Bu havayolunun pilotları, havayolu atanmamış ana üsleri de seçebilir. Yalnızca ayarlarda "Ana havalimanı olarak hub\'lar" açıkken geçerlidir.',
     'airline_logo'                                => 'Logo',
     'airline_logo_description'                    => 'PNG veya SVG. Şeffaf arka planlar en iyi sonucu verir.',
     'fare_pricing'                                => 'Fiyatlandırma',

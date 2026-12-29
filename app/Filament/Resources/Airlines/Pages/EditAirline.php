@@ -50,6 +50,14 @@ class EditAirline extends EditRecord
         return __('filament.airline_logo_saved');
     }
 
+    protected function afterSave(): void
+    {
+        /** @var Airline $record */
+        $record = $this->getRecord();
+
+        AirlineForm::persistHubs($record, $this->form->getRawState()['hubs'] ?? []);
+    }
+
     #[Override]
     protected function getFormActions(): array
     {

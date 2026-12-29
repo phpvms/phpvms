@@ -96,6 +96,8 @@ return [
     'fare_probe_inputs_from_subfleet'             => 'valori di partenza sovrascritti da questa subfleet',
     'airline_low_cost'                            => 'Compagnia low-cost',
     'airline_low_cost_hint'                       => 'Applica il moltiplicatore del prezzo automatico low-cost alle tariffe dei voli di questa compagnia.',
+    'airline_hubs'                                => 'Hub',
+    'airline_hubs_helper'                         => 'I piloti di questa compagnia possono scegliere anche qualsiasi hub senza compagnie. Si applica solo se "Hub come aeroporto base" è attivo nelle impostazioni.',
     'airline_logo'                                => 'Logo',
     'airline_logo_description'                    => 'PNG o SVG. Meglio con sfondo trasparente.',
     'fare_pricing'                                => 'Prezzi',

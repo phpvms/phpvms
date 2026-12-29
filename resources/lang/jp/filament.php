@@ -96,6 +96,8 @@ return [
     'fare_probe_inputs_from_subfleet'             => 'この機体種が上書きした入力値',
     'airline_low_cost'                            => '格安航空会社',
     'airline_low_cost_hint'                       => 'このエアラインのフライト料金に、格安航空会社向けの自動価格倍率を適用します。',
+    'airline_hubs'                                => 'ハブ',
+    'airline_hubs_helper'                         => 'このエアラインのパイロットは、エアラインが設定されていないハブも選択できます。設定で「ハブをホーム空港にする」が有効な場合にのみ適用されます。',
     'airline_logo'                                => 'ロゴ',
     'airline_logo_description'                    => 'PNGまたはSVG。背景が透明な画像が最適です。',
     'fare_pricing'                                => '価格設定',

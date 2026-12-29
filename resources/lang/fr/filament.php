@@ -96,6 +96,8 @@ return [
     'fare_probe_inputs_from_subfleet'             => 'valeurs remplacées par cette sous-flotte',
     'airline_low_cost'                            => 'Compagnie low-cost',
     'airline_low_cost_hint'                       => 'Appliquer le multiplicateur de tarification automatique low-cost aux tarifs des vols opérés sous cette compagnie.',
+    'airline_hubs'                                => 'Hubs',
+    'airline_hubs_helper'                         => 'Les pilotes de cette compagnie peuvent aussi choisir tout hub sans compagnie. Ne s’applique que si « Hubs comme aéroport d’attache » est activé dans les paramètres.',
     'airline_logo'                                => 'Logo',
     'airline_logo_description'                    => 'PNG ou SVG. Les fonds transparents donnent le meilleur résultat.',
     'fare_pricing'                                => 'Tarification',

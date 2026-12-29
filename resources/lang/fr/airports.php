@@ -21,6 +21,8 @@ return [
     'fuel_mogas_cost'             => 'Coût du carburant MOGAS',
     'hub'                         => 'Hub',
     'only_hubs'                   => 'Seulement les hubs',
+    'hub_airlines'                => 'Compagnies',
+    'hub_airlines_helper'         => 'Laissez vide pour ouvrir ce hub à toutes les compagnies. Ne s’applique que si « Hubs comme aéroport d’attache » est activé dans les paramètres.',
 
     'bulk_add'                   => 'Ajout groupé',
     'lookup'                     => 'Recherche',

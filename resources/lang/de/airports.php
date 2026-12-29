@@ -21,6 +21,8 @@ return [
     'fuel_mogas_cost'             => 'Kosten für MOGAS-Kraftstoff',
     'hub'                         => 'Hub',
     'only_hubs'                   => 'Nur Hubs',
+    'hub_airlines'                => 'Airlines',
+    'hub_airlines_helper'         => 'Leer lassen, um diesen Hub für alle Airlines zu öffnen. Gilt nur, wenn „Hubs als Heimatflughafen“ in den Einstellungen aktiviert ist.',
 
     'bulk_add'                   => 'Mehrere hinzufügen',
     'lookup'                     => 'Nachschlagen',

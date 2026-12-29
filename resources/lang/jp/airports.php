@@ -21,6 +21,8 @@ return [
     'fuel_mogas_cost'             => 'MOGAS 燃料費',
     'hub'                         => 'ハブ',
     'only_hubs'                   => 'ハブのみ',
+    'hub_airlines'                => 'エアライン',
+    'hub_airlines_helper'         => '空欄にすると、このハブはすべてのエアラインで利用できます。設定で「ハブをホーム空港にする」が有効な場合にのみ適用されます。',
 
     'bulk_add'                   => '一括追加',
     'lookup'                     => '照会',

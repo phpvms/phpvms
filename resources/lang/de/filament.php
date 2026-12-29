@@ -96,6 +96,8 @@ return [
     'fare_probe_inputs_from_subfleet'             => 'Eingaben von dieser Teilflotte überschrieben',
     'airline_low_cost'                            => 'Billigfluggesellschaft',
     'airline_low_cost_hint'                       => 'Den Low-Cost-Multiplikator der automatischen Preisgestaltung auf Tarife dieser Airline anwenden.',
+    'airline_hubs'                                => 'Hubs',
+    'airline_hubs_helper'                         => 'Piloten dieser Airline können auch jeden Hub ohne Airlines wählen. Gilt nur, wenn „Hubs als Heimatflughafen“ in den Einstellungen aktiviert ist.',
     'airline_logo'                                => 'Logo',
     'airline_logo_description'                    => 'PNG oder SVG. Transparente Hintergründe eignen sich am besten.',
     'fare_pricing'                                => 'Preisgestaltung',

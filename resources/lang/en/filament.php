@@ -96,6 +96,8 @@ return [
     'fare_probe_inputs_from_subfleet'             => 'inputs overridden by this subfleet',
     'airline_low_cost'                            => 'Low-cost carrier',
     'airline_low_cost_hint'                       => 'Apply the low-cost auto-pricing multiplier to fares flown under this airline.',
+    'airline_hubs'                                => 'Hubs',
+    'airline_hubs_helper'                         => 'Pilots of this airline can also choose any hub that has no airlines. Only applies when "Hubs as home airport" is on in the settings.',
     'airline_logo'                                => 'Logo',
     'airline_logo_description'                    => 'PNG or SVG. Transparent backgrounds work best.',
     'fare_pricing'                                => 'Pricing',

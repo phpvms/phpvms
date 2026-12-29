@@ -247,6 +247,8 @@ class ListAirports extends ListRecords
             foreach ($airports as $attributes) {
                 $icao = strtoupper((string) $attributes['icao']);
                 $airport = Airport::withTrashed()->firstOrNew(['id' => $icao]);
+                $airlines = $attributes['airlines'] ?? null;
+                unset($attributes['airlines']);
                 $airport->fill($attributes);
 
                 if ($airport->trashed()) {
@@ -254,6 +256,10 @@ class ListAirports extends ListRecords
                 }
 
                 $airport->save();
+
+                if ($airport->hub && is_array($airlines)) {
+                    $airport->airlines()->sync($airlines);
+                }
             }
         });
 

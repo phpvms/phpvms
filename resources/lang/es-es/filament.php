@@ -96,6 +96,8 @@ return [
     'fare_probe_inputs_from_subfleet'             => 'valores de entrada sobrescritos por esta subflota',
     'airline_low_cost'                            => 'Aerolínea de bajo coste',
     'airline_low_cost_hint'                       => 'Aplica el multiplicador de precio automático de bajo coste a las tarifas de los vuelos de esta aerolínea.',
+    'airline_hubs'                                => 'Hubs',
+    'airline_hubs_helper'                         => 'Los pilotos de esta aerolínea también pueden elegir cualquier hub sin aerolíneas. Solo se aplica si «Hubs como aeropuerto base» está activado en los ajustes.',
     'airline_logo'                                => 'Logo',
     'airline_logo_description'                    => 'PNG o SVG. Los fondos transparentes funcionan mejor.',
     'fare_pricing'                                => 'Precios',

@@ -96,6 +96,8 @@ return [
     'fare_probe_inputs_from_subfleet'             => 'valores substituídos por esta subfrota',
     'airline_low_cost'                            => 'Companhia de baixo custo',
     'airline_low_cost_hint'                       => 'Aplica o multiplicador de precificação automática de baixo custo às tarifas dos voos desta companhia.',
+    'airline_hubs'                                => 'Hubs',
+    'airline_hubs_helper'                         => 'Os pilotos desta companhia também podem escolher qualquer hub sem companhias. Só se aplica quando "Hubs como aeroporto local" está ativado nas configurações.',
     'airline_logo'                                => 'Logo',
     'airline_logo_description'                    => 'PNG ou SVG. Fundos transparentes funcionam melhor.',
     'fare_pricing'                                => 'Precificação',
