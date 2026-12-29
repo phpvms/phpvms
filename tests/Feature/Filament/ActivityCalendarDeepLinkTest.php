@@ -125,7 +125,7 @@ it('drops a calendar-set departed filter on the next direct visit', function ():
 
     // withQueryParams() is held on the Livewire manager for the rest of the
     // test, so a direct visit has to clear it or this still deep-links.
-    Livewire::withQueryParams([])
+    Livewire::withQueryParams(['tab' => 'all'])
         ->test(ListPireps::class)
         ->assertCanSeeTableRecords([$inBlock, $outside]);
 });

@@ -60,6 +60,26 @@ it('does not offer the decisions to a user who may only view PIREPs', function (
         ->assertActionHidden(TestAction::make('accept')->table($pirep));
 });
 
+it('opens on the review queue, oldest first, unless the URL names a tab', function (): void {
+    $this->actingAs(createAdminUser());
+
+    $older = Pirep::factory()->create(['state' => PirepState::PENDING, 'submitted_at' => now()->subHours(2)]);
+    $newer = Pirep::factory()->create(['state' => PirepState::PENDING, 'submitted_at' => now()->subHour()]);
+    $accepted = Pirep::factory()->create(['state' => PirepState::ACCEPTED, 'submitted_at' => now()]);
+
+    // A state filter kept from an earlier visit must not empty the queue
+    Livewire::test(ListPireps::class)->set('tableFilters.state.value', PirepState::ACCEPTED->value);
+
+    Livewire::test(ListPireps::class)
+        ->assertSet('activeTab', 'needs_review')
+        ->assertCanSeeTableRecords([$older, $newer], inOrder: true)
+        ->assertCanNotSeeTableRecords([$accepted]);
+
+    Livewire::withQueryParams(['tab' => 'all'])
+        ->test(ListPireps::class)
+        ->assertCanSeeTableRecords([$accepted, $newer, $older], inOrder: true);
+});
+
 it('updates the menu counts and the page figures after a decision in the slide-over', function (): void {
     $this->actingAs(createAdminUser());
     $pirep = Pirep::factory()->create(['state' => PirepState::PENDING]);

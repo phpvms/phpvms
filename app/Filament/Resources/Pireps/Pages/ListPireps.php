@@ -101,6 +101,11 @@ class ListPireps extends ListRecords
             unset($this->tableFilters['departed']);
             $this->getTableFiltersForm()->fill($this->tableFilters);
         }
+
+        // A kept "Rejected" filter would leave the review queue empty
+        if ($this->activeTab === 'needs_review') {
+            $this->clearStateFilter();
+        }
     }
 
     /**
@@ -153,14 +158,14 @@ class ListPireps extends ListRecords
     }
 
     /**
-     * Land on "All", the same set the list showed before tabs existed. The
-     * review queue is one click away; making it the default would silently
-     * hide accepted reports from every direct visit and deep link.
+     * Land on the review queue, where the work is. The dashboard calendar links
+     * to an hour of flights in any state, so it lands on "All". A tab named in
+     * the URL wins over both.
      */
     #[Override]
     public function getDefaultActiveTab(): string|int|null
     {
-        return 'all';
+        return request()->hasAny(['departed_from', 'departed_to']) ? 'all' : 'needs_review';
     }
 
     /**
@@ -172,6 +177,11 @@ class ListPireps extends ListRecords
     {
         parent::updatedActiveTab();
 
+        $this->clearStateFilter();
+    }
+
+    private function clearStateFilter(): void
+    {
         if (filled(data_get($this->tableFilters, 'state.value'))) {
             data_set($this->tableFilters, 'state.value', null);
             $this->getTableFiltersForm()->fill($this->tableFilters);
