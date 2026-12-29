@@ -6,6 +6,8 @@ use App\Models\Pirep;
 use App\Models\User;
 use Database\Seeders\RolesPermissionsSeeder;
 use Filament\Actions\Testing\TestAction;
+use Filament\Notifications\Livewire\Notifications;
+use Filament\Notifications\NotificationMailbox;
 use Livewire\Livewire;
 use Spatie\Permission\Models\Permission;
 
@@ -24,10 +26,20 @@ it('accepts the selected pending PIREPs, oldest first, and skips the rest', func
     $newer = $pending(1);
     $rejected = Pirep::factory()->create(['state' => PirepState::REJECTED]);
 
-    Livewire::test(ListPireps::class)
+    // "All" lists the rejected one too, and lists newest first
+    Livewire::withQueryParams(['tab' => 'all'])
+        ->test(ListPireps::class)
         ->selectTableRecords([$older, $newer, $rejected])
-        ->callAction(TestAction::make('acceptSelected')->table()->bulk())
-        ->assertNotified('2 PIREPs accepted');
+        ->callAction(TestAction::make('acceptSelected')->table()->bulk());
+
+    // assertNotified() cannot read the body, so pull the notice the way it does
+    app(NotificationMailbox::class)->flush();
+    $notices = new Notifications();
+    $notices->mount();
+    $notices->pullNotifications();
+
+    expect($notices->notifications->sole()->getTitle())->toBe('2 PIREPs accepted')
+        ->and((string) $notices->notifications->sole()->getBody())->toContain('1 skipped because it was not In-Review.');
 
     expect($older->refresh()->state)->toBe(PirepState::ACCEPTED)
         ->and($newer->refresh()->state)->toBe(PirepState::ACCEPTED)
