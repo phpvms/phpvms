@@ -37,5 +37,12 @@
             'icon' => 'phosphor-identification-badge-light',
             'url' => Finances::getUrl(array_filter(['book' => Finances::BOOK_PILOTS, 'currency' => $this->currency])),
         ],
+        ...array_values(array_map(fn (\App\Features\AdminTabs\AdminTab $tab): array => [
+            'key' => $tab->key,
+            'label' => $tab->label,
+            'icon' => $tab->iconOrDefault(),
+            'badge' => $tab->badge,
+            'url' => Finances::getUrl(array_filter(['book' => $tab->key, 'currency' => $this->currency])),
+        ], $this->getAddonBooks())),
     ]"
 />

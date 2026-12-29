@@ -13,7 +13,7 @@
     /* Addon-registered subtabs, already resolved and rendered to HTML by
        ViewPirep::getViewData() — see the docblock there for why the panels
        cannot be rendered from inside this view.
-       @var array<int, array{id: string, domId: string, label: string, badge: string|int|null, html: string}> $extensionTabs */
+       @var array<int, array{id: string, domId: string, label: string, badge: string|int|null, icon: string|\BackedEnum|null, html: string}> $extensionTabs */
     $extensionTabs = $extensionTabs ?? [];
 
     $bannerTabs = [
@@ -25,6 +25,7 @@
             'key'   => $tab['id'],
             'label' => $tab['label'],
             'badge' => $tab['badge'],
+            'icon'  => $tab['icon'],
             'panel' => 'tab-'.$tab['domId'],
         ])->all(),
     ];

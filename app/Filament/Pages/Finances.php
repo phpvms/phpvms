@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace App\Filament\Pages;
 
 use App\Enums\NavigationGroup;
+use App\Features\AdminTabs\AdminTab;
+use App\Features\AdminTabs\AdminTabs;
+use App\Features\AdminTabs\Livewire\AddonTabPanel;
 use App\Filament\Concerns\AuthorizesAccess;
 use App\Filament\Pages\Reports\BaseReportPage;
 use App\Filament\Widgets\Finances\BalanceStatWidget;
@@ -23,6 +26,7 @@ use BackedEnum;
 use Filafly\Icons\Phosphor\Enums\Phosphor;
 use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\Grid;
+use Filament\Schemas\Components\Livewire;
 use Filament\Widgets\Widget;
 use Livewire\Attributes\Url;
 use Override;
@@ -58,7 +62,8 @@ class Finances extends BaseReportPage
     public string $period = 'ytd';
 
     /**
-     * Which book is open: `airline` or `pilots`. Anything else is the airline book.
+     * Which book is open: `airline`, `pilots` or an addon tab's key. Anything
+     * else is the airline book.
      */
     #[Url]
     public string $book = self::BOOK_AIRLINE;
@@ -78,6 +83,9 @@ class Finances extends BaseReportPage
      * @var array{scope: string, currencies: list<string>}|null
      */
     private ?array $currencyOptions = null;
+
+    /** @var array<string, AdminTab>|null */
+    private ?array $addonBooks = null;
 
     #[Override]
     public static function getNavigationLabel(): string
@@ -100,6 +108,16 @@ class Finances extends BaseReportPage
     public function getPageClasses(): array
     {
         return [...parent::getPageClasses(), 'fi-finances-page'];
+    }
+
+    /**
+     * Addon tabs (`FilterAdminPageTabs`), shown after the two books.
+     *
+     * @return array<string, AdminTab>
+     */
+    public function getAddonBooks(): array
+    {
+        return $this->addonBooks ??= array_diff_key(AdminTabs::for(static::class), [self::BOOK_AIRLINE => true, self::BOOK_PILOTS => true]);
     }
 
     public function setBook(string $book): void
@@ -206,6 +224,11 @@ class Finances extends BaseReportPage
     #[Override]
     public function getWidgetsContentComponent(): Component
     {
+        if (isset($this->getAddonBooks()[$this->book])) {
+            return Livewire::make(AddonTabPanel::class, ['page' => static::class, 'tab' => $this->book])
+                ->key(AddonTabPanel::class.'-'.$this->book);
+        }
+
         return Grid::make(1)
             ->columnSpanFull()
             ->schema([
@@ -233,7 +256,7 @@ class Finances extends BaseReportPage
     #[Override]
     protected function refreshFilters(): void
     {
-        if (!in_array($this->book, [self::BOOK_AIRLINE, self::BOOK_PILOTS], true)) {
+        if (!in_array($this->book, [self::BOOK_AIRLINE, self::BOOK_PILOTS], true) && !isset($this->getAddonBooks()[$this->book])) {
             $this->book = self::BOOK_AIRLINE;
         }
 

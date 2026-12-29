@@ -2,6 +2,9 @@
 
 namespace App\Filament\Concerns;
 
+use App\Features\AdminTabs\AdminTab;
+use App\Features\AdminTabs\AdminTabs;
+use App\Features\AdminTabs\Livewire\AddonTabPanel;
 use BackedEnum;
 use Closure;
 use Filafly\Icons\Phosphor\Enums\Phosphor;
@@ -9,10 +12,13 @@ use Filament\Resources\RelationManagers\RelationGroup;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Resources\RelationManagers\RelationManagerConfiguration;
 use Filament\Schemas\Components\Component;
+use Filament\Schemas\Components\Livewire;
 use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Components\View;
+use Filament\Support\Components\Attributes\Unexposed;
 use Filament\Tables\Table;
 use Illuminate\Contracts\Support\Htmlable;
+use Override;
 
 /**
  * Gives an edit page Filament's combined tab bar: the record's form is the
@@ -24,9 +30,71 @@ use Illuminate\Contracts\Support\Htmlable;
  * (an overview, typically) above an optional record switcher. Keeping the
  * overview inside the tab leaves the tab strip directly on the banner's bottom
  * edge.
+ *
+ * Addon tabs (`FilterAdminPageTabs`) go after the relation managers.
  */
 trait HasRelationManagerTabs
 {
+    /** @var array<string, AdminTab>|null */
+    private ?array $addonTabs = null;
+
+    /**
+     * Tabs the page draws itself, which are neither a manager nor an addon tab.
+     *
+     * @return list<string>
+     */
+    protected function placeholderTabKeys(): array
+    {
+        return [];
+    }
+
+    /**
+     * Here and not in `getTabComponents()`, which a page may override.
+     *
+     * @param  array<string|int>      $except
+     * @return array<string|int, Tab>
+     */
+    #[Override]
+    #[Unexposed]
+    public function getRelationManagerTabComponents(array $except = []): array
+    {
+        $tabs = parent::getRelationManagerTabComponents($except);
+
+        foreach ($this->addonTabs() as $key => $tab) {
+            // `+=` so an addon key can never replace a built-in tab.
+            $tabs += [$key => Tab::make($tab->label)
+                ->icon($tab->iconOrDefault())
+                ->badge($tab->badge)
+                ->schema([
+                    Livewire::make(AddonTabPanel::class, ['page' => static::class, 'record' => $this->getRecord(), 'tab' => $key])
+                        ->key(AddonTabPanel::class.'-'.$key),
+                ])];
+        }
+
+        return $tabs;
+    }
+
+    /** An unknown or hidden `?relation=` falls back to Details. */
+    #[Override]
+    protected function getViewData(): array
+    {
+        $this->addonTabs = null;
+
+        $active = (string) $this->activeRelationManager;
+
+        if (!isset($this->getCachedRelationManagers()[$active]) && !isset($this->addonTabs()[$active]) && !in_array($active, $this->placeholderTabKeys(), true)) {
+            $this->activeRelationManager = null;
+        }
+
+        return parent::getViewData();
+    }
+
+    /** @return array<string, AdminTab> */
+    private function addonTabs(): array
+    {
+        return $this->addonTabs ??= AdminTabs::for(static::class, $this->getRecord());
+    }
+
     /**
      * Optional record switcher shown above the form, as a list of
      * `['label' => ..., 'url' => ...]`. Empty means no switcher.

@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Pireps\Pages;
 
+use App\Features\AdminTabs\AdminTabs;
 use App\Filament\Resources\Pireps\Actions\AcceptAction;
 use App\Filament\Resources\Pireps\Actions\ClearFlagAction;
 use App\Filament\Resources\Pireps\Actions\RejectAction;
@@ -11,6 +12,7 @@ use App\Models\PirepEvent;
 use App\Services\Finance\PirepFinanceService;
 use App\Services\Pirep\PerformanceChartService;
 use App\Support\PirepView\PirepViewTabRegistry;
+use BackedEnum;
 use Closure;
 use Filafly\Icons\Phosphor\Enums\Phosphor;
 use Filament\Actions\Action;
@@ -161,8 +163,8 @@ class ViewPirep extends ViewRecord
     }
 
     /**
-     * Addon-registered subtabs for this record (PirepViewTabRegistry): drop the
-     * ones whose `visible` closure says no, resolve label/badge, render each
+     * Addon subtabs for this record (PirepViewTabRegistry, then
+     * FilterAdminPageTabs): drop the ones whose `visible` closure says no, resolve label/badge, render each
      * panel to HTML.
      *
      * Panels are rendered HERE — from getViewData(), before the page view
@@ -184,12 +186,14 @@ class ViewPirep extends ViewRecord
      * built-in `tab-*`/`t-*` ids nor with another addon whose id slugifies the
      * same way (`acme.a.b` and `acme.a-b` both slugify to `acme-a-b`).
      *
-     * @return array<int, array{id: string, domId: string, label: string, badge: string|int|null, html: string}>
+     * @return array<int, array{id: string, domId: string, label: string, badge: string|int|null, icon: string|BackedEnum|null, html: string}>
      */
     private function extensionTabs(): array
     {
         $record = $this->record;
         $resolve = static fn (mixed $value): mixed => $value instanceof Closure ? $value($record) : $value;
+
+        $domId = static fn (string $id): string => 'ext-'.preg_replace('/[^A-Za-z0-9_-]+/', '-', $id).'-'.substr(md5($id), 0, 6);
 
         $tabs = [];
 
@@ -211,17 +215,34 @@ class ViewPirep extends ViewRecord
                 $html = view($tab['view'], ['record' => $record])->render();
             } catch (Throwable $throwable) {
                 report($throwable);
-                $html = '<div class="panel__body panel__body--centred"><p class="text-ink-3 text-sm">'
-                    .e(__('filament.extension_tab_error'))
-                    .'</p></div>';
+                $html = (string) AdminTabs::errorPanel();
             }
 
             $tabs[] = [
                 'id'    => $tab['id'],
-                'domId' => 'ext-'.preg_replace('/[^A-Za-z0-9_-]+/', '-', $tab['id']).'-'.substr(md5($tab['id']), 0, 6),
+                'domId' => $domId($tab['id']),
                 'label' => $label,
                 'badge' => $badge,
+                'icon'  => null,
                 'html'  => $html,
+            ];
+        }
+
+        // FilterAdminPageTabs follows the registry; a key already on the strip is skipped.
+        $taken = ['flight', 'log', 'finances', 'archive', ...array_column($tabs, 'id')];
+
+        foreach (AdminTabs::for(static::class, $record) as $key => $tab) {
+            if (in_array($key, $taken, true)) {
+                continue;
+            }
+
+            $tabs[] = [
+                'id'    => $key,
+                'domId' => $domId($key),
+                'label' => $tab->label,
+                'badge' => $tab->badge,
+                'icon'  => $tab->iconOrDefault(),
+                'html'  => (string) AdminTabs::render($tab),
             ];
         }
 

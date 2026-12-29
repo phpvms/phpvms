@@ -25,6 +25,11 @@ class EditAirport extends EditRecord
 
     protected static string $resource = AirportResource::class;
 
+    protected function placeholderTabKeys(): array
+    {
+        return ['runways'];
+    }
+
     /**
      * Details, then a placeholder Runways tab (no relation behind it yet),
      * then the relation managers.

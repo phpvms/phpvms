@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Features\ActivityFeed\ActivityFeedServiceProvider;
+use App\Features\AdminTabs\AdminTabsServiceProvider;
 use App\Features\AircraftHolds\AircraftHoldsServiceProvider;
 use App\Features\Bids\BidsServiceProvider;
 use App\Features\Comments\CommentsServiceProvider;
@@ -67,6 +68,7 @@ return [
     ActivityFeedServiceProvider::class,
 
     // Feature slices: each registers its Livewire component namespace.
+    AdminTabsServiceProvider::class,
     FlightsServiceProvider::class,
     BidsServiceProvider::class,
     ProfileServiceProvider::class,
