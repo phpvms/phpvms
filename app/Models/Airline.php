@@ -4,9 +4,11 @@ namespace App\Models;
 
 use App\Contracts\Model;
 use App\Enums\JournalType;
+use App\Observers\AirlineObserver;
 use App\Traits\FilesTrait;
 use App\Traits\JournalTrait;
 use Database\Factories\AirlineFactory;
+use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
@@ -89,6 +91,7 @@ use Spatie\Activitylog\Traits\LogsActivity;
  *
  * @mixin \Eloquent
  */
+#[ObservedBy(AirlineObserver::class)]
 class Airline extends Model
 {
     use FilesTrait;

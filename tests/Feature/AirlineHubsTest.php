@@ -64,3 +64,14 @@ it('does not hand old links to an airport created again', function (): void {
 
     expect(DB::table('airline_hub')->count())->toBe(0);
 });
+
+it('drops the links of an airline deleted for good, not of one that can be restored', function (): void {
+    $airline = Airline::factory()->create();
+    hub('KMIN', $airline);
+
+    $airline->delete();
+    expect(DB::table('airline_hub')->count())->toBe(1);
+
+    $airline->forceDelete();
+    expect(DB::table('airline_hub')->count())->toBe(0);
+});

@@ -8,6 +8,9 @@ use Illuminate\Support\Facades\Schema;
 
 /**
  * Which airlines use which hubs. A hub with no rows is open to every airline.
+ *
+ * No foreign keys, like the other pivots: MySQL refuses to truncate a table one
+ * points to. AirlineObserver and AirportObserver remove the links.
  */
 return new class() extends Migration
 {
@@ -16,8 +19,7 @@ return new class() extends Migration
         Schema::create('airline_hub', function (Blueprint $table): void {
             $table->unsignedInteger('airline_id');
 
-            // Same width and collation as airports.id. No foreign key: installs
-            // differ in that column's history, and AirportObserver cleans up.
+            // Same width and collation as airports.id.
             $airportId = $table->string('airport_id', 16);
             if (in_array(Schema::getConnection()->getDriverName(), ['mysql', 'mariadb'], true)) {
                 $airportId->collation('utf8mb4_bin');
@@ -25,8 +27,6 @@ return new class() extends Migration
 
             $table->primary(['airline_id', 'airport_id']);
             $table->index('airport_id');
-
-            $table->foreign('airline_id')->references('id')->on('airlines')->cascadeOnDelete();
         });
     }
 
