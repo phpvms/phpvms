@@ -9,6 +9,7 @@ use App\Features\OAuth\Helpers\OAuthConnectionService;
 use App\Features\OAuth\Helpers\OAuthIdentityService;
 use App\Features\OAuth\Helpers\OAuthSessionStore;
 use App\Models\Airline;
+use App\Models\Airport;
 use App\Models\Invite;
 use App\Models\User;
 use App\Models\UserField;
@@ -104,8 +105,13 @@ class RegisterController extends Controller
         $airlines = Airline::selectList();
         $userFields = UserField::where(['show_on_registration' => true, 'active' => true, 'internal' => false])->get();
 
+        $oldHome = $request->old('home_airport_id');
+        $oldAirport = is_string($oldHome) && $oldHome !== '' ? Airport::find($oldHome) : null;
+        $homeAirport = $oldAirport === null ? null : ['value' => $oldAirport->id, 'label' => $oldAirport->description];
+
         return view('auth.register', [
             'airports'          => [],
+            'home_airport'      => $homeAirport,
             'airlines'          => $airlines,
             'countries'         => Countries::getSelectList(),
             'timezones'         => Timezonelist::toArray(),
@@ -135,11 +141,23 @@ class RegisterController extends Controller
             'name'            => 'required|max:255',
             'email'           => 'required|email|max:255|unique:users,email',
             'airline_id'      => 'required',
-            'home_airport_id' => 'required',
+            'home_airport_id' => 'required|exists:airports,id',
             'password'        => $oauthRegistration ? 'nullable' : ['required', 'confirmed', Password::default()],
             'toc_accepted'    => 'accepted',
             'country'         => ['nullable', 'string', Countries::rule()],
             'transfer_time'   => ['nullable', 'numeric', 'min:0'],
+        ];
+
+        // Field names for the messages, as the form labels them.
+        $attributes = [
+            'name'               => __('auth.full_name'),
+            'email'              => __('auth.email_address'),
+            'password'           => __('auth.password'),
+            'airline_id'         => __('common.airline'),
+            'home_airport_id'    => __('airports.home'),
+            'transfer_time'      => __('auth.transfer_hours'),
+            'toc_accepted'       => __('toc.title'),
+            'h-captcha-response' => __('auth.fill_captcha'),
         ];
 
         // Dynamically add the required fields
@@ -152,6 +170,7 @@ class RegisterController extends Controller
 
         foreach ($userFields as $field) {
             $rules['field_'.$field->slug] = 'required';
+            $attributes['field_'.$field->slug] = $field->name;
         }
 
         /*
@@ -175,7 +194,7 @@ class RegisterController extends Controller
             ];
         }
 
-        return ValidatorFacade::make($data, $rules);
+        return ValidatorFacade::make($data, $rules, [], $attributes);
     }
 
     /**
@@ -212,7 +231,8 @@ class RegisterController extends Controller
                 abort(403, __('auth.registration.invite_expired'));
             }
 
-            if ($invite->email && $invite->email !== $request->input('email')) {
+            // Staff type the address by hand; the submitted one is already lowercased.
+            if ($invite->email && mb_strtolower(trim($invite->email)) !== $request->input('email')) {
                 abort(403, __('auth.registration.invite_other_email'));
             }
 

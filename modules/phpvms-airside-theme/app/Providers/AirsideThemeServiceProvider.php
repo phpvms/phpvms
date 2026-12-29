@@ -222,6 +222,13 @@ class AirsideThemeServiceProvider extends AddonServiceProvider
             ->block('body', 'grow divide-y divide-gray-200 p-0 dark:divide-dark-600')
             ->block('footer.wrapper', 'rounded-b-(--vms-radius-lg) border-t border-gray-200 bg-gray-50 px-5 py-3 dark:border-dark-600 dark:bg-dark-900/40');
 
+        // The auth card: not clipped, so the select lists can drop out of it, and a tinted footer.
+        TallStackUi::customize()
+            ->card(scope: 'airside.auth')
+            ->block('wrapper.second', 'flex w-full flex-col overflow-visible bg-white shadow-xl shadow-dark-900/10 dark:bg-dark-800')
+            ->block('border.radius.xl', 'rounded-(--vms-radius-lg)')
+            ->block('footer.wrapper', 'rounded-b-(--vms-radius-lg) border-t border-gray-200 bg-gray-50 px-5 py-5 sm:px-8 dark:border-dark-700 dark:bg-dark-900/40');
+
         // The dashboard widget card: a surface with no shadow, header and body padding as in the mockup.
         TallStackUi::customize()
             ->card(scope: 'airside.widget')

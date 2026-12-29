@@ -8,6 +8,7 @@ use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
+use Illuminate\Validation\Rule;
 
 class InviteForm
 {
@@ -19,6 +20,9 @@ class InviteForm
                     ->rule('max:255')
                     ->label(__('common.email'))
                     ->email()
+                    // Same check as registration: an invite for an existing account can never be used.
+                    ->mutateStateForValidationUsing(fn (?string $state): ?string => $state === null ? null : mb_strtolower(trim($state)))
+                    ->rule(Rule::unique('users', 'email'))
                     ->live()
                     ->helperText(__('filament.invite_email_hint')),
 

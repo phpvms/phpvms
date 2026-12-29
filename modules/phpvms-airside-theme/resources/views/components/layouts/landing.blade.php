@@ -56,7 +56,7 @@
         </div>
     </header>
 
-    <main id="main">
+    <main id="main" class="grow">
         {{ $slot }}
     </main>
 

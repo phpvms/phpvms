@@ -5,8 +5,8 @@
  * toasts are TallStackUI's own.
  */
 
-import { airportSearch } from "./airport-search";
 import { dashboardLayout } from "./dashboard-layout";
+import { infiniteSelect } from "./infinite-select";
 import { livewireDrawer } from "./livewire-drawer";
 import { mapDots } from "./map-dots";
 import { selectMenu } from "./select-menu";
@@ -18,6 +18,7 @@ document.addEventListener("alpine:init", () => {
   Alpine.data("livewireDrawer", livewireDrawer);
   Alpine.data("dashboardLayout", dashboardLayout);
   Alpine.data("selectMenu", selectMenu);
+  Alpine.data("infiniteSelect", infiniteSelect);
 
   /**
    * HTML-escape a plain string. TallStackUI's toast renders its title with
@@ -75,6 +76,4 @@ document.addEventListener("alpine:init", () => {
       }
     },
   }));
-
-  Alpine.data("airsideAirportSearch", airportSearch);
 });
