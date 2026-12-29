@@ -63,7 +63,8 @@ it('saves and reloads the hubs of an airline', function (): void {
         ->assertFormSet(['hubs' => [$dropped->id]])
         ->fillForm(['hubs' => [$kept->id]])
         ->call('save')
-        ->assertHasNoFormErrors();
+        ->assertHasNoFormErrors()
+        ->assertDispatched('save-bar-saved');
 
     expect($airline->hubs()->pluck('airports.id')->all())->toBe([$kept->id]);
 });
@@ -96,4 +97,18 @@ it('neither saves nor loses unsaved hubs when a logo is uploaded', function (): 
         ->assertFormSet(['hubs' => [$hub->id]]);
 
     expect($airline->hubs()->count())->toBe(0);
+});
+
+it('keeps the link to a deleted airline when a hub is saved', function (): void {
+    $airline = Airline::factory()->create();
+    $airport = Airport::factory()->create(['hub' => true, 'country' => 'us']);
+    $airport->airlines()->attach($airline->id);
+    $airline->delete();
+
+    Livewire::test(EditAirport::class, ['record' => $airport->id])
+        ->fillForm(['name' => 'Renamed'])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    expect($airport->airlines()->withTrashed()->count())->toBe(1);
 });
