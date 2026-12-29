@@ -32,5 +32,6 @@ final class BrandingData extends Data
         public readonly bool $hasLogo,
         public readonly bool $hasDarkLogo,
         public readonly bool $hasFavicon,
+        public readonly ?string $mailLogo = null,
     ) {}
 }

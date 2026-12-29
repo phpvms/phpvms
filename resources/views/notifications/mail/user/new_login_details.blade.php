@@ -1,5 +1,5 @@
 @component('mail::message')
-  {{ __('notifications.mail.new_login_details.intro', ['app' => config('app.name')]) }}
+  {{ __('notifications.mail.new_login_details.intro', ['app' => $airline]) }}
 
   {{ __('notifications.mail.new_login_details.do_not_share') }} <br/>
   <strong>{{ __('notifications.mail.new_login_details.email') }}</strong> {{ $user->email }}<br/>
@@ -13,5 +13,5 @@
   @endcomponent
 
   {{ __('notifications.mail.thanks') }}<br/>
-  {{ __('notifications.mail.management', ['app' => config('app.name')]) }}
+  {{ __('notifications.mail.management', ['app' => $airline]) }}
 @endcomponent

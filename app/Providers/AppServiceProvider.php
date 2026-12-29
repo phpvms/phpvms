@@ -55,6 +55,7 @@ use App\Features\Setup\Support\UpgradeCompleted;
 use App\Features\Themes\Support\ThemeViewFinder;
 use App\Filament\Support\SidebarNotificationCount;
 use App\Filament\Support\WriteGuards;
+use App\Http\Composers\MailBrandingComposer;
 use App\Http\Composers\PageLinksComposer;
 use App\Http\Middleware\AdminGate;
 use App\Http\Middleware\InstalledCheck;
@@ -436,6 +437,8 @@ class AppServiceProvider extends ServiceProvider
 
         /** @noinspection LaravelUnknownViewInspection */
         View::composer('nav', PageLinksComposer::class);
+
+        View::composer(['mail::*', 'notifications.mail.*', 'notifications::email'], MailBrandingComposer::class);
 
         /** @noinspection LaravelUnknownViewInspection */
         View::composer('nav', function (ViewContract $view): void {

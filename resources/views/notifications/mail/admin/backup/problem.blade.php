@@ -3,5 +3,5 @@
 
 {{ $reason }}
 
-{{ config('app.name') }}
+{{ $airline }}
 @endcomponent

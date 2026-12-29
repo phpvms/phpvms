@@ -8,5 +8,5 @@
   @endcomponent
 
   {{ __('notifications.mail.thanks') }}<br>
-  {{ __('notifications.mail.management', ['app' => config('app.name')]) }}
+  {{ __('notifications.mail.management', ['app' => $airline]) }}
 @endcomponent

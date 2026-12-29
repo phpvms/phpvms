@@ -7,6 +7,7 @@ namespace App\Notifications\Messages;
 use App\Contracts\Notification;
 use App\Models\Invite;
 use App\Notifications\Channels\MailChannel;
+use App\Support\Branding;
 
 class InviteLink extends Notification
 {
@@ -28,7 +29,7 @@ class InviteLink extends Notification
 
     protected function mailSubject(): string
     {
-        return __('notifications.mail.invite.subject', ['app' => config('app.name')]);
+        return __('notifications.mail.invite.subject', ['app' => app(Branding::class)->name()]);
     }
 
     public function via(object $notifiable): array

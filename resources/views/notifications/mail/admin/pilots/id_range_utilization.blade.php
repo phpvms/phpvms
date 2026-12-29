@@ -5,5 +5,5 @@
 
   {{ __('notifications.mail.pilot_id_range.in_use', ['taken' => $taken, 'total' => $total]) }}
 
-  {{ config('app.name') }}
+  {{ $airline }}
 @endcomponent
