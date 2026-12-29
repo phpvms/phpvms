@@ -1,8 +1,7 @@
-@extends('auth.login_layout')
-@section('title', __('auth.registration_pending'))
+<x-vms::layouts.account :title="__('auth.registration_pending')">
+    <x-vms::auth.section as="h1" id="pending_heading" icon="hourglass" :title="__('auth.registration_pending')">
+        <p class="text-sm">@lang('auth.pending_message')</p>
 
-@section('content')
-    <x-vms::auth.card :title="__('auth.registration_pending')">
-        <p class="text-[13px]">@lang('auth.pending_message')</p>
-    </x-vms::auth.card>
-@endsection
+        <x-ts-button block :href="url('/')">{{ __('airside.auth.back_home') }}</x-ts-button>
+    </x-vms::auth.section>
+</x-vms::layouts.account>

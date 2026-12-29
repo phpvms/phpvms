@@ -20,13 +20,24 @@ Each entry lists:
 
 The card every auth page sits in.
 
-- **View:** `resources/views/components/auth/card.blade.php`
-- **Element:** the root `<section>`.
+- **View:** `resources/views/components/layouts/account.blade.php`
+- **Element:** the wrapper `<div>` around the TallStackUI card.
 - **Parts:** none yet.
 - **State:** none.
 - **Variables:** none.
 - **Stability:** draft. The class is in the markup; the rule in `airside.css` is
   not written yet.
+
+### `vms-infinite-select`
+
+A select that loads its options page by page, such as the home airport on registration.
+
+- **View:** `resources/views/components/ui/infinite-select.blade.php`
+- **Element:** the wrapper `<div>` around the label, the `<select>` and its errors.
+- **Parts:** `vms-infinite-select-chevron`.
+- **State:** `.vms-invalid` on the wrapper after a validation error.
+- **Variables:** none.
+- **Stability:** draft.
 
 ### `vms-landing`
 

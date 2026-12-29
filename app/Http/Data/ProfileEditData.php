@@ -92,22 +92,12 @@ final class ProfileEditData extends Data
     }
 
     /**
-     * Timezonelist groups by region and pads its labels with `&nbsp;` entities
-     * for Blade's raw echo. Vue interpolation escapes, so those would show up
-     * literally — decode and collapse them, and fold the groups into one flat
-     * searchable list.
+     * Timezonelist groups by region; this is one flat searchable list.
      *
      * @return list<SelectOptionData>
      */
     private static function timezoneOptions(): array
     {
-        return collect(Timezonelist::toArray())
-            ->flatMap(fn (array $zones): array => $zones)
-            ->map(fn (string $label): string => trim((string) preg_replace(
-                '/\s+/u',
-                ' ',
-                html_entity_decode($label, ENT_QUOTES | ENT_HTML5),
-            )))
-            ->pipe(fn (Collection $labels): array => SelectOptionData::fromMap($labels->all()));
+        return SelectOptionData::fromMap(collect(Timezonelist::toArray())->flatMap(fn (array $zones): array => $zones)->all());
     }
 }

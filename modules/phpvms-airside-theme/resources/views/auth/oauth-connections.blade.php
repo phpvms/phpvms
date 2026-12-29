@@ -6,9 +6,9 @@
 
 @if ($oauthConnections->isNotEmpty())
     <div class="flex items-center gap-3" aria-hidden="true">
-        <hr class="flex-1" />
+        <hr class="flex-1 border-gray-200 dark:border-dark-700" />
         <span class="text-xs">{{ __('auth.or') }}</span>
-        <hr class="flex-1" />
+        <hr class="flex-1 border-gray-200 dark:border-dark-700" />
     </div>
 
     <div class="grid gap-2">
@@ -26,7 +26,7 @@
             <a
                 href="{{ route('oauth.redirect', $routeParameters) }}"
                 @class([
-                    'inline-flex items-center justify-center gap-2 rounded-md px-4 py-2 text-[13px] font-medium no-underline',
+                    'inline-flex items-center justify-center gap-2 rounded-md border border-gray-200 px-4 py-2 text-[13px] font-medium no-underline hover:bg-gray-50 dark:border-dark-700 dark:hover:bg-dark-700',
                     $buttonClass => is_string($buttonClass) && $buttonClass !== '',
                 ])
             >

@@ -5,6 +5,7 @@ declare(strict_types=1);
 return [
     'common' => [
         'select_option'   => 'Select an option',
+        'options_failed'  => 'Could not load options.',
         'nothing_matches' => 'Nothing matches this search.',
         'copyright'       => 'Copyright :year :name',
         'powered_by'      => 'Powered by',
@@ -13,6 +14,20 @@ return [
         'page'            => 'Page :page',
         'previous_page'   => 'Previous page',
         'next_page'       => 'Next page',
+    ],
+    'register' => [
+        'intro'        => 'Create your pilot account.',
+        'account_hint' => 'Who you are and how you sign in.',
+        'pilot_hint'   => 'Your airline, your base and your local time.',
+        'terms_hint'   => 'Accept the terms to finish.',
+    ],
+    'auth' => [
+        'login_hint'  => 'Welcome back, pilot.',
+        'forgot_hint' => 'We will send a reset link to your email address.',
+        'reset_hint'  => 'Choose a new password for your account.',
+        'back_home'   => 'Back to home',
+        'verify_hint' => 'We sent a verification link to your email address. Open it to continue.',
+        'verify_send' => 'Send a new link',
     ],
     'errors' => [
         'not_authorized'      => 'You are not authorized to access or perform this function.',

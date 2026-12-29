@@ -1,15 +1,12 @@
-@extends('auth.login_layout')
-@section('title', __('security.confirm_password.title'))
-
 @php($canUsePasskey = setting('authentication.passkeys_enabled', false) && auth()->user()?->hasPasskeysEnabled())
 
-@section('content')
-    <x-vms::auth.card :title="__('security.confirm_password.title')" :description="__('security.confirm_password.description')">
+<x-vms::layouts.account :title="__('security.confirm_password.title')">
+    <x-vms::auth.section as="h1" id="confirm_heading" icon="lock-key" :title="__('security.confirm_password.title')" :description="__('security.confirm_password.description')">
         <form method="post" action="{{ route('password.confirm.store') }}" class="grid gap-4">
             @csrf
 
             <div class="grid gap-1">
-                <x-ts-password :label="__('auth.password')" name="password" id="password" invalidate autocomplete="current-password" required autofocus />
+                <x-ts-password icon="phosphor.lock-simple.light" :label="__('auth.password')" name="password" id="password" invalidate autocomplete="current-password" required autofocus />
 
                 @error('password')
                     <div role="alert"><x-ts-error property="password" /></div>
@@ -27,11 +24,11 @@
                 <p class="text-[13px] text-red-600 dark:text-red-400" role="alert" data-passkey-error hidden></p>
             </div>
         @endif
-    </x-vms::auth.card>
-@endsection
+    </x-vms::auth.section>
 
-@section('scripts')
     @if ($canUsePasskey)
-        @airsideVite('resources/js/islands/passkeys.ts')
+        <x-slot:scripts>
+            @airsideVite('resources/js/islands/passkeys.ts')
+        </x-slot:scripts>
     @endif
-@endsection
+</x-vms::layouts.account>

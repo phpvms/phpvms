@@ -1,10 +1,7 @@
-@extends('auth.login_layout')
-@section('title', __('common.login'))
-
 @php($passkeysEnabled = (bool) setting('authentication.passkeys_enabled', false))
 
-@section('content')
-    <x-vms::auth.card>
+<x-vms::layouts.account :title="__('common.login')">
+    <x-vms::auth.section as="h1" id="login_heading" icon="sign-in" :title="__('common.login')" :description="__('airside.auth.login_hint')">
         @if (session('status'))
             <x-ts-alert color="green" light shadowless role="status">{{ session('status') }}</x-ts-alert>
         @endif
@@ -13,7 +10,7 @@
             @csrf
 
             <div class="grid gap-1">
-                <x-ts-input :label="__('common.email').' '.__('common.or').' '.__('common.pilot_id')" name="email" id="email" type="text" :value="old('email')" invalidate :autocomplete="$passkeysEnabled ? 'username webauthn' : 'username'" required autofocus />
+                <x-ts-input :label="__('common.email').' '.__('common.or').' '.__('common.pilot_id')" name="email" id="email" type="text" icon="phosphor.user.light" :value="old('email')" invalidate :autocomplete="$passkeysEnabled ? 'username webauthn' : 'username'" required autofocus />
 
                 @error('email')
                     <div role="alert"><x-ts-error property="email" /></div>
@@ -21,7 +18,7 @@
             </div>
 
             <div class="grid gap-1">
-                <x-ts-password :label="__('auth.password')" name="password" id="password" invalidate autocomplete="current-password" required />
+                <x-ts-password :label="__('auth.password')" name="password" id="password" icon="phosphor.lock-simple.light" invalidate autocomplete="current-password" required />
 
                 @error('password')
                     <div role="alert"><x-ts-error property="password" /></div>
@@ -43,16 +40,16 @@
         @include('auth.oauth-connections', ['surface' => 'login'])
 
         <x-render-hook :hook="new \App\Hooks\Slots\SlotAuthForm(\App\Hooks\Slots\SlotAuthForm::LOGIN)" />
+    </x-vms::auth.section>
 
-        <x-slot:footer>
-            <a href="{{ url('/register') }}" wire:navigate>{{ __('auth.create_account') }}</a>
-            <a href="{{ url('/password/reset') }}" wire:navigate>{{ __('auth.forgot_password') }}?</a>
-        </x-slot:footer>
-    </x-vms::auth.card>
-@endsection
+    <x-slot:footer>
+        <a href="{{ url('/register') }}" wire:navigate>{{ __('auth.create_account') }}</a>
+        <a href="{{ url('/password/reset') }}" wire:navigate>{{ __('auth.forgot_password') }}?</a>
+    </x-slot:footer>
 
-@section('scripts')
     @if ($passkeysEnabled)
-        @airsideVite('resources/js/islands/passkeys.ts')
+        <x-slot:scripts>
+            @airsideVite('resources/js/islands/passkeys.ts')
+        </x-slot:scripts>
     @endif
-@endsection
+</x-vms::layouts.account>

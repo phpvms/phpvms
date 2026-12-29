@@ -521,6 +521,77 @@
         @apply text-dark-700 dark:text-dark-200;
     }
 
+    /* Infinite select (x-vms::ui.infinite-select): Tom Select's markup, styled like TallStackUI's select so no vendor CSS is loaded. */
+    .vms-infinite-select .ts-wrapper {
+        position: relative;
+    }
+
+    .vms-infinite-select .ts-control {
+        @apply flex h-9 cursor-pointer items-center rounded-md bg-white pr-8 pl-2 text-sm text-gray-600 ring-1 ring-gray-200 dark:bg-dark-800 dark:text-dark-300 dark:ring-dark-600/50;
+    }
+
+    .vms-infinite-select .ts-wrapper.focus .ts-control {
+        @apply ring-2 ring-primary-600;
+    }
+
+    .vms-infinite-select.vms-invalid .ts-control {
+        @apply ring-red-300 dark:ring-red-500;
+    }
+
+    .vms-infinite-select.vms-invalid .ts-wrapper.focus .ts-control {
+        @apply ring-red-500;
+    }
+
+    .vms-infinite-select .ts-control > input {
+        @apply w-full min-w-0 cursor-pointer border-0 bg-transparent p-0 text-sm outline-none placeholder:text-gray-400 dark:placeholder:text-dark-400;
+    }
+
+    .vms-infinite-select .ts-control > .item {
+        @apply truncate;
+    }
+
+    /* A chosen value takes the whole field; on focus the search box replaces it, so the field never grows. */
+    .vms-infinite-select .ts-wrapper.has-items:not(.focus) .ts-control > input {
+        @apply w-0;
+    }
+
+    .vms-infinite-select .ts-wrapper.has-items.focus .ts-control > .item {
+        @apply hidden;
+    }
+
+    .vms-infinite-select-chevron {
+        @apply pointer-events-none absolute top-2 right-2 size-5 text-gray-500 dark:text-dark-400;
+    }
+
+    .vms-infinite-select .ts-dropdown {
+        @apply absolute inset-x-0 top-full z-50 mt-1 overflow-hidden rounded-lg border border-dark-200 bg-white text-sm text-gray-700 dark:border-dark-700 dark:bg-dark-800 dark:text-dark-300;
+    }
+
+    .vms-infinite-select .ts-dropdown-content {
+        @apply max-h-60 overflow-y-auto;
+    }
+
+    .vms-infinite-select .ts-dropdown :is(.option, .loading-more-results, .no-more-results, .no-results) {
+        @apply p-2;
+    }
+
+    .vms-infinite-select .ts-dropdown .option {
+        @apply cursor-pointer;
+    }
+
+    .vms-infinite-select .ts-dropdown .active {
+        @apply bg-gray-100 dark:bg-dark-700;
+    }
+
+    .vms-infinite-select .ts-dropdown .selected {
+        @apply font-semibold;
+    }
+
+    /* Tom Select keeps the real <select> in the form and only marks it. */
+    .vms-infinite-select .ts-hidden-accessible {
+        @apply sr-only;
+    }
+
     .vms-landing > main {
         flex: 1 0 auto;
     }
