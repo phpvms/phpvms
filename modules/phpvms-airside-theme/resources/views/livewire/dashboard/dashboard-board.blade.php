@@ -92,6 +92,8 @@
                                     <livewire:dashboard::latest-news :key="'latest-news'" />
                                 @elseif ($id === 'next-flight')
                                     <livewire:dashboard::next-flight :key="'next-flight'" />
+                                @else
+                                    <x-render-hook :fills="[$catalog[$id]['content']]" />
                                 @endif
                             </x-ts-card>
                         </div>

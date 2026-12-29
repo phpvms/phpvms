@@ -233,7 +233,6 @@ return [
         'map_unavailable'       => 'Routenkarte nicht verfügbar, da Flughafenkoordinaten fehlen.',
         'details_title'         => 'Flugdetails',
         'back_to_manifest'      => 'Zurück zur Flugliste',
-        'open_bid_overview'     => 'Buchungsübersicht öffnen',
         'bid_on_flight'         => 'Flug buchen',
         'unavailable'           => 'Nicht verfügbar',
         'today'                 => 'Heute',

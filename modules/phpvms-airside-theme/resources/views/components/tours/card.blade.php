@@ -66,6 +66,8 @@
                 </div>
             @endif
         @endif
+
+        <x-render-hook :hook="new \App\Hooks\Slots\SlotTour(\App\Hooks\Slots\SlotTour::CARD_BODY, $tour)" />
     </div>
 
     <div class="flex flex-wrap items-center justify-end gap-2 px-4 py-2.5">
@@ -82,5 +84,7 @@
         @else
             <span class="text-[13px]">{{ __('airside.tours.legs_not_ready') }}</span>
         @endif
+
+        <x-render-hook :hook="new \App\Hooks\Slots\SlotTour(\App\Hooks\Slots\SlotTour::CARD_ACTIONS, $tour)" />
     </div>
 </article>

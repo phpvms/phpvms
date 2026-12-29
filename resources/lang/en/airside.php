@@ -233,7 +233,6 @@ return [
         'map_unavailable'       => 'Route map unavailable because airport coordinates are missing.',
         'details_title'         => 'Flight details',
         'back_to_manifest'      => 'Back to flight manifest',
-        'open_bid_overview'     => 'Open bid overview',
         'bid_on_flight'         => 'Bid on flight',
         'unavailable'           => 'Unavailable',
         'today'                 => 'Today',

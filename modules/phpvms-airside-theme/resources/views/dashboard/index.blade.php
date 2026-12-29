@@ -45,6 +45,8 @@
 
 <x-vms::layouts.app :title="__('common.dashboard')">
     <div class="grid gap-3.5">
+        <x-render-hook :hook="new \App\Hooks\Slots\SlotPage(\App\Hooks\Slots\SlotPage::TOP, 'dashboard')" />
+
         <section class="vms-pilot-summary relative grid items-end gap-8 overflow-hidden rounded-(--vms-radius-xl) p-6 sm:p-10 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-10" aria-label="{{ __('airside.dashboard.pilot_summary') }}">
             {{-- Full 16:10 art pinned to the bottom, so the short hero shows the ring centre instead of a slice through the middle. --}}
             <x-vms::landing-hero-art class="absolute inset-x-0 bottom-0 aspect-[1600/1000] h-auto min-h-full w-full" />
@@ -66,6 +68,7 @@
                         <x-ts-badge color="black" light round class="gap-1">{!! __('airside.dashboard.at_airport', ['airport' => '<b class="font-mono font-semibold">'.e($currentAirport).'</b>']) !!}</x-ts-badge>
                     @endif
                 </p>
+                <x-vms::page.actions hook="dashboard" class="mt-4" />
             </div>
 
             <div class="vms-rank relative grid min-w-0 gap-2.5 rounded-(--vms-radius-lg) bg-white/95 p-6 backdrop-blur-md dark:bg-dark-800/95" aria-label="{{ __('airside.dashboard.rank_progress') }}">
@@ -99,6 +102,8 @@
         </dl>
 
         <livewire:dashboard::dashboard-board :route="$route" />
+
+        <x-render-hook :hook="new \App\Hooks\Slots\SlotPage(\App\Hooks\Slots\SlotPage::BOTTOM, 'dashboard')" />
 
         {{-- The bid drawer: the Next flight widget opens it with assignment-drawer.open. --}}
         <livewire:bids::assignment-drawer />

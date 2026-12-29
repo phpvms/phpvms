@@ -233,7 +233,6 @@ return [
         'map_unavailable'       => 'Havalimanı koordinatları eksik olduğu için rota haritası gösterilemiyor.',
         'details_title'         => 'Uçuş ayrıntıları',
         'back_to_manifest'      => 'Uçuş listesine dön',
-        'open_bid_overview'     => 'Rezervasyon özetini aç',
         'bid_on_flight'         => 'Uçuşu rezerve et',
         'unavailable'           => 'Müsait değil',
         'today'                 => 'Bugün',

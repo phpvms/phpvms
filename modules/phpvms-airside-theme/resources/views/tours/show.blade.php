@@ -20,7 +20,7 @@
 @endphp
 
 @section('content')
-<x-vms::page name="tour" :label="$tour->name">
+<x-vms::page name="tour" :label="$tour->name" :record="$tour">
     <x-vms::page.header :title="$tour->name">
         @if ($tour->description)
             <p class="max-w-prose text-[13px]">{{ $tour->description }}</p>
@@ -40,6 +40,8 @@
     @if ($tour->image)
         <img src="{{ $tour->image }}" alt="{{ $tour->name }}" class="max-h-[280px] w-full rounded-md object-cover" />
     @endif
+
+    <x-render-hook :hook="new \App\Hooks\Slots\SlotTour(\App\Hooks\Slots\SlotTour::ROW, $tour)" />
 
     <x-ts-card :header="__('airside.tours.legs')">
         @if (count($tour->legs))

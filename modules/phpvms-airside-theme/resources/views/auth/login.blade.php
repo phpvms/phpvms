@@ -42,6 +42,8 @@
 
         @include('auth.oauth-connections', ['surface' => 'login'])
 
+        <x-render-hook :hook="new \App\Hooks\Slots\SlotAuthForm(\App\Hooks\Slots\SlotAuthForm::LOGIN)" />
+
         <x-slot:footer>
             <a href="{{ url('/register') }}" wire:navigate>{{ __('auth.create_account') }}</a>
             <a href="{{ url('/password/reset') }}" wire:navigate>{{ __('auth.forgot_password') }}?</a>

@@ -233,7 +233,6 @@ return [
         'map_unavailable'       => '空港の座標がないため、経路地図を表示できません。',
         'details_title'         => 'フライト詳細',
         'back_to_manifest'      => 'フライト一覧に戻る',
-        'open_bid_overview'     => '予約の概要を開く',
         'bid_on_flight'         => 'フライトを予約',
         'unavailable'           => '利用不可',
         'today'                 => '今日',

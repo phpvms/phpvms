@@ -169,6 +169,8 @@
 
             <x-ts-button submit block id="register_button" x-bind:disabled="! accepted" disabled>{{ __('auth.register') }}</x-ts-button>
         </form>
+
+        <x-render-hook :hook="new \App\Hooks\Slots\SlotAuthForm(\App\Hooks\Slots\SlotAuthForm::REGISTER)" />
     </x-vms::auth.card>
 @endsection
 

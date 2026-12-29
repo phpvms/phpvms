@@ -4,10 +4,14 @@ declare(strict_types=1);
 
 namespace App\Features\Dashboard;
 
+use App\Features\Hooks\Facades\Hooks;
+use App\Features\Hooks\Fill;
+use App\Hooks\Filters\FilterDashboardWidgets;
+
 /**
  * The dashboard widgets airside can place: the bundled `route`, `activity`,
- * `news` and `next-flight` widgets. Addon widgets are not shown yet, so an id that is not listed here is
- * dropped from a saved layout.
+ * `news` and `next-flight` widgets, then the addon widgets from `FilterDashboardWidgets`.
+ * An id that is not listed here is dropped from a saved layout.
  *
  * A layout is two ordered id lists, one per zone: `grid` and `sidebar`.
  */
@@ -21,11 +25,11 @@ final class WidgetCatalog
      * A bare widget draws its own surface: outside Customize mode the board gives it
      * no header, border or body padding.
      *
-     * @return array<string, array{id: string, title: string, icon: string, zone: string, span: int, default: bool, bare: bool}>
+     * @return array<string, array{id: string, title: string, icon: string, zone: string, span: int, default: bool, bare: bool, content?: Fill}>
      */
     public static function all(): array
     {
-        return [
+        $widgets = [
             'route' => [
                 'id'      => 'route',
                 'title'   => (string) __('dashboard.nav_display'),
@@ -63,10 +67,17 @@ final class WidgetCatalog
                 'bare'    => true,
             ],
         ];
+
+        // `??=`: an addon cannot take the id of a bundled widget.
+        foreach (Hooks::filter(new FilterDashboardWidgets()) as $widget) {
+            $widgets[$widget->id] ??= get_object_vars($widget);
+        }
+
+        return $widgets;
     }
 
     /**
-     * @return array{id: string, title: string, icon: string, zone: string, span: int, default: bool, bare: bool}|null
+     * @return array{id: string, title: string, icon: string, zone: string, span: int, default: bool, bare: bool, content?: Fill}|null
      */
     public static function find(string $id): ?array
     {
@@ -102,12 +113,13 @@ final class WidgetCatalog
             return self::defaultLayout();
         }
 
+        $known = self::all();
         $seen = [];
         $clean = ['grid' => [], 'sidebar' => []];
 
         foreach (['grid', 'sidebar'] as $zone) {
             foreach ($layout[$zone] as $id) {
-                if (is_string($id) && self::find($id) !== null && !isset($seen[$id])) {
+                if (is_string($id) && isset($known[$id]) && !isset($seen[$id])) {
                     $seen[$id] = true;
                     $clean[$zone][] = $id;
                 }
