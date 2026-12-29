@@ -34,6 +34,29 @@ export function toPage({ data, meta }: PagedBody, valueField: string, labelField
   };
 }
 
+type Params = Record<string, unknown>;
+
+/**
+ * What to select once the options changed: the current choice while it is still
+ * among them, else the only option there is, else nothing.
+ */
+export async function chooseAfterChange(
+  current: string,
+  fetchRows: (params: Record<string, string | number>) => Promise<InfiniteSelectOption[]>,
+): Promise<InfiniteSelectOption | null> {
+  if (current !== "") {
+    const [kept] = await fetchRows({ id: current });
+
+    if (kept) {
+      return kept;
+    }
+  }
+
+  const rows = await fetchRows({ limit: 2 });
+
+  return rows.length === 1 ? rows[0] : null;
+}
+
 interface Magics {
   $refs: { select: HTMLSelectElement };
 }
@@ -41,43 +64,55 @@ interface Magics {
 interface State {
   select: InfiniteSelectHandle | null;
   error: string;
+  changes: number;
+  mount(initial: InfiniteSelectOption | null): void;
 }
 
 export function infiniteSelect(config: InfiniteSelectConfig) {
+  let params: Params = { ...config.params };
+
+  const fetchPage = async (query: Params): Promise<InfiniteSelectPage> => {
+    const url = new URL(config.url, window.location.origin);
+
+    for (const [key, value] of Object.entries({ ...params, ...query })) {
+      // The API rejects an empty `search`.
+      if (value !== null && value !== undefined && value !== "") {
+        url.searchParams.set(key, String(value));
+      }
+    }
+
+    const response = await fetch(url, { headers: { Accept: "application/json" } });
+
+    if (!response.ok) {
+      throw new Error(`Request failed with ${response.status}`);
+    }
+
+    return toPage(await response.json(), config.valueField, config.labelField);
+  };
+
   return {
     select: null,
     error: "",
+    changes: 0,
 
     init(this: Magics & State) {
+      this.mount(config.initial ?? null);
+    },
+
+    mount(this: Magics & State, initial: InfiniteSelectOption | null) {
       this.select = createInfiniteSelect(this.$refs.select, {
         placeholder: config.placeholder,
-        initial: config.initial ?? null,
+        initial,
         onChange: () => {},
         onError: () => {
           this.error = config.errorText;
         },
         getPage: async (search, page) => {
-          const url = new URL(config.url, window.location.origin);
-          const params: Record<string, unknown> = { ...config.params, search, page };
-
-          if (config.perPage) {
-            params.limit = config.perPage;
-          }
-
-          for (const [key, value] of Object.entries(params)) {
-            // The API rejects an empty `search`.
-            if (value !== null && value !== undefined && value !== "") {
-              url.searchParams.set(key, String(value));
-            }
-          }
-
-          const response = await fetch(url, { headers: { Accept: "application/json" } });
-
-          if (!response.ok) {
-            throw new Error(`Request failed with ${response.status}`);
-          }
-
-          const result = toPage(await response.json(), config.valueField, config.labelField);
+          const result = await fetchPage({
+            search,
+            page,
+            ...(config.perPage ? { limit: config.perPage } : {}),
+          });
           this.error = "";
 
           return result;
@@ -85,7 +120,37 @@ export function infiniteSelect(config: InfiniteSelectConfig) {
       });
     },
 
+    /**
+     * Search with other params from now on, and keep the choice only while it
+     * is still an option. Rebuilding the select drops its pages and any load
+     * still on its way.
+     */
+    async changeParams(this: Magics & State, changed: Params) {
+      const change = ++this.changes;
+      const current = this.$refs.select.value;
+      let choice: InfiniteSelectOption | null = null;
+      let error = "";
+
+      params = { ...params, ...changed };
+
+      try {
+        choice = await chooseAfterChange(current, async (query) => (await fetchPage(query)).options);
+      } catch {
+        error = config.errorText;
+      }
+
+      // A later change took over while this one waited.
+      if (change !== this.changes) {
+        return;
+      }
+
+      this.select?.destroy();
+      this.mount(choice);
+      this.error = error;
+    },
+
     destroy(this: State) {
+      this.changes++;
       this.select?.destroy();
       this.select = null;
     },
