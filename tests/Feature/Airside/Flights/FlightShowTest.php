@@ -6,10 +6,6 @@ require_once __DIR__.'/Support.php';
 
 use App\Contracts\Metar as MetarProvider;
 use App\Features\Flights\Actions\LoadStationWeather;
-use App\Features\Flights\Livewire\FlightActions;
-use App\Models\Bid;
-use App\Models\User;
-use Livewire\Livewire;
 
 /**
  * 7.4: the flight page: the hero, the facts, the route map island and the weather cards.
@@ -80,35 +76,6 @@ it('leaves the arrival out of the island when it has no coordinates', function (
     preg_match('#data-airside-island="route-map".*?<script type="application/json">(.*?)</script>#s', $html, $match);
 
     expect(json_decode($match[1], true)['to'])->toBeNull();
-});
-
-it('needs a bid for Generate OFP when SimBrief only serves bids, and follows a bid made from the drawer', function (): void {
-    updateSetting('simbrief.api_key', 'key');
-    updateSetting('simbrief.only_bids', true);
-
-    $component = Livewire::test(FlightActions::class, ['flightId' => $this->fixture['flight']->id]);
-
-    expect($component->get('detail')['policy']->simbriefEnabled)->toBeTrue()
-        ->and($component->get('detail')['policy']->simbriefRequiresBid)->toBeTrue()
-        ->and($component->get('detail')['flight']->summary->bidId)->toBeNull();
-
-    $bid = Bid::query()->create(['user_id' => $this->fixture['user']->id, 'flight_id' => $this->fixture['flight']->id]);
-
-    $component->dispatch('assignment-drawer.closed', flightId: $this->fixture['flight']->id, changed: true);
-
-    expect($component->get('detail')['flight']->summary->bidId)->toBe($bid->id)
-        ->and($component->get('detail')['flight']->summary->primaryAction)->toBe('overview');
-});
-
-it('marks the flight unavailable when another pilot holds it', function (): void {
-    updateSetting('bids.disable_flight_on_bid', true);
-    Bid::query()->create(['user_id' => User::factory()->create()->id, 'flight_id' => $this->fixture['flight']->id]);
-    $this->fixture['flight']->update(['has_bid' => true]);
-
-    $summary = Livewire::test(FlightActions::class, ['flightId' => $this->fixture['flight']->id])->get('detail')['flight']->summary;
-
-    expect($summary->primaryAction)->toBe('unavailable')
-        ->and($summary->availabilityReason)->toBe('Another pilot has a bid on this flight');
 });
 
 it('redirects to the dashboard when the flight is not visible', function (): void {

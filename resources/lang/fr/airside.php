@@ -233,7 +233,6 @@ return [
         'map_unavailable'       => 'Carte de la route indisponible : les coordonnées de l’aéroport sont manquantes.',
         'details_title'         => 'Détails du vol',
         'back_to_manifest'      => 'Retour à la liste des vols',
-        'open_bid_overview'     => 'Ouvrir le récapitulatif de la réservation',
         'bid_on_flight'         => 'Réserver ce vol',
         'unavailable'           => 'Indisponible',
         'today'                 => 'Aujourd’hui',

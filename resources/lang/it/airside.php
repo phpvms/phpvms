@@ -233,7 +233,6 @@ return [
         'map_unavailable'       => 'Mappa della rotta non disponibile perché mancano le coordinate degli aeroporti.',
         'details_title'         => 'Dettagli del volo',
         'back_to_manifest'      => "Torna all'elenco voli",
-        'open_bid_overview'     => 'Apri riepilogo prenotazione',
         'bid_on_flight'         => 'Prenota il volo',
         'unavailable'           => 'Non disponibile',
         'today'                 => 'Oggi',
