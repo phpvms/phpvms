@@ -1218,6 +1218,8 @@ return [
         'unexpected'             => '予期しないエラーです。',
         'unexpected_type'        => '予期しないエラー: :type',
         'airport_not_found'      => '空港 :icao が見つかりません',
+        'unknown_airline'        => '不明なエアライン「:icao」です。',
+        'airlines_need_hub'      => 'エアラインを設定できるのはハブだけです。hub を 1 にするか、airlines 列を空にしてください。',
         'not_a_number'           => ':column は数値で指定してください(入力値: ":value")。',
     ],
     'import_delete_existing'   => '既存データを削除',

@@ -1218,6 +1218,8 @@ return [
         'unexpected'             => 'Unexpected error.',
         'unexpected_type'        => 'Unexpected error: :type',
         'airport_not_found'      => 'Could not find airport :icao',
+        'unknown_airline'        => 'Unknown airline ":icao".',
+        'airlines_need_hub'      => 'Only a hub can have airlines; set hub to 1 or empty the airlines column.',
         'not_a_number'           => ':column must be a number, got ":value".',
     ],
     'import_delete_existing'   => 'Delete Existing Data',

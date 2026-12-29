@@ -1218,6 +1218,8 @@ return [
         'unexpected'             => 'Unerwarteter Fehler.',
         'unexpected_type'        => 'Unerwarteter Fehler: :type',
         'airport_not_found'      => 'Flughafen :icao nicht gefunden',
+        'unknown_airline'        => 'Unbekannte Airline ":icao".',
+        'airlines_need_hub'      => 'Nur ein Hub kann Airlines haben; setze hub auf 1 oder leere die Spalte airlines.',
         'not_a_number'           => ':column muss eine Zahl sein, erhalten: ":value".',
     ],
     'import_delete_existing'   => 'Vorhandene Daten löschen',

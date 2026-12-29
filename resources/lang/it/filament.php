@@ -1218,6 +1218,8 @@ return [
         'unexpected'             => 'Errore imprevisto.',
         'unexpected_type'        => 'Errore imprevisto: :type',
         'airport_not_found'      => "Impossibile trovare l'aeroporto :icao",
+        'unknown_airline'        => 'Compagnia aerea sconosciuta ":icao".',
+        'airlines_need_hub'      => 'Solo un hub può avere compagnie aeree; imposta hub su 1 o svuota la colonna airlines.',
         'not_a_number'           => ':column deve essere un numero, ricevuto ":value".',
     ],
     'import_delete_existing'   => 'Elimina i dati esistenti',

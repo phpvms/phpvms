@@ -1218,6 +1218,8 @@ return [
         'unexpected'             => 'Beklenmeyen hata.',
         'unexpected_type'        => 'Beklenmeyen hata: :type',
         'airport_not_found'      => ':icao havalimanı bulunamadı',
+        'unknown_airline'        => 'Bilinmeyen havayolu ":icao".',
+        'airlines_need_hub'      => 'Yalnızca ana üslerin havayolu olabilir; hub değerini 1 yapın veya airlines sütununu boşaltın.',
         'not_a_number'           => ':column bir sayı olmalıdır, gelen değer ":value".',
     ],
     'import_delete_existing'   => 'Mevcut Verileri Sil',
