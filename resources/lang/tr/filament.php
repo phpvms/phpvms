@@ -1010,6 +1010,7 @@ return [
         'news_empty_preview'   => 'Henüz haber yok, bu nedenle bu bölüm sayfada gösterilmiyor.',
         'html'                 => 'HTML',
         'html_content'         => 'HTML',
+        'placeholders_helper'  => 'Yer tutucular: {{airline_name}}, {{site_url}}, {{admin_email}}',
         'html_helper'          => 'Olduğu gibi yapıştırılır. Yalnızca taranan şablonlar için üretilen Tailwind sınıfları yerine tema sınıflarını (örneğin vms-landing-stories ve vms-story) kullanın.',
         'hero'                 => 'Hero',
         'hero_eyebrow'         => 'Üst satır',

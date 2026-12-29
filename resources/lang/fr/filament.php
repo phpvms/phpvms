@@ -1010,6 +1010,7 @@ return [
         'news_empty_preview'   => 'Aucune actualité pour le moment, cette section n’est donc pas affichée sur la page.',
         'html'                 => 'HTML',
         'html_content'         => 'HTML',
+        'placeholders_helper'  => 'Variables disponibles: {{airline_name}}, {{site_url}}, {{admin_email}}',
         'html_helper'          => 'Collé tel quel. Utilisez les classes du thème (par exemple vms-landing-stories et vms-story) plutôt que les utilitaires Tailwind, qui ne sont générés que pour les modèles analysés.',
         'hero'                 => 'Bandeau principal',
         'hero_eyebrow'         => 'Surtitre',

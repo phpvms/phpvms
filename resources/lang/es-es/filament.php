@@ -1010,6 +1010,7 @@ return [
         'news_empty_preview'   => 'Todavía no hay noticias, así que esta sección no se muestra en la página.',
         'html'                 => 'HTML',
         'html_content'         => 'HTML',
+        'placeholders_helper'  => 'Marcadores de posición: {{airline_name}}, {{site_url}}, {{admin_email}}',
         'html_helper'          => 'Se pega tal cual. Usa las clases del tema (por ejemplo vms-landing-stories y vms-story) en lugar de utilidades de Tailwind, que solo se generan para las plantillas analizadas.',
         'hero'                 => 'Cabecera destacada',
         'hero_eyebrow'         => 'Antetítulo',

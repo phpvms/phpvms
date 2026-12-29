@@ -1010,6 +1010,7 @@ return [
         'news_empty_preview'   => 'Noch keine News vorhanden, daher wird dieser Abschnitt nicht auf der Seite angezeigt.',
         'html'                 => 'HTML',
         'html_content'         => 'HTML',
+        'placeholders_helper'  => 'Platzhalter: {{airline_name}}, {{site_url}}, {{admin_email}}',
         'html_helper'          => 'Wird unverändert übernommen. Verwende die Theme-Klassen (zum Beispiel vms-landing-stories und vms-story) statt Tailwind-Utilities, die nur für gescannte Templates erzeugt werden.',
         'hero'                 => 'Hero',
         'hero_eyebrow'         => 'Dachzeile',
