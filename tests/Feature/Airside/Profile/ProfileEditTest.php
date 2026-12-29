@@ -339,7 +339,11 @@ it('clears a home that no longer fits when there are several hubs', function ():
     Livewire::test(ProfileEdit::class)
         ->set('form.airline_id', (string) $other->id)
         ->assertSet('form.home_airport_id', null)
-        ->assertSet('airportLabel', '');
+        ->assertSet('airportLabel', '')
+        ->call('save', 'airline')
+        ->assertHasErrors('form.home_airport_id');
+
+    expect($this->pilot->refresh()->home_airport_id)->not->toBeNull();
 });
 
 it('keeps a shared hub when the airline changes', function (): void {

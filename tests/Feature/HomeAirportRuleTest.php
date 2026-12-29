@@ -56,3 +56,28 @@ it('lets a pilot keep a home that no longer fits', function (): void {
 
     expect($this->pilot->refresh()->name)->toBe('New Name');
 });
+
+it('asks for a new home when the airline changes, rather than dropping the old one', function (): void {
+    Airport::factory()->create(['hub' => true]);
+    $put = fn (array $input) => $this->actingAs($this->pilot)->put(route('frontend.profile.update', $this->pilot), [
+        'name' => 'Ada', 'email' => $this->pilot->email, 'airline_id' => $this->other->id, 'home_airport_id' => '', ...$input,
+    ]);
+
+    $put([])->assertSessionHasErrors(['home_airport_id' => __('airports.choose_home')]);
+    expect($this->pilot->refresh()->home_airport_id)->toBe($this->own->id);
+
+    // Clearing the home on purpose still works while the airline stays.
+    $put(['airline_id' => $this->mine->id])->assertSessionHasNoErrors();
+    expect($this->pilot->refresh()->home_airport_id)->toBeNull();
+
+    // Nothing to lose any more.
+    $put([])->assertSessionHasNoErrors();
+});
+
+it('lets a pilot join an airline that has no hub to choose', function (): void {
+    $this->foreign->airlines()->sync([$this->mine->id]);
+
+    $this->actingAs($this->pilot)->put(route('frontend.profile.update', $this->pilot), [
+        'name' => 'Ada', 'email' => $this->pilot->email, 'airline_id' => $this->other->id, 'home_airport_id' => '',
+    ])->assertSessionHasNoErrors();
+});

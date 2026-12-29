@@ -24,6 +24,7 @@ return [
     'hub_airlines'                => 'Compagnies',
     'hub_airlines_helper'         => 'Laissez vide pour ouvrir ce hub à toutes les compagnies. Ne s’applique que si « Hubs comme aéroport d’attache » est activé dans les paramètres.',
     'hub_not_available'           => 'Cet aéroport n’est pas un hub de la compagnie sélectionnée.',
+    'choose_home'                 => 'Choisissez un aéroport d’attache pour la nouvelle compagnie.',
 
     'bulk_add'                   => 'Ajout groupé',
     'lookup'                     => 'Recherche',

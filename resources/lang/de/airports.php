@@ -24,6 +24,7 @@ return [
     'hub_airlines'                => 'Airlines',
     'hub_airlines_helper'         => 'Leer lassen, um diesen Hub für alle Airlines zu öffnen. Gilt nur, wenn „Hubs als Heimatflughafen“ in den Einstellungen aktiviert ist.',
     'hub_not_available'           => 'Dieser Flughafen ist kein Hub der ausgewählten Airline.',
+    'choose_home'                 => 'Wähle einen Heimatflughafen für die neue Airline.',
 
     'bulk_add'                   => 'Mehrere hinzufügen',
     'lookup'                     => 'Nachschlagen',

@@ -24,6 +24,7 @@ return [
     'hub_airlines'                => 'Aerolíneas',
     'hub_airlines_helper'         => 'Déjalo vacío para abrir este hub a todas las aerolíneas. Solo se aplica si «Hubs como aeropuerto base» está activado en los ajustes.',
     'hub_not_available'           => 'Este aeropuerto no es un hub de la aerolínea seleccionada.',
+    'choose_home'                 => 'Elige un aeropuerto base para la nueva aerolínea.',
 
     'bulk_add'                   => 'Alta masiva',
     'lookup'                     => 'Buscar datos',
