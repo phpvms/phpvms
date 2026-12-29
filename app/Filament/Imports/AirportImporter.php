@@ -119,7 +119,7 @@ class AirportImporter extends Importer
             throw new RowImportFailedException(__('filament.import_errors.unknown_airline', ['icao' => $unknown]));
         }
 
-        $this->record->airlines()->sync($airlines->values());
+        $this->record->syncAirlines($airlines->values());
     }
 
     #[Override]

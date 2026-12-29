@@ -127,6 +127,10 @@ class ProfileEdit extends Component
         if ($section !== null) {
             abort_unless(array_key_exists($section, ProfileEditForm::SECTIONS), 404);
             $this->form->keepOnly($section, $this->edit());
+
+            if ($section !== 'airline') {
+                $this->airportLabel = (string) $this->edit()->homeAirport?->label;
+            }
         }
 
         $this->form->save($this->pilot(), $section);

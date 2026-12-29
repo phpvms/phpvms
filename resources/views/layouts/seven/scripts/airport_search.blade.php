@@ -44,27 +44,67 @@
         return;
       }
 
+      var message = document.createElement('div');
+      message.className = 'form-text text-danger';
+      message.setAttribute('role', 'alert');
+      select.wrapper.insertAdjacentElement('afterend', message);
+      select.on('change', () => { message.textContent = ''; });
+
+      // On the profile, the saved home comes back with the saved airline, even one that no longer fits.
+      var saved = null;
+      if ('restoreSaved' in element.dataset) {
+        var home = select.options[select.getValue()];
+        saved = { airline: airlineSelect.value, home: home ? { id: home.id, description: home.description } : null };
+      }
+
+      function choose(airport) {
+        select.clear();
+        select.clearOptions();
+
+        if (airport) {
+          select.addOption(airport);
+          select.setValue(airport.id);
+        }
+      }
+
       // Keep the choice while the new airline can use it, else select its only hub, else clear.
-      airlineSelect.addEventListener('change', function() {
-        var change = ++changes;
+      function follow(change) {
         var current = select.getValue();
 
         (current ? fetchAirports({ id: current }) : Promise.resolve([]))
           .then(kept => kept.length ? kept : fetchAirports({ limit: 2 }))
-          .catch(() => [])
           .then(airports => {
             if (change !== changes) {
               return;
             }
 
-            select.clear();
-            select.clearOptions();
+            // Ask again about a choice made in the meantime.
+            if (select.getValue() !== current) {
+              follow(change);
+              return;
+            }
 
-            if (airports.length === 1) {
-              select.addOption(airports[0]);
-              select.setValue(airports[0].id);
+            choose(airports.length === 1 ? airports[0] : null);
+          })
+          .catch(() => {
+            if (change === changes) {
+              // Keep the choice: the server checks it on save.
+              select.clearOptions();
+              message.textContent = @json(__('airports.hubs_not_loaded'));
             }
           });
+      }
+
+      airlineSelect.addEventListener('change', function() {
+        changes++;
+        message.textContent = '';
+
+        if (saved && airlineSelect.value === saved.airline) {
+          choose(saved.home);
+          return;
+        }
+
+        follow(changes);
       });
     });
   });

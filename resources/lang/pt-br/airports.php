@@ -25,6 +25,7 @@ return [
     'hub_airlines_helper'         => 'Deixe vazio para abrir este hub a todas as companhias. Só se aplica quando "Hubs como aeroporto local" está ativado nas configurações.',
     'hub_not_available'           => 'Este aeroporto não é um hub da companhia selecionada.',
     'choose_home'                 => 'Escolha um aeroporto local para a nova companhia.',
+    'hubs_not_loaded'             => 'Não foi possível carregar os hubs desta companhia. Pesquise seu aeroporto local para tentar de novo.',
 
     'bulk_add'                   => 'Adicionar em massa',
     'lookup'                     => 'Consultar',

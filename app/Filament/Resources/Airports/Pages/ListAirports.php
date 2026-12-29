@@ -258,7 +258,7 @@ class ListAirports extends ListRecords
                 $airport->save();
 
                 if ($airport->hub && is_array($airlines)) {
-                    $airport->airlines()->sync($airlines);
+                    $airport->syncAirlines($airlines);
                 }
             }
         });

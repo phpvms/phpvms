@@ -102,6 +102,22 @@ describe("changeParams", () => {
     expect(el.value).toBe("KTHR");
   });
 
+  it("keeps a choice made while it was asking, when it fits", async () => {
+    const { component, el, requests } = mount();
+    const done = component.changeParams({ airline_id: 2 });
+
+    const tom = (el as any).tomselect;
+    tom.addOption({ value: "KNEW", label: "KNEW" });
+    tom.setValue("KNEW");
+    requests[0].answer(["KTWO", "KNEW"]);
+    await vi.waitFor(() => expect(requests).toHaveLength(2));
+    expect(requests[1].url.searchParams.get("id")).toBe("KNEW");
+    requests[1].answer(["KNEW"]);
+    await done;
+
+    expect(el.value).toBe("KNEW");
+  });
+
   it("clears the choice and says so when the request fails", async () => {
     const { component, el, requests } = mount({ value: "KOLD", label: "KOLD" });
     expect(el.value).toBe("KOLD");

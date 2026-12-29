@@ -305,10 +305,22 @@ class Airline extends Model
 
     /**
      * The hubs reserved for this airline and any others they are linked to.
+     *
+     * @return BelongsToMany<Airport, $this>
      */
     public function hubs(): BelongsToMany
     {
         return $this->belongsToMany(Airport::class, 'airline_hub', 'airline_id', 'airport_id');
+    }
+
+    /**
+     * Set the hubs, keeping links to deleted ones for when they are restored.
+     *
+     * @param iterable<array-key, string> $airportIds
+     */
+    public function syncHubs(iterable $airportIds): void
+    {
+        $this->hubs()->sync($this->hubs()->onlyTrashed()->pluck('airports.id')->merge($airportIds));
     }
 
     public function users(): HasMany

@@ -75,3 +75,16 @@ it('drops the links of an airline deleted for good, not of one that can be resto
     $airline->forceDelete();
     expect(DB::table('airline_hub')->count())->toBe(0);
 });
+
+it('keeps links to deleted airlines and hubs when the others are set', function (): void {
+    [$kept, $deleted, $added] = Airline::factory()->count(3)->create();
+    $hub = hub('KMIN', $kept, $deleted);
+    $deleted->delete();
+
+    $hub->syncAirlines([$added->id]);
+    expect(DB::table('airline_hub')->orderBy('airline_id')->pluck('airline_id')->all())->toBe([$deleted->id, $added->id]);
+
+    $hub->delete();
+    $added->syncHubs([hub('KNEW')->id]);
+    expect($added->hubs()->withTrashed()->orderBy('airports.id')->pluck('airports.id')->all())->toBe(['KMIN', 'KNEW']);
+});

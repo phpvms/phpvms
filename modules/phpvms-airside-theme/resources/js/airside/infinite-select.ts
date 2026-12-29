@@ -127,14 +127,21 @@ export function infiniteSelect(config: InfiniteSelectConfig) {
      */
     async changeParams(this: Magics & State, changed: Params) {
       const change = ++this.changes;
-      const current = this.$refs.select.value;
+      let current: string;
       let choice: InfiniteSelectOption | null = null;
       let error = "";
 
       params = { ...params, ...changed };
 
       try {
-        choice = await chooseAfterChange(current, async (query) => (await fetchPage(query)).options);
+        // Ask again about a choice made in the meantime.
+        do {
+          current = this.$refs.select.value;
+          choice = await chooseAfterChange(
+            current,
+            async (query) => (await fetchPage(query)).options,
+          );
+        } while (change === this.changes && this.$refs.select.value !== current);
       } catch {
         error = config.errorText;
       }

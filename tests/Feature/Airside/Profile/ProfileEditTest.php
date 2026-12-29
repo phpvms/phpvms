@@ -380,3 +380,14 @@ it('leaves the home alone when any airport is allowed', function (): void {
 it('sends the airline as soon as it changes', function (): void {
     Livewire::test(ProfileEdit::class)->assertSeeHtml('wire:model.live="form.airline_id"');
 });
+
+it('shows the saved home again when another section is saved', function (): void {
+    ['home' => $home, 'other' => $other] = hubsOfTwoAirlines($this->pilot);
+
+    Livewire::test(ProfileEdit::class)
+        ->set('form.airline_id', (string) $other->id)
+        ->call('save', 'account')
+        ->assertHasNoErrors()
+        ->assertSet('form.home_airport_id', $home->id)
+        ->assertSet('airportLabel', $home->description);
+});

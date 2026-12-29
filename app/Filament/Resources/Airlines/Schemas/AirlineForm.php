@@ -284,6 +284,6 @@ class AirlineForm
      */
     public static function persistHubs(Airline $airline, array $airportIds): void
     {
-        $airline->hubs()->sync(Airport::query()->byHub()->whereKey($airportIds)->pluck('id'));
+        $airline->syncHubs(Airport::query()->byHub()->whereKey($airportIds)->pluck('id'));
     }
 }
