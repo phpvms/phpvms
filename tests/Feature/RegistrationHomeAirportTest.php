@@ -1,10 +1,13 @@
 <?php
 
+use App\Filament\Resources\Invites\Pages\ManageInvites;
 use App\Models\Airline;
 use App\Models\Airport;
 use App\Models\Invite;
 use App\Models\User;
 use App\Support\Timezonelist;
+use Database\Seeders\RolesPermissionsSeeder;
+use Livewire\Livewire;
 
 require_once __DIR__.'/Airside/Support.php';
 
@@ -45,4 +48,17 @@ test('an invite for one address fills that address in and locks it', function ()
     $html = $this->get('/register?invite='.$invite->id.'&token=abc')->assertOk()->getContent();
 
     expect($html)->toMatch('/<input(?=[^>]*name="email")(?=[^>]*value="invited@phpvms\.net")(?=[^>]*readonly)[^>]*>/');
+});
+
+test('the admin cannot invite an address that already has an account', function (): void {
+    $this->seed(RolesPermissionsSeeder::class);
+    createAdminUser();
+    updateSetting('general.invite_only_registrations', true);
+    User::factory()->create(['email' => 'taken@phpvms.net']);
+
+    Livewire::test(ManageInvites::class)
+        ->callAction('create', ['email' => 'Taken@phpvms.net'])
+        ->assertHasActionErrors(['email' => 'unique']);
+
+    expect(Invite::count())->toBe(0);
 });
