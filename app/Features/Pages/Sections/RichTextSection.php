@@ -41,6 +41,7 @@ class RichTextSection extends SectionType
                 // The option is stored as HTML, not as the editor's JSON
                 // document, so the renderer and the sanitizer see one shape.
                 ->json(false)
+                ->helperText(__('filament.page_section_editor.placeholders_helper'))
                 ->required(),
         ];
     }
@@ -60,6 +61,6 @@ class RichTextSection extends SectionType
 
     public function renderData(array $options, bool $preview): array
     {
-        return ['html' => (string) ($options['html'] ?? '')];
+        return ['html' => Placeholders::fill((string) ($options['html'] ?? ''))];
     }
 }

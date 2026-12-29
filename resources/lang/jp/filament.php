@@ -1010,6 +1010,7 @@ return [
         'news_empty_preview'   => 'ニュースがまだないため、このセクションはページに表示されません。',
         'html'                 => 'HTML',
         'html_content'         => 'HTML',
+        'placeholders_helper'  => 'プレースホルダー: {{airline_name}}, {{site_url}}, {{admin_email}}',
         'html_helper'          => '貼り付けた内容はそのまま出力されます。Tailwindのユーティリティはスキャン対象のテンプレートにしか生成されないため、テーマのクラス(例: vms-landing-stories、vms-story)を使ってください。',
         'hero'                 => 'ヒーロー',
         'hero_eyebrow'         => 'アイブロウ',

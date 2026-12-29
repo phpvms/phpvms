@@ -1010,6 +1010,7 @@ return [
         'news_empty_preview'   => 'No news items yet, so this section is not shown on the page.',
         'html'                 => 'HTML',
         'html_content'         => 'HTML',
+        'placeholders_helper'  => 'Placeholders: {{airline_name}}, {{site_url}}, {{admin_email}}',
         'html_helper'          => 'Pasted as-is. Use the theme classes (for example vms-landing-stories and vms-story) rather than Tailwind utilities, which are only generated for scanned templates.',
         'hero'                 => 'Hero',
         'hero_eyebrow'         => 'Eyebrow',
