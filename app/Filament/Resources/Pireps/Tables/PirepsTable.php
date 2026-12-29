@@ -3,7 +3,10 @@
 namespace App\Filament\Resources\Pireps\Tables;
 
 use App\Enums\PirepState;
+use App\Filament\Resources\Pireps\Actions\AcceptAction;
+use App\Filament\Resources\Pireps\Actions\DecideBulkAction;
 use App\Filament\Resources\Pireps\Actions\PeekAction;
+use App\Filament\Resources\Pireps\Actions\RejectAction;
 use App\Filament\Resources\Pireps\PirepResource;
 use App\Filament\Resources\Subfleets\Resources\Aircraft\AircraftResource;
 use App\Models\Airport;
@@ -260,6 +263,8 @@ class PirepsTable
                 ActionGroup::make([
                     PeekAction::make(),
                     EditAction::make(),
+                    AcceptAction::make(),
+                    RejectAction::make(),
                     DeleteAction::make(),
                     ForceDeleteAction::make(),
                     RestoreAction::make(),
@@ -267,6 +272,8 @@ class PirepsTable
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
+                    DecideBulkAction::accept(),
+                    DecideBulkAction::reject(),
                     DeleteBulkAction::make(),
                     ForceDeleteBulkAction::make(),
                     RestoreBulkAction::make(),
