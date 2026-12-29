@@ -24,6 +24,7 @@ dataset('airport id columns', [
     'subfleets.hub_id'       => ['subfleets', 'hub_id', true],
     'users.home_airport_id'  => ['users', 'home_airport_id', true],
     'users.curr_airport_id'  => ['users', 'curr_airport_id', true],
+    'airline_hub.airport_id' => ['airline_hub', 'airport_id', false],
 ]);
 
 it('holds 16 characters and keeps its nullability', function (string $table, string $column, bool $nullable): void {

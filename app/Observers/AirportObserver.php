@@ -33,4 +33,27 @@ class AirportObserver
 
         $airport->icao = strtoupper(trim($airport->icao));
     }
+
+    /**
+     * Only a hub can have airlines.
+     */
+    public function updated(Airport $airport): void
+    {
+        if ($airport->wasChanged('hub') && !$airport->hub) {
+            $this->unlinkAirlines($airport);
+        }
+    }
+
+    public function forceDeleted(Airport $airport): void
+    {
+        $this->unlinkAirlines($airport);
+    }
+
+    /**
+     * On the pivot itself, so links to deleted airlines go too.
+     */
+    private function unlinkAirlines(Airport $airport): void
+    {
+        $airport->airlines()->newPivotStatement()->where('airport_id', $airport->id)->delete();
+    }
 }
