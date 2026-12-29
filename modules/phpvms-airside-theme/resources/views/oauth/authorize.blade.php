@@ -1,17 +1,11 @@
-@extends('auth.login_layout')
-@section('title', __('oauth.authorized_apps'))
-@section('card_width', 'max-w-[440px]')
-
-@section('content')
-    <x-vms::auth.card :title="$client->name">
-        <p class="text-[13px]">{{ __('oauth.authorize_request', ['client' => $client->name]) }}</p>
-
+<x-vms::layouts.account :title="__('oauth.authorized_apps')">
+    <x-vms::auth.section as="h1" id="authorize_heading" icon="plugs-connected" :title="$client->name" :description="__('oauth.authorize_request', ['client' => $client->name])">
         @if (count($scopes) > 0)
             <div class="grid gap-2">
-                <p>@lang('oauth.scopes')</p>
+                <p class="text-sm font-medium">@lang('oauth.scopes')</p>
                 <ul class="grid gap-1 text-[13px]">
                     @foreach ($scopes as $scope)
-                        <li class="rounded-md px-3 py-1.5">{{ \App\Support\ApiScope::tryFrom($scope->id)?->description() ?? $scope->description }}</li>
+                        <li class="rounded-md bg-gray-50 px-3 py-1.5 dark:bg-dark-900/40">{{ \App\Support\ApiScope::tryFrom($scope->id)?->description() ?? $scope->description }}</li>
                     @endforeach
                 </ul>
             </div>
@@ -35,5 +29,5 @@
                 <x-ts-button submit color="secondary" outline>{{ __('common.cancel') }}</x-ts-button>
             </form>
         </div>
-    </x-vms::auth.card>
-@endsection
+    </x-vms::auth.section>
+</x-vms::layouts.account>

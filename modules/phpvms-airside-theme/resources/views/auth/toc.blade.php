@@ -1,8 +1,6 @@
 {{-- The terms and conditions text, read-only inside the registration form. --}}
 @php($airline = app(\App\Support\Branding::class)->name())
-<div class="grid gap-1.5">
-    <h2 id="toc_title" class="text-[13px] font-medium">@lang('toc.title')</h2>
-    <x-ts-textarea readonly aria-labelledby="toc_title" class="h-40 p-3! text-xs leading-relaxed">
+<x-ts-textarea readonly aria-labelledby="register_terms" class="h-40 resize-none py-3 text-xs leading-relaxed">
 {{ $airline }} offers this Web site, including all information, software,
 products and services available from this Web site or offered as part of or in conjunction
 with this Web site (the “Web site”), to you, the user, conditioned upon your acceptance of
@@ -70,4 +68,3 @@ retransmitted in any form or by any means (electronic, mechanical, photo reprodu
 otherwise), resold or redistributed without the prior written consent of {{ $airline }}.
 Violation of this provision may result in severe civil and criminal penalties.
 </x-ts-textarea>
-</div>

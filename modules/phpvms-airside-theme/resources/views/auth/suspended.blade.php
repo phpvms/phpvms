@@ -1,8 +1,7 @@
-@extends('auth.login_layout')
-@section('title', __('auth.account_suspended'))
+<x-vms::layouts.account :title="__('auth.account_suspended')">
+    <x-vms::auth.section as="h1" id="suspended_heading" icon="prohibit" :title="__('auth.account_suspended')">
+        <p class="text-sm">@lang('auth.suspended_message')</p>
 
-@section('content')
-    <x-vms::auth.card :title="__('auth.account_suspended')">
-        <p class="text-[13px]">@lang('auth.suspended_message')</p>
-    </x-vms::auth.card>
-@endsection
+        <x-ts-button block :href="url('/')">{{ __('airside.auth.back_home') }}</x-ts-button>
+    </x-vms::auth.section>
+</x-vms::layouts.account>

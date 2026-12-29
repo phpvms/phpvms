@@ -1,9 +1,5 @@
-@extends('auth.login_layout')
-@section('title', __('auth.oauth_not_linked_title'))
-@section('card_width', 'max-w-[440px]')
-
-@section('content')
-    <x-vms::auth.card :title="__('auth.oauth_not_linked_title')" :description="__('auth.oauth_not_linked_message', ['provider' => $connection->display_name])">
+<x-vms::layouts.account :title="__('auth.oauth_not_linked_title')">
+    <x-vms::auth.section as="h1" id="oauth_unknown_heading" icon="link-break" :title="__('auth.oauth_not_linked_title')" :description="__('auth.oauth_not_linked_message', ['provider' => $connection->display_name])">
         @if ($verifiedEmailMatch)
             <x-ts-alert color="primary" light shadowless role="status">{{ __('auth.oauth_verified_email_match', ['email' => $pending['email']]) }}</x-ts-alert>
         @endif
@@ -23,12 +19,12 @@
                 </form>
             @endif
         </div>
+    </x-vms::auth.section>
 
-        <x-slot:footer>
-            <form method="post" action="{{ route('oauth.cancel') }}">
-                @csrf
-                <x-ts-button submit flat sm color="slate" class="text-inherit!">{{ __('auth.oauth_cancel') }}</x-ts-button>
-            </form>
-        </x-slot:footer>
-    </x-vms::auth.card>
-@endsection
+    <x-slot:footer>
+        <form method="post" action="{{ route('oauth.cancel') }}">
+            @csrf
+            <x-ts-button submit flat sm>{{ __('auth.oauth_cancel') }}</x-ts-button>
+        </form>
+    </x-slot:footer>
+</x-vms::layouts.account>

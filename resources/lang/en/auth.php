@@ -14,6 +14,7 @@ return [
     'toc_accept'                      => 'By registering, you agree to the Terms and Conditions.',
     'or'                              => 'or',
     'register'                        => 'Register',
+    'have_account'                    => 'Already have an account?',
     'registration_pending'            => 'Registration Pending',
     'pending_message'                 => 'Your registration is pending approval. Please check your email!',
     'registration_submitted'          => 'Registration Submitted',
@@ -54,6 +55,7 @@ return [
         'invite_used'        => 'Invite has been used too many times',
         'invite_expired'     => 'Invite has expired',
         'invite_other_email' => 'Invite is for a different email address',
+        'invite_email_hint'  => 'This invite is for this email address.',
         'captcha_failed'     => 'Captcha verification failed, please try again.',
     ],
     'verify' => [

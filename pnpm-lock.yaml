@@ -126,6 +126,9 @@ importers:
       '@fontsource-variable/noto-serif':
         specifier: ^5.3.0
         version: 5.3.1
+      '@phpvms/infinite-select':
+        specifier: workspace:*
+        version: link:../../resources/js/packages/infinite-select
       '@phpvms/passkeys':
         specifier: workspace:*
         version: link:../../resources/js/packages/passkeys
