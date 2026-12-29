@@ -59,6 +59,10 @@ class AirportSearchQueryV1
 
         $this->applyHubFilter($query, $data);
 
+        if (isset($data['id'])) {
+            $query->whereKey($data['id']);
+        }
+
         if (!empty($data['search'])) {
             $this->applySearch($query, $data);
         }
@@ -73,11 +77,23 @@ class AirportSearchQueryV1
         if (array_key_exists('hub', $data) && $data['hub'] !== '') {
             $query->where('hub', $data['hub']);
 
+            if (get_truth_state($data['hub'])) {
+                $this->applyAirlineFilter($query, $data);
+            }
+
             return;
         }
 
         if (array_key_exists('hubs', $data) && get_truth_state($data['hubs'])) {
             $query->where('hub', true);
+            $this->applyAirlineFilter($query, $data);
+        }
+    }
+
+    private function applyAirlineFilter(Builder $query, array $data): void
+    {
+        if (isset($data['airline_id'])) {
+            $query->hubFor($data['airline_id']);
         }
     }
 

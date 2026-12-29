@@ -23,6 +23,7 @@ return [
     'only_hubs'                   => 'Only Hubs',
     'hub_airlines'                => 'Airlines',
     'hub_airlines_helper'         => 'Leave empty to open this hub to every airline. Only applies when "Hubs as home airport" is on in the settings.',
+    'hub_not_available'           => 'This airport is not a hub of the selected airline.',
 
     'bulk_add'                   => 'Bulk Add',
     'lookup'                     => 'Lookup',

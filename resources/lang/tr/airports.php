@@ -23,6 +23,7 @@ return [
     'only_hubs'                   => 'Yalnızca Ana Üsler',
     'hub_airlines'                => 'Havayolları',
     'hub_airlines_helper'         => 'Bu ana üssü tüm havayollarına açmak için boş bırakın. Yalnızca ayarlarda "Ana havalimanı olarak hub\'lar" açıkken geçerlidir.',
+    'hub_not_available'           => 'Bu havalimanı seçilen havayolunun ana üssü değil.',
 
     'bulk_add'                   => 'Toplu Ekle',
     'lookup'                     => 'Sorgula',

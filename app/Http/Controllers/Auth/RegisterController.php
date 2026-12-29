@@ -14,6 +14,7 @@ use App\Models\Invite;
 use App\Models\User;
 use App\Models\UserField;
 use App\Models\UserFieldValue;
+use App\Rules\AvailableHomeAirport;
 use App\Services\UserService;
 use App\Support\Countries;
 use App\Support\HttpClient;
@@ -141,7 +142,7 @@ class RegisterController extends Controller
             'name'            => 'required|max:255',
             'email'           => 'required|email|max:255|unique:users,email',
             'airline_id'      => 'required',
-            'home_airport_id' => 'required|exists:airports,id',
+            'home_airport_id' => ['bail', 'required', 'exists:airports,id', new AvailableHomeAirport($data['airline_id'] ?? null)],
             'password'        => $oauthRegistration ? 'nullable' : ['required', 'confirmed', Password::default()],
             'toc_accepted'    => 'accepted',
             'country'         => ['nullable', 'string', Countries::rule()],

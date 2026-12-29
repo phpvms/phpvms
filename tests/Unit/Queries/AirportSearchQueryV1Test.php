@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Http\Requests\SearchAirportsRequest;
+use App\Models\Airline;
 use App\Models\Airport;
 use App\Queries\AirportSearchQueryV1;
 
@@ -200,4 +201,19 @@ test('AirportSearchQueryV1 keeps a client-supplied like operator case-insensitiv
     ])->build()->get();
 
     expect($results->pluck('icao')->all())->toBe(['KJFK']);
+});
+
+test('AirportSearchQueryV1 narrows hubs to an airline, and finds one airport by id', function (): void {
+    [$mine, $other] = Airline::factory()->count(2)->create();
+    Airport::factory()->create(['id' => 'KOTH', 'icao' => 'KOTH', 'hub' => true])->airlines()->attach($other->id);
+    Airport::factory()->create(['id' => 'KOPN', 'icao' => 'KOPN', 'hub' => true]);
+    Airport::factory()->create(['id' => 'KNOT', 'icao' => 'KNOT', 'hub' => false]);
+
+    $ids = fn (array $params): array => airportSearchQueryV1For($params)->build()->pluck('id')->sort()->values()->all();
+
+    expect($ids(['hubs' => '1', 'airline_id' => $mine->id]))->toBe(['KOPN'])
+        ->and($ids(['hub' => '1', 'airline_id' => $mine->id]))->toBe(['KOPN'])
+        ->and($ids(['airline_id' => $mine->id]))->toBe(['KNOT', 'KOPN', 'KOTH'])
+        ->and($ids(['hub' => '0', 'airline_id' => $mine->id]))->toBe(['KNOT'])
+        ->and($ids(['hubs' => '1', 'id' => 'KOTH']))->toBe(['KOTH']);
 });

@@ -23,6 +23,7 @@ return [
     'only_hubs'                   => 'Solo hub',
     'hub_airlines'                => 'Compagnie aeree',
     'hub_airlines_helper'         => 'Lascia vuoto per aprire questo hub a tutte le compagnie. Si applica solo se "Hub come aeroporto base" è attivo nelle impostazioni.',
+    'hub_not_available'           => 'Questo aeroporto non è un hub della compagnia selezionata.',
 
     'bulk_add'                   => 'Aggiunta multipla',
     'lookup'                     => 'Ricerca',
