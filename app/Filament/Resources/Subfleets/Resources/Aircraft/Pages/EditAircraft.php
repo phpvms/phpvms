@@ -2,7 +2,9 @@
 
 namespace App\Filament\Resources\Subfleets\Resources\Aircraft\Pages;
 
+use App\Features\Aircraft\Actions\AirframeWeights;
 use App\Features\AircraftHolds\Actions\ForceReleaseAircraft;
+use App\Filament\Actions\DuplicateAircraftAction;
 use App\Filament\Actions\EditDetailsAction;
 use App\Filament\Concerns\HasRelationManagerTabs;
 use App\Filament\Concerns\HasSaveBar;
@@ -201,7 +203,13 @@ class EditAircraft extends EditRecord
 
         return EditDetailsAction::make($identityFields)
             ->modalHeading(__('filament.aircraft_information'))
-            ->mutateRecordDataUsing(fn (array $data): array => Arr::only($data, $keys));
+            ->mutateRecordDataUsing(fn (array $data): array => Arr::only($data, $keys))
+            // A new type puts its weights in the page form, unsaved, for the admin to check.
+            ->after(function (Aircraft $record): void {
+                if ($record->wasChanged('icao')) {
+                    $this->data = [...$this->data, ...app(AirframeWeights::class)->handle($record->icao)];
+                }
+            });
     }
 
     /** The identity fields live in the drawer, not the page form. */
@@ -240,6 +248,7 @@ class EditAircraft extends EditRecord
                 });
             }),
             RestoreAction::make()->icon(Phosphor::ArrowUUpLeftLight),
+            DuplicateAircraftAction::make(),
             Action::make('releaseHold')
                 ->label(__('aircraft.release_hold'))
                 ->icon(Phosphor::LockSimpleOpenLight)

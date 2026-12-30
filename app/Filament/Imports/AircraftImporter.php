@@ -112,7 +112,7 @@ class AircraftImporter extends Importer
     protected function beforeSave(): void
     {
         if (!$this->record->hex_code) {
-            $this->record->hex_code = ICAO::createHexCode();
+            $this->record->hex_code = ICAO::createHexCode($this->record->subfleet?->airline?->country);
         }
 
         if (!array_key_exists('state', $this->data) || $this->data['state'] === null) {

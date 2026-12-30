@@ -21,7 +21,7 @@ class AircraftObserver
         }
 
         if (empty($aircraft->hex_code)) {
-            $aircraft->hex_code = ICAO::createHexCode();
+            $aircraft->hex_code = ICAO::createHexCode($aircraft->subfleet?->airline?->country);
         }
     }
 }

@@ -3,19 +3,28 @@
 namespace App\Filament\Resources\Subfleets\Resources\Aircraft\Schemas;
 
 use App\Enums\AircraftStatus;
+use App\Features\Aircraft\Actions\AirframeWeights;
+use App\Features\Aircraft\Actions\GenerateFin;
+use App\Features\Aircraft\Actions\GenerateRegistration;
+use App\Features\Aircraft\Actions\GenerateSelcal;
 use App\Filament\Forms\Components\AirportSelect;
 use App\Filament\Resources\Subfleets\Schemas\SubfleetForm;
 use App\Models\Aircraft;
-use App\Models\SimBriefAirframe;
+use App\Models\SimBriefAircraft;
+use App\Support\ICAO;
 use App\Support\Units\Mass;
 use Closure;
+use Filafly\Icons\Phosphor\Enums\Phosphor;
+use Filament\Actions\Action;
 use Filament\Forms\Components\Field;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Resources\Pages\Page;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 
 class AircraftForm
 {
@@ -34,7 +43,7 @@ class AircraftForm
                         // On the edit page these live in the overview's drawer
                         // instead; the create page still needs them inline,
                         // because there is no overview to edit yet.
-                        ...($withIdentity ? self::identityFields() : []),
+                        ...($withIdentity ? self::identityFields(fillsWeights: true) : []),
 
                         AirportSelect::make('hub_id')
                             ->label(__('airports.home'))
@@ -55,7 +64,8 @@ class AircraftForm
                             ->label('SELCAL')
                             ->validationAttribute('SELCAL')
                             ->string()
-                            ->rule('max:5'),
+                            ->rule('max:5')
+                            ->suffixAction(self::generateAction('selcal', fn (): string => app(GenerateSelcal::class)->handle())),
 
                         TextInput::make('iata')
                             ->label('IATA')
@@ -69,12 +79,17 @@ class AircraftForm
                             ->string()
                             ->rule('max:5')
                             ->unique()
-                            ->validationMessages(['unique' => self::deletedAircraftMessage('fin')]),
+                            ->validationMessages(['unique' => self::deletedAircraftMessage('fin')])
+                            ->suffixAction(self::generateAction('fin', fn (): string => app(GenerateFin::class)->handle())),
 
                         TextInput::make('hex_code')
                             ->label(__('aircraft.hex_code'))
                             ->string()
-                            ->rule('max:10'),
+                            ->rule('max:10')
+                            ->suffixAction(self::generateAction(
+                                'hex_code',
+                                fn (?Aircraft $record, object $livewire): string => ICAO::createHexCode(self::countryOf($record, $livewire)),
+                            )),
 
                         SubfleetForm::simbriefTypeSelect()
                             ->rule('max:25')
@@ -142,6 +157,50 @@ class AircraftForm
             });
     }
 
+    /** An icon button inside the input that fills it; nothing is saved until the form is. */
+    private static function generateAction(string $field, Closure $generate): Action
+    {
+        $label = __('aircraft.generate.'.$field);
+
+        return Action::make('generate_'.$field)
+            ->label($label)
+            ->tooltip($label)
+            ->icon(Phosphor::MagicWandLight)
+            ->action(fn (Set $set, ?Aircraft $record, object $livewire): mixed => $set($field, $generate($record, $livewire)));
+    }
+
+    public static function nameField(): TextInput
+    {
+        return TextInput::make('name')
+            ->label(__('common.name'))
+            ->required()
+            ->string()
+            ->rule('max:50');
+    }
+
+    /** `$ignoreRecord` is false when the form creates a copy of its record. */
+    public static function registrationField(bool $ignoreRecord = true): TextInput
+    {
+        return TextInput::make('registration')
+            ->label(__('aircraft.registration'))
+            ->required()
+            ->string()
+            ->rule('max:10')
+            ->unique(Aircraft::class, ignoreRecord: $ignoreRecord)
+            ->validationMessages(['unique' => self::deletedAircraftMessage('registration')])
+            ->suffixAction(self::generateAction(
+                'registration',
+                fn (?Aircraft $record, object $livewire): string => app(GenerateRegistration::class)->handle(self::countryOf($record, $livewire)),
+            ));
+    }
+
+    /** The country of the airline that owns the aircraft. */
+    private static function countryOf(?Aircraft $record, object $livewire): ?string
+    {
+        // A new aircraft has no record yet; its subfleet is the page's parent.
+        return ($record->subfleet ?? $livewire->getParentRecord())?->airline?->country;
+    }
+
     /**
      * The unique indexes also count deleted aircraft, which the list hides.
      * Null keeps Filament's own "already taken" message.
@@ -167,44 +226,41 @@ class AircraftForm
      */
     private static function icaoOptions(?string $type): array
     {
-        $query = fn (?string $forType): Builder => SimBriefAirframe::query()
+        $query = fn (?string $forType): Builder => SimBriefAircraft::query()
             ->forType($forType)
             ->orderBy('icao')
             ->limit(50);
 
-        $airframes = $query($type)->get();
+        $types = $query($type)->get();
 
-        if ($airframes->isEmpty()) {
-            $airframes = $query(null)->get();
+        if ($types->isEmpty()) {
+            $types = $query(null)->get();
         }
 
-        return $airframes
-            ->mapWithKeys(fn (SimBriefAirframe $airframe): array => [$airframe->icao => $airframe->icao.' - '.$airframe->name])
-            ->all();
+        return self::icaoLabels($types);
     }
 
     /**
-     * SimBrief airframes matching the search, led by the typed code itself.
+     * SimBrief types matching the search by code or name, led by the typed code itself.
      *
-     * The airframes table only holds what the SimBrief feed lists, so a type
-     * SimBrief does not know (or a table the feed never filled) left nothing
-     * to pick. Offering the typed code keeps the field editable; it is limited
-     * to the four alphanumerics the `aircraft.icao` column holds.
+     * The table only holds what the SimBrief feed lists, so a type SimBrief
+     * does not know (or a table the feed never filled) left nothing to pick.
+     * Offering the typed code keeps the field editable; it is limited to the
+     * four alphanumerics the `aircraft.icao` column holds.
      *
      * @return array<string, string>
      */
     private static function icaoSearchResults(string $search): array
     {
-        $results = SimBriefAirframe::query()
+        $results = self::icaoLabels(SimBriefAircraft::query()
+            // whereLike ignores case on Postgres too.
             ->where(function (Builder $query) use ($search): void {
-                $query->where('icao', 'like', sprintf('%%%s%%', $search))
-                    ->orWhere('name', 'like', sprintf('%%%s%%', $search));
+                $query->whereLike('icao', sprintf('%%%s%%', $search))
+                    ->orWhereLike('name', sprintf('%%%s%%', $search));
             })
             ->orderBy('icao')
             ->limit(50)
-            ->get()
-            ->mapWithKeys(fn (SimBriefAirframe $airframe): array => [$airframe->icao => $airframe->icao.' - '.$airframe->name])
-            ->all();
+            ->get());
 
         $code = strtoupper(trim($search));
 
@@ -216,27 +272,29 @@ class AircraftForm
     }
 
     /**
+     * @param  Collection<int, SimBriefAircraft> $types
+     * @return array<string, string>
+     */
+    private static function icaoLabels(Collection $types): array
+    {
+        return $types
+            ->mapWithKeys(fn (SimBriefAircraft $type): array => [$type->icao => $type->icao.' - '.$type->name])
+            ->all();
+    }
+
+    /**
      * Name, registration, ICAO and status: read in the edit page's overview,
      * edited in the drawer it opens.
      *
+     * @param  bool              $fillsWeights whether the weight fields sit in the same form as the ICAO
      * @return array<int, Field>
      */
-    public static function identityFields(): array
+    public static function identityFields(bool $fillsWeights = false): array
     {
         return [
-            TextInput::make('name')
-                ->label(__('common.name'))
-                ->required()
-                ->string()
-                ->rule('max:50'),
+            self::nameField(),
 
-            TextInput::make('registration')
-                ->label(__('aircraft.registration'))
-                ->required()
-                ->string()
-                ->rule('max:10')
-                ->unique()
-                ->validationMessages(['unique' => self::deletedAircraftMessage('registration')]),
+            self::registrationField(),
 
             Select::make('icao')
                 ->label('ICAO')
@@ -255,10 +313,17 @@ class AircraftForm
                         return null;
                     }
 
-                    $name = SimBriefAirframe::where('icao', $value)->value('name');
+                    $name = SimBriefAircraft::where('icao', $value)->value('name');
 
                     return filled($name) ? $value.' - '.$name : $value;
-                }),
+                })
+                ->when($fillsWeights, fn (Select $select): Select => $select
+                    ->live()
+                    ->afterStateUpdated(function (Set $set, ?string $state): void {
+                        foreach (app(AirframeWeights::class)->handle($state) as $field => $weight) {
+                            $set($field, $weight);
+                        }
+                    })),
 
             Select::make('status')
                 ->label(__('common.status'))

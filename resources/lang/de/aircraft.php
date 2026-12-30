@@ -3,10 +3,18 @@
 declare(strict_types=1);
 
 return [
-    'registration'  => 'Kennzeichen',
-    'last_landing'  => 'Letzte Landung',
-    'hex_code'      => 'Hex-Code',
-    'use_subfleet'  => 'Teilflotte verwenden',
+    'registration' => 'Kennzeichen',
+    'last_landing' => 'Letzte Landung',
+    'hex_code'     => 'Hex-Code',
+    'use_subfleet' => 'Teilflotte verwenden',
+    'duplicate'    => 'Duplizieren',
+    'duplicated'   => 'Flugzeug dupliziert',
+    'generate'     => [
+        'registration' => 'Kennzeichen erzeugen',
+        'selcal'       => 'SELCAL erzeugen',
+        'fin'          => 'FIN erzeugen',
+        'hex_code'     => 'Hex-Code erzeugen',
+    ],
     'icao'          => 'ICAO',
     'held_by'       => 'Reserviert von',
     'available'     => 'Verfügbar',

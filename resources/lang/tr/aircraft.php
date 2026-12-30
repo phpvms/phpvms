@@ -3,10 +3,18 @@
 declare(strict_types=1);
 
 return [
-    'registration'  => 'Tescil',
-    'last_landing'  => 'Son iniş',
-    'hex_code'      => 'Hex kodu',
-    'use_subfleet'  => 'Filoyu kullan',
+    'registration' => 'Tescil',
+    'last_landing' => 'Son iniş',
+    'hex_code'     => 'Hex kodu',
+    'use_subfleet' => 'Filoyu kullan',
+    'duplicate'    => 'Çoğalt',
+    'duplicated'   => 'Uçak çoğaltıldı',
+    'generate'     => [
+        'registration' => 'Tescil oluştur',
+        'selcal'       => 'SELCAL oluştur',
+        'fin'          => 'FIN oluştur',
+        'hex_code'     => 'Hex kodu oluştur',
+    ],
     'icao'          => 'ICAO',
     'held_by'       => 'Bloke Eden',
     'available'     => 'Müsait',

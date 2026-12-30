@@ -22,6 +22,11 @@ class MassCast implements CastsAttributes
             return $value;
         }
 
+        // Mass turns null into 0, and a cast object is written back on the next save.
+        if ($value === null) {
+            return null;
+        }
+
         try {
             return Mass::make($value, config('phpvms.internal_units.mass'));
         } catch (NonNumericValue) {
