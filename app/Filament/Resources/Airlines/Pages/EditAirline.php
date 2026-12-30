@@ -22,7 +22,9 @@ class EditAirline extends EditRecord
 {
     use AutosavesFields;
     use HasRelationManagerTabs;
-    use HasSaveBar;
+    use HasSaveBar {
+        afterSave as saveBarAfterSave;
+    }
 
     protected static string $resource = AirlineResource::class;
 
@@ -48,6 +50,16 @@ class EditAirline extends EditRecord
     protected function autosaveNotificationTitle(): string
     {
         return __('filament.airline_logo_saved');
+    }
+
+    protected function afterSave(): void
+    {
+        /** @var Airline $record */
+        $record = $this->getRecord();
+
+        AirlineForm::persistHubs($record, $this->form->getRawState()['hubs'] ?? []);
+
+        $this->saveBarAfterSave();
     }
 
     #[Override]

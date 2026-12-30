@@ -2,10 +2,13 @@
 
 namespace App\Filament\Imports;
 
+use App\Models\Airline;
 use App\Models\Airport;
 use App\Support\Countries;
 use Closure;
+use Filament\Actions\Imports\Exceptions\RowImportFailedException;
 use Filament\Actions\Imports\ImportColumn;
+use Illuminate\Support\Facades\DB;
 use Override;
 
 /**
@@ -45,6 +48,8 @@ class AirportImporter extends Importer
                 })
                 ->boolean()
                 ->rules(['nullable', 'boolean']),
+            ImportColumn::make('airlines')
+                ->fillRecordUsing(function (): void {}),
             ImportColumn::make('notes'),
             ImportColumn::make('lat')
                 ->requiredMapping()
@@ -77,6 +82,44 @@ class AirportImporter extends Importer
     {
         // Filament skips the rules of an unmapped column; a row without a position is not an airport.
         return [...parent::getValidationRules(), 'lat' => ['required', 'numeric'], 'lon' => ['required', 'numeric']];
+    }
+
+    #[Override]
+    public static function deleteExisting(mixed $choice): ?Closure
+    {
+        DB::table('airline_hub')->delete();
+
+        return parent::deleteExisting($choice);
+    }
+
+    /**
+     * The column is the whole list, so an empty cell opens the hub to every
+     * airline. A file without the column leaves the links alone.
+     */
+    protected function afterSave(): void
+    {
+        if (!array_key_exists('airlines', $this->data)) {
+            return;
+        }
+
+        $codes = collect(explode(';', (string) $this->data['airlines']))
+            ->map(fn (string $code): string => strtoupper(trim($code)))
+            ->filter(fn (string $code): bool => $code !== '')
+            ->unique();
+
+        if ($codes->isNotEmpty() && !$this->record->hub) {
+            throw new RowImportFailedException(__('filament.import_errors.airlines_need_hub'));
+        }
+
+        // Unlike Importer::airline(), a typo must not create an airline and reserve the hub for it.
+        $airlines = Airline::query()->whereIn('icao', $codes)->pluck('id', 'icao');
+        $unknown = $codes->first(fn (string $code): bool => !$airlines->has($code));
+
+        if ($unknown !== null) {
+            throw new RowImportFailedException(__('filament.import_errors.unknown_airline', ['icao' => $unknown]));
+        }
+
+        $this->record->syncAirlines($airlines->values());
     }
 
     #[Override]

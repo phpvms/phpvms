@@ -50,17 +50,19 @@
                 <x-ts-select.styled :label="__('common.airline')" name="airline_id" searchable required
                     :lazy="max(10, count($airlines))"
                     :value="old('airline_id', array_key_first($airlines))"
+                    x-on:select="$dispatch('airline-changed', { airline: $event.detail.select.value })"
                     :options="$options($airlines)" />
 
                 <x-vms::ui.infinite-select
                     :label="__('airports.home')"
                     name="home_airport_id"
                     :url="url('api/airports/search')"
-                    :params="['hubs' => $hubs_only ? 1 : 0, 'orderBy' => 'id', 'sortedBy' => 'asc']"
+                    :params="['hubs' => $hubs_only ? 1 : 0, 'airline_id' => $airline_id, 'orderBy' => 'id', 'sortedBy' => 'asc']"
                     value-field="id"
                     label-field="description"
                     :initial="$home_airport"
-                    :placeholder="__('airports.home')" />
+                    :placeholder="__('airports.home')"
+                    x-on:airline-changed.window="{{ $hubs_only ? 1 : 0 }} && changeParams({ airline_id: $event.detail.airline })" />
 
                 <x-ts-select.styled :label="__('common.country')" name="country" searchable required
                     :lazy="max(10, count($countries))"

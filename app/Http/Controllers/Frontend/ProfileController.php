@@ -252,7 +252,10 @@ class ProfileController extends Controller
             'opt_in' => $request->boolean('opt_in'),
         ]);
 
-        $validated = $request->validate(UpdateProfile::rules($user));
+        // A new airline is checked against the home airport even when only the airline is sent.
+        $request->mergeIfMissing(['home_airport_id' => $user->home_airport_id]);
+
+        $validated = $request->validate(UpdateProfile::rules($user, $request->input('airline_id')));
 
         $this->updateProfile->handle(
             $user,

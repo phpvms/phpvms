@@ -5,11 +5,19 @@ namespace App\Filament\Exports;
 use App\Models\Airport;
 use Filament\Actions\Exports\Exporter;
 use Filament\Actions\Exports\Models\Export;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Number;
+use Override;
 
 class AirportExporter extends Exporter
 {
     protected static ?string $model = Airport::class;
+
+    #[Override]
+    public static function modifyQuery(Builder $query): Builder
+    {
+        return $query->with('airlines');
+    }
 
     public static function getColumns(): array
     {
@@ -22,6 +30,8 @@ class AirportExporter extends Exporter
             ExportColumn::make('country'),
             ExportColumn::make('timezone'),
             ExportColumn::make('hub'),
+            ExportColumn::make('airlines')
+                ->state(fn (Airport $record): string => $record->loadMissing('airlines')->airlines->pluck('icao')->sort()->implode(';')),
             ExportColumn::make('notes'),
             ExportColumn::make('lat'),
             ExportColumn::make('lon'),

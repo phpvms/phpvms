@@ -7,6 +7,7 @@ use App\Features\Assets\AssetService;
 use App\Filament\Resources\Airlines\Pages\EditAirline;
 use App\Filament\Support\DeletedRecordMessage;
 use App\Models\Airline;
+use App\Models\Airport;
 use App\Models\Asset;
 use App\Services\ImageUploadService;
 use App\Support\Countries;
@@ -86,6 +87,8 @@ class AirlineForm
                             ->onIcon(Phosphor::CheckLight)
                             ->offColor('danger')
                             ->offIcon(Phosphor::XLight),
+
+                        self::hubs(),
                     ])
                     ->aside()
                     ->description(__('filament.airline_information_description'))
@@ -249,5 +252,38 @@ class AirlineForm
         // The relation was resolved before the asset existed; drop the memo so
         // the preview reads the new one rather than the miss.
         $record->unsetRelation('logoAsset');
+    }
+
+    /**
+     * Not a relationship field: the logo autosave resolves the whole form
+     * state, which would save, or reset, choices the admin has not saved yet.
+     * The pages call persistHubs() instead.
+     */
+    private static function hubs(): Select
+    {
+        return Select::make('hubs')
+            ->label(__('filament.airline_hubs'))
+            ->helperText(__('filament.airline_hubs_helper'))
+            ->multiple()
+            ->searchable()
+            ->preload()
+            ->native(false)
+            ->options(fn (): array => Airport::query()
+                ->byHub()
+                ->orderByIcao()
+                ->get(['id', 'icao', 'name'])
+                ->mapWithKeys(fn (Airport $hub): array => [$hub->id => $hub->full_name])
+                ->all())
+            ->afterStateHydrated(fn (Select $component, ?Airline $record): Select => $component->state($record?->hubs()->pluck('airports.id')->all() ?? []))
+            ->dehydrated(false)
+            ->columnSpanFull();
+    }
+
+    /**
+     * @param array<array-key, mixed> $airportIds
+     */
+    public static function persistHubs(Airline $airline, array $airportIds): void
+    {
+        $airline->syncHubs(Airport::query()->byHub()->whereKey($airportIds)->pluck('id'));
     }
 }

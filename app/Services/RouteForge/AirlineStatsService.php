@@ -23,8 +23,8 @@ final class AirlineStatsService
      * - `existing_active_flights_count`: enabled, non-owner flights for the
      *   airline. The denominator the L1 capacity hint compares against.
      * - `hub_airports`: distinct `hub_id` values from the airline's
-     *   subfleets. phpvms has no airline-level hub list; hubs are
-     *   subfleet-level via `Subfleet::home`.
+     *   subfleets, where its aircraft are based. Not `Airline::hubs()`,
+     *   which says which hubs its pilots may choose as their home.
      * - `home_airport`: always `null` in v1; no airline-level home exists.
      *
      * @return array{existing_active_flights_count: int, hub_airports: list<string>, home_airport: string|null}

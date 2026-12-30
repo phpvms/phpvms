@@ -25,6 +25,8 @@ use Override;
  *                so its airport typeahead matches starts-with only.
  *   hub          Legacy /api/airports filter (presence-based, preserves `?hub=0`)
  *   hubs         Truthy => filter to hubs only (legacy /api/airports/search name)
+ *   airline_id   With a hubs filter: only the hubs this airline can use
+ *   id           One airport, by exact id
  *   orderBy      Allowlisted sortable column(s); semicolon-delimited for multi-sort
  *   sortedBy     asc | desc list; semicolon-delimited to match orderBy
  */
@@ -63,21 +65,23 @@ class SearchAirportsRequest extends FormRequest
                 'sometimes',
                 'string',
                 'max:255',
-                fn (string $attribute, mixed $value, Closure $fail) => $this->validateSearchFields($attribute, $value, $fail),
+                $this->validateSearchFields(...),
             ],
             'searchJoin' => [
                 'sometimes',
                 'string',
-                fn (string $attribute, mixed $value, Closure $fail) => $this->validateSearchJoin($attribute, $value, $fail),
+                $this->validateSearchJoin(...),
             ],
             'searchMode' => [
                 'sometimes',
                 'string',
                 fn (string $attribute, mixed $value, Closure $fail) => $this->validateDelimitedValues($attribute, $value, $fail, self::SEARCH_MODES, lowercase: true),
             ],
-            'hub'     => ['sometimes'],
-            'hubs'    => ['sometimes'],
-            'orderBy' => [
+            'hub'        => ['sometimes'],
+            'hubs'       => ['sometimes'],
+            'airline_id' => ['sometimes', 'nullable', 'integer'],
+            'id'         => ['sometimes', 'string', 'max:16'],
+            'orderBy'    => [
                 'sometimes',
                 'string',
                 'max:255',

@@ -51,8 +51,8 @@
                             <label for="airline_id" class="form-label">@lang('common.airline')</label>
                             <select name="airline_id" id="airline_id"
                                 class="form-select select2 @error('airline_id') is-invalid @enderror">
-                                @foreach ($airlines as $airline_id => $airline_label)
-                                    <option value="{{ $airline_id }}" @if ($airline_id === old('airline_id')) selected @endif>
+                                @foreach ($airlines as $id => $airline_label)
+                                    <option value="{{ $id }}" @if ((string) $id === (string) $airline_id) selected @endif>
                                         {{ $airline_label }}</option>
                                 @endforeach
                             </select>
@@ -63,7 +63,7 @@
 
                         <div class="mb-3">
                             <label for="home_airport_id" class="form-label">@lang('airports.home')</label>
-                            <select name="home_airport_id" id="home_airport_id"
+                            <select name="home_airport_id" id="home_airport_id" data-airline-select="#airline_id"
                                 class="form-select airport_search @if ($hubs_only) hubs_only @endif @error('home_airport_id') is-invalid @enderror">
                                 @foreach ($airports as $airport_id => $airport_label)
                                     <option value="{{ $airport_id }}">{{ $airport_label }}</option>

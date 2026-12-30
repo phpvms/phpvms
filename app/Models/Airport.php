@@ -16,6 +16,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
@@ -57,6 +58,8 @@ use Spatie\Activitylog\Traits\LogsActivity;
  * @property-read string $description
  * @property-read Collection<int, Expense> $expenses
  * @property-read int|null $expenses_count
+ * @property-read Collection<int, Airline> $airlines
+ * @property-read int|null $airlines_count
  * @property-read Collection<int, File> $files
  * @property-read int|null $files_count
  * @property-read string $full_name
@@ -69,6 +72,7 @@ use Spatie\Activitylog\Traits\LogsActivity;
  * @method static Builder<static>|Airport active()
  * @method static Builder<static>|Airport byHub()
  * @method static AirportFactory          factory($count = null, $state = [])
+ * @method static Builder<static>|Airport hubFor(int|string|null $airlineId)
  * @method static Builder<static>|Airport newModelQuery()
  * @method static Builder<static>|Airport newQuery()
  * @method static Builder<static>|Airport onlyTrashed()
@@ -255,6 +259,26 @@ class Airport extends Model
     }
 
     /**
+     * The airlines this hub is for. None means it is open to every airline.
+     *
+     * @return BelongsToMany<Airline, $this>
+     */
+    public function airlines(): BelongsToMany
+    {
+        return $this->belongsToMany(Airline::class, 'airline_hub', 'airport_id', 'airline_id');
+    }
+
+    /**
+     * Set the airlines, keeping links to deleted ones for when they are restored.
+     *
+     * @param iterable<array-key, int|string> $airlineIds
+     */
+    public function syncAirlines(iterable $airlineIds): void
+    {
+        $this->airlines()->sync($this->airlines()->onlyTrashed()->pluck('airlines.id')->merge($airlineIds));
+    }
+
+    /**
      * Marker scope. Airport has no `status`/`active` column, so this is
      * equivalent to the SoftDeletes default (excludes trashed).
      *
@@ -276,6 +300,28 @@ class Airport extends Model
     protected function byHub(Builder $q): Builder
     {
         return $q->where('hub', true);
+    }
+
+    /**
+     * Hubs a pilot of this airline can have as their home: the airline's own,
+     * and those with no airlines.
+     */
+    #[Scope]
+    protected function hubFor(Builder $q, int|string|null $airlineId): Builder
+    {
+        return $q->where('hub', true)->where(fn (Builder $open): Builder => $open
+            ->whereDoesntHave('airlines')
+            ->orWhereHas('airlines', fn (Builder $airlines): Builder => $airlines->where('airlines.id', $airlineId)));
+    }
+
+    /**
+     * The hub to select for the pilot when their airline leaves no choice.
+     */
+    public static function onlyHubFor(int|string|null $airlineId): ?self
+    {
+        $hubs = static::query()->hubFor($airlineId)->limit(2)->get();
+
+        return $hubs->count() === 1 ? $hubs->first() : null;
     }
 
     /**

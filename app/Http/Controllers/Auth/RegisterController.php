@@ -14,6 +14,7 @@ use App\Models\Invite;
 use App\Models\User;
 use App\Models\UserField;
 use App\Models\UserFieldValue;
+use App\Rules\AvailableHomeAirport;
 use App\Services\UserService;
 use App\Support\Countries;
 use App\Support\HttpClient;
@@ -106,17 +107,27 @@ class RegisterController extends Controller
         $userFields = UserField::where(['show_on_registration' => true, 'active' => true, 'internal' => false])->get();
 
         $oldHome = $request->old('home_airport_id');
-        $oldAirport = is_string($oldHome) && $oldHome !== '' ? Airport::find($oldHome) : null;
-        $homeAirport = $oldAirport === null ? null : ['value' => $oldAirport->id, 'label' => $oldAirport->description];
+        $selected = is_string($oldHome) && $oldHome !== '' ? Airport::find($oldHome) : null;
+
+        $oldAirline = $request->old('airline_id');
+        $airlineId = is_scalar($oldAirline) && ctype_digit((string) $oldAirline) ? (int) $oldAirline : array_key_first($airlines);
+        $hubsOnly = (bool) setting('operations.home_hubs_only');
+
+        if ($selected === null && $hubsOnly) {
+            $selected = Airport::onlyHubFor($airlineId);
+        }
+
+        $homeAirport = $selected === null ? null : ['value' => $selected->id, 'label' => $selected->description];
 
         return view('auth.register', [
-            'airports'          => [],
+            'airports'          => $homeAirport === null ? [] : [$homeAirport['value'] => $homeAirport['label']],
             'home_airport'      => $homeAirport,
             'airlines'          => $airlines,
+            'airline_id'        => $airlineId,
             'countries'         => Countries::getSelectList(),
             'timezones'         => Timezonelist::toArray(),
             'userFields'        => $userFields,
-            'hubs_only'         => setting('operations.home_hubs_only'),
+            'hubs_only'         => $hubsOnly,
             'invite'            => $invite ?? null,
             'oauthRegistration' => is_string($oauthRegistration) ? $oauthRegistration : null,
             'oauthProviderName' => $oauthProviderName,
@@ -141,7 +152,7 @@ class RegisterController extends Controller
             'name'            => 'required|max:255',
             'email'           => 'required|email|max:255|unique:users,email',
             'airline_id'      => 'required',
-            'home_airport_id' => 'required|exists:airports,id',
+            'home_airport_id' => ['bail', 'required', 'exists:airports,id', new AvailableHomeAirport($data['airline_id'] ?? null)],
             'password'        => $oauthRegistration ? 'nullable' : ['required', 'confirmed', Password::default()],
             'toc_accepted'    => 'accepted',
             'country'         => ['nullable', 'string', Countries::rule()],
