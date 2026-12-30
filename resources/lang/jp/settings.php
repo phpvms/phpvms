@@ -29,8 +29,8 @@ return [
             'description' => '新しいバージョンを確認する際に、ベータ版などのプレリリース版を含めます',
         ],
         'telemetry' => [
-            'label'       => 'phpVMSに利用情報を送信',
-            'description' => '一部のデータ(phpのバージョン、mysqlのバージョン)をphpVMSに送信します。詳細はAnalyticsSvcのコードをご覧ください',
+            'label'       => 'phpvmsに利用情報を送信',
+            'description' => 'インストール後、各アップデート後、および月に2回程度、phpvmsのバージョン、PHPのバージョン、データベースの種類とバージョンをランダムなIDとともに送信します。航空会社名、ウェブアドレス、メールアドレスは送信されません。',
         ],
         'google_analytics_id' => [
             'label'       => 'Google AnalyticsトラッキングID',

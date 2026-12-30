@@ -40,7 +40,7 @@ final class OnboardingWizard
 {
     /** Settings edited through the core Settings page fields, by step. */
     private const array SETTINGS = [
-        'site'   => ['general.site_name', 'general.admin_email', 'general.start_date'],
+        'site'   => ['general.site_name', 'general.admin_email', 'general.start_date', 'general.telemetry'],
         'units'  => ['units.currency', 'units.distance', 'units.weight', 'units.speed', 'units.altitude', 'units.fuel', 'units.volume', 'units.temperature'],
         'pilots' => ['pilots.auto_accept', 'general.invite_only_registrations', 'general.disable_registrations'],
     ];

@@ -13,6 +13,7 @@ use App\Features\Inbox\Actions\PruneInbox;
 use App\Features\Setup\Actions\DetectPendingWork;
 use App\Features\Setup\Actions\RunSetup;
 use App\Features\Setup\Support\PauseScheduleDuringSetup;
+use App\Features\Telemetry\Actions\SendTelemetry;
 use App\Listeners\NotificationsSubscriber;
 use App\Services\CronService;
 use Illuminate\Support\Facades\Artisan;
@@ -107,6 +108,12 @@ Schedule::call(static fn () => app(PruneInbox::class)->handle())
     ->name('inbox-prune')
     ->when($panelNotBlocked)
     ->daily();
+
+// Every minute: a new version is reported at once, a ping waits for this site's own minute.
+Schedule::call(static fn () => app(SendTelemetry::class)->handle())
+    ->name('telemetry')
+    ->when($panelNotBlocked)
+    ->everyMinute();
 
 if (config('backup.backup.enabled', false) && !config('phpvms.managed')) {
     Schedule::command('backup:run')->dailyAt('01:15');
