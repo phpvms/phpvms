@@ -15,6 +15,7 @@
 <div
     wire:ignore
     class="live-map"
+    x-on:live-map-focus.window="focus($event.detail.pirepId)"
     x-data="{
         handle: null,
         pollId: null,
@@ -31,12 +32,25 @@
             this.handle = await phpvms.map.render_live_map_from_api(@js($mapElementId), {
                 config: @js(app(\App\Services\MapConfigService::class)->resolve()->toArray()),
                 theme,
+                zoom: @js((int) setting('livemap.default_zoom', 5)),
             });
         },
         async poll() {
             if (!this.handle) return;
 
             this.handle.setFlights(await window.phpvms.map.fetch_live_flights());
+        },
+        async focus(pirepId) {
+            // The table polls more often than the map, so a new flight can have a row before a marker.
+            if (!this.handle?.focus(pirepId)) {
+                await this.poll();
+
+                if (!this.handle?.focus(pirepId)) return;
+            }
+
+            // Open the section if it is collapsed, then bring the map into view.
+            this.$dispatch('expand');
+            this.$nextTick(() => this.$root.scrollIntoView({ block: 'center' }));
         },
         async init() {
             const phpvms = await (window.phpvmsReady ?? new Promise(resolve => {

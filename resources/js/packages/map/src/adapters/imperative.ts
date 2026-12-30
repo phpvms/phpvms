@@ -1,7 +1,7 @@
 import { createMap, type CreateMapOptions, whenLoaded } from "../base-map.ts";
 import { createRoute } from "../index.ts";
 import { createLiveFlightMarkers, type LiveFlightPoint } from "../live-markers.ts";
-import { frameToRoute } from "../camera.ts";
+import { frameToRoute, onUserTakesControl } from "../camera.ts";
 import { resolvePlannedRoute } from "../planned-route.ts";
 import type { PlannedFix, RoutePoint } from "../types.ts";
 
@@ -106,11 +106,15 @@ export async function renderPirepMap(
 
 export type LiveMapOptions = Pick<CreateMapOptions, "config" | "theme" | "fallback"> & {
   flights: LiveFlightPoint[];
+  /** The closest the opening view zooms in, e.g. on a single flight. */
+  zoom?: number;
 };
 
 export type LiveMapHandle = {
   /** Wholesale replace the marker set — call this on every poll tick. */
   setFlights(flights: LiveFlightPoint[]): void;
+  /** Centre the map on one flight. `false` when the map has no marker for it. */
+  focus(pirepId: string): boolean;
   destroy(): void;
 };
 
@@ -129,15 +133,48 @@ export async function renderLiveMap(
   if (!result.ok) return undefined;
   const { map, destroy } = result;
 
+  // The camera opens on the flights once; after that, or once the user moves it, it stays put.
+  let framed = false;
+  const stopGuard = onUserTakesControl(map, () => {
+    framed = true;
+  });
+  const frame = (flights: LiveFlightPoint[]) => {
+    if (framed || flights.length === 0) return;
+    framed = true;
+    stopGuard();
+    frameToRoute(map, flights, { pitch: 0, maxZoom: options.zoom });
+  };
+
   // See the matching comment in `renderPirepMap` — `createLiveFlightMarkers` self-registers via
   // `map.addSource`/`addLayer`, which needs the style loaded first.
   await whenLoaded(map);
   const markers = createLiveFlightMarkers(map, { id: "live-flights" });
-  markers.setData(options.flights);
+  let shown: LiveFlightPoint[] = [];
+  // A poll or a click can still hold this handle while a theme change or navigation replaces it.
+  let destroyed = false;
+  const setFlights = (flights: LiveFlightPoint[]) => {
+    if (destroyed) return;
+    shown = flights;
+    markers.setData(flights);
+    frame(flights);
+  };
+  setFlights(options.flights);
 
   return {
-    setFlights: (flights) => markers.setData(flights),
+    setFlights,
+    focus(pirepId) {
+      const flight = shown.find((f) => f.pirepId === pirepId);
+      if (destroyed || !flight) return false;
+      framed = true;
+      stopGuard();
+      map.jumpTo({
+        center: [flight.lon, flight.lat],
+        zoom: Math.max(map.getZoom(), options.zoom ?? 0),
+      });
+      return true;
+    },
     destroy() {
+      destroyed = true;
       markers.dispose();
       destroy();
     },

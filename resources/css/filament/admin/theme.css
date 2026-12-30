@@ -6616,3 +6616,9 @@ html.fi-editor-expanded-lock {
 .fi-no.fi-vertical-align-end {
   bottom: 8rem;
 }
+
+/* The map package's credit is its own element, not a maplibre control, so maplibre-gl.css does not
+ * place it. */
+.phpvms-map-attribution-control {
+  @apply absolute bottom-0 right-0 rounded-tl-md bg-white/70 px-1.5 text-xs leading-5 text-gray-700 dark:bg-gray-900/70 dark:text-gray-300;
+}
