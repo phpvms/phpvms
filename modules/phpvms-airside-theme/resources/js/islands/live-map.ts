@@ -150,8 +150,10 @@ function mount(root: HTMLElement): () => void {
     query: "",
   };
   let disposed = false;
-  // The selected flight's list row when its details were last asked for.
+  // The selected flight's list row that the shown details were loaded for.
   let detailRow: string | undefined;
+  // The newest details request: an answer to an older one is dropped.
+  let request = 0;
   const restoreSidebar = root.hasAttribute("data-live-rail") ? railSidebar() : () => {};
 
   const stageOf = (flight: LiveFlight | null | undefined): string | null => (flight?.phase ? (stages[flight.phase] ?? null) : null);
@@ -164,7 +166,7 @@ function mount(root: HTMLElement): () => void {
     (phase) => stages[phase] ?? null,
     config.pirepUrl ?? appUrl(`pireps/${PIREP_PLACEHOLDER}`),
   );
-  const liveMap = createLiveMap(mapEl, config, onMarker);
+  let liveMap = createLiveMap(mapEl, config, onMarker);
 
   const rowOf = (pirepId: string): string | undefined => JSON.stringify(state.all.find((flight) => flight.pirepId === pirepId));
   const loadDetail = (pirepId: string) => getJson<FlightDetail>(appUrl(`api/map/pirep/${encodeURIComponent(pirepId)}`));
@@ -284,25 +286,32 @@ function mount(root: HTMLElement): () => void {
   async function refreshDetail(): Promise<void> {
     const pirepId = state.selected;
 
-    if (!pirepId || state.detailLoading || rowOf(pirepId) === detailRow) {
+    if (!pirepId || state.detailLoading) {
       return;
     }
 
-    detailRow = rowOf(pirepId);
+    const row = rowOf(pirepId);
+
+    if (row === detailRow) {
+      return;
+    }
+
+    const current = ++request;
 
     try {
       const detail = await loadDetail(pirepId);
 
-      if (disposed || state.selected !== pirepId) {
+      if (disposed || current !== request) {
         return;
       }
 
+      detailRow = row;
       state.detail = detail;
       state.detailError = false;
       liveMap.showDetail(detail, false);
       render();
     } catch {
-      // Keep what is shown; the next change of the row tries again.
+      // Keep what is shown; the next poll tries again.
     }
   }
 
@@ -311,7 +320,9 @@ function mount(root: HTMLElement): () => void {
     state.detail = null;
     state.detailError = false;
     state.detailLoading = true;
-    detailRow = rowOf(pirepId);
+    detailRow = undefined;
+    const current = ++request;
+    const row = rowOf(pirepId);
     liveMap.select(pirepId);
     render();
     showRow(pirepId);
@@ -320,14 +331,15 @@ function mount(root: HTMLElement): () => void {
       const detail = await loadDetail(pirepId);
 
       // A later selection replaces this one.
-      if (disposed || state.selected !== pirepId) {
+      if (disposed || current !== request) {
         return;
       }
 
+      detailRow = row;
       state.detail = detail;
       liveMap.showDetail(detail);
     } catch {
-      if (disposed || state.selected !== pirepId) {
+      if (disposed || current !== request) {
         return;
       }
 
@@ -371,6 +383,7 @@ function mount(root: HTMLElement): () => void {
       list.rowOf(state.selected)?.focus();
     }
 
+    request++;
     state.selected = null;
     state.detail = null;
     state.detailLoading = false;
@@ -398,6 +411,22 @@ function mount(root: HTMLElement): () => void {
       deselect();
     }
   }
+
+  // The basemap and the map's colours follow light / dark, so a mode change redraws the map.
+  let dark = document.documentElement.classList.contains("dark");
+  const themeObserver = new MutationObserver(() => {
+    if (dark === document.documentElement.classList.contains("dark")) return;
+    dark = !dark;
+    const camera = liveMap.camera();
+
+    liveMap.destroy();
+    liveMap = createLiveMap(mapEl, config, onMarker, camera);
+    liveMap.setFlights(state.flights);
+    liveMap.select(state.selected);
+    if (state.detail) liveMap.showDetail(state.detail, false);
+    padMap();
+  });
+  themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
 
   filterEls.forEach((el) => el.addEventListener("click", onFilter));
   toggleEl?.addEventListener("click", onToggle);
@@ -435,6 +464,7 @@ function mount(root: HTMLElement): () => void {
   return () => {
     disposed = true;
     clearTimeout(timer);
+    themeObserver.disconnect();
     filterEls.forEach((el) => el.removeEventListener("click", onFilter));
     toggleEl?.removeEventListener("click", onToggle);
     searchEl?.removeEventListener("input", onSearch);

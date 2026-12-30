@@ -28,6 +28,8 @@ const SELECTED_SOURCE = "live-flights-selected";
 const SELECTED_RADIUS_PX = 18;
 const GLOBE_OVERVIEW_ZOOM = 1;
 
+type MapCamera = { center: { lng: number; lat: number }; zoom: number; bearing: number; pitch: number };
+
 /**
  * Resolves once the map's style is loaded; layers cannot be added before that.
  */
@@ -45,6 +47,8 @@ export function createLiveMap(
   el: HTMLElement,
   config: { map: MapConfig; initialCenter: { lat: number; lon: number } | null; zoom?: number },
   onSelect: (pirepId: string) => void,
+  /** Where an earlier map was looking: it replaces the opening camera. */
+  camera?: MapCamera,
 ) {
   let disposed = false;
   let destroyMap: (() => void) | undefined;
@@ -124,13 +128,15 @@ export function createLiveMap(
 
     map.setPadding(padding);
 
-    if (!userTookControl) {
+    if (camera) {
+      map.jumpTo(camera);
+    } else if (!userTookControl) {
       frameInitially(map);
     }
 
     // A flight selected while the map loaded has its track waiting.
     if (selectedId) {
-      showTrack();
+      showTrack(!camera);
     }
   }
 
@@ -218,6 +224,11 @@ export function createLiveMap(
   start();
 
   return {
+    /** Where the map looks now, or the camera it was given while it still loads. */
+    camera(): MapCamera | undefined {
+      return map ? { center: map.getCenter(), zoom: map.getZoom(), bearing: map.getBearing(), pitch: map.getPitch() } : camera;
+    },
+
     setFlights(flights: LiveFlight[]): void {
       points = flights.map((flight) => ({
         pirepId: flight.pirepId,
