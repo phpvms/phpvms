@@ -13,7 +13,7 @@
         @if (session('status'))
           <div class="alert alert-success" role="status">{{ session('status') }}</div>
         @endif
-        <form method="post" action="{{ url('/login') }}" class="form" @if ($passkeysEnabled) data-passkey-autofill data-options-url="{{ route('passkey.login-options') }}" data-submit-url="{{ route('passkey.login') }}" data-error-message="@lang('security.passkeys.failed')" @endif>
+        <form method="post" action="{{ url('/login') }}" class="form" @if ($passkeysEnabled) data-passkey-autofill data-remember="#remember" data-options-url="{{ route('passkey.login-options') }}" data-submit-url="{{ route('passkey.login') }}" data-error-message="@lang('security.passkeys.failed')" @endif>
           @csrf
           <div class="mb-3">
             <label for="email" class="form-label">@lang('common.email') @lang('common.or') @lang('common.pilot_id')</label>
@@ -41,6 +41,11 @@
             @endif
           </div>
 
+          <div class="form-check mb-3">
+            <input type="checkbox" name="remember" id="remember" class="form-check-input" @checked(old('remember'))>
+            <label for="remember" class="form-check-label">@lang('auth.remember_me')</label>
+          </div>
+
           <div class="d-grid">
             <button type="submit" class="btn btn-primary">@lang('common.login')</button>
           </div>
@@ -49,7 +54,7 @@
         @if ($passkeysEnabled)
           <div class="mt-3" data-passkeys data-passkey-supported hidden>
             <div class="d-grid">
-              <button type="button" class="btn btn-outline-secondary" data-passkey-login data-options-url="{{ route('passkey.login-options') }}" data-submit-url="{{ route('passkey.login') }}" data-error-message="@lang('security.passkeys.failed')">
+              <button type="button" class="btn btn-outline-secondary" data-passkey-login data-remember="#remember" data-options-url="{{ route('passkey.login-options') }}" data-submit-url="{{ route('passkey.login') }}" data-error-message="@lang('security.passkeys.failed')">
                 <i class="bi bi-fingerprint"></i> @lang('security.passkeys.sign_in')
               </button>
             </div>

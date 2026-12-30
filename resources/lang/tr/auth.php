@@ -8,6 +8,7 @@ return [
     'password'                        => 'Şifre',
     'create_account'                  => 'Hesap Oluştur',
     'forgot_password'                 => 'Şifremi Unuttum',
+    'remember_me'                     => 'Beni hatırla',
     'full_name'                       => 'Tam Ad',
     'email_address'                   => 'Eposta Adresi',
     'fill_captcha'                    => 'Lütfen güvenlik adımını tamamlayın',
