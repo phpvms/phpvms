@@ -24,7 +24,7 @@ final class MapPlannedFixData extends Data
         public ?string $viaAirway,
         /** SimBrief's per-fix SID/STAR flag — groups the route into departure/enroute/arrival legs. */
         public bool $isSidStar = false,
-        /** Null for a value SimBrief added since, and in archives that never stored it. */
+        /** Null for a type not in the list, and in archives that never stored it. */
         public ?NavFixType $type = null,
     ) {}
 }

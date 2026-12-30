@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Enums;
 
-/** SimBrief's navlog fix types. `ltlg` is a bare position: TOC, TOD. */
+/** The fix types of a planned route. `ltlg` is a bare position: TOC, TOD. */
 enum NavFixType: string
 {
     case APT = 'apt';

@@ -18,7 +18,7 @@ const OUTLINE_PX = 1.5;
 
 export const POINT_IMAGE_PREFIX = "vms-point-";
 
-/** The icon for a SimBrief navlog type. `ltlg` (TOC, TOD) is not a navigation point: no icon. */
+/** The icon for a fix type. `ltlg` (TOC, TOD) is not a navigation point: no icon. */
 export function pointIcon(type: NavFixType | null | undefined): keyof typeof ICONS | "" {
   if (type === "ltlg") return "";
 
