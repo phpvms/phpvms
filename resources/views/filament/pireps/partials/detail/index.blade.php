@@ -111,7 +111,7 @@
             {{-- Addon-registered panels, pre-rendered (and error-contained) by the
                  page class. --}}
             @foreach ($extensionTabs as $tab)
-                <div id="tab-{{ $tab['domId'] }}" role="tabpanel" aria-labelledby="t-{{ $tab['id'] }}" x-show="activeTab === @js($tab['id'])" x-cloak>
+                <div id="tab-{{ $tab['domId'] }}" class="panel__body" role="tabpanel" aria-labelledby="t-{{ $tab['id'] }}" x-show="activeTab === @js($tab['id'])" x-cloak>
                     {!! $tab['html'] !!}
                 </div>
             @endforeach
