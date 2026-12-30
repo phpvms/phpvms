@@ -63,9 +63,9 @@ class PirepController extends Controller
     /**
      * Dropdown with aircraft grouped by subfleet
      */
-    public function aircraftList(bool $add_blank = false): array
+    public function aircraftList(bool $add_blank = false, ?Aircraft $current = null): array
     {
-        return $this->filingAircraft->handle(Auth::user(), $add_blank);
+        return $this->filingAircraft->handle(Auth::user(), $add_blank, $current);
     }
 
     /**
@@ -371,7 +371,7 @@ class PirepController extends Controller
         return view('pireps.edit', [
             'pirep'         => $pirep,
             'aircraft'      => $pirep->aircraft,
-            'aircraft_list' => $this->aircraftList(true),
+            'aircraft_list' => $this->aircraftList(true, $pirep->aircraft),
             'airline_list'  => Airline::selectList(),
             'airport_list'  => $airports,
             'pirep_fields'  => PirepField::whereIn('pirep_source', [$pirep->source, PirepFieldSource::BOTH])->get(),

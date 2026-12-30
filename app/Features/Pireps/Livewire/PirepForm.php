@@ -182,15 +182,7 @@ class PirepForm extends Component
             return [(string) $aircraft->subfleet->name => [$aircraft->id => $aircraft->name.' - '.$aircraft->registration]];
         }
 
-        $options = app(ListFilingAircraft::class)->handle($this->pilot(), true);
-
-        $current = $this->pirep?->aircraft;
-        if ($current !== null) {
-            $type = (string) $current->subfleet->type;
-            $options[$type][$current->id] ??= $current->name.' - '.$current->registration;
-        }
-
-        return $options;
+        return app(ListFilingAircraft::class)->handle($this->pilot(), true, $this->pirep?->aircraft);
     }
 
     /**
