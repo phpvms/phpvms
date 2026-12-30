@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Data;
 
+use App\Enums\NavFixType;
 use Spatie\LaravelData\Data;
 use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 
@@ -23,5 +24,7 @@ final class MapPlannedFixData extends Data
         public ?string $viaAirway,
         /** SimBrief's per-fix SID/STAR flag — groups the route into departure/enroute/arrival legs. */
         public bool $isSidStar = false,
+        /** Null for a value SimBrief added since, and in archives that never stored it. */
+        public ?NavFixType $type = null,
     ) {}
 }

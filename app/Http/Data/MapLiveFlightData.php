@@ -27,7 +27,7 @@ final class MapLiveFlightData extends Data
         public string $ident,
         public ?string $status,
         public ?string $phase,
-        public float $progress,
+        public ?float $progress,
         public ?MapPilotRefData $pilot,
         public ?AirlineRefData $airline,
         public ?AircraftRefData $aircraft,
@@ -54,7 +54,7 @@ final class MapLiveFlightData extends Data
             ident: $p->ident,
             status: $phase?->getLabel(),
             phase: $phase?->value,
-            progress: (float) $p->progress_percent,
+            progress: self::progress($p),
             pilot: $p->user ? new MapPilotRefData(
                 id: $p->user->id,
                 name: $p->user->name,
@@ -63,7 +63,7 @@ final class MapLiveFlightData extends Data
             airline: $p->airline ? new AirlineRefData(
                 icao: $p->airline->icao,
                 name: $p->airline->name,
-                logo: $p->airline->logo,
+                logo: $p->airline->logo_url,
             ) : null,
             aircraft: $p->aircraft ? new AircraftRefData(
                 id: $p->aircraft->id,
@@ -82,15 +82,30 @@ final class MapLiveFlightData extends Data
     }
 
     /**
-     * PirepPhase, tolerant of legacy/invalid stored values. The status column
-     * can hold values outside the string-backed enum, which would make the
-     * model cast throw on access — so read the raw value and tryFrom() it
-     * instead of touching $p->status. Mirrors PirepData::statusLabel().
+     * Flown distance comes from the position row: the PIREP's own is not kept
+     * up to date in flight. Null without a planned distance.
      */
-    private static function resolvePhase(Pirep $p): ?PirepPhase
+    private static function progress(Pirep $p): ?float
     {
-        $raw = $p->getRawOriginal('status');
+        $planned = (float) $p->planned_distance?->internal();
 
-        return is_string($raw) ? PirepPhase::tryFrom($raw) : null;
+        return $planned > 0 ? round((float) $p->position?->distance?->internal() / $planned * 100) : null;
+    }
+
+    /**
+     * The ACARS client reports the phase on each position; `pireps.status` can stay
+     * INITIATED until filing. SCH is the placeholder a prefile opens the row with.
+     * Both columns can hold codes outside the enum, so read the raw status (the
+     * cast would throw) and tryFrom() each.
+     */
+    public static function resolvePhase(Pirep $p): ?PirepPhase
+    {
+        $reported = PirepPhase::tryFrom((string) $p->position?->phase);
+
+        if ($reported !== null && $reported !== PirepPhase::SCHEDULED) {
+            return $reported;
+        }
+
+        return PirepPhase::tryFrom((string) $p->getRawOriginal('status'));
     }
 }

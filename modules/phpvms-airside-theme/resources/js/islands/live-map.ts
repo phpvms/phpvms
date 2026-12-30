@@ -1,6 +1,6 @@
 import { appUrl } from "@airside/lib/app-url";
 import type { MapConfig } from "@airside/lib/map";
-import { createDetailOverlay, PIREP_PLACEHOLDER } from "./live-map/detail";
+import { createDetailOverlay, PIREP_PLACEHOLDER, SLIDE_MS } from "./live-map/detail";
 import { cloneTemplate } from "./live-map/dom";
 import { createFlightList } from "./live-map/list";
 import { createLiveMap } from "./live-map/map";
@@ -8,8 +8,9 @@ import type { FlightDetail, LiveFlight } from "./live-map/types";
 
 /**
  * The live map island: mounts on `[data-airside-island="live-map"]`, polls
- * `GET /api/map/live` max(interval, 5) seconds after the last poll finished, and
- * on selection loads `GET /api/map/pirep/{id}`, both under the app's base URL.
+ * `GET /api/map/live` max(interval, 5) seconds after the last poll finished. It loads
+ * `GET /api/map/pirep/{id}` on selection, and again when a poll changes the selected
+ * flight's row. Both are under the app's base URL.
  * Config comes from the child JSON script; `flights` there is a first poll the
  * page already made, so the island waits one interval before its own.
  *
@@ -20,6 +21,7 @@ import type { FlightDetail, LiveFlight } from "./live-map/types";
  */
 const SELECTOR = '[data-airside-island="live-map"]';
 const MIN_INTERVAL_SECONDS = 5;
+const LIST_COLLAPSED_KEY = "airside.live-map.list-collapsed";
 const AIRBORNE = new Set(["departing", "enroute", "arriving"]);
 
 const mounted = new Map<Element, () => void>();
@@ -111,6 +113,8 @@ function mount(root: HTMLElement): () => void {
     ? { pressed: cloneTemplate(root, "filter-pressed").className, idle: cloneTemplate(root, "filter-idle").className }
     : null;
   const statEls = [...root.querySelectorAll("[data-live-stat]")];
+  const panelEl = root.querySelector("#vms-live-list");
+  const toggleEl = root.querySelector("[data-live-toggle]");
 
   if (
     !(listEl instanceof HTMLElement) ||
@@ -146,11 +150,13 @@ function mount(root: HTMLElement): () => void {
     query: "",
   };
   let disposed = false;
+  // The selected flight's list row when its details were last asked for.
+  let detailRow: string | undefined;
   const restoreSidebar = root.hasAttribute("data-live-rail") ? railSidebar() : () => {};
 
   const stageOf = (flight: LiveFlight | null | undefined): string | null => (flight?.phase ? (stages[flight.phase] ?? null) : null);
 
-  const list = createFlightList(root, listEl, select, stageOf);
+  const list = createFlightList(root, listEl, onRow, stageOf);
   const overlay = createDetailOverlay(
     root,
     overlayEl,
@@ -158,7 +164,36 @@ function mount(root: HTMLElement): () => void {
     (phase) => stages[phase] ?? null,
     config.pirepUrl ?? appUrl(`pireps/${PIREP_PLACEHOLDER}`),
   );
-  const liveMap = createLiveMap(mapEl, config, select);
+  const liveMap = createLiveMap(mapEl, config, onMarker);
+
+  const rowOf = (pirepId: string): string | undefined => JSON.stringify(state.all.find((flight) => flight.pirepId === pirepId));
+  const loadDetail = (pirepId: string) => getJson<FlightDetail>(appUrl(`api/map/pirep/${encodeURIComponent(pirepId)}`));
+
+  // The list floats over the map: at its left on wider screens, over its top on phones.
+  function padMap(): void {
+    // The dashboard widget has no list panel over its map.
+    if (!(panelEl instanceof HTMLElement)) return;
+
+    const wide = window.matchMedia("(min-width: 768px)").matches;
+
+    liveMap.setPadding(
+      wide && panelEl.offsetWidth ? panelEl.offsetWidth + 16 : 0,
+      wide ? 0 : panelEl.offsetHeight + 16,
+    );
+  }
+
+  function setListCollapsed(collapsed: boolean): void {
+    root.toggleAttribute("data-list-collapsed", collapsed);
+    toggleEl?.setAttribute("aria-expanded", String(!collapsed));
+  }
+
+  function onToggle(): void {
+    const collapsed = !root.hasAttribute("data-list-collapsed");
+
+    setListCollapsed(collapsed);
+    localStorage.setItem(LIST_COLLAPSED_KEY, String(collapsed));
+    padMap();
+  }
 
   function applyFilters() {
     const query = state.query.trim().toLowerCase();
@@ -208,13 +243,14 @@ function mount(root: HTMLElement): () => void {
       }
     }
 
-    // On a phone the list makes way for the selected flight (group-data-selected/live on the panel).
+    // Opens the details (data-selected on the root); phones also drop the panel's header and filters.
     root.toggleAttribute("data-selected", state.selected !== null);
     list.render(state);
     overlay.render({
       ...state,
       live: state.all.find((flight) => flight.pirepId === state.selected) ?? null,
     });
+    padMap();
   }
 
   async function fetchFlights() {
@@ -240,6 +276,33 @@ function mount(root: HTMLElement): () => void {
 
     if (!disposed) {
       render();
+      await refreshDetail();
+    }
+  }
+
+  // Keeps the panel and the track with the poll, at no request while the flight's row stands still.
+  async function refreshDetail(): Promise<void> {
+    const pirepId = state.selected;
+
+    if (!pirepId || state.detailLoading || rowOf(pirepId) === detailRow) {
+      return;
+    }
+
+    detailRow = rowOf(pirepId);
+
+    try {
+      const detail = await loadDetail(pirepId);
+
+      if (disposed || state.selected !== pirepId) {
+        return;
+      }
+
+      state.detail = detail;
+      state.detailError = false;
+      liveMap.showDetail(detail, false);
+      render();
+    } catch {
+      // Keep what is shown; the next change of the row tries again.
     }
   }
 
@@ -248,11 +311,13 @@ function mount(root: HTMLElement): () => void {
     state.detail = null;
     state.detailError = false;
     state.detailLoading = true;
+    detailRow = rowOf(pirepId);
     liveMap.select(pirepId);
     render();
+    showRow(pirepId);
 
     try {
-      const detail = await getJson<FlightDetail>(appUrl(`api/map/pirep/${encodeURIComponent(pirepId)}`));
+      const detail = await loadDetail(pirepId);
 
       // A later selection replaces this one.
       if (disposed || state.selected !== pirepId) {
@@ -271,9 +336,41 @@ function mount(root: HTMLElement): () => void {
 
     state.detailLoading = false;
     render();
+    showRow(pirepId);
+  }
+
+  // On the live map page the selected row closes on a second click.
+  function onRow(pirepId: string): void {
+    if (pirepId === state.selected && panelEl) {
+      deselect();
+    } else {
+      select(pirepId);
+    }
+  }
+
+  // An aircraft picked on the map opens the list, for this selection only.
+  function onMarker(pirepId: string): void {
+    setListCollapsed(false);
+
+    if (pirepId === state.selected) {
+      padMap();
+      showRow(pirepId);
+    } else {
+      select(pirepId);
+    }
+  }
+
+  // Once the details have taken their height from the list, keep the row in sight.
+  function showRow(pirepId: string): void {
+    if (panelEl) setTimeout(() => list.rowOf(pirepId)?.scrollIntoView({ block: "nearest" }), SLIDE_MS);
   }
 
   function deselect(): void {
+    // Focus inside the details would be lost with them.
+    if (state.selected && overlayEl instanceof HTMLElement && overlayEl.contains(document.activeElement)) {
+      list.rowOf(state.selected)?.focus();
+    }
+
     state.selected = null;
     state.detail = null;
     state.detailLoading = false;
@@ -303,6 +400,11 @@ function mount(root: HTMLElement): () => void {
   }
 
   filterEls.forEach((el) => el.addEventListener("click", onFilter));
+  toggleEl?.addEventListener("click", onToggle);
+
+  if (toggleEl && localStorage.getItem(LIST_COLLAPSED_KEY) === "true") {
+    setListCollapsed(true);
+  }
   searchEl?.addEventListener("input", onSearch);
   document.addEventListener("keydown", onKeydown);
 
@@ -334,6 +436,7 @@ function mount(root: HTMLElement): () => void {
     disposed = true;
     clearTimeout(timer);
     filterEls.forEach((el) => el.removeEventListener("click", onFilter));
+    toggleEl?.removeEventListener("click", onToggle);
     searchEl?.removeEventListener("input", onSearch);
     document.removeEventListener("keydown", onKeydown);
     liveMap.destroy();

@@ -13,8 +13,7 @@
     "@fontsource-variable/noto-serif": "^5.3.0",
     "@phpvms/infinite-select": "workspace:*",
     "@phpvms/passkeys": "workspace:*",
-    "maplibre-gl": "^6.19.0",
-    "three": "^0.188.0"
+    "maplibre-gl": "^6.23.1"
   },
   "devDependencies": {
     "@iconify-json/meteocons": "^1.2.5",

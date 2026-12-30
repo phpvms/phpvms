@@ -1,8 +1,12 @@
 /** The parts of the live-map API payloads (`MapLiveFlightData`, `MapPirepDetailData`) the island reads. */
 
+import type { NavFixType } from "@airside/lib/map";
+
 export interface AirportRef {
   icao?: string | null;
   name?: string | null;
+  lat?: number | null;
+  lon?: number | null;
 }
 
 export interface LiveFlight {
@@ -40,6 +44,7 @@ export interface FlightDetail {
   airports?: { dpt?: AirportRef | null; arr?: AirportRef | null } | null;
   pilot?: { name: string; ident?: string | null } | null;
   aircraft?: { name?: string | null; registration?: string | null } | null;
+  planned?: { fixes?: { ident?: string | null; type?: NavFixType | null; lat: number; lon: number }[] } | null;
   flown?: {
     points?: {
       lat: number;

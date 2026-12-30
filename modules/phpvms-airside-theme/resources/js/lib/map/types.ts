@@ -82,10 +82,5 @@ export type MapCreateOptions = {
   tier: MapTier;
 };
 
-/** Ground position plus altitude, the shape every anchoring/chunking helper consumes. */
-export type ScenePosition = {
-  lon: number;
-  lat: number;
-  /** Metres. */
-  altitude: number;
-};
+/** SimBrief's navlog fix types. `ltlg` is a bare position: TOC, TOD. */
+export type NavFixType = "apt" | "vor" | "ndb" | "wpt" | "ltlg";

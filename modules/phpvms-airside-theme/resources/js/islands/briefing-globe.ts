@@ -1,12 +1,11 @@
 import {
   createMap,
-  createRoute,
+  createPlannedRouteLine,
   createRouteWaypoints,
   frameToRoute,
   LEG_COLORS,
 } from "@airside/lib/map";
-import type { MapConfig, RouteLayer, RouteWaypointLayer } from "@airside/lib/map";
-import airportIconUrl from "@airside/lib/map/icons/airport.svg?url";
+import type { MapConfig, RouteWaypointLayer, Tier0RouteLine } from "@airside/lib/map";
 import { routeGeometry } from "./ofp/route-points";
 
 /**
@@ -46,7 +45,7 @@ function mountIsland(root: HTMLElement): () => void {
 
   let disposed = false;
   let destroy: (() => void) | null = null;
-  const layers: (RouteLayer | RouteWaypointLayer)[] = [];
+  const layers: (Tier0RouteLine | RouteWaypointLayer)[] = [];
 
   void (async () => {
     const theme = document.documentElement.classList.contains("dark") ? "dark" : "light";
@@ -73,16 +72,15 @@ function mountIsland(root: HTMLElement): () => void {
     await loaded(map);
     if (disposed) return;
 
-    const line = await createRoute(map, 0, { phaseColors: LEG_COLORS, id: "briefing-route" });
+    const line = createPlannedRouteLine(map, { phaseColors: LEG_COLORS, id: "briefing-route" });
     line.setData(geometry.points);
 
     const waypoints = createRouteWaypoints(map, { id: "briefing-waypoints" });
-    waypoints.setData(geometry.waypoints);
+    // The navlog's own airport fixes are already drawn by the airport layer below.
+    waypoints.setData(geometry.waypoints.filter((waypoint) => waypoint.type !== "apt"));
 
     const airports = createRouteWaypoints(map, {
       id: "briefing-airports",
-      iconUrl: airportIconUrl,
-      iconSizePx: 22,
     });
     airports.setData(geometry.airports);
 

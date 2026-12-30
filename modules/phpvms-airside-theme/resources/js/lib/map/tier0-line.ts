@@ -1,5 +1,6 @@
 import type { FeatureCollection, LineString } from "geojson";
 import type { GeoJSONSource, Map as MapLibreMapType } from "maplibre-gl";
+import { CASING_COLOR } from "./route-waypoints.ts";
 import type { RoutePoint } from "./types.ts";
 
 /**
@@ -24,6 +25,7 @@ export type Tier0RouteLineOptions = {
   defaultColor?: string;
   phaseColors?: PhaseColorMap;
   lineWidthPx?: number;
+  opacity?: number;
   /** MapLibre source/layer id — must be unique per instance on one map (same reason as `route-line.ts`'s `id`). */
   id?: string;
 };
@@ -36,6 +38,8 @@ export type Tier0RouteLine = {
 
 const DEFAULT_COLOR = "#e879f9";
 const DEFAULT_WIDTH_PX = 3;
+/** ACARS's flown trail. */
+export const TRAIL_COLOR = "#818cf8";
 let anonymousTier0Count = 0;
 
 export type PhaseRun<T extends { phase?: string }> = { phase: string | undefined; points: T[] };
@@ -109,6 +113,7 @@ export function createTier0RouteLine(
     layout: { "line-join": "round", "line-cap": "round" },
     paint: {
       "line-width": options.lineWidthPx ?? DEFAULT_WIDTH_PX,
+      "line-opacity": options.opacity ?? 0.9,
       // `as never`: maplibre's expression type is a large recursive union that a plain array
       // literal never satisfies structurally, even though it is the documented runtime form.
       "line-color": lineColorExpression(phaseColors, defaultColor) as never,
@@ -123,6 +128,31 @@ export function createTier0RouteLine(
     dispose() {
       if (map.getLayer(id)) map.removeLayer(id);
       if (map.getSource(sourceId)) map.removeSource(sourceId);
+    },
+  };
+}
+
+/** A planned route as ACARS draws it: a thin line over a dark casing. Faint when it is only the direct path. */
+export function createPlannedRouteLine(
+  map: MapLibreMapType,
+  options: Pick<Tier0RouteLineOptions, "id" | "phaseColors" | "opacity">,
+): Tier0RouteLine {
+  const casing = createTier0RouteLine(map, {
+    id: `${options.id}-casing`,
+    defaultColor: CASING_COLOR,
+    lineWidthPx: 5,
+    opacity: 0.55,
+  });
+  const line = createTier0RouteLine(map, { ...options, lineWidthPx: 2 });
+
+  return {
+    setData(points) {
+      casing.setData(points);
+      line.setData(points);
+    },
+    dispose() {
+      casing.dispose();
+      line.dispose();
     },
   };
 }

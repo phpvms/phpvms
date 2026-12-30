@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api;
 
 use App\Contracts\Controller;
+use App\Enums\NavFixType;
 use App\Enums\PirepPhase;
 use App\Exceptions\PirepNotFound;
 use App\Http\Data\MapEventData;
@@ -12,6 +13,7 @@ use App\Http\Data\MapLiveFlightData;
 use App\Http\Data\MapPirepDetailData;
 use App\Http\Data\MapPlannedFixData;
 use App\Http\Data\MapTrackPointData;
+use App\Http\Data\SimBriefBriefingData;
 use App\Models\Acars;
 use App\Models\Pirep;
 use App\Models\PirepEvent;
@@ -92,7 +94,7 @@ class MapController extends Controller
     public function pirep(string $pirep_id): MapPirepDetailData
     {
         $pirep = Pirep::query()
-            ->with(['aircraft', 'airline', 'arr_airport', 'dpt_airport', 'alt_airport', 'user', 'user.airline', 'flight', 'metadata'])
+            ->with(['aircraft', 'airline', 'arr_airport', 'dpt_airport', 'alt_airport', 'user', 'user.airline', 'flight', 'metadata', 'position', 'simbrief'])
             ->find($pirep_id);
 
         if ($pirep === null) {
@@ -254,7 +256,12 @@ class MapController extends Controller
      */
     private function plannedFixes(Pirep $pirep): array
     {
-        $navlog = $pirep->metadata->navlog ?? [];
+        $navlog = $pirep->metadata->navlog ?? null;
+
+        // The navlog is archived at filing; until then the route is in the pilot's OFP.
+        if ($navlog === null) {
+            return SimBriefBriefingData::plannedFixes($pirep->simbrief?->ofp);
+        }
 
         return array_map(
             static fn (array $fix): MapPlannedFixData => new MapPlannedFixData(
@@ -264,6 +271,7 @@ class MapController extends Controller
                 altitudeFt: isset($fix['altitude_feet']) ? (int) $fix['altitude_feet'] : null,
                 viaAirway: $fix['via_airway'] ?? null,
                 isSidStar: (bool) ($fix['is_sid_star'] ?? false),
+                type: NavFixType::tryFrom($fix['type'] ?? ''),
             ),
             $navlog,
         );

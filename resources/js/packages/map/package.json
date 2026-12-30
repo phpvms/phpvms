@@ -12,7 +12,7 @@
     "dev": "vite harness --open"
   },
   "dependencies": {
-    "maplibre-gl": "^6.19.0",
+    "maplibre-gl": "^6.23.1",
     "three": "^0.188.0",
     "troika-three-text": "^0.54.0"
   },
