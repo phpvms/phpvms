@@ -94,7 +94,8 @@ final class MapLiveFlightData extends Data
 
     /**
      * The ACARS client reports the phase on each position; `pireps.status` can stay
-     * INITIATED until filing. SCH is the placeholder a prefile opens the row with.
+     * INITIATED until filing. SCH is the placeholder a prefile opens the row with, and
+     * a row kept after filing still has the last phase flown, so ARR on the PIREP wins.
      * Both columns can hold codes outside the enum, so read the raw status (the
      * cast would throw) and tryFrom() each.
      */
@@ -102,10 +103,12 @@ final class MapLiveFlightData extends Data
     {
         $reported = PirepPhase::tryFrom((string) $p->position?->phase);
 
-        if ($reported !== null && $reported !== PirepPhase::SCHEDULED) {
+        $status = PirepPhase::tryFrom((string) $p->getRawOriginal('status'));
+
+        if ($status !== PirepPhase::ARRIVED && $reported !== null && $reported !== PirepPhase::SCHEDULED) {
             return $reported;
         }
 
-        return PirepPhase::tryFrom((string) $p->getRawOriginal('status'));
+        return $status;
     }
 }

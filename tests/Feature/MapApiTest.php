@@ -346,6 +346,12 @@ test('the map takes the phase from the last position, and the PIREP status befor
     test()->getJson('/api/map/pirep/'.$flying->id)->assertJsonPath('status', PirepPhase::ENROUTE->getLabel());
 });
 
+test('an arrived PIREP wins over the phase its position still holds', function (): void {
+    $filed = mapLiveFlight(pirepAttrs: ['status' => PirepPhase::ARRIVED], positionAttrs: ['phase' => 'ENR']);
+
+    test()->getJson('/api/map/pirep/'.$filed->id)->assertJsonPath('status', PirepPhase::ARRIVED->getLabel());
+});
+
 test('a flight on the map reports distance and progress from its position, not the unfiled PIREP', function (): void {
     $flying = mapLiveFlight(pirepAttrs: ['planned_distance' => 500, 'distance' => 0], positionAttrs: ['distance' => 100]);
     $unplanned = mapLiveFlight(pirepAttrs: ['planned_distance' => 0], positionAttrs: ['distance' => 87]);
