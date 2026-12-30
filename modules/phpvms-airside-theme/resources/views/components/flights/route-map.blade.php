@@ -26,7 +26,7 @@
     if ($fixes !== []) {
         $payload['fixes'] = collect($fixes)
             ->map(fn ($fix) => is_array($fix) ? $fix : $fix->toArray())
-            ->map(fn (array $fix) => ['ident' => $fix['ident'] ?? null, 'lat' => $fix['lat'], 'lon' => $fix['lon']])
+            ->map(fn (array $fix) => ['ident' => $fix['ident'] ?? null, 'lat' => $fix['lat'], 'lon' => $fix['lon'], 'type' => $fix['type'] ?? null])
             ->values()
             ->all();
     }

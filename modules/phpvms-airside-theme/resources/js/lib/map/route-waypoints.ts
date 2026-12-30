@@ -1,17 +1,17 @@
 import type { FeatureCollection, Point } from "geojson";
 import type { GeoJSONSource, Map as MapLibreMapType } from "maplibre-gl";
-import waypointIconUrl from "./icons/waypoint.svg?url";
+import { tokenColor } from "./css-color.ts";
+import { addPointIcons, POINT_IMAGE_PREFIX, pointIcon } from "./point-icons.ts";
+import type { NavFixType, RouteLegKind } from "./types.ts";
 
 /**
- * Planned-route waypoint markers (acars icons) and ident labels — Tier 0 (design.md D13): two
- * ordinary maplibre layers, no three.js in this module's graph.
+ * Planned-route waypoint and airport markers with ident labels — Tier 0 (design.md D13): ordinary
+ * maplibre layers, no three.js.
  *
- * Ported from acars's FLAT renderer (`scene-surface.ts`), not its at-altitude
- * one. acars draws its briefing route through a three.js tube with troika text
- * because that surface sets `style.altitude = true`; phpVMS's briefing map is a
- * ground-projected Tier 0 line, so the flat symbol layer values are the
- * matching port. `LEG_COLORS` is acars's own leg palette (`briefing-route.ts`);
- * the route line uses it, the icons keep their own colours.
+ * Each point has ACARS's icon for its navlog type (`point-icons.ts`); TOC and TOD (`ltlg`) are not
+ * navigation points and stay a circle in the leg's colour with a dark casing. Labels are haloed.
+ * Icons take part in symbol collision and every label layer sits below every icon layer, so a label
+ * never lies on an icon.
  *
  * LABELS DEPEND ON THE BASEMAP HAVING GLYPHS. A maplibre `symbol` layer with a
  * `text-field` renders nothing — silently, with no error — when the active
@@ -22,35 +22,28 @@ import waypointIconUrl from "./icons/waypoint.svg?url";
  * actually has glyphs, and the markers — which need none — are always drawn.
  */
 
-/** acars `briefing-route.ts` LEG_COLORS. */
-export const LEG_COLORS = {
-  sid: "#34d399",
-  enroute: "#e879f9",
-  star: "#fbbf24",
-} as const;
+/** The leg colours, from the theme's CSS. */
+export function legColors(): Record<RouteLegKind, string> {
+  return {
+    sid: tokenColor("--vms-map-sid"),
+    enroute: tokenColor("--vms-map-enroute"),
+    star: tokenColor("--vms-map-star"),
+  };
+}
 
-export type RouteLegKind = keyof typeof LEG_COLORS;
-
-/** acars `scene-surface.ts` uses this as the casing/halo colour throughout. */
-const CASING_COLOR = "#0b1420";
-const LABEL_COLOR = "#f4f4f5";
-const DEFAULT_ICON_SIZE_PX = 14;
+const DOT_RADIUS_PX = 4;
+const ICON_LAYER_SUFFIX = "-waypoint-icons";
 
 export type RouteWaypoint = {
   lat: number;
   lon: number;
   ident: string | null;
   kind?: RouteLegKind;
+  type?: NavFixType | null;
 };
 
 export type RouteWaypointsOptions = {
   id?: string;
-  /**
-   * The marker: one of acars's map icons (`./icons/*.svg`), imported with `?url`.
-   * Defaults to the waypoint icon; fixes carry no navaid type to pick another.
-   */
-  iconUrl?: string;
-  iconSizePx?: number;
   /**
    * Font stack for the ident labels. Must exist in the active style's glyph
    * endpoint; `ManropeRegular-16` is what the vacentral styles publish.
@@ -67,7 +60,7 @@ let anonymousWaypointCount = 0;
 
 function toFeatureCollection(
   waypoints: RouteWaypoint[],
-): FeatureCollection<Point, { ident: string; kind: string }> {
+): FeatureCollection<Point, { ident: string; kind: RouteLegKind; icon: string }> {
   return {
     type: "FeatureCollection",
     features: waypoints.map((waypoint) => ({
@@ -75,6 +68,7 @@ function toFeatureCollection(
       properties: {
         ident: waypoint.ident ?? "",
         kind: waypoint.kind ?? "enroute",
+        icon: pointIcon(waypoint.type),
       },
       geometry: { type: "Point", coordinates: [waypoint.lon, waypoint.lat] },
     })),
@@ -99,38 +93,47 @@ export function createRouteWaypoints(
   const sourceId = `${id}-source`;
   const dotLayerId = `${id}-dots`;
   const labelLayerId = `${id}-labels`;
-  const imageId = `${id}-icon`;
-  const size = options.iconSizePx ?? DEFAULT_ICON_SIZE_PX;
+  const iconLayerId = `${id}${ICON_LAYER_SUFFIX}`;
 
   map.addSource(sourceId, {
     type: "geojson",
     data: { type: "FeatureCollection", features: [] },
   });
 
-  // The layer goes in now; the markers show once the icon has decoded below.
+  const legs = legColors();
+  const casing = tokenColor("--vms-map-casing");
   map.addLayer({
     id: dotLayerId,
-    type: "symbol",
+    type: "circle",
     source: sourceId,
-    layout: {
-      "icon-image": imageId,
-      "icon-allow-overlap": true,
-      "icon-ignore-placement": true,
+    filter: ["==", ["get", "icon"], ""],
+    paint: {
+      "circle-radius": DOT_RADIUS_PX,
+      "circle-color": ["match", ["get", "kind"], ...Object.entries(legs).flat(), legs.enroute] as never,
+      "circle-stroke-width": 2,
+      "circle-stroke-color": casing,
     },
   });
 
-  // A half-decoded image registers as a zero-sized icon, so add it only after decode().
-  const icon = new Image(size, size);
-  icon.src = options.iconUrl ?? waypointIconUrl;
-  icon
-    .decode()
-    .then(() => {
-      if (map.getLayer(dotLayerId) && !map.hasImage(imageId)) map.addImage(imageId, icon);
-    })
-    .catch((error: unknown) => console.error("route-waypoints: icon failed to decode", error));
+  addPointIcons(map);
+  map.addLayer({
+    id: iconLayerId,
+    type: "symbol",
+    source: sourceId,
+    filter: ["!=", ["get", "icon"], ""],
+    layout: {
+      "icon-image": ["concat", POINT_IMAGE_PREFIX, ["get", "icon"]],
+      // Upright to the screen however the map is turned or tilted.
+      "icon-rotation-alignment": "viewport",
+      "icon-pitch-alignment": "viewport",
+      "icon-allow-overlap": true,
+    },
+  });
 
   const labelled = styleHasGlyphs(map);
   if (labelled) {
+    // Under the first icon layer of any instance: symbols higher in the stack are placed first.
+    const below = map.getLayersOrder().find((layer) => layer.endsWith(ICON_LAYER_SUFFIX));
     map.addLayer({
       id: labelLayerId,
       type: "symbol",
@@ -147,12 +150,12 @@ export function createRouteWaypoints(
         "text-allow-overlap": false,
       },
       paint: {
-        "text-color": LABEL_COLOR,
-        "text-halo-color": CASING_COLOR,
+        "text-color": tokenColor("--vms-map-label"),
+        "text-halo-color": tokenColor("--vms-map-label-halo"),
         "text-halo-width": 1.8,
         "text-halo-blur": 0.4,
       },
-    });
+    }, below);
   }
 
   return {
@@ -170,9 +173,9 @@ export function createRouteWaypoints(
       // by returning early — `remove()` already took the style, its layers and its sources.
       try {
         if (labelled && map.getLayer(labelLayerId)) map.removeLayer(labelLayerId);
+        if (map.getLayer(iconLayerId)) map.removeLayer(iconLayerId);
         if (map.getLayer(dotLayerId)) map.removeLayer(dotLayerId);
         if (map.getSource(sourceId)) map.removeSource(sourceId);
-        if (map.hasImage(imageId)) map.removeImage(imageId);
       } catch {
         // already torn down
       }

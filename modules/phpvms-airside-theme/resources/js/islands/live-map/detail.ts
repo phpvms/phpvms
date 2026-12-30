@@ -18,6 +18,9 @@ export function pirepHref(pattern: string, pirepId: string): string | null {
   }
 }
 
+/** As long as the row's transition in airside.css. */
+export const SLIDE_MS = 200;
+
 const STAGE_ORDER = ["ground", "departing", "enroute", "arriving"];
 
 /**
@@ -59,18 +62,9 @@ function cruiseLevel(level: number | null | undefined): string {
   return `FL${String(value >= 1000 ? Math.round(value / 100) : value).padStart(3, "0")}`;
 }
 
-function initials(name: string): string {
-  return name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? "")
-    .join("");
-}
-
 /**
- * The selected-flight panel. The page's template (`detailed`) shows the route, progress,
- * stage, live altitude and heading, times and pilot, with a close button; the widget's
+ * The selected flight's details. The page's template (`detailed`) is the lower part of
+ * the list panel: callsign, airline, airports, times, stage and live figures; the widget's
  * compact template shows the callsign and route as a link. Fields a template does not
  * have are skipped.
  *
@@ -86,6 +80,15 @@ export function createDetailOverlay(
 ) {
   let card: HTMLElement | null = null;
 
+  // Stays until the panel has slid shut.
+  function retire(old: HTMLElement): void {
+    if (container.closest(".vms-live-slide")) {
+      setTimeout(() => old.remove(), SLIDE_MS);
+    } else {
+      old.remove();
+    }
+  }
+
   /**
    * `live` is the selected flight's row from the last poll (position and progress).
    */
@@ -97,7 +100,7 @@ export function createDetailOverlay(
     detailError: boolean;
   }): void {
     if (!state.selected) {
-      card?.remove();
+      if (card) retire(card);
       card = null;
 
       return;
@@ -109,13 +112,19 @@ export function createDetailOverlay(
       container.append(card);
     }
 
+    // Before the details load, the row's ident heads the panel.
+    setField(card, "callsign", state.live?.ident ?? "");
+
     const status = card.querySelector('[data-field="status"]');
     const error = card.querySelector('[data-field="error"]');
     const link = card.querySelector('[data-field="link"]');
     const body = card.querySelector('[data-field="body"]') ?? link;
 
+    // Another flight picked while one is shown: the old figures hold the height, unseen.
+    const swapping = state.detailLoading && body instanceof HTMLElement && body.dataset.filled === "true";
+
     if (status instanceof HTMLElement) {
-      status.hidden = !state.detailLoading;
+      status.hidden = !state.detailLoading || swapping;
       status.textContent = "Loading…";
     }
 
@@ -124,7 +133,15 @@ export function createDetailOverlay(
     }
 
     if (body instanceof HTMLElement) {
-      body.hidden = state.detailLoading || state.detailError || !state.detail;
+      body.hidden = state.detailError || (!swapping && (state.detailLoading || !state.detail));
+      body.style.visibility = swapping ? "hidden" : "";
+    }
+
+    // The selection's own link, so it never opens the flight shown before it.
+    const href = pirepHref(pirepUrl, state.selected);
+
+    if (link instanceof HTMLAnchorElement && href) {
+      link.href = href;
     }
 
     const detail = state.detail;
@@ -133,25 +150,31 @@ export function createDetailOverlay(
       return;
     }
 
+    if (body instanceof HTMLElement) body.dataset.filled = "true";
+
     const live = state.live;
     const airline = detail.airline;
 
     setField(card, "callsign", detail.callsign ?? detail.ident ?? "");
-    setField(card, "airline", [airline?.name, detail.callsign ? detail.ident : null].filter(Boolean).join(" · "));
+    setField(
+      card,
+      "airline",
+      [airline?.name, detail.aircraft?.name, detail.aircraft?.registration].filter(Boolean).join(" · "),
+    );
     setField(card, "dpt", detail.airports?.dpt?.icao ?? "—");
     setField(card, "dpt-name", detail.airports?.dpt?.name ?? "");
     setField(card, "arr", detail.airports?.arr?.icao ?? "—");
     setField(card, "arr-name", detail.airports?.arr?.name ?? "");
     setField(card, "off", `Off ${utcTime(detail.blockOffTime)}`);
     setField(card, "eta", `Sched ${utcTime(detail.scheduledArrivalAt)}`);
+    // "0 nmi" is a label, not a plan.
+    const planned = Number.parseFloat(String(detail.plannedDistance ?? "")) > 0;
+
     setField(
       card,
       "flown",
-      detail.distance && detail.plannedDistance
-        ? `${detail.distance} of ${detail.plannedDistance}`
-        : String(detail.distance ?? ""),
+      planned ? `${detail.distance ?? "—"} of ${detail.plannedDistance}` : String(detail.distance ?? ""),
     );
-    setField(card, "phase", detail.status ?? "—");
     setField(card, "altitude", formatAltitude(live?.position?.altitude));
     setField(
       card,
@@ -163,14 +186,6 @@ export function createDetailOverlay(
     setField(card, "cruise", cruiseLevel(detail.cruiseLevel));
     setField(card, "flight-time", duration(detail.flightTime));
     setField(card, "planned-time", duration(detail.plannedFlightTime));
-    setField(card, "pilot", detail.pilot?.name ?? "—");
-    setField(card, "avatar", detail.pilot ? initials(detail.pilot.name) : "");
-    setField(
-      card,
-      "aircraft",
-      [detail.pilot?.ident, detail.aircraft?.name, detail.aircraft?.registration].filter(Boolean).join(" · "),
-    );
-
     const logo = card.querySelector('[data-field="logo"]');
 
     if (logo instanceof HTMLImageElement) {
@@ -182,12 +197,6 @@ export function createDetailOverlay(
     }
 
     setField(card, "logo-text", airline?.logo ? "" : (airline?.icao ?? "").slice(0, 3));
-
-    const progress = card.querySelector('[data-field="progress"]');
-
-    if (progress instanceof HTMLProgressElement) {
-      progress.value = Math.min(Math.max(Number(live?.progress) || 0, 0), 100);
-    }
 
     // Stages before the current one are done, the current one is current.
     const current = STAGE_ORDER.indexOf(detail.phase ? (stageOfPhase(detail.phase) ?? "") : "");
@@ -201,12 +210,6 @@ export function createDetailOverlay(
 
       el.dataset.state = current < 0 ? "todo" : index < current ? "done" : index === current ? "current" : "todo";
     });
-
-    const href = pirepHref(pirepUrl, detail.pirepId);
-
-    if (link instanceof HTMLAnchorElement && href) {
-      link.href = href;
-    }
   }
 
   return { render };

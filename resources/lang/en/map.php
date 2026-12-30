@@ -56,4 +56,8 @@ return [
         'outer_marker' => 'Outer Marker',
         'fix'          => 'Fix',
     ],
+    'fix_type' => [
+        'waypoint' => 'Waypoint',
+        'position' => 'Position',
+    ],
 ];

@@ -982,22 +982,13 @@
     }
 
     .vms-live-panel,
-    .vms-live-detail {
+    .vms-live-toggle {
         border-radius: var(--vms-radius-lg);
         @apply border border-gray-200 bg-white/85 text-dark-900 shadow-lg backdrop-blur-md backdrop-saturate-150 dark:border-dark-700 dark:bg-dark-800/85 dark:text-dark-50;
     }
 
-    .vms-live-header,
-    .vms-live-pilot {
-        @apply border-gray-200 dark:border-dark-700;
-    }
-
     .vms-live-header {
-        @apply border-b;
-    }
-
-    .vms-live-pilot {
-        @apply border-t;
+        @apply border-b border-gray-200 dark:border-dark-700;
     }
 
     .vms-live-eyebrow,
@@ -1029,7 +1020,7 @@
     }
 
     .vms-live-stat,
-    .vms-live-route {
+    .vms-live-facts {
         border-radius: var(--vms-radius-md);
         @apply border border-gray-200 bg-gray-50 dark:border-dark-700 dark:bg-dark-900;
     }
@@ -1041,7 +1032,22 @@
         @apply border border-transparent hover:bg-gray-50 dark:hover:bg-dark-900/60;
     }
 
-    .vms-live-row[aria-selected="true"] {
+    /* The selected flight's details, under the list. */
+    .vms-live-slide {
+        grid-template-rows: 0fr;
+        transition: grid-template-rows 200ms cubic-bezier(0.22, 1, 0.36, 1);
+        @apply motion-reduce:transition-none;
+    }
+
+    .vms-live[data-selected] .vms-live-slide {
+        grid-template-rows: 1fr;
+    }
+
+    .vms-live-detail {
+        @apply border-t border-gray-200 dark:border-dark-700;
+    }
+
+    .vms-live-row:is([aria-selected="true"], [aria-current="true"]) {
         background: var(--vms-brand-soft);
         border-color: color-mix(in oklab, var(--vms-brand) 40%, transparent);
     }
@@ -1085,7 +1091,11 @@
         @apply bg-dark-900 text-white dark:bg-dark-100 dark:text-dark-900;
     }
 
-    .vms-live-avatar,
+    /* Airline artwork is mostly dark on transparent, so it sits on white in both modes. */
+    .vms-live-logo:has(img:not([hidden])) {
+        @apply bg-white p-1 outline -outline-offset-1 outline-black/10 dark:bg-white;
+    }
+
     .vms-live-open {
         background: var(--vms-brand-soft);
         color: var(--vms-brand);

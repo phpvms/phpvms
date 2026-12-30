@@ -64,9 +64,9 @@ export function boundsFor(points: FramePoint[]): LngLatBoundsLike | undefined {
   return [west, south, east, north];
 }
 
-export type FrameOptions = { pitch?: number; paddingPx?: number; durationMs?: number };
+export type FrameOptions = { pitch?: number; paddingPx?: number | { top: number; bottom: number; left: number; right: number }; durationMs?: number; maxZoom?: number };
 
-/** Fit the camera to the route's extent, pitched. A single point (or none) leaves the camera untouched. */
+/** Fit the camera to the route's extent, pitched. No points leaves the camera untouched. */
 export function frameToRoute(
   map: MapLibreMapType,
   points: FramePoint[],
@@ -78,6 +78,8 @@ export function frameToRoute(
     pitch: options.pitch ?? DEFAULT_PITCH,
     padding: options.paddingPx ?? DEFAULT_PADDING_PX,
     duration: options.durationMs ?? 0,
+    // maplibre reads an explicit `undefined` as the limit, not as "no limit".
+    ...(options.maxZoom !== undefined && { maxZoom: options.maxZoom }),
   });
 }
 

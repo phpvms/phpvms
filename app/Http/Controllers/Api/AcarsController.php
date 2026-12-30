@@ -308,8 +308,8 @@ class AcarsController extends Controller
             ['pirep_id' => $pirep->id],
             [
                 'user_id' => $pirep->user_id,
-                // Off the PIREP, not `acars`.`status` - a different column entirely.
-                'phase'        => $pirep->status->value,
+                // The client's own phase. A client that sends none gets the PIREP status.
+                'phase'        => $latest->phase ?? $pirep->status->value,
                 'lat'          => $latest->lat ?? 0,
                 'lon'          => $latest->lon ?? 0,
                 'heading'      => $latest->heading ?? 0,

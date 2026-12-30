@@ -27,6 +27,20 @@
         --phpvms-map-control-fg: var(--color-dark-700);
         --phpvms-map-control-bg-hover: var(--color-dark-100);
         --phpvms-map-control-accent: var(--color-primary-600);
+        /* Route maps: the leg colours, the flown track, the casing under lines and the labels. */
+        --vms-map-sid: var(--color-emerald-400);
+        --vms-map-enroute: var(--color-fuchsia-400);
+        --vms-map-star: var(--color-amber-400);
+        --vms-map-trail: var(--color-indigo-400);
+        --vms-map-casing: var(--color-dark-950);
+        --vms-map-label: var(--color-dark-950);
+        --vms-map-label-halo: var(--color-white);
+        --vms-map-line-width: 3;
+        --vms-map-line-opacity: 0.9;
+        --vms-map-planned-width: 2;
+        --vms-map-casing-width: 5;
+        --vms-map-casing-opacity: 0.55;
+        --vms-map-direct-opacity: 0.55;
     }
 
     .dark {
@@ -36,5 +50,7 @@
         --phpvms-map-control-fg: var(--color-dark-100);
         --phpvms-map-control-bg-hover: var(--color-dark-700);
         --phpvms-map-control-accent: var(--color-primary-400);
+        --vms-map-label: var(--color-dark-100);
+        --vms-map-label-halo: var(--color-dark-950);
     }
 }

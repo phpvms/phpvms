@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Data;
 
+use App\Enums\NavFixType;
 use App\Models\Bid;
 use App\Models\SimBrief;
 use App\Support\Dto\SimBriefOfp\SimBriefOfp;
@@ -101,6 +102,7 @@ final class SimBriefBriefingData extends Data
                 altitudeFt: $fix->altitude_feet,
                 viaAirway: $fix->via_airway,
                 isSidStar: $fix->is_sid_star,
+                type: NavFixType::tryFrom($fix->type),
             ),
             $ofp->navlog,
         );

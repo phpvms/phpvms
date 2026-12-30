@@ -133,11 +133,8 @@ importers:
         specifier: workspace:*
         version: link:../../resources/js/packages/passkeys
       maplibre-gl:
-        specifier: ^6.19.0
+        specifier: ^6.23.1
         version: 6.23.1
-      three:
-        specifier: ^0.188.0
-        version: 0.188.0
     devDependencies:
       '@iconify-json/meteocons':
         specifier: ^1.2.5
@@ -173,7 +170,7 @@ importers:
   resources/js/packages/map:
     dependencies:
       maplibre-gl:
-        specifier: ^6.19.0
+        specifier: ^6.23.1
         version: 6.23.1
       three:
         specifier: ^0.188.0

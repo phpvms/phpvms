@@ -11,9 +11,11 @@ use App\Models\Pirep;
 use App\Models\PirepArchive;
 use App\Models\PirepEvent;
 use App\Models\PirepPosition;
+use App\Models\SimBrief;
 use App\Models\User;
 use App\Support\MapTrackSimplifier;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 /** A pirep on the live map: `Pirep::scopeOnLiveMap()` inner-joins `pirep_positions`. */
 function mapLiveFlight(array $pirepAttrs = [], array $positionAttrs = []): Pirep
@@ -178,7 +180,7 @@ test('the detail payload carries the flown track, planned fixes, airports, and e
     expect(array_keys($body['flown']))->toEqualCanonicalizing(['points']);
     expect(array_keys($body['flown']['points'][0]))->toEqualCanonicalizing(['lat', 'lon', 'altitude', 'phase']);
     expect(array_keys($body['planned']))->toEqualCanonicalizing(['fixes', 'fallbackAltitudeFt']);
-    expect(array_keys($body['planned']['fixes'][0]))->toEqualCanonicalizing(['ident', 'lat', 'lon', 'altitudeFt', 'viaAirway', 'isSidStar']);
+    expect(array_keys($body['planned']['fixes'][0]))->toEqualCanonicalizing(['ident', 'lat', 'lon', 'altitudeFt', 'viaAirway', 'isSidStar', 'type']);
     expect(array_keys($body['events'][0]))->toEqualCanonicalizing(['type', 'phase', 'lat', 'lon', 'altitude', 'occurredAt']);
 });
 
@@ -330,4 +332,42 @@ test('authenticated access to the detail endpoint succeeds for a PIREP not on th
 
 test('an unknown pirep 404s on the detail endpoint', function (): void {
     test()->getJson('/api/map/pirep/DOESNTEXIST')->assertNotFound();
+});
+
+test('the map takes the phase from the last position, and the PIREP status before one is reported', function (): void {
+    $flying = mapLiveFlight(pirepAttrs: ['status' => PirepPhase::INITIATED], positionAttrs: ['phase' => 'ENR']);
+    $prefiled = mapLiveFlight(pirepAttrs: ['status' => PirepPhase::INITIATED], positionAttrs: ['phase' => 'SCH']);
+
+    $labels = collect(test()->getJson('/api/map/live')->json())->pluck('status', 'pirepId');
+
+    expect($labels[$flying->id])->toBe(PirepPhase::ENROUTE->getLabel())
+        ->and($labels[$prefiled->id])->toBe(PirepPhase::INITIATED->getLabel());
+
+    test()->getJson('/api/map/pirep/'.$flying->id)->assertJsonPath('status', PirepPhase::ENROUTE->getLabel());
+});
+
+test('an arrived PIREP wins over the phase its position still holds', function (): void {
+    $filed = mapLiveFlight(pirepAttrs: ['status' => PirepPhase::ARRIVED], positionAttrs: ['phase' => 'ENR']);
+
+    test()->getJson('/api/map/pirep/'.$filed->id)->assertJsonPath('status', PirepPhase::ARRIVED->getLabel());
+});
+
+test('a flight on the map reports distance and progress from its position, not the unfiled PIREP', function (): void {
+    $flying = mapLiveFlight(pirepAttrs: ['planned_distance' => 500, 'distance' => 0], positionAttrs: ['distance' => 100]);
+    $unplanned = mapLiveFlight(pirepAttrs: ['planned_distance' => 0], positionAttrs: ['distance' => 87]);
+
+    $progress = collect(test()->getJson('/api/map/live')->json())->pluck('progress', 'pirepId');
+
+    expect($progress[$flying->id])->toEqual(20)
+        ->and($progress[$unplanned->id])->toBeNull();
+
+    test()->getJson('/api/map/pirep/'.$flying->id)->assertJsonPath('distance', '100 '.setting('units.distance'));
+});
+
+test('a flight still in the air draws its planned route from the OFP', function (): void {
+    $pirep = mapLiveFlight();
+    Storage::put('simbrief/map-api.json', readDataFile('simbrief/briefing.json'));
+    SimBrief::factory()->create(['id' => 'map-api-ofp', 'user_id' => $pirep->user_id, 'pirep_id' => $pirep->id, 'ofp_json_path' => 'simbrief/map-api.json']);
+
+    expect(test()->getJson('/api/map/pirep/'.$pirep->id)->json('planned.fixes'))->not->toBeEmpty();
 });

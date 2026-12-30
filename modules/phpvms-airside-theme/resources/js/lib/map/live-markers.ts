@@ -1,6 +1,6 @@
 import type { FeatureCollection, Point } from "geojson";
 import type { GeoJSONSource, Map as MapLibreMapType } from "maplibre-gl";
-import aircraftIconUrl from "./icons/aircraft.svg?url";
+import aircraftSvg from "./icons/aircraft.svg?raw";
 
 /**
  * Live aircraft positions as a maplibre `symbol` layer over a
@@ -10,9 +10,8 @@ import aircraftIconUrl from "./icons/aircraft.svg?url";
  * VA with hundreds of live flights needs this to stay cheap: one source, one
  * layer, wholesale-replaced on every poll — never diffed per marker.
  *
- * A `symbol` layer drawing acars's aircraft silhouette (`icons/aircraft.svg`,
- * from the dispatcher map), drawn nose-up so `icon-rotate` takes the compass
- * heading as is.
+ * A `symbol` layer drawing the aircraft ACARS draws on its flat map (`icons/aircraft.svg`),
+ * nose-up so `icon-rotate` takes the compass heading as is.
  */
 
 export type LiveFlightPoint = { pirepId: string; lat: number; lon: number; heading?: number | null };
@@ -20,6 +19,8 @@ export type LiveFlightPoint = { pirepId: string; lat: number; lon: number; headi
 export type LiveFlightMarkersOptions = {
   /** MapLibre source/layer id — unique per instance on one map, same reason as `route-line.ts`'s `id`. */
   id?: string;
+  /** The silhouette's fill, the site's brand colour. */
+  color?: string;
 };
 
 export type LiveFlightMarkers = {
@@ -27,7 +28,9 @@ export type LiveFlightMarkers = {
   dispose(): void;
 };
 
-const ICON_SIZE_PX = 24;
+const ICON_SIZE_PX = 32;
+/** Drawn this many times larger than shown, so the edges stay sharp on dense screens. */
+const PIXEL_RATIO = 3;
 let anonymousCount = 0;
 
 function toFeatureCollection(
@@ -41,6 +44,16 @@ function toFeatureCollection(
       geometry: { type: "Point", coordinates: [f.lon, f.lat] },
     })),
   };
+}
+
+/** The aircraft file with its CSS `color` set: an image cannot see the page's styles or variables. */
+function aircraftImage(color: string | undefined): string {
+  if (!color) return aircraftSvg;
+
+  const svg = new DOMParser().parseFromString(aircraftSvg, "image/svg+xml").documentElement as unknown as SVGSVGElement;
+  svg.style.color = color;
+
+  return new XMLSerializer().serializeToString(svg);
 }
 
 export function createLiveFlightMarkers(
@@ -62,18 +75,19 @@ export function createLiveFlightMarkers(
       "icon-image": imageId,
       "icon-rotate": ["get", "heading"],
       "icon-rotation-alignment": "map",
+      "icon-pitch-alignment": "viewport",
       "icon-allow-overlap": true,
       "icon-ignore-placement": true,
     },
   });
 
   // A half-decoded image registers as a zero-sized icon, so add it only after decode().
-  const icon = new Image(ICON_SIZE_PX, ICON_SIZE_PX);
-  icon.src = aircraftIconUrl;
+  const icon = new Image(ICON_SIZE_PX * PIXEL_RATIO, ICON_SIZE_PX * PIXEL_RATIO);
+  icon.src = `data:image/svg+xml,${encodeURIComponent(aircraftImage(options.color))}`;
   icon
     .decode()
     .then(() => {
-      if (map.getLayer(id) && !map.hasImage(imageId)) map.addImage(imageId, icon);
+      if (map.getLayer(id) && !map.hasImage(imageId)) map.addImage(imageId, icon, { pixelRatio: PIXEL_RATIO });
     })
     .catch((error: unknown) => console.error("live-markers: aircraft icon failed to decode", error));
 

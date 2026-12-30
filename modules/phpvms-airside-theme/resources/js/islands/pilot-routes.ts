@@ -1,4 +1,4 @@
-import { CARTO_DARK_MATTER_URL, CARTO_VOYAGER_URL, createMap } from "@airside/lib/map";
+import { CARTO_DARK_MATTER_URL, CARTO_VOYAGER_URL, createMap, tokenColor } from "@airside/lib/map";
 import type { MapConfig } from "@airside/lib/map";
 
 /**
@@ -125,10 +125,10 @@ function mountIsland(root: HTMLElement): () => void {
       source: NAME,
       filter: ["==", ["geometry-type"], "Point"],
       paint: {
-        "circle-radius": 3,
+        "circle-radius": 4,
         "circle-color": primary,
-        "circle-stroke-width": 1.5,
-        "circle-stroke-color": dark ? "#1f2937" : "#ffffff",
+        "circle-stroke-width": 2,
+        "circle-stroke-color": tokenColor("--vms-map-casing"),
       },
     });
   })();

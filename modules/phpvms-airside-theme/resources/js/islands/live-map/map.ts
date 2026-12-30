@@ -1,26 +1,34 @@
 import {
   createMap,
   createLiveFlightMarkers,
-  createRoute,
+  createPlannedRouteLine,
+  createRouteWaypoints,
+  createTier0RouteLine,
   frameToRoute,
   onUserTakesControl,
+  tokenColor,
 } from "@airside/lib/map";
 import type {
   CreateMapResult,
   LiveFlightPoint,
   MapConfig,
-  RouteLayer,
   RoutePoint,
+  RouteWaypoint,
+  RouteWaypointLayer,
+  Tier0RouteLine,
 } from "@airside/lib/map";
+import { greatCircle } from "../flights/geo";
+import type { LonLat } from "../flights/geo";
 import type { FlightDetail, LiveFlight } from "./types";
 
 type MapLibreMap = Extract<CreateMapResult, { ok: true }>["map"];
 
 const MARKER_LAYER = "live-flights";
 const SELECTED_SOURCE = "live-flights-selected";
-const SELECTED_RADIUS_PX = 11;
+const SELECTED_RADIUS_PX = 18;
 const GLOBE_OVERVIEW_ZOOM = 1;
-const FEET_TO_METRES = 0.3048;
+
+type MapCamera = { center: { lng: number; lat: number }; zoom: number; bearing: number; pitch: number };
 
 /**
  * Resolves once the map's style is loaded; layers cannot be added before that.
@@ -32,25 +40,6 @@ async function whenLoaded(map: MapLibreMap): Promise<void> {
 }
 
 /**
- * A CSS colour token (e.g. `--vms-brand`) as rgb(), which maplibre can parse whatever
- * colour syntax the saved scheme uses. Painting one pixel normalises it.
- */
-function tokenColor(token: string, fallback: string): string {
-  const value = getComputedStyle(document.documentElement).getPropertyValue(token).trim();
-  const context = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
-
-  if (!value || !context) {
-    return fallback;
-  }
-
-  context.fillStyle = value;
-  context.fillRect(0, 0, 1, 1);
-  const [red, green, blue] = context.getImageData(0, 0, 1, 1).data;
-
-  return `rgb(${red}, ${green}, ${blue})`;
-}
-
-/**
  * The live map surface (LiveMapCanvas + useLiveFlightMarkers): base map, the
  * flight markers, the opening camera, and the selected flight's flown track.
  */
@@ -58,16 +47,24 @@ export function createLiveMap(
   el: HTMLElement,
   config: { map: MapConfig; initialCenter: { lat: number; lon: number } | null; zoom?: number },
   onSelect: (pirepId: string) => void,
+  /** Where an earlier map was looking: it replaces the opening camera. */
+  camera?: MapCamera,
 ) {
   let disposed = false;
   let destroyMap: (() => void) | undefined;
   let map: MapLibreMap | undefined;
   let markers: ReturnType<typeof createLiveFlightMarkers> | undefined;
-  let routePromise: Promise<RouteLayer> | undefined;
-  let route: RouteLayer | undefined;
+  let flownLine: Tier0RouteLine | undefined;
+  let plannedLine: Tier0RouteLine | undefined;
+  let planned: RoutePoint[] = [];
   let points: LiveFlightPoint[] = [];
   let flown: RoutePoint[] = [];
   let selectedId: string | null = null;
+  let padding = { top: 0, bottom: 0, left: 0, right: 0 };
+  let fixes: RouteWaypoint[] = [];
+  let airports: RouteWaypoint[] = [];
+  let fixLayer: RouteWaypointLayer | undefined;
+  let airportLayer: RouteWaypointLayer | undefined;
 
   const onClick = (event: { features?: { properties?: Record<string, unknown> | null }[] }) => {
     const pirepId = event.features?.[0]?.properties?.pirepId as string | undefined;
@@ -82,7 +79,6 @@ export function createLiveMap(
   const onLeave = () => {
     if (map) map.getCanvas().style.cursor = "";
   };
-  const updateLod = () => route?.updateLod?.();
 
   async function start(): Promise<void> {
     const result = await createMap(el, {
@@ -116,26 +112,44 @@ export function createLiveMap(
     }
 
     map = result.map;
-    markers = createLiveFlightMarkers(map, { id: MARKER_LAYER });
+    // Bottom to top: planned route, flown track, waypoints, airports, ring, aircraft.
+    plannedLine = createPlannedRouteLine(map, { id: "live-map-planned" });
+    flownLine = createTier0RouteLine(map, { id: "live-map-flown", defaultColor: tokenColor("--vms-map-trail") });
+    fixLayer = createRouteWaypoints(map, { id: "live-map-fixes" });
+    airportLayer = createRouteWaypoints(map, { id: "live-map-airports" });
+    fixLayer.setData(fixes);
+    airportLayer.setData(airports);
+    markers = createLiveFlightMarkers(map, { id: MARKER_LAYER, color: tokenColor("--vms-brand") });
     markers.setData(points);
     addSelectedRing(map);
     map.on("click", MARKER_LAYER, onClick);
     map.on("mouseenter", MARKER_LAYER, onEnter);
     map.on("mouseleave", MARKER_LAYER, onLeave);
 
-    if (!userTookControl) {
+    map.setPadding(padding);
+
+    if (camera) {
+      map.jumpTo(camera);
+    } else if (!userTookControl) {
       frameInitially(map);
     }
 
-    // A flight selected while the map loaded: ensureRoute() skipped it, so draw it now.
+    // A flight selected while the map loaded has its track waiting.
     if (selectedId) {
-      showTrack();
+      showTrack(!camera);
     }
+  }
+
+  function setRoutePoints(nextFixes: RouteWaypoint[], nextAirports: RouteWaypoint[]): void {
+    fixes = nextFixes;
+    airports = nextAirports;
+    fixLayer?.setData(fixes);
+    airportLayer?.setData(airports);
   }
 
   // The selected flight's ring: its own source and layer under the markers, in the brand colour.
   function addSelectedRing(instance: MapLibreMap): void {
-    const brand = tokenColor("--vms-brand", "#0d6da7");
+    const brand = tokenColor("--vms-brand");
 
     instance.addSource(SELECTED_SOURCE, { type: "geojson", data: selectedFeatures() });
     instance.addLayer(
@@ -193,48 +207,28 @@ export function createLiveMap(
     });
   }
 
-  // Draw the stored track, and frame it when there is one.
-  function showTrack(): void {
-    ensureRoute()?.then(() => {
-      route?.setData(flown);
+  // Draw the stored lines and, when `frame` asks for it, fit the track, the planned route and both airports.
+  function showTrack(frame = true): void {
+    plannedLine?.setData(planned);
+    flownLine?.setData(flown);
 
-      if (map && flown.length > 0) {
-        frameToRoute(map, flown, { pitch: 45 });
-      }
-    });
-  }
+    const points = [...flown, ...planned, ...airports];
 
-  // The flown track is a Tier 1 route; its three.js code loads on the first selection only.
-  async function ensureRoute() {
-    if (!map) {
-      return undefined;
+    // One spot has no extent to fit, and would zoom all the way in.
+    if (frame && map && new Set(points.map((point) => `${point.lat},${point.lon}`)).size > 1) {
+      // Wide sides: a fix label sits beside its dot.
+      frameToRoute(map, points, { pitch: 0, paddingPx: { top: 50, bottom: 50, left: 100, right: 100 } });
     }
-
-    if (!routePromise) {
-      const instance = map;
-
-      routePromise = createRoute(instance, 1, { id: "live-map-flown", dropLines: true }).then((created) => {
-        if (disposed || map !== instance) {
-          created.dispose();
-
-          return created;
-        }
-
-        route = created;
-        instance.on("zoomend", updateLod);
-        instance.on("moveend", updateLod);
-        route.setData(flown);
-
-        return created;
-      });
-    }
-
-    return routePromise;
   }
 
   start();
 
   return {
+    /** Where the map looks now, or the camera it was given while it still loads. */
+    camera(): MapCamera | undefined {
+      return map ? { center: map.getCenter(), zoom: map.getZoom(), bearing: map.getBearing(), pitch: map.getPitch() } : camera;
+    },
+
     setFlights(flights: LiveFlight[]): void {
       points = flights.map((flight) => ({
         pirepId: flight.pirepId,
@@ -247,30 +241,59 @@ export function createLiveMap(
     },
 
     /**
-     * A flight was selected (or the selection cleared, with null): ring it, clear the
-     * previous track, and load the track layer.
+     * A flight was selected (or the selection cleared, with null): ring it and clear the
+     * previous route.
      */
     select(pirepId: string | null): void {
       selectedId = pirepId;
       updateSelectedRing();
       flown = [];
-      route?.setData(flown);
-
-      if (pirepId) {
-        ensureRoute();
-      }
+      planned = [];
+      showTrack(false);
+      setRoutePoints([], []);
     },
 
-    showDetail(detail: FlightDetail): void {
-      // The altitude is the raw ACARS value in feet; the route layer takes metres.
-      flown = (detail.flown?.points ?? []).map((point) => ({
-        lat: point.lat,
-        lon: point.lon,
-        altitude: (point.altitude ?? 0) * FEET_TO_METRES,
-        phase: point.phase ?? undefined,
-      }));
+    /** The list floats over the map: pad the camera so it centres in what it leaves free. */
+    setPadding(left: number, top: number): void {
+      if (left === padding.left && top === padding.top) {
+        return;
+      }
 
-      showTrack();
+      // The phone's pane grows at once, and a fit that follows must not read a half-eased top.
+      const duration = top === padding.top ? 200 : 0;
+
+      padding = { ...padding, left, top };
+      map?.easeTo({ padding, duration });
+    },
+
+    showDetail(detail: FlightDetail, frame = true): void {
+      // The lines are flat, so altitude plays no part.
+      flown = (detail.flown?.points ?? []).map((point) => ({ lat: point.lat, lon: point.lon, altitude: 0 }));
+
+      const { dpt, arr } = detail.airports ?? {};
+      const ends = ([
+        dpt?.lat != null && dpt.lon != null ? { lat: dpt.lat, lon: dpt.lon, ident: dpt.icao ?? null, kind: "sid", type: "apt" } : null,
+        arr?.lat != null && arr.lon != null ? { lat: arr.lat, lon: arr.lon, ident: arr.icao ?? null, kind: "star", type: "apt" } : null,
+      ] satisfies (RouteWaypoint | null)[]).filter((airport) => airport !== null);
+
+      const planFixes = detail.planned?.fixes ?? [];
+      const chain = planFixes.length > 0 ? [ends.find((end) => end.kind === "sid"), ...planFixes, ends.find((end) => end.kind === "star")] : [];
+      const stops = chain.filter((stop) => stop !== undefined).map((stop): LonLat => [stop.lon, stop.lat]);
+
+      // Great circles between the stops, as ACARS draws them.
+      planned = stops
+        .slice(1)
+        .flatMap((stop, index) => greatCircle(stops[index], stop, 32))
+        .map(([lon, lat]) => ({ lat, lon, altitude: 0 }));
+
+      setRoutePoints(
+        // An OFP's navlog ends at the destination, which is already drawn as an airport.
+        planFixes
+          .filter((fix) => !ends.some((airport) => airport.ident === fix.ident))
+          .map((fix): RouteWaypoint => ({ lat: fix.lat, lon: fix.lon, ident: fix.ident ?? null, kind: "enroute", type: fix.type ?? null })),
+        ends,
+      );
+      showTrack(frame);
     },
 
     destroy(): void {
@@ -280,11 +303,12 @@ export function createLiveMap(
         map.off("click", MARKER_LAYER, onClick);
         map.off("mouseenter", MARKER_LAYER, onEnter);
         map.off("mouseleave", MARKER_LAYER, onLeave);
-        map.off("zoomend", updateLod);
-        map.off("moveend", updateLod);
       }
 
-      route?.dispose();
+      plannedLine?.dispose();
+      flownLine?.dispose();
+      fixLayer?.dispose();
+      airportLayer?.dispose();
 
       if (map?.getLayer(SELECTED_SOURCE)) map.removeLayer(SELECTED_SOURCE);
       if (map?.getSource(SELECTED_SOURCE)) map.removeSource(SELECTED_SOURCE);

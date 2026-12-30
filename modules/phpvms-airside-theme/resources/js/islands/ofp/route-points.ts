@@ -1,6 +1,6 @@
 import { greatCircle } from "../flights/geo";
 import type { LonLat } from "../flights/geo";
-import type { RouteLegKind, RoutePoint, RouteWaypoint } from "@airside/lib/map";
+import type { NavFixType, RouteLegKind, RoutePoint, RouteWaypoint } from "@airside/lib/map";
 
 /**
  * Pure route geometry for the briefing globe: navlog legs, their SID/STAR/enroute
@@ -20,6 +20,7 @@ interface PlannedFix {
   lat: number;
   lon: number;
   ident: string | null;
+  type?: NavFixType | null;
   viaAirway?: string | null;
   isSidStar?: boolean;
 }
@@ -51,7 +52,7 @@ export function classifyFixes(fixes: PlannedFix[]): Required<RouteWaypoint>[] {
   if (runs.length > 1 && runs.at(-1)!.some((fix) => fix.isSidStar)) kinds[kinds.length - 1] = "star";
 
   return runs.flatMap((run, index) =>
-    run.map((fix) => ({ lat: fix.lat, lon: fix.lon, ident: fix.ident, kind: kinds[index] })),
+    run.map((fix) => ({ lat: fix.lat, lon: fix.lon, ident: fix.ident, kind: kinds[index], type: fix.type ?? null })),
   );
 }
 
@@ -79,13 +80,14 @@ export function routeFixes(
       lon: from[0],
       ident: departure?.icao ?? null,
       kind: fixes[0].kind,
+      type: "apt",
     });
   }
 
   const to = pointOf(arrival);
   const last = fixes.at(-1);
   if (to && last && !isSamePlace(last, to)) {
-    fixes.push({ lat: to[1], lon: to[0], ident: arrival?.icao ?? null, kind: last.kind });
+    fixes.push({ lat: to[1], lon: to[0], ident: arrival?.icao ?? null, kind: last.kind, type: "apt" });
   }
 
   return fixes;
@@ -122,9 +124,9 @@ export function routeGeometry({
   return {
     points,
     waypoints: fixes,
-    airports: [
-      from ? { lat: from[1], lon: from[0], ident: departure?.icao ?? null, kind: "sid" as const } : null,
-      to ? { lat: to[1], lon: to[0], ident: arrival?.icao ?? null, kind: "star" as const } : null,
-    ].filter((airport) => airport !== null),
+    airports: ([
+      from ? { lat: from[1], lon: from[0], ident: departure?.icao ?? null, kind: "sid", type: "apt" } : null,
+      to ? { lat: to[1], lon: to[0], ident: arrival?.icao ?? null, kind: "star", type: "apt" } : null,
+    ] satisfies (RouteWaypoint | null)[]).filter((airport) => airport !== null),
   };
 }

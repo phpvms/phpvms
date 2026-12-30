@@ -82,10 +82,8 @@ export type MapCreateOptions = {
   tier: MapTier;
 };
 
-/** Ground position plus altitude, the shape every anchoring/chunking helper consumes. */
-export type ScenePosition = {
-  lon: number;
-  lat: number;
-  /** Metres. */
-  altitude: number;
-};
+/** The fix types of a planned route. `ltlg` is a bare position: TOC, TOD. */
+export type NavFixType = "apt" | "vor" | "ndb" | "wpt" | "ltlg";
+
+/** The leg of a planned route a point belongs to. */
+export type RouteLegKind = "sid" | "enroute" | "star";

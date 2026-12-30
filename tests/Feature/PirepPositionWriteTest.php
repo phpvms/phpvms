@@ -318,3 +318,11 @@ test('a position no aircraft can be at is dropped, and the rest of the batch is 
     'longitude past 180'          => [['lat' => 48.85, 'lon' => 181.2, 'extra' => []]],
     'altitude above any aircraft' => [['lat' => 48.85, 'lon' => 2.35, 'extra' => ['altitude' => 150000]]],
 ]);
+
+test('the position row takes the phase the client reports', function (): void {
+    [$pirep] = prefileFlight();
+
+    postPositions($pirep, [point(Carbon::now('UTC'), 45.0, -93.0, ['phase' => PirepPhase::ENROUTE->value])]);
+
+    expect(positionRow($pirep)->phase)->toBe(PirepPhase::ENROUTE->value);
+});

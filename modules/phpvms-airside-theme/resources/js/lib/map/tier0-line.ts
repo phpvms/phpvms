@@ -1,5 +1,6 @@
 import type { FeatureCollection, LineString } from "geojson";
 import type { GeoJSONSource, Map as MapLibreMapType } from "maplibre-gl";
+import { tokenColor, tokenNumber } from "./css-color.ts";
 import type { RoutePoint } from "./types.ts";
 
 /**
@@ -24,6 +25,7 @@ export type Tier0RouteLineOptions = {
   defaultColor?: string;
   phaseColors?: PhaseColorMap;
   lineWidthPx?: number;
+  opacity?: number;
   /** MapLibre source/layer id — must be unique per instance on one map (same reason as `route-line.ts`'s `id`). */
   id?: string;
 };
@@ -34,8 +36,6 @@ export type Tier0RouteLine = {
   dispose(): void;
 };
 
-const DEFAULT_COLOR = "#e879f9";
-const DEFAULT_WIDTH_PX = 3;
 let anonymousTier0Count = 0;
 
 export type PhaseRun<T extends { phase?: string }> = { phase: string | undefined; points: T[] };
@@ -67,12 +67,23 @@ export function groupByPhaseRuns<T extends { phase?: string }>(points: T[]): Pha
   return runs;
 }
 
+// maplibre draws a 179.9 to -179.9 step the long way round; longitudes past ±180 keep it short.
+function unwrapLongitudes(points: RoutePoint[]): RoutePoint[] {
+  let previous = points[0]?.lon ?? 0;
+
+  return points.map((point) => {
+    previous = point.lon - 360 * Math.round((point.lon - previous) / 360);
+
+    return { ...point, lon: previous };
+  });
+}
+
 function toFeatureCollection(
   points: RoutePoint[],
 ): FeatureCollection<LineString, { phase: string | null }> {
   return {
     type: "FeatureCollection",
-    features: groupByPhaseRuns(points).map((run) => ({
+    features: groupByPhaseRuns(unwrapLongitudes(points)).map((run) => ({
       type: "Feature",
       properties: { phase: run.phase ?? null },
       geometry: { type: "LineString", coordinates: run.points.map((p) => [p.lon, p.lat]) },
@@ -98,7 +109,7 @@ export function createTier0RouteLine(
 ): Tier0RouteLine {
   const id = options.id ?? `tier0-route-line-${anonymousTier0Count++}`;
   const sourceId = `${id}-source`;
-  const defaultColor = options.defaultColor ?? DEFAULT_COLOR;
+  const defaultColor = options.defaultColor ?? tokenColor("--vms-map-enroute");
   const phaseColors = options.phaseColors ?? {};
 
   map.addSource(sourceId, { type: "geojson", data: { type: "FeatureCollection", features: [] } });
@@ -108,7 +119,8 @@ export function createTier0RouteLine(
     source: sourceId,
     layout: { "line-join": "round", "line-cap": "round" },
     paint: {
-      "line-width": options.lineWidthPx ?? DEFAULT_WIDTH_PX,
+      "line-width": options.lineWidthPx ?? tokenNumber("--vms-map-line-width", 3),
+      "line-opacity": options.opacity ?? tokenNumber("--vms-map-line-opacity", 0.9),
       // `as never`: maplibre's expression type is a large recursive union that a plain array
       // literal never satisfies structurally, even though it is the documented runtime form.
       "line-color": lineColorExpression(phaseColors, defaultColor) as never,
@@ -123,6 +135,31 @@ export function createTier0RouteLine(
     dispose() {
       if (map.getLayer(id)) map.removeLayer(id);
       if (map.getSource(sourceId)) map.removeSource(sourceId);
+    },
+  };
+}
+
+/** A planned route as ACARS draws it: a thin line over a dark casing. Faint when it is only the direct path. */
+export function createPlannedRouteLine(
+  map: MapLibreMapType,
+  options: Pick<Tier0RouteLineOptions, "id" | "phaseColors" | "opacity">,
+): Tier0RouteLine {
+  const casing = createTier0RouteLine(map, {
+    id: `${options.id}-casing`,
+    defaultColor: tokenColor("--vms-map-casing"),
+    lineWidthPx: tokenNumber("--vms-map-casing-width", 5),
+    opacity: tokenNumber("--vms-map-casing-opacity", 0.55),
+  });
+  const line = createTier0RouteLine(map, { ...options, lineWidthPx: tokenNumber("--vms-map-planned-width", 2) });
+
+  return {
+    setData(points) {
+      casing.setData(points);
+      line.setData(points);
+    },
+    dispose() {
+      casing.dispose();
+      line.dispose();
     },
   };
 }

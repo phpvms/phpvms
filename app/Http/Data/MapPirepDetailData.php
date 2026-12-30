@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Data;
 
-use App\Enums\PirepPhase;
 use App\Models\Pirep;
 use Spatie\LaravelData\Data;
 use Spatie\TypeScriptTransformer\Attributes\TypeScript;
@@ -64,7 +63,9 @@ final class MapPirepDetailData extends Data
         array $events,
         ?int $plannedFallbackAltitudeFt = null,
     ): self {
-        $phase = self::resolvePhase($p);
+        $phase = MapLiveFlightData::resolvePhase($p);
+        // Only a flight on the live map has a row; its flown distance is there.
+        $position = $p->position;
 
         return new self(
             pirepId: $p->id,
@@ -80,7 +81,7 @@ final class MapPirepDetailData extends Data
             airline: $p->airline ? new AirlineRefData(
                 icao: $p->airline->icao,
                 name: $p->airline->name,
-                logo: $p->airline->logo,
+                logo: $p->airline->logo_url,
             ) : null,
             aircraft: $p->aircraft ? new AircraftRefData(
                 id: $p->aircraft->id,
@@ -99,7 +100,7 @@ final class MapPirepDetailData extends Data
             flightTime: $p->flight_time,
             fuelUsed: self::fuelLabel($p->fuel_used),
             blockFuel: self::fuelLabel($p->block_fuel),
-            distance: PirepListItemData::distanceLabel($p->distance),
+            distance: PirepListItemData::distanceLabel($position->distance ?? $p->distance),
             plannedDistance: PirepListItemData::distanceLabel($p->planned_distance),
             // Display metadata only (design.md open question 6) — nothing
             // that positions geometry reads this; the planned-route fallback
@@ -121,17 +122,6 @@ final class MapPirepDetailData extends Data
             lat: $airport->lat !== null ? (float) $airport->lat : null,
             lon: $airport->lon !== null ? (float) $airport->lon : null,
         ) : null;
-    }
-
-    /**
-     * PirepPhase, tolerant of legacy/invalid stored values. Mirrors
-     * PirepData::statusLabel() / MapLiveFlightData::resolvePhase().
-     */
-    private static function resolvePhase(Pirep $p): ?PirepPhase
-    {
-        $raw = $p->getRawOriginal('status');
-
-        return is_string($raw) ? PirepPhase::tryFrom($raw) : null;
     }
 
     /** Unit-aware fuel string in the pilot's configured units, e.g. "4200 lbs". */

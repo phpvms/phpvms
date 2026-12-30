@@ -2,12 +2,14 @@ import {
   CARTO_DARK_MATTER_URL,
   CARTO_VOYAGER_URL,
   createMap,
-  createRoute,
+  createPlannedRouteLine,
   createRouteWaypoints,
+  createTier0RouteLine,
   frameToRoute,
+  tokenColor,
+  tokenNumber,
 } from "@airside/lib/map";
-import type { MapConfig, RouteLayer, RouteWaypointLayer } from "@airside/lib/map";
-import airportIconUrl from "@airside/lib/map/icons/airport.svg?url";
+import type { MapConfig, NavFixType, RouteWaypoint, RouteWaypointLayer, Tier0RouteLine } from "@airside/lib/map";
 import { greatCircle, readout } from "./flights/geo";
 import type { LonLat } from "./flights/geo";
 
@@ -45,6 +47,7 @@ interface Endpoint {
 
 interface Fix {
   ident?: string | null;
+  type?: NavFixType | null;
   lat: number;
   lon: number;
 }
@@ -62,6 +65,8 @@ interface RouteMapData {
 
 const NAME = "route-map";
 const DEFAULT_HEIGHT = 360;
+// One airport has no extent to fit, and would zoom past the basemap's detail.
+const MAX_ZOOM = 11;
 const FALLBACK_CONFIG: MapConfig = {
   basemapLight: CARTO_VOYAGER_URL,
   basemapDark: CARTO_DARK_MATTER_URL,
@@ -92,7 +97,7 @@ function readData(root: HTMLElement): RouteMapData | null {
   }
 }
 
-function hasPoint(point: Partial<Endpoint> | null | undefined): point is Endpoint {
+function hasPoint<T extends Partial<Endpoint>>(point: T | null | undefined): point is T & Endpoint {
   return !!point && typeof point.lat === "number" && typeof point.lon === "number";
 }
 
@@ -153,7 +158,7 @@ function mountIsland(root: HTMLElement): () => void {
 
   let disposed = false;
   let destroy: (() => void) | null = null;
-  const layers: (RouteLayer | RouteWaypointLayer)[] = [];
+  const layers: (Tier0RouteLine | RouteWaypointLayer)[] = [];
 
   void (async () => {
     const theme = document.documentElement.classList.contains("dark") ? "dark" : "light";
@@ -191,31 +196,32 @@ function mountIsland(root: HTMLElement): () => void {
       : [{ lat: from[1], lon: from[0], altitude: 0 }];
 
     if (to || track.length > 1) {
-      const line = await createRoute(map, 0, { id: "route-map-line" });
+      const id = "route-map-line";
+      const line = track.length > 1
+        ? createTier0RouteLine(map, { id, defaultColor: tokenColor("--vms-map-trail") })
+        : createPlannedRouteLine(map, { id, opacity: fixes.length > 0 ? undefined : tokenNumber("--vms-map-direct-opacity", 0.55) });
       line.setData(points);
       layers.push(line);
     }
 
     if (fixes.length > 0) {
       const dots = createRouteWaypoints(map, { id: "route-map-fixes" });
-      dots.setData(fixes.map((fix) => ({ lat: fix.lat, lon: fix.lon, ident: fix.ident ?? null, kind: "enroute" as const })));
+      dots.setData(fixes.map((fix): RouteWaypoint => ({ lat: fix.lat, lon: fix.lon, ident: fix.ident ?? null, kind: "enroute", type: fix.type ?? null })));
       layers.push(dots);
     }
 
     const airports = createRouteWaypoints(map, {
       id: "route-map-airports",
-      iconUrl: airportIconUrl,
-      iconSizePx: 22,
     });
     airports.setData(
-      [
-        { lat: from[1], lon: from[0], ident: data.from.icao ?? null, kind: "sid" as const },
-        to ? { lat: to[1], lon: to[0], ident: data.to?.icao ?? null, kind: "star" as const } : null,
-      ].filter((airport) => airport !== null),
+      ([
+        { lat: from[1], lon: from[0], ident: data.from.icao ?? null, kind: "sid", type: "apt" },
+        to ? { lat: to[1], lon: to[0], ident: data.to?.icao ?? null, kind: "star", type: "apt" } : null,
+      ] satisfies (RouteWaypoint | null)[]).filter((airport) => airport !== null),
     );
     layers.push(airports);
 
-    frameToRoute(map, points, { pitch: 0 });
+    frameToRoute(map, points, { pitch: 0, maxZoom: MAX_ZOOM });
   })();
 
   return () => {
