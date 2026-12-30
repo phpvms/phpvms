@@ -61,7 +61,7 @@ class BidService extends Service
         ];
 
         /** @var ?Bid $bid */
-        $bid = Bid::with($with)->where(['id' => $bid_id])->first();
+        $bid = Bid::with($with)->where(['id' => $bid_id, 'user_id' => $user->id])->first();
         if ($bid === null) {
             return null;
         }

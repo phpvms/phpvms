@@ -159,10 +159,6 @@ class UserController extends Controller
             throw new BidNotFound($bid_id);
         }
 
-        if ($bid->user_id !== $user->id) {
-            throw new Unauthorized(new Exception('Bid not not belong to authenticated user'));
-        }
-
         return new BidResource($bid);
     }
 

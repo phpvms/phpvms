@@ -81,6 +81,17 @@ it('blocks adding or removing bids for another user', function (): void {
     expect(Bid::where('user_id', $this->owner->id)->count())->toBe(1);
 });
 
+it('scopes the bid lookup to its pilot', function (): void {
+    $flight = Flight::factory()->create();
+    $bid = Bid::create(['user_id' => $this->owner->id, 'flight_id' => $flight->id]);
+
+    apiAs($this->owner);
+    $this->getJson('/api/bids/'.$bid->id)->assertOk()->assertJsonPath('data.id', $bid->id);
+
+    apiAs($this->attacker);
+    $this->getJson('/api/bids/'.$bid->id)->assertNotFound();
+});
+
 it('scopes simbrief briefings to their owner', function (): void {
     updateSetting('general.theme', 'seven');
     Storage::fake();
