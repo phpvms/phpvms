@@ -25,7 +25,7 @@ export type {
   RoutePoint,
 } from "./types.ts";
 
-export { createPlannedRouteLine, createTier0RouteLine, groupByPhaseRuns, TRAIL_COLOR } from "./tier0-line.ts";
+export { createPlannedRouteLine, createTier0RouteLine, groupByPhaseRuns } from "./tier0-line.ts";
 export type { PhaseColorMap, Tier0RouteLine, Tier0RouteLineOptions } from "./tier0-line.ts";
 
 export { createMap } from "./base-map.ts";
@@ -43,7 +43,8 @@ export {
 export type { FallbackRouteSummary } from "./fallback.ts";
 export { supportsWebGL2 } from "./browser.ts";
 
-export { CASING_COLOR, createRouteWaypoints, LEG_COLORS } from "./route-waypoints.ts";
+export { createRouteWaypoints, legColors } from "./route-waypoints.ts";
+export { tokenColor } from "./css-color.ts";
 export type {
   RouteWaypoint,
   RouteWaypointLayer,

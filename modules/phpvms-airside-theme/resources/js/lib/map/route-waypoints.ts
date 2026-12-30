@@ -1,5 +1,6 @@
 import type { FeatureCollection, Point } from "geojson";
 import type { GeoJSONSource, Map as MapLibreMapType } from "maplibre-gl";
+import { tokenColor } from "./css-color.ts";
 import { addPointIcons, POINT_IMAGE_PREFIX, pointIcon } from "./point-icons.ts";
 import type { NavFixType, RouteLegKind } from "./types.ts";
 
@@ -21,15 +22,15 @@ import type { NavFixType, RouteLegKind } from "./types.ts";
  * actually has glyphs, and the markers — which need none — are always drawn.
  */
 
-export const LEG_COLORS = {
-  sid: "#34d399",
-  enroute: "#e879f9",
-  star: "#fbbf24",
-} as const satisfies Record<RouteLegKind, string>;
+/** The leg colours, from the theme's CSS. */
+export function legColors(): Record<RouteLegKind, string> {
+  return {
+    sid: tokenColor("--vms-map-sid"),
+    enroute: tokenColor("--vms-map-enroute"),
+    star: tokenColor("--vms-map-star"),
+  };
+}
 
-/** ACARS's casing under lines and points. */
-export const CASING_COLOR = "#0b1420";
-const LABEL_COLOR = "#f4f4f5";
 const DOT_RADIUS_PX = 4;
 const ICON_LAYER_SUFFIX = "-waypoint-icons";
 
@@ -99,6 +100,8 @@ export function createRouteWaypoints(
     data: { type: "FeatureCollection", features: [] },
   });
 
+  const legs = legColors();
+  const casing = tokenColor("--vms-map-casing");
   map.addLayer({
     id: dotLayerId,
     type: "circle",
@@ -106,9 +109,9 @@ export function createRouteWaypoints(
     filter: ["==", ["get", "icon"], ""],
     paint: {
       "circle-radius": DOT_RADIUS_PX,
-      "circle-color": ["match", ["get", "kind"], ...Object.entries(LEG_COLORS).flat(), LEG_COLORS.enroute] as never,
+      "circle-color": ["match", ["get", "kind"], ...Object.entries(legs).flat(), legs.enroute] as never,
       "circle-stroke-width": 2,
-      "circle-stroke-color": CASING_COLOR,
+      "circle-stroke-color": casing,
     },
   });
 
@@ -127,8 +130,6 @@ export function createRouteWaypoints(
     },
   });
 
-  // ACARS has one pair, for its dark map. On a light map it is swapped, to stay dark on light.
-  const dark = document.documentElement.classList.contains("dark");
   const labelled = styleHasGlyphs(map);
   if (labelled) {
     // Under the first icon layer of any instance: symbols higher in the stack are placed first.
@@ -149,8 +150,8 @@ export function createRouteWaypoints(
         "text-allow-overlap": false,
       },
       paint: {
-        "text-color": dark ? LABEL_COLOR : CASING_COLOR,
-        "text-halo-color": dark ? CASING_COLOR : LABEL_COLOR,
+        "text-color": tokenColor("--vms-map-label"),
+        "text-halo-color": tokenColor("--vms-map-label-halo"),
         "text-halo-width": 1.8,
         "text-halo-blur": 0.4,
       },

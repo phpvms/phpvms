@@ -6,7 +6,7 @@ import {
   createRouteWaypoints,
   createTier0RouteLine,
   frameToRoute,
-  TRAIL_COLOR,
+  tokenColor,
 } from "@airside/lib/map";
 import type { MapConfig, NavFixType, RouteWaypoint, RouteWaypointLayer, Tier0RouteLine } from "@airside/lib/map";
 import { greatCircle, readout } from "./flights/geo";
@@ -197,7 +197,7 @@ function mountIsland(root: HTMLElement): () => void {
     if (to || track.length > 1) {
       const id = "route-map-line";
       const line = track.length > 1
-        ? createTier0RouteLine(map, { id, defaultColor: TRAIL_COLOR })
+        ? createTier0RouteLine(map, { id, defaultColor: tokenColor("--vms-map-trail") })
         : createPlannedRouteLine(map, { id, opacity: fixes.length > 0 ? 0.9 : 0.55 });
       line.setData(points);
       layers.push(line);

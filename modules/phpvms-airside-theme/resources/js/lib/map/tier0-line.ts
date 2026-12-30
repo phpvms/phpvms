@@ -1,6 +1,6 @@
 import type { FeatureCollection, LineString } from "geojson";
 import type { GeoJSONSource, Map as MapLibreMapType } from "maplibre-gl";
-import { CASING_COLOR } from "./route-waypoints.ts";
+import { tokenColor } from "./css-color.ts";
 import type { RoutePoint } from "./types.ts";
 
 /**
@@ -36,10 +36,7 @@ export type Tier0RouteLine = {
   dispose(): void;
 };
 
-const DEFAULT_COLOR = "#e879f9";
 const DEFAULT_WIDTH_PX = 3;
-/** ACARS's flown trail. */
-export const TRAIL_COLOR = "#818cf8";
 let anonymousTier0Count = 0;
 
 export type PhaseRun<T extends { phase?: string }> = { phase: string | undefined; points: T[] };
@@ -102,7 +99,7 @@ export function createTier0RouteLine(
 ): Tier0RouteLine {
   const id = options.id ?? `tier0-route-line-${anonymousTier0Count++}`;
   const sourceId = `${id}-source`;
-  const defaultColor = options.defaultColor ?? DEFAULT_COLOR;
+  const defaultColor = options.defaultColor ?? tokenColor("--vms-map-enroute");
   const phaseColors = options.phaseColors ?? {};
 
   map.addSource(sourceId, { type: "geojson", data: { type: "FeatureCollection", features: [] } });
@@ -139,7 +136,7 @@ export function createPlannedRouteLine(
 ): Tier0RouteLine {
   const casing = createTier0RouteLine(map, {
     id: `${options.id}-casing`,
-    defaultColor: CASING_COLOR,
+    defaultColor: tokenColor("--vms-map-casing"),
     lineWidthPx: 5,
     opacity: 0.55,
   });

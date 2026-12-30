@@ -3,7 +3,7 @@ import {
   createPlannedRouteLine,
   createRouteWaypoints,
   frameToRoute,
-  LEG_COLORS,
+  legColors,
 } from "@airside/lib/map";
 import type { MapConfig, RouteWaypointLayer, Tier0RouteLine } from "@airside/lib/map";
 import { routeGeometry } from "./ofp/route-points";
@@ -72,7 +72,7 @@ function mountIsland(root: HTMLElement): () => void {
     await loaded(map);
     if (disposed) return;
 
-    const line = createPlannedRouteLine(map, { phaseColors: LEG_COLORS, id: "briefing-route" });
+    const line = createPlannedRouteLine(map, { phaseColors: legColors(), id: "briefing-route" });
     line.setData(geometry.points);
 
     const waypoints = createRouteWaypoints(map, { id: "briefing-waypoints" });

@@ -6,7 +6,7 @@ import {
   createTier0RouteLine,
   frameToRoute,
   onUserTakesControl,
-  TRAIL_COLOR,
+  tokenColor,
 } from "@airside/lib/map";
 import type {
   CreateMapResult,
@@ -35,25 +35,6 @@ async function whenLoaded(map: MapLibreMap): Promise<void> {
   if (!map.loaded()) {
     await map.once("load");
   }
-}
-
-/**
- * A CSS colour token (e.g. `--vms-brand`) as rgb(), which maplibre can parse whatever
- * colour syntax the saved scheme uses. Painting one pixel normalises it.
- */
-function tokenColor(token: string, fallback: string): string {
-  const value = getComputedStyle(document.documentElement).getPropertyValue(token).trim();
-  const context = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
-
-  if (!value || !context) {
-    return fallback;
-  }
-
-  context.fillStyle = value;
-  context.fillRect(0, 0, 1, 1);
-  const [red, green, blue] = context.getImageData(0, 0, 1, 1).data;
-
-  return `rgb(${red}, ${green}, ${blue})`;
 }
 
 /**
@@ -129,12 +110,12 @@ export function createLiveMap(
     map = result.map;
     // Bottom to top: planned route, flown track, waypoints, airports, ring, aircraft.
     plannedLine = createPlannedRouteLine(map, { id: "live-map-planned" });
-    flownLine = createTier0RouteLine(map, { id: "live-map-flown", defaultColor: TRAIL_COLOR });
+    flownLine = createTier0RouteLine(map, { id: "live-map-flown", defaultColor: tokenColor("--vms-map-trail") });
     fixLayer = createRouteWaypoints(map, { id: "live-map-fixes" });
     airportLayer = createRouteWaypoints(map, { id: "live-map-airports" });
     fixLayer.setData(fixes);
     airportLayer.setData(airports);
-    markers = createLiveFlightMarkers(map, { id: MARKER_LAYER, color: tokenColor("--vms-brand", "#0d6da7") });
+    markers = createLiveFlightMarkers(map, { id: MARKER_LAYER, color: tokenColor("--vms-brand") });
     markers.setData(points);
     addSelectedRing(map);
     map.on("click", MARKER_LAYER, onClick);
@@ -162,7 +143,7 @@ export function createLiveMap(
 
   // The selected flight's ring: its own source and layer under the markers, in the brand colour.
   function addSelectedRing(instance: MapLibreMap): void {
-    const brand = tokenColor("--vms-brand", "#0d6da7");
+    const brand = tokenColor("--vms-brand");
 
     instance.addSource(SELECTED_SOURCE, { type: "geojson", data: selectedFeatures() });
     instance.addLayer(
