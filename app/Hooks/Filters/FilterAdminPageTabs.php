@@ -12,10 +12,10 @@ use Illuminate\Database\Eloquent\Model;
  * Filter over the addon tabs of an admin page with tabs.
  *
  * `$page` is the Filament page class and `$record` its record (null on
- * Finances). A listener receives `$hook->value`, the current list of
- * `AdminTab`, and returns the new list; core draws its own tabs first. It runs
- * again when a tab's panel loads. A result that is not a list of `AdminTab` is
- * dropped and the previous list stays.
+ * Finances and on the Subfleets list, `ListSubfleets`). A listener receives
+ * `$hook->value`, the current list of `AdminTab`, and returns the new list; core
+ * draws its own tabs first. It runs again when a tab's panel loads. A result
+ * that is not a list of `AdminTab` is dropped and the previous list stays.
  *
  *     public function filter(FilterAdminPageTabs $hook): array
  *     {

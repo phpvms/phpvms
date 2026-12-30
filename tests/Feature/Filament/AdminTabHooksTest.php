@@ -10,12 +10,14 @@ use App\Filament\Pages\Finances;
 use App\Filament\Resources\Airports\Pages\EditAirport;
 use App\Filament\Resources\Pireps\Pages\ListPireps;
 use App\Filament\Resources\Pireps\Pages\ViewPirep;
+use App\Filament\Resources\Subfleets\Pages\ListSubfleets;
 use App\Filament\Resources\Subfleets\Resources\Aircraft\Pages\EditAircraft;
 use App\Hooks\Filters\FilterAdminListTabs;
 use App\Hooks\Filters\FilterAdminPageTabs;
 use App\Models\Aircraft;
 use App\Models\Airport;
 use App\Models\Pirep;
+use App\Models\Subfleet;
 use App\Models\User;
 use Database\Seeders\RolesPermissionsSeeder;
 use Filament\Facades\Filament;
@@ -125,4 +127,44 @@ it('adds a filter tab to the PIREP list', function (): void {
     Hooks::listen(FilterAdminListTabs::class, AdminListTabProbe::class);
 
     Livewire::test(ListPireps::class)->assertSee('ZZ-LIST-TAB');
+});
+
+it('puts the Subfleets list and each addon tab on tabs, opened by the URL', function (): void {
+    $subfleets = Subfleet::factory()->count(2)->create();
+
+    Livewire::test(ListSubfleets::class)
+        ->assertSee('ZZ-ADDON-TAB')
+        ->assertCanSeeTableRecords($subfleets);
+
+    Livewire::withQueryParams(['addon' => 'acme.wear'])
+        ->test(ListSubfleets::class)
+        ->assertSet('addonTab', 'acme.wear')
+        ->assertSee('addon-tab-panel', false)
+        // The header actions open their modals here.
+        ->assertSee('filamentActionModals', false);
+
+    Livewire::withQueryParams(['addon' => 'acme.unknown'])
+        ->test(ListSubfleets::class)
+        ->assertSet('addonTab', null)
+        ->assertCanSeeTableRecords($subfleets);
+});
+
+it('shows the Subfleets list without a tab bar when no addon adds a tab', function (): void {
+    AdminPageTabProbe::$tabs = [];
+    $subfleets = Subfleet::factory()->count(2)->create();
+
+    Livewire::test(ListSubfleets::class)
+        ->assertCanSeeTableRecords($subfleets)
+        ->assertDontSee('fi-sc-tabs', false);
+});
+
+it('serves a Subfleets addon tab only to a user who may see subfleets', function (): void {
+    // Policies only apply while Filament serves a request.
+    Filament::setServingStatus();
+    $panel = fn () => Livewire::withoutLazyLoading()
+        ->test(AddonTabPanel::class, ['page' => ListSubfleets::class, 'tab' => 'acme.wear']);
+
+    $panel()->assertSee('TAB-PANEL-OK');
+    $this->actingAs(User::factory()->create());
+    $panel()->assertDontSee('TAB-PANEL-OK');
 });
