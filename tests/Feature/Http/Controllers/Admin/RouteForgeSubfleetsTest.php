@@ -66,6 +66,20 @@ it('serializes NULL route_types as null in the wire shape', function (): void {
     expect($payload[0]['route_types'])->toBeNull();
 });
 
+it('serializes an empty route_types list as null in the wire shape', function (): void {
+    $airline = Airline::factory()->create();
+    Subfleet::factory()->create([
+        'airline_id'  => $airline->id,
+        'route_types' => [],
+    ]);
+
+    $payload = $this->getJson('/admin/route-forge/api/subfleets?airline_id='.$airline->id)
+        ->assertSuccessful()
+        ->json('data');
+
+    expect($payload[0]['route_types'])->toBeNull();
+});
+
 it('counts only active aircraft per subfleet', function (): void {
     $airline = Airline::factory()->create();
     $subfleet = Subfleet::factory()->create(['airline_id' => $airline->id]);
