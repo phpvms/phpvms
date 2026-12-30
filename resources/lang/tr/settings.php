@@ -29,8 +29,8 @@ return [
             'description' => 'Yeni sürüm denetlenirken beta ve diğer ön sürümleri dahil et',
         ],
         'telemetry' => [
-            'label'       => "phpVMS'e telemetri gönder",
-            'description' => "phpVMS'e bazı veriler (php sürümü, mysql sürümü) gönderin. Ayrıntılar için AnalyticsSvc koduna bakın",
+            'label'       => "phpvms'e telemetri gönder",
+            'description' => 'Kurulumdan sonra, her güncellemeden sonra ve ayda yaklaşık iki kez phpvms sürümünü, PHP sürümünü, veritabanı türünü ve sürümünü rastgele bir kimlikle gönderir. Havayolu adı, web adresi ve e-posta gönderilmez.',
         ],
         'google_analytics_id' => [
             'label'       => 'Google Analytics İzleme Kimliği',

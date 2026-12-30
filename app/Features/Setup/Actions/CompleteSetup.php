@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Features\Setup\Actions;
 
 use App\Features\Setup\Support\SetupLock;
+use App\Features\Telemetry\Actions\SendTelemetry;
 use App\Models\Airline;
 use App\Models\User;
 use App\Services\AirlineService;
@@ -28,6 +29,7 @@ final readonly class CompleteSetup
         private SettingService $settings,
         private SettingsCacheRefresher $refresher,
         private SetupLock $lock,
+        private SendTelemetry $telemetry,
     ) {}
 
     /**
@@ -49,10 +51,15 @@ final readonly class CompleteSetup
                 return null;
             }
 
-            return $this->complete($user, $airline, $settings);
+            $created = $this->complete($user, $airline, $settings);
         } finally {
             $this->lock->release();
         }
+
+        // After the save, so the choice made in the wizard counts.
+        $this->telemetry->handle(install: true);
+
+        return $created;
     }
 
     /**

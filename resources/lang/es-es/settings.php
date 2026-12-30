@@ -29,8 +29,8 @@ return [
             'description' => 'Incluir versiones beta y otras preliminares al buscar una versión nueva',
         ],
         'telemetry' => [
-            'label'       => 'Enviar telemetría a phpVMS',
-            'description' => 'Envía algunos datos (versión de php, versión de mysql) a phpVMS. Consulta el código de AnalyticsSvc para más detalles',
+            'label'       => 'Enviar telemetría a phpvms',
+            'description' => 'Envía la versión de phpvms, la versión de PHP y el tipo y la versión de la base de datos, con un ID aleatorio, después de una instalación, después de cada actualización y unas dos veces al mes. No se envían el nombre de la aerolínea, la dirección web ni el correo electrónico.',
         ],
         'google_analytics_id' => [
             'label'       => 'ID de seguimiento de Google Analytics',
