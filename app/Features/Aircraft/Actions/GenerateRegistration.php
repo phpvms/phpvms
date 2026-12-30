@@ -17,10 +17,13 @@ class GenerateRegistration
         $formats = config('aircraft.registration');
         $format = $formats[strtolower((string) $country)] ?? $formats['us'];
 
+        // The FAA leaves I and O out of N-numbers: they read as 1 and 0.
+        $letters = $format === $formats['us'] ? 'ABCDEFGHJKLMNPQRSTUVWXYZ' : 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+
         do {
             $registration = (string) preg_replace_callback(
                 '/[#?]/',
-                fn (array $match): string => $match[0] === '#' ? (string) random_int(0, 9) : chr(random_int(65, 90)),
+                fn (array $match): string => $match[0] === '#' ? (string) random_int(0, 9) : $letters[random_int(0, strlen($letters) - 1)],
                 $format,
             );
             // A US number never starts with zero.

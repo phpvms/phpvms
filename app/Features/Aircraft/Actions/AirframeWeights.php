@@ -37,7 +37,9 @@ class AirframeWeights
         $ownType = $airframes->filter(fn (array $airframe): bool => ($airframe['options']['basetype'] ?? null) === $icao);
         $options = ($ownType->firstWhere('name', 'Default')
             ?? $ownType->first()
-            ?? $airframes->firstWhere('name', 'Default'))['options'] ?? [];
+            ?? $airframes->firstWhere('name', 'Default')
+            // Some types (A148, E110, F28) only have airframes built on another type.
+            ?? $airframes->first())['options'] ?? [];
 
         $unit = match ($options['wgtunits'] ?? null) {
             'LBS'   => 'lbs',

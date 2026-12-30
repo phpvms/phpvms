@@ -20,6 +20,7 @@ use Filament\Forms\Components\Field;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Resources\Pages\Page;
+use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
@@ -197,8 +198,11 @@ class AircraftForm
     /** The country of the airline that owns the aircraft. */
     private static function countryOf(?Aircraft $record, object $livewire): ?string
     {
-        // A new aircraft has no record yet; its subfleet is the page's parent.
-        return ($record->subfleet ?? $livewire->getParentRecord())?->airline?->country;
+        // A new aircraft has no record yet; its subfleet is the page's parent, or the list's owner.
+        $subfleet = $record->subfleet
+            ?? ($livewire instanceof RelationManager ? $livewire->getOwnerRecord() : $livewire->getParentRecord());
+
+        return $subfleet?->airline?->country;
     }
 
     /**

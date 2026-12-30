@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 use App\Enums\AircraftState;
 use App\Enums\AircraftStatus;
+use App\Features\Aircraft\Actions\AirframeWeights;
+use App\Features\Aircraft\Actions\GenerateRegistration;
+use App\Filament\Resources\Subfleets\Pages\EditSubfleet;
+use App\Filament\Resources\Subfleets\RelationManagers\AircraftRelationManager;
 use App\Filament\Resources\Subfleets\Resources\Aircraft\Pages\CreateAircraft;
 use App\Filament\Resources\Subfleets\Resources\Aircraft\Pages\EditAircraft;
 use App\Models\Aircraft;
@@ -212,4 +216,28 @@ it("starts a new aircraft on its subfleet's type when SimBrief knows it", functi
 
     Livewire::test(CreateAircraft::class, ['parentRecord' => Subfleet::factory()->create(['type' => 'ZZZZ'])])
         ->assertSchemaStateSet(['icao' => null, 'dow' => null, 'mtow' => null]);
+});
+
+it('generates a registration in the duplicate form opened from the subfleet list', function (): void {
+    $subfleet = Subfleet::factory()->create(['airline_id' => Airline::factory()->create(['country' => 'de'])->id]);
+    $aircraft = Aircraft::factory()->create(['subfleet_id' => $subfleet->id]);
+
+    $list = Livewire::test(AircraftRelationManager::class, ['ownerRecord' => $subfleet, 'pageClass' => EditSubfleet::class])
+        ->mountAction(TestAction::make('replicate')->table($aircraft))
+        ->callAction(TestAction::make('generate_registration')->schemaComponent('registration'));
+
+    expect($list->get('mountedActions.0.data.registration'))->toMatch('/^D-[A-Z]{4}$/');
+});
+
+it('leaves I and O out of US registrations', function (): void {
+    $registrations = implode('', array_map(fn (): string => app(GenerateRegistration::class)->handle('us'), range(1, 100)));
+
+    expect($registrations)->not->toMatch('/[IO]/');
+});
+
+it('fills the weights of a type that only has airframes built on another type', function (): void {
+    updateSetting('units.weight', 'lbs');
+    airframe('E110', 'Some add-on EMB-110', 'SH33', 7837);
+
+    expect(app(AirframeWeights::class)->handle('E110'))->toHaveKey('dow', 7837.0);
 });
