@@ -6,7 +6,7 @@
             <x-ts-alert color="green" light shadowless role="status">{{ session('status') }}</x-ts-alert>
         @endif
 
-        <form method="post" action="{{ url('/login') }}" class="grid gap-4" @if ($passkeysEnabled) data-passkey-autofill data-options-url="{{ route('passkey.login-options') }}" data-submit-url="{{ route('passkey.login') }}" data-error-message="{{ __('security.passkeys.failed') }}" @endif>
+        <form method="post" action="{{ url('/login') }}" class="grid gap-4" @if ($passkeysEnabled) data-passkey-autofill data-remember="#remember" data-options-url="{{ route('passkey.login-options') }}" data-submit-url="{{ route('passkey.login') }}" data-error-message="{{ __('security.passkeys.failed') }}" @endif>
             @csrf
 
             <div class="grid gap-1">
@@ -25,12 +25,14 @@
                 @enderror
             </div>
 
+            <x-ts-checkbox name="remember" id="remember" :checked="(bool) old('remember')" :label="__('auth.remember_me')" />
+
             <x-ts-button submit block>{{ __('common.login') }}</x-ts-button>
         </form>
 
         @if ($passkeysEnabled)
             <div class="grid gap-2" data-passkeys data-passkey-supported hidden>
-                <x-ts-button block color="secondary" outline icon="phosphor.fingerprint.light" data-passkey-login data-options-url="{{ route('passkey.login-options') }}" data-submit-url="{{ route('passkey.login') }}" data-error-message="{{ __('security.passkeys.failed') }}">
+                <x-ts-button block color="secondary" outline icon="phosphor.fingerprint.light" data-passkey-login data-remember="#remember" data-options-url="{{ route('passkey.login-options') }}" data-submit-url="{{ route('passkey.login') }}" data-error-message="{{ __('security.passkeys.failed') }}">
                     {{ __('security.passkeys.sign_in') }}
                 </x-ts-button>
                 <p class="text-[13px] text-red-600 dark:text-red-400" role="alert" data-passkey-error hidden></p>

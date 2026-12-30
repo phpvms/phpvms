@@ -8,6 +8,7 @@ return [
     'password'                        => 'Mot de Passe',
     'create_account'                  => 'Créer un Compte',
     'forgot_password'                 => 'Mot de Passe Oublié',
+    'remember_me'                     => 'Se souvenir de moi',
     'full_name'                       => 'Nom Complet',
     'email_address'                   => 'Adresse Email',
     'fill_captcha'                    => 'Remplissez le captcha',

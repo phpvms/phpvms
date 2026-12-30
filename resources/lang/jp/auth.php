@@ -8,6 +8,7 @@ return [
     'password'                        => 'パスワード',
     'create_account'                  => 'アカウントの新規登録',
     'forgot_password'                 => 'パスワード忘れ方はこちら',
+    'remember_me'                     => 'ログイン状態を保持する',
     'full_name'                       => '氏名(フルネーム)',
     'email_address'                   => 'メールアドレス',
     'fill_captcha'                    => 'CAPTCHAを入力してください',
