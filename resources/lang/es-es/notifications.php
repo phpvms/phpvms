@@ -134,6 +134,18 @@ return [
             'state'   => 'Situación: :state',
             'subject' => 'Se ha registrado un nuevo usuario',
         ],
+        'admin_user_leave' => [
+            'title'            => 'Un piloto está de baja',
+            'pilot'            => 'Piloto: :pilot',
+            'last_pirep'       => 'Último PIREP: :date',
+            'no_pirep'         => 'Todavía no hay ningún PIREP',
+            'last_login'       => 'Último inicio de sesión: :date',
+            'never_signed_in'  => 'Nunca ha iniciado sesión',
+            'view_pilot'       => 'Ver piloto',
+            'subject'          => 'Un piloto ha sido marcado como de baja',
+            'returned_title'   => 'Un piloto ha vuelto de su baja',
+            'returned_subject' => 'Un piloto ha vuelto de su baja',
+        ],
     ],
     'email_failure' => [
         'title'          => 'Ha fallado el envío del correo',

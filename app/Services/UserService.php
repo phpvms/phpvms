@@ -439,7 +439,7 @@ class UserService extends Service
         }
 
         $date = Carbon::now('UTC');
-        $users = User::where('state', UserState::ACTIVE)->get();
+        $users = User::with('airline')->where('state', UserState::ACTIVE)->get();
 
         return $users->filter(function (User $user, int $i) use ($date, $leave_days): bool {
             // If any role for this user has the "disable_activity_check" feature activated, skip this user
@@ -451,12 +451,20 @@ class UserService extends Service
             }
 
             // If they haven't submitted a PIREP, use the date that the user was created
-            $last_pirep = Pirep::where(['user_id' => $user->id])->latest('submitted_at')->first();
-            $diff_date = $last_pirep ? $last_pirep->created_at : $user->created_at;
+            $last_pirep = $this->findLastPirep($user);
+            $diff_date = $last_pirep instanceof Pirep ? $last_pirep->created_at : $user->created_at;
 
             // See if the difference is larger than what the setting calls for
             return abs($date->diffInDays($diff_date)) > $leave_days;
         });
+    }
+
+    /**
+     * The PIREP that the leave check measures from
+     */
+    public function findLastPirep(User $user): ?Pirep
+    {
+        return Pirep::where(['user_id' => $user->id])->latest('submitted_at')->first();
     }
 
     /**
@@ -556,10 +564,11 @@ class UserService extends Service
     public function setStatusOnLeave(User $user): User
     {
         $user->refresh();
+        $old_state = $user->state;
         $user->state = UserState::ON_LEAVE;
         $user->save();
 
-        event(new UserStateChanged($user, UserState::ON_LEAVE));
+        event(new UserStateChanged($user, $old_state));
 
         $user->refresh();
 

@@ -134,6 +134,18 @@ return [
             'state'   => 'État : :state',
             'subject' => 'Un nouvel utilisateur s’est inscrit',
         ],
+        'admin_user_leave' => [
+            'title'            => 'Un pilote est en congé',
+            'pilot'            => 'Pilote : :pilot',
+            'last_pirep'       => 'Dernier PIREP : :date',
+            'no_pirep'         => 'Aucun PIREP pour le moment',
+            'last_login'       => 'Dernière connexion : :date',
+            'never_signed_in'  => 'Ne s’est jamais connecté',
+            'view_pilot'       => 'Voir le pilote',
+            'subject'          => 'Un pilote est marqué en congé',
+            'returned_title'   => 'Un pilote est de retour de congé',
+            'returned_subject' => 'Un pilote est de retour de congé',
+        ],
     ],
     'email_failure' => [
         'title'          => 'Échec de l’envoi de l’e-mail',

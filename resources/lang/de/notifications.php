@@ -134,6 +134,18 @@ return [
             'state'   => 'Status: :state',
             'subject' => 'Ein neuer Benutzer hat sich registriert',
         ],
+        'admin_user_leave' => [
+            'title'            => 'Ein Pilot ist im Urlaub',
+            'pilot'            => 'Pilot: :pilot',
+            'last_pirep'       => 'Letzter PIREP: :date',
+            'no_pirep'         => 'Noch kein PIREP',
+            'last_login'       => 'Letzte Anmeldung: :date',
+            'never_signed_in'  => 'Noch nie angemeldet',
+            'view_pilot'       => 'Pilot ansehen',
+            'subject'          => 'Ein Pilot wurde als im Urlaub markiert',
+            'returned_title'   => 'Ein Pilot ist aus dem Urlaub zurück',
+            'returned_subject' => 'Ein Pilot ist aus dem Urlaub zurück',
+        ],
     ],
     'email_failure' => [
         'title'          => 'E-Mail-Zustellung fehlgeschlagen',
