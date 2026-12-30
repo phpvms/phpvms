@@ -20,6 +20,7 @@ use App\Events\ProcessAward;
 use App\Events\UserBidsChanged;
 use App\Events\UserStatsChanged;
 use App\Exceptions\AircraftInvalid;
+use App\Exceptions\AircraftNotActive;
 use App\Exceptions\AircraftNotAtAirport;
 use App\Exceptions\AircraftNotAvailable;
 use App\Exceptions\AircraftPermissionDenied;
@@ -169,6 +170,10 @@ class PirepService extends Service
             throw new AircraftInvalid($aircraft);
         }
 
+        if (!$aircraft->active) {
+            throw new AircraftNotActive($aircraft);
+        }
+
         // See if this aircraft is available for flight
         /** @var ?Aircraft $aircraft */
         $aircraft = Aircraft::where('id', $pirep->aircraft_id)->where('state', AircraftState::PARKED)->first();
@@ -277,7 +282,7 @@ class PirepService extends Service
 
     /**
      * Run $write, the PIREP's update. When it moves a flight in progress to
-     * another aircraft, that aircraft must be available to the pilot, and in
+     * another aircraft, that aircraft must be active and available to the pilot, and in
      * the same transaction, if the flight is still in progress after the write
      * (an update, not a file), the new one is held. A PIREP that is no longer
      * in progress takes no hold. Whatever the state, the aircraft it moved off
@@ -287,7 +292,7 @@ class PirepService extends Service
      * @param array<string, mixed> $attrs
      * @param Closure(): void      $write
      *
-     * @throws AircraftNotAvailable before anything is written
+     * @throws AircraftNotActive|AircraftNotAvailable before anything is written
      */
     private function writeWithAircraftChange(Pirep $pirep, array $attrs, Closure $write): void
     {
@@ -300,6 +305,10 @@ class PirepService extends Service
             $write();
 
             return;
+        }
+
+        if (!$aircraft->active) {
+            throw new AircraftNotActive($aircraft);
         }
 
         if (!$aircraft->isAvailableTo($user)) {
