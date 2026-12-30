@@ -14,8 +14,8 @@ use Symfony\Component\Finder\Finder;
  * registry update of one lands on the persistent storage volume.
  *
  * It runs after migrate, by the installer and updater, and on each Docker
- * container start. A copy that is the same version as the release, or newer,
- * is kept. An older or unversioned one is replaced.
+ * container start. A newer copy, or one with the same files as
+ * the release, is kept. Any other is replaced, the same version too.
  *
  * In local and demo the entry is a link to modules/<name> instead, so edits
  * there show at once; only a newer copy is kept.
@@ -107,7 +107,31 @@ final readonly class BundledAddonLinker
         $installed = $this->parser->parse($entry)?->version;
         $bundled = $this->parser->parse($source)?->version;
 
-        return AddonVersions::isNewer($installed, $bundled) || (!$dev && $installed !== null && $installed === $bundled);
+        return AddonVersions::isNewer($installed, $bundled) || (!$dev && $this->hashes($entry) === $this->hashes($source));
+    }
+
+    /**
+     * What a copy of an addon holds. node_modules is a dev build dependency, and large.
+     */
+    private function files(string $dir): Finder
+    {
+        return Finder::create()->in($dir)->exclude('node_modules')->ignoreDotFiles(false)->ignoreVCS(false);
+    }
+
+    /**
+     * @return array<string, string> relative path => content hash
+     */
+    private function hashes(string $dir): array
+    {
+        $hashes = [];
+
+        foreach ($this->files($dir)->files() as $file) {
+            $hashes[$file->getRelativePathname()] = hash_file('xxh128', $file->getPathname());
+        }
+
+        ksort($hashes);
+
+        return $hashes;
     }
 
     /**
@@ -126,8 +150,12 @@ final readonly class BundledAddonLinker
 
         try {
             if (!$link) {
-                // node_modules is a dev build dependency, and large.
-                new Filesystem()->mirror($source, $staged, Finder::create()->in($source)->exclude('node_modules')->ignoreDotFiles(false)->ignoreVCS(false));
+                new Filesystem()->mirror($source, $staged, $this->files($source));
+
+                // mirror() keeps the release's file times. Blade would keep a view it compiled after them.
+                foreach ($this->files($staged)->files() as $file) {
+                    touch($file->getPathname());
+                }
             } elseif (!@symlink(AddonAssetLinker::relativePath(dirname($staged), $source), $staged)) {
                 throw new RuntimeException(sprintf('Could not create the symlink %s. phpvms requires symlink support.', $entry));
             }

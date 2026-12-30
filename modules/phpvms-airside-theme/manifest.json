@@ -4,7 +4,7 @@
     "name": "Airside",
     "alias": "airside",
     "registry_id": "phpvms/airside-theme",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "type": "theme",
     "description": "The phpVMS pilot theme. Blade and Livewire, built on TallStackUI.",
     "keywords": ["theme", "airside", "livewire", "tallstackui"],

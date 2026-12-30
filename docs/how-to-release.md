@@ -14,6 +14,9 @@ The workflow refuses to publish unless the Build workflow succeeded for the
 target commit. If Build is still running, wait for it, then re-run the failed
 release job.
 
+It also refuses when a bundled addon (`modules/<name>`) changed since the
+previous release tag without a higher `version` in its `manifest.json`.
+
 The archives are the committed tree, minus the `export-ignore` paths in
 `.gitattributes`, plus the build outputs. Add new development-only files there.
 

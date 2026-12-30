@@ -4,7 +4,7 @@
     "name": "PhpvmsWidgets",
     "alias": "phpvms-widgets",
     "registry_id": "phpvms/widgets",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "type": "module",
     "description": "First-party phpvms tiles for Blade themes: hours, flights, balance, rank progress, last flight and weather (METAR).",
     "keywords": [

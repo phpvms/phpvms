@@ -53,6 +53,16 @@ it('leaves a same-version copy alone', function (): void {
     expect(app(BundledAddonLinker::class)->link())->toBe(['shipped' => BundledAddonLinker::KEPT]);
 });
 
+it('replaces a same-version copy that does not hold the files of the release', function (): void {
+    linkerAddon($this->source.'/shipped', '1.0.0');
+    app(BundledAddonLinker::class)->link();
+    File::put($this->source.'/shipped/added.blade.php', 'new in this release');
+
+    expect(app(BundledAddonLinker::class)->link())->toBe(['shipped' => BundledAddonLinker::REPLACED])
+        ->and(File::get($this->root.'/shipped/added.blade.php'))->toBe('new in this release')
+        ->and(app(BundledAddonLinker::class)->link())->toBe(['shipped' => BundledAddonLinker::KEPT]);
+});
+
 it('keeps a newer or equal copy and replaces an older one', function (string $installed, string $result): void {
     linkerAddon($this->source.'/shipped', '1.1.0');
     linkerAddon($this->root.'/shipped', $installed);
