@@ -279,10 +279,10 @@ export function createLiveMap(
       flown = (detail.flown?.points ?? []).map((point) => ({ lat: point.lat, lon: point.lon, altitude: 0 }));
 
       const { dpt, arr } = detail.airports ?? {};
-      const ends = [
-        dpt?.lat != null && dpt.lon != null ? { lat: dpt.lat, lon: dpt.lon, ident: dpt.icao ?? null, kind: "sid" as const, type: "apt" as const } : null,
-        arr?.lat != null && arr.lon != null ? { lat: arr.lat, lon: arr.lon, ident: arr.icao ?? null, kind: "star" as const, type: "apt" as const } : null,
-      ].filter((airport) => airport !== null);
+      const ends = ([
+        dpt?.lat != null && dpt.lon != null ? { lat: dpt.lat, lon: dpt.lon, ident: dpt.icao ?? null, kind: "sid", type: "apt" } : null,
+        arr?.lat != null && arr.lon != null ? { lat: arr.lat, lon: arr.lon, ident: arr.icao ?? null, kind: "star", type: "apt" } : null,
+      ] satisfies (RouteWaypoint | null)[]).filter((airport) => airport !== null);
 
       const planFixes = detail.planned?.fixes ?? [];
       const chain = planFixes.length > 0 ? [ends.find((end) => end.kind === "sid"), ...planFixes, ends.find((end) => end.kind === "star")] : [];
@@ -298,7 +298,7 @@ export function createLiveMap(
         // An OFP's navlog ends at the destination, which is already drawn as an airport.
         planFixes
           .filter((fix) => !ends.some((airport) => airport.ident === fix.ident))
-          .map((fix) => ({ lat: fix.lat, lon: fix.lon, ident: fix.ident ?? null, kind: "enroute" as const, type: fix.type ?? null })),
+          .map((fix): RouteWaypoint => ({ lat: fix.lat, lon: fix.lon, ident: fix.ident ?? null, kind: "enroute", type: fix.type ?? null })),
         ends,
       );
       showTrack(frame);

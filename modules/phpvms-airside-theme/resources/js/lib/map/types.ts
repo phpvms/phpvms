@@ -84,3 +84,6 @@ export type MapCreateOptions = {
 
 /** SimBrief's navlog fix types. `ltlg` is a bare position: TOC, TOD. */
 export type NavFixType = "apt" | "vor" | "ndb" | "wpt" | "ltlg";
+
+/** The leg of a planned route a point belongs to. */
+export type RouteLegKind = "sid" | "enroute" | "star";

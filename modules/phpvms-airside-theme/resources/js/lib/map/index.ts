@@ -16,6 +16,7 @@
 
 export type {
   NavFixType,
+  RouteLegKind,
   MapConfig,
   MapCreateOptions,
   MapLayerConfig,
@@ -44,7 +45,6 @@ export { supportsWebGL2 } from "./browser.ts";
 
 export { CASING_COLOR, createRouteWaypoints, LEG_COLORS } from "./route-waypoints.ts";
 export type {
-  RouteLegKind,
   RouteWaypoint,
   RouteWaypointLayer,
   RouteWaypointsOptions,

@@ -8,7 +8,7 @@ import {
   frameToRoute,
   TRAIL_COLOR,
 } from "@airside/lib/map";
-import type { MapConfig, NavFixType, RouteWaypointLayer, Tier0RouteLine } from "@airside/lib/map";
+import type { MapConfig, NavFixType, RouteWaypoint, RouteWaypointLayer, Tier0RouteLine } from "@airside/lib/map";
 import { greatCircle, readout } from "./flights/geo";
 import type { LonLat } from "./flights/geo";
 
@@ -205,7 +205,7 @@ function mountIsland(root: HTMLElement): () => void {
 
     if (fixes.length > 0) {
       const dots = createRouteWaypoints(map, { id: "route-map-fixes" });
-      dots.setData(fixes.map((fix) => ({ lat: fix.lat, lon: fix.lon, ident: fix.ident ?? null, kind: "enroute" as const, type: fix.type ?? null })));
+      dots.setData(fixes.map((fix): RouteWaypoint => ({ lat: fix.lat, lon: fix.lon, ident: fix.ident ?? null, kind: "enroute", type: fix.type ?? null })));
       layers.push(dots);
     }
 
@@ -213,10 +213,10 @@ function mountIsland(root: HTMLElement): () => void {
       id: "route-map-airports",
     });
     airports.setData(
-      [
-        { lat: from[1], lon: from[0], ident: data.from.icao ?? null, kind: "sid" as const, type: "apt" as const },
-        to ? { lat: to[1], lon: to[0], ident: data.to?.icao ?? null, kind: "star" as const, type: "apt" as const } : null,
-      ].filter((airport) => airport !== null),
+      ([
+        { lat: from[1], lon: from[0], ident: data.from.icao ?? null, kind: "sid", type: "apt" },
+        to ? { lat: to[1], lon: to[0], ident: data.to?.icao ?? null, kind: "star", type: "apt" } : null,
+      ] satisfies (RouteWaypoint | null)[]).filter((airport) => airport !== null),
     );
     layers.push(airports);
 

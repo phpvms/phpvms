@@ -80,14 +80,14 @@ export function routeFixes(
       lon: from[0],
       ident: departure?.icao ?? null,
       kind: fixes[0].kind,
-      type: "apt" as const,
+      type: "apt",
     });
   }
 
   const to = pointOf(arrival);
   const last = fixes.at(-1);
   if (to && last && !isSamePlace(last, to)) {
-    fixes.push({ lat: to[1], lon: to[0], ident: arrival?.icao ?? null, kind: last.kind, type: "apt" as const });
+    fixes.push({ lat: to[1], lon: to[0], ident: arrival?.icao ?? null, kind: last.kind, type: "apt" });
   }
 
   return fixes;
@@ -124,9 +124,9 @@ export function routeGeometry({
   return {
     points,
     waypoints: fixes,
-    airports: [
-      from ? { lat: from[1], lon: from[0], ident: departure?.icao ?? null, kind: "sid" as const, type: "apt" as const } : null,
-      to ? { lat: to[1], lon: to[0], ident: arrival?.icao ?? null, kind: "star" as const, type: "apt" as const } : null,
-    ].filter((airport) => airport !== null),
+    airports: ([
+      from ? { lat: from[1], lon: from[0], ident: departure?.icao ?? null, kind: "sid", type: "apt" } : null,
+      to ? { lat: to[1], lon: to[0], ident: arrival?.icao ?? null, kind: "star", type: "apt" } : null,
+    ] satisfies (RouteWaypoint | null)[]).filter((airport) => airport !== null),
   };
 }

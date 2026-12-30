@@ -1,7 +1,7 @@
 import type { FeatureCollection, Point } from "geojson";
 import type { GeoJSONSource, Map as MapLibreMapType } from "maplibre-gl";
 import { addPointIcons, POINT_IMAGE_PREFIX, pointIcon } from "./point-icons.ts";
-import type { NavFixType } from "./types.ts";
+import type { NavFixType, RouteLegKind } from "./types.ts";
 
 /**
  * Planned-route waypoint and airport markers with ident labels — Tier 0 (design.md D13): ordinary
@@ -25,9 +25,7 @@ export const LEG_COLORS = {
   sid: "#34d399",
   enroute: "#e879f9",
   star: "#fbbf24",
-} as const;
-
-export type RouteLegKind = keyof typeof LEG_COLORS;
+} as const satisfies Record<RouteLegKind, string>;
 
 /** ACARS's casing under lines and points. */
 export const CASING_COLOR = "#0b1420";
@@ -61,7 +59,7 @@ let anonymousWaypointCount = 0;
 
 function toFeatureCollection(
   waypoints: RouteWaypoint[],
-): FeatureCollection<Point, { ident: string; kind: string; icon: string }> {
+): FeatureCollection<Point, { ident: string; kind: RouteLegKind; icon: string }> {
   return {
     type: "FeatureCollection",
     features: waypoints.map((waypoint) => ({
