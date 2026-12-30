@@ -13,7 +13,8 @@
         @if (session('status'))
           <div class="alert alert-success" role="status">{{ session('status') }}</div>
         @endif
-        <form method="post" action="{{ url('/login') }}" class="form" @if ($passkeysEnabled) data-passkey-autofill data-remember="#remember" data-options-url="{{ route('passkey.login-options') }}" data-submit-url="{{ route('passkey.login') }}" data-error-message="@lang('security.passkeys.failed')" @endif>
+        {{-- A second POST finds the return address used up. pageshow: Back restores this page as it was left. --}}
+        <form method="post" action="{{ url('/login') }}" onsubmit="if (this.sent) return false; this.sent = true; window.addEventListener('pageshow', () => this.sent = false, { once: true })" class="form" @if ($passkeysEnabled) data-passkey-autofill data-remember="#remember" data-options-url="{{ route('passkey.login-options') }}" data-submit-url="{{ route('passkey.login') }}" data-error-message="@lang('security.passkeys.failed')" @endif>
           @csrf
           <div class="mb-3">
             <label for="email" class="form-label">@lang('common.email') @lang('common.or') @lang('common.pilot_id')</label>

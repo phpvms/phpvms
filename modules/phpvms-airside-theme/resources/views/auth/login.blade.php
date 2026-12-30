@@ -6,7 +6,8 @@
             <x-ts-alert color="green" light shadowless role="status">{{ session('status') }}</x-ts-alert>
         @endif
 
-        <form method="post" action="{{ url('/login') }}" class="grid gap-4" @if ($passkeysEnabled) data-passkey-autofill data-remember="#remember" data-options-url="{{ route('passkey.login-options') }}" data-submit-url="{{ route('passkey.login') }}" data-error-message="{{ __('security.passkeys.failed') }}" @endif>
+        {{-- A second POST finds the return address used up. pageshow: Back restores this page as it was left. --}}
+        <form method="post" action="{{ url('/login') }}" onsubmit="if (this.sent) return false; this.sent = true; window.addEventListener('pageshow', () => this.sent = false, { once: true })" class="grid gap-4" @if ($passkeysEnabled) data-passkey-autofill data-remember="#remember" data-options-url="{{ route('passkey.login-options') }}" data-submit-url="{{ route('passkey.login') }}" data-error-message="{{ __('security.passkeys.failed') }}" @endif>
             @csrf
 
             <div class="grid gap-1">
