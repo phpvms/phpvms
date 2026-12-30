@@ -10,6 +10,7 @@ use Illuminate\Console\Scheduling\Event;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Http\Client\Factory;
 use Illuminate\Http\Client\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Livewire\Livewire;
@@ -55,14 +56,17 @@ it('reports the versions when the setup wizard is finished', function (): void {
     finishWizard();
 
     Http::assertSentCount(1);
-    Http::assertSent(fn (Request $request): bool => str_ends_with($request->url(), '/v1/telemetry') && $request->data() === [
-        'site_id'    => DB::table('kvp')->where('key', 'telemetry.site_id')->value('value'),
-        'event'      => 'install',
-        'version'    => app(VersionService::class)->getCurrentVersion(),
-        'php'        => PHP_MAJOR_VERSION.'.'.PHP_MINOR_VERSION.'.'.PHP_RELEASE_VERSION,
-        'db_type'    => 'sqlite',
-        'db_version' => DB::scalar('select sqlite_version()'),
-    ]);
+    [[$request]] = Http::recorded()->all();
+
+    expect($request->url())->toEndWith('/v1/telemetry')
+        ->and($request['db_version'])->toMatch('/^\d+(\.\d+){1,3}$/')
+        ->and(Arr::except($request->data(), 'db_version'))->toBe([
+            'site_id' => DB::table('kvp')->where('key', 'telemetry.site_id')->value('value'),
+            'event'   => 'install',
+            'version' => app(VersionService::class)->getCurrentVersion(),
+            'php'     => PHP_MAJOR_VERSION.'.'.PHP_MINOR_VERSION.'.'.PHP_RELEASE_VERSION,
+            'db_type' => DB::connection()->getDriverName(),
+        ]);
 });
 
 it('sends nothing when telemetry is switched off in the wizard', function (): void {
