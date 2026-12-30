@@ -1,6 +1,6 @@
 import type { FeatureCollection, LineString } from "geojson";
 import type { GeoJSONSource, Map as MapLibreMapType } from "maplibre-gl";
-import { tokenColor } from "./css-color.ts";
+import { tokenColor, tokenNumber } from "./css-color.ts";
 import type { RoutePoint } from "./types.ts";
 
 /**
@@ -36,7 +36,6 @@ export type Tier0RouteLine = {
   dispose(): void;
 };
 
-const DEFAULT_WIDTH_PX = 3;
 let anonymousTier0Count = 0;
 
 export type PhaseRun<T extends { phase?: string }> = { phase: string | undefined; points: T[] };
@@ -109,8 +108,8 @@ export function createTier0RouteLine(
     source: sourceId,
     layout: { "line-join": "round", "line-cap": "round" },
     paint: {
-      "line-width": options.lineWidthPx ?? DEFAULT_WIDTH_PX,
-      "line-opacity": options.opacity ?? 0.9,
+      "line-width": options.lineWidthPx ?? tokenNumber("--vms-map-line-width", 3),
+      "line-opacity": options.opacity ?? tokenNumber("--vms-map-line-opacity", 0.9),
       // `as never`: maplibre's expression type is a large recursive union that a plain array
       // literal never satisfies structurally, even though it is the documented runtime form.
       "line-color": lineColorExpression(phaseColors, defaultColor) as never,
@@ -137,10 +136,10 @@ export function createPlannedRouteLine(
   const casing = createTier0RouteLine(map, {
     id: `${options.id}-casing`,
     defaultColor: tokenColor("--vms-map-casing"),
-    lineWidthPx: 5,
-    opacity: 0.55,
+    lineWidthPx: tokenNumber("--vms-map-casing-width", 5),
+    opacity: tokenNumber("--vms-map-casing-opacity", 0.55),
   });
-  const line = createTier0RouteLine(map, { ...options, lineWidthPx: 2 });
+  const line = createTier0RouteLine(map, { ...options, lineWidthPx: tokenNumber("--vms-map-planned-width", 2) });
 
   return {
     setData(points) {

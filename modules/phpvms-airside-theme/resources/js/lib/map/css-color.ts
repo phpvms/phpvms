@@ -16,3 +16,10 @@ export function tokenColor(token: string, fallback = "#000000"): string {
 
   return `rgb(${red}, ${green}, ${blue})`;
 }
+
+/** A unitless CSS number token, for maplibre paint values that CSS cannot reach. */
+export function tokenNumber(token: string, fallback: number): number {
+  const value = Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue(token));
+
+  return Number.isNaN(value) ? fallback : value;
+}

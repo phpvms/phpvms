@@ -44,7 +44,7 @@ export type { FallbackRouteSummary } from "./fallback.ts";
 export { supportsWebGL2 } from "./browser.ts";
 
 export { createRouteWaypoints, legColors } from "./route-waypoints.ts";
-export { tokenColor } from "./css-color.ts";
+export { tokenColor, tokenNumber } from "./css-color.ts";
 export type {
   RouteWaypoint,
   RouteWaypointLayer,

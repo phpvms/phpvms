@@ -35,6 +35,12 @@
         --vms-map-casing: var(--color-dark-950);
         --vms-map-label: var(--color-dark-950);
         --vms-map-label-halo: var(--color-white);
+        --vms-map-line-width: 3;
+        --vms-map-line-opacity: 0.9;
+        --vms-map-planned-width: 2;
+        --vms-map-casing-width: 5;
+        --vms-map-casing-opacity: 0.55;
+        --vms-map-direct-opacity: 0.55;
     }
 
     .dark {
