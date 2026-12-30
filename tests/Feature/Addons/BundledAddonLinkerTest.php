@@ -57,9 +57,12 @@ it('replaces a same-version copy that does not hold the files of the release', f
     linkerAddon($this->source.'/shipped', '1.0.0');
     app(BundledAddonLinker::class)->link();
     File::put($this->source.'/shipped/added.blade.php', 'new in this release');
+    // Older than a view Blade compiled from the replaced copy.
+    touch($this->source.'/shipped/added.blade.php', $old = time() - 86400);
 
     expect(app(BundledAddonLinker::class)->link())->toBe(['shipped' => BundledAddonLinker::REPLACED])
         ->and(File::get($this->root.'/shipped/added.blade.php'))->toBe('new in this release')
+        ->and(filemtime($this->root.'/shipped/added.blade.php'))->toBeGreaterThan($old)
         ->and(app(BundledAddonLinker::class)->link())->toBe(['shipped' => BundledAddonLinker::KEPT]);
 });
 
