@@ -143,6 +143,12 @@ class SimBriefController
             return redirect(route('frontend.simbrief.briefing', [$simbrief->id]));
         }
 
+        if (!$this->bidService->eligibleAircraftQuery($flight, $user)->whereKey($aircraft_id)->exists()) {
+            flash()->error(__('bids.aircraft_ineligible'));
+
+            return redirect(route('frontend.flights.index'));
+        }
+
         // SimBrief profile does not exists and everything else is ok
         // Select aircraft which will be used for calculations and details
         /** @var Aircraft $aircraft */
