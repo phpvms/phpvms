@@ -41,22 +41,22 @@ final class ScopeRepository extends PassportScopeRepository
         // wildcard handling.
         $scopes = parent::finalizeScopes($scopes, $grantType, $clientEntity, $userIdentifier, $authCodeId);
 
-        $apiScopes = app(PermissionRegistry::class)->apiScopes();
-
         // No user (e.g. client_credentials): no per-user API scopes to grant.
         $user = $userIdentifier === null ? null : User::find($userIdentifier);
 
         return array_values(array_filter(
             $scopes,
-            function (ScopeEntityInterface $scope) use ($apiScopes, $user): bool {
-                $id = $scope->getIdentifier();
-
-                if (!in_array($id, $apiScopes, true)) {
-                    return true; // legacy ApiScope / non-API scope → leave as Passport finalized it
-                }
-
-                return $user !== null && $user->can($id);
-            }
+            fn (ScopeEntityInterface $scope): bool => self::userMayHold($user, $scope->getIdentifier())
         ));
+    }
+
+    /**
+     * The per-user rule, shared with the consent screens. A scope outside the
+     * registry (the legacy `ApiScope` catalog) always passes.
+     */
+    public static function userMayHold(?User $user, string $scope): bool
+    {
+        return !in_array($scope, app(PermissionRegistry::class)->apiScopes(), true)
+            || ($user instanceof User && $user->can($scope));
     }
 }
