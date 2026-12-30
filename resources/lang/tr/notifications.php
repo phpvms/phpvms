@@ -134,6 +134,18 @@ return [
             'state'   => 'Durum: :state',
             'subject' => 'Yeni bir kullanıcı kaydoldu',
         ],
+        'admin_user_leave' => [
+            'title'            => 'Bir pilot izinde',
+            'pilot'            => 'Pilot: :pilot',
+            'last_pirep'       => 'Son PIREP: :date',
+            'no_pirep'         => 'Henüz PIREP yok',
+            'last_login'       => 'Son giriş: :date',
+            'never_signed_in'  => 'Hiç giriş yapmadı',
+            'view_pilot'       => 'Pilotu görüntüle',
+            'subject'          => 'Bir pilot izinli olarak işaretlendi',
+            'returned_title'   => 'Bir pilot izinden döndü',
+            'returned_subject' => 'Bir pilot izinden döndü',
+        ],
     ],
     'email_failure' => [
         'title'          => 'E-posta teslimi başarısız',

@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Airports\Schemas;
 
 use App\Filament\Resources\Airports\Actions\LookupAction;
+use App\Models\Airline;
 use App\Support\Countries;
 use App\Support\Timezonelist;
 use Filafly\Icons\Phosphor\Enums\Phosphor;
@@ -13,6 +14,7 @@ use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
@@ -35,6 +37,7 @@ class AirportForm
                         self::locationName(),
                         self::region(),
                         self::hub(),
+                        self::airlines()->relationship('airlines', 'name'),
                         self::notes(),
                     ])
                     ->aside()
@@ -95,6 +98,8 @@ class AirportForm
                     self::fuelMogasCost(),
                     self::notes()->columnSpan(4),
                     self::hub(),
+                    // The drawer has no record: ListAirports::saveAirports() saves these.
+                    self::airlines()->options(fn (): array => Airline::selectList(onlyActive: false, orderBy: 'name')),
                 ])
                 ->columnSpanFull()
                 ->columns(4),
@@ -254,6 +259,20 @@ class AirportForm
             ->offIcon(Phosphor::XLight)
             ->offColor('danger')
             ->onIcon(Phosphor::CheckLight)
-            ->onColor('success');
+            ->onColor('success')
+            ->live();
+    }
+
+    private static function airlines(): Select
+    {
+        return Select::make('airlines')
+            ->label(__('airports.hub_airlines'))
+            ->helperText(__('airports.hub_airlines_helper'))
+            ->multiple()
+            ->searchable()
+            ->preload()
+            ->native(false)
+            ->columnSpanFull()
+            ->visible(fn (Get $get): bool => (bool) $get('hub'));
     }
 }

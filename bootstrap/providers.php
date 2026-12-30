@@ -13,6 +13,7 @@ use App\Features\Flights\FlightsServiceProvider;
 use App\Features\Hooks\HooksServiceProvider;
 use App\Features\Inbox\InboxServiceProvider;
 use App\Features\Ofp\OfpServiceProvider;
+use App\Features\PilotLeave\PilotLeaveServiceProvider;
 use App\Features\Pireps\PirepsServiceProvider;
 use App\Features\Profile\ProfileServiceProvider;
 use App\Features\Reactions\ReactionsServiceProvider;
@@ -75,6 +76,7 @@ return [
     ProfileServiceProvider::class,
     DashboardServiceProvider::class,
     EmailServiceProvider::class,
+    PilotLeaveServiceProvider::class,
     PirepsServiceProvider::class,
     OfpServiceProvider::class,
     ShellServiceProvider::class,

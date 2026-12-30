@@ -76,3 +76,90 @@ describe("renderLiveMap", () => {
     expect(result).toBeUndefined();
   });
 });
+
+// Last in the file: `vi.doMock` outlives `resetModules`.
+describe("renderLiveMap opening camera", () => {
+  async function mount(initial: { pirepId: string; lat: number; lon: number }[]) {
+    const fitBounds = vi.fn();
+    let userMoves = () => {};
+    const jumpTo = vi.fn();
+    let zoom = 1;
+    const map = {
+      fitBounds,
+      jumpTo,
+      getZoom: () => zoom,
+      on: (event: string, handler: (e: object) => void) => {
+        if (event === "movestart") userMoves = () => handler({ originalEvent: {} });
+      },
+      off: vi.fn(),
+    };
+    vi.doMock("../base-map.ts", () => ({
+      createMap: async () => ({ ok: true, map, destroy: vi.fn() }),
+      whenLoaded: async () => {},
+    }));
+    const setData = vi.fn();
+    vi.doMock("../live-markers.ts", () => ({
+      createLiveFlightMarkers: () => ({ setData, dispose: vi.fn() }),
+    }));
+    const { renderLiveMap } = await import("./imperative.ts");
+    const el = document.createElement("div");
+    const handle = await renderLiveMap(el, { config, theme: "light", flights: initial, zoom: 5 });
+
+    return {
+      handle: handle!,
+      fitBounds,
+      jumpTo,
+      setData,
+      setZoom: (z: number) => (zoom = z),
+      userMoves: () => userMoves(),
+    };
+  }
+
+  const flight = { pirepId: "a", lat: 47.6, lon: -122 };
+
+  it("opens on the flights and does not move the camera on later polls", async () => {
+    const { handle, fitBounds } = await mount([flight]);
+    handle.setFlights([{ ...flight, lat: 48 }]);
+
+    expect(fitBounds).toHaveBeenCalledTimes(1);
+    expect(fitBounds.mock.calls[0][1].maxZoom).toBe(5);
+  });
+
+  it("frames the first flights to appear on a map that opened empty", async () => {
+    const { handle, fitBounds } = await mount([]);
+    expect(fitBounds).not.toHaveBeenCalled();
+    handle.setFlights([flight]);
+
+    expect(fitBounds).toHaveBeenCalledTimes(1);
+  });
+
+  it("leaves the camera alone once the user has moved an empty map", async () => {
+    const { handle, fitBounds, userMoves } = await mount([]);
+    userMoves();
+    handle.setFlights([flight]);
+
+    expect(fitBounds).not.toHaveBeenCalled();
+  });
+
+  it("centres on the chosen flight without zooming out a closer view", async () => {
+    const { handle, jumpTo, setZoom } = await mount([flight]);
+
+    expect(handle.focus("a")).toBe(true);
+    expect(jumpTo).toHaveBeenLastCalledWith({ center: [-122, 47.6], zoom: 5 });
+    setZoom(9);
+    handle.focus("a");
+    expect(jumpTo).toHaveBeenLastCalledWith({ center: [-122, 47.6], zoom: 9 });
+    expect(handle.focus("gone")).toBe(false);
+    expect(jumpTo).toHaveBeenCalledTimes(2);
+  });
+
+  it("ignores a late poll or click once the map is destroyed", async () => {
+    const { handle, setData, jumpTo } = await mount([flight]);
+    handle.destroy();
+    handle.setFlights([flight]);
+
+    expect(handle.focus("a")).toBe(false);
+    expect(setData).toHaveBeenCalledTimes(1);
+    expect(jumpTo).not.toHaveBeenCalled();
+  });
+});

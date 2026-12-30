@@ -38,10 +38,9 @@ class LiveMapController extends Controller
      * deliberately (seven's live map widget already reads the same key —
      * `App\Widgets\LiveMap::__invoke()` — and overriding it silently here
      * would contradict that). Falling back to the first hub airport when the
-     * setting is absent: there is no per-airline hub in this schema
-     * (`airports.hub` is a single global boolean; `hub_id` on `aircraft`/
-     * `subfleets` is unrelated), so "the airline's hub" resolves to the
-     * first airport with `hub = true`. `null` when neither resolves — the
+     * setting is absent: the map covers every airline, so the links in
+     * `airline_hub` do not matter here and "the airline's hub" resolves to
+     * the first airport with `hub = true`. `null` when neither resolves — the
      * client falls back to the package's own default centre.
      *
      * @return array{lat: float, lon: float}|null

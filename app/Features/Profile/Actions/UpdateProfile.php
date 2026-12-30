@@ -8,6 +8,7 @@ use App\Events\ProfileUpdated;
 use App\Models\User;
 use App\Models\UserField;
 use App\Models\UserFieldValue;
+use App\Rules\AvailableHomeAirport;
 use App\Support\Countries;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
@@ -34,9 +35,10 @@ final readonly class UpdateProfile
     /**
      * Validation rules for the profile form, including the required custom fields.
      *
+     * @param  mixed                $airlineId the airline in the submitted form, which the home airport must fit
      * @return array<string, mixed>
      */
-    public static function rules(User $user): array
+    public static function rules(User $user, mixed $airlineId = null): array
     {
         $rules = [
             // Not asked of a pilot with no password yet (single sign-on only): there is nothing to prove.
@@ -50,7 +52,7 @@ final readonly class UpdateProfile
             'simbrief_username' => 'nullable|string',
             'country'           => ['nullable', 'string', Countries::rule($user->country)],
             'timezone'          => 'nullable|string',
-            'home_airport_id'   => 'nullable|exists:airports,id',
+            'home_airport_id'   => ['bail', 'nullable', 'exists:airports,id', new AvailableHomeAirport($airlineId, $user)],
             'opt_in'            => 'boolean',
         ];
 

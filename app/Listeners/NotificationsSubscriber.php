@@ -14,7 +14,7 @@ use App\Events\PirepRejected;
 use App\Events\PirepStatusChange;
 use App\Events\UserStateChanged;
 use App\Events\UserStatsChanged;
-use App\Models\Role;
+use App\Features\Email\Actions\NotifyAdmins;
 use App\Models\User;
 use App\Notifications\Messages;
 use App\Notifications\Messages\AdminUserRegistered;
@@ -28,7 +28,6 @@ use App\Notifications\Notifiables\StaffBroadcast;
 use App\Services\CronService;
 use App\Services\EmailFailureReporter;
 use Illuminate\Auth\Events\Verified;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
@@ -48,22 +47,7 @@ class NotificationsSubscriber
      */
     protected function notifyAdmins(\App\Contracts\Notification $notification): void
     {
-        $admin_users = User::whereHas('roles', function (Builder $query): void {
-            $query->where('name', Role::superAdminName());
-        })->get();
-
-        foreach ($admin_users as $user) {
-            if (empty($user->email)) {
-                continue;
-            }
-
-            try {
-                // $this->notifyUser($user, $notification);
-                Notification::send([$user], $notification);
-            } catch (Throwable $exception) {
-                $this->emailFailureReporter->report($exception, $user->email);
-            }
-        }
+        app(NotifyAdmins::class)->handle($notification);
     }
 
     protected function notifyUser(User $user, \App\Contracts\Notification $notification): void

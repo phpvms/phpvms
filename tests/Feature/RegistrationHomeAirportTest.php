@@ -83,3 +83,38 @@ test('an invite typed with capitals still registers its pilot', function (): voi
 
     expect(User::where('email', 'invited@phpvms.net')->exists())->toBeTrue();
 });
+
+test('registration starts with the only hub of the first airline', function (): void {
+    useAirside();
+    $this->withoutVite();
+    $hub = Airport::factory()->create(['hub' => true]);
+    $hub->airlines()->attach(array_key_first(Airline::selectList()));
+
+    $this->get('/register')->assertViewHas('home_airport', null);
+
+    updateSetting('operations.home_hubs_only', true);
+    $this->get('/register')
+        ->assertViewHas('home_airport', ['value' => $hub->id, 'label' => $hub->description])
+        ->assertSee('airline-changed');
+
+    $chosen = Airport::factory()->create();
+    $this->withSession(['_old_input' => ['home_airport_id' => $chosen->id]])
+        ->get('/register')
+        ->assertViewHas('home_airport', ['value' => $chosen->id, 'label' => $chosen->description]);
+});
+
+test('the seven form keeps the airline and home of a failed submit', function (): void {
+    updateSetting('general.theme', 'seven');
+    updateSetting('operations.home_hubs_only', true);
+    $airline = Airline::factory()->create(['name' => 'Second Air']);
+    $home = Airport::factory()->create(['hub' => true]);
+
+    $html = $this->withSession(['_old_input' => ['airline_id' => (string) $airline->id, 'home_airport_id' => $home->id]])
+        ->get('/register')
+        ->assertOk()
+        ->assertSee('data-airline-select="#airline_id"', false)
+        ->getContent();
+
+    expect($html)->toMatch('/<option value="'.$airline->id.'"\s+selected/')
+        ->toContain('<option value="'.$home->id.'">');
+});

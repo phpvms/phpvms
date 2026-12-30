@@ -13,9 +13,10 @@ use Override;
  *
  * Drives the L1 capacity hint in the client (existing flight count vs the
  * batch the user is composing) plus the form's "hub airports" affordance
- * that pre-fills origin pickers. home_airport is null in v1 — phpvms has no
- * airline-level home concept, only subfleet-level `hub_id`; the field stays
- * in the wire shape so the client doesn't have to feature-detect.
+ * that pre-fills origin pickers. Those are the subfleets' `hub_id`s, where the
+ * aircraft are based, not the hubs pilots may choose (`Airline::hubs()`).
+ * home_airport is null in v1 — phpvms has no single home per airline; the
+ * field stays in the wire shape so the client doesn't have to feature-detect.
  *
  * The resource's $this->resource is the plain associative array assembled
  * by the controller (no Eloquent model wraps these aggregates).

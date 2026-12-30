@@ -162,7 +162,7 @@ class ProfileEditForm extends Form
     {
         $rules = [];
 
-        foreach (UpdateProfile::rules($user) as $key => $rule) {
+        foreach (UpdateProfile::rules($user, $this->airline_id) as $key => $rule) {
             $rules[str_starts_with($key, 'field_') ? 'fields.'.$key : $key] = $rule;
         }
 

@@ -4,14 +4,17 @@ namespace App\Models;
 
 use App\Contracts\Model;
 use App\Enums\JournalType;
+use App\Observers\AirlineObserver;
 use App\Traits\FilesTrait;
 use App\Traits\JournalTrait;
 use Database\Factories\AirlineFactory;
+use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Database\Eloquent\Relations\HasOne;
@@ -52,6 +55,8 @@ use Spatie\Activitylog\Traits\LogsActivity;
  * @property-read int|null $files_count
  * @property-read Collection<int, Flight> $flights
  * @property-read int|null $flights_count
+ * @property-read Collection<int, Airport> $hubs
+ * @property-read int|null $hubs_count
  * @property-read Journal|null $journal
  * @property-read Collection<int, Pirep> $pireps
  * @property-read int|null $pireps_count
@@ -86,6 +91,7 @@ use Spatie\Activitylog\Traits\LogsActivity;
  *
  * @mixin \Eloquent
  */
+#[ObservedBy(AirlineObserver::class)]
 class Airline extends Model
 {
     use FilesTrait;
@@ -295,6 +301,26 @@ class Airline extends Model
     public function pireps(): HasMany
     {
         return $this->HasMany(Pirep::class, 'airline_id', 'id');
+    }
+
+    /**
+     * The hubs reserved for this airline and any others they are linked to.
+     *
+     * @return BelongsToMany<Airport, $this>
+     */
+    public function hubs(): BelongsToMany
+    {
+        return $this->belongsToMany(Airport::class, 'airline_hub', 'airline_id', 'airport_id');
+    }
+
+    /**
+     * Set the hubs, keeping links to deleted ones for when they are restored.
+     *
+     * @param iterable<array-key, string> $airportIds
+     */
+    public function syncHubs(iterable $airportIds): void
+    {
+        $this->hubs()->sync($this->hubs()->onlyTrashed()->pluck('airports.id')->merge($airportIds));
     }
 
     public function users(): HasMany

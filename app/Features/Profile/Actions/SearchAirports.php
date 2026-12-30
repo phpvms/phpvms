@@ -22,7 +22,7 @@ final class SearchAirports
     /**
      * @return list<array{value: string, label: string}> airport id and "ICAO - name"
      */
-    public function handle(string $term, bool $hubsOnly = false, int $limit = 20): array
+    public function handle(string $term, bool $hubsOnly = false, int $limit = 20, int|string|null $airlineId = null): array
     {
         $term = trim($term);
 
@@ -33,7 +33,7 @@ final class SearchAirports
         $request = SearchAirportsRequest::create(
             app(UrlGenerator::class)->to('/api/airports/search'),
             'GET',
-            array_filter(['search' => $term, 'limit' => $limit, 'hubs' => $hubsOnly ? '1' : null]),
+            array_filter(['search' => $term, 'limit' => $limit, 'hubs' => $hubsOnly ? '1' : null, 'airline_id' => $airlineId]),
         );
         $request->setContainer(app())->setRedirector(app('redirect'));
         $request->validateResolved();

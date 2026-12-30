@@ -16,6 +16,7 @@
   label, id, url (GET, Laravel paginated resource), params (extra query), valueField, labelField, perPage (sent as
   `limit`), placeholder, initial (['value' =>, 'label' =>] for the selected option).
   It is a real <select>, so a plain form POST carries the value. Other attributes go on the <select>; class on the wrapper.
+  changeParams({ … }) in this scope searches with other params and drops a choice that is no longer an option.
   The behaviour is airside's infiniteSelect (resources/js/airside/infinite-select.ts).
 --}}
 @php
