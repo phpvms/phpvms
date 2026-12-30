@@ -188,7 +188,7 @@ class Aircraft extends Model
     public function active(): Attribute
     {
         return Attribute::make(
-            get: fn (mixed $_, array $attr): bool => $attr['status'] === AircraftStatus::ACTIVE
+            get: fn (mixed $_, array $attr): bool => $attr['status'] === AircraftStatus::ACTIVE->value
         );
     }
 
