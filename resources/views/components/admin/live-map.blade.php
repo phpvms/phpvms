@@ -40,8 +40,13 @@
 
             this.handle.setFlights(await window.phpvms.map.fetch_live_flights());
         },
-        focus(pirepId) {
-            if (!this.handle?.focus(pirepId)) return;
+        async focus(pirepId) {
+            // The table polls more often than the map, so a new flight can have a row before a marker.
+            if (!this.handle?.focus(pirepId)) {
+                await this.poll();
+
+                if (!this.handle?.focus(pirepId)) return;
+            }
 
             // Open the section if it is collapsed, then bring the map into view.
             this.$dispatch('expand');
