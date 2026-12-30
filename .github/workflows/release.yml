@@ -47,6 +47,10 @@ jobs:
         with:
           fetch-depth: 0
 
+      # Sites keep a copy of each bundled addon. A higher version tells them and the registry it changed.
+      - name: Require new versions for changed bundled addons
+        run: bash .github/scripts/check-addon-versions.sh
+
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v7
         with:

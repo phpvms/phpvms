@@ -22,9 +22,10 @@ return [
     ],
 
     // Addons that ship with phpvms. `phpvms:addons-link-bundled` copies each
-    // modules/<name> into the addon root, and replaces the copy when a release
-    // ships a newer version. Local and demo link it instead. Discovery skips these names in modules/, so each
-    // loads once, via its copy.
+    // modules/<name> into the addon root, and replaces the copy when its files
+    // differ from the release, unless the copy is a newer version. Local and demo
+    // link it instead. Discovery skips these names in modules/, so each loads
+    // once, via its copy.
     'bundled' => [
         'phpvms-addon-manager',
         'phpvms-airside-theme',
