@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 64 64">
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 64 64" color="#0d6da7">
   <!-- AIRCRAFT_HALF_OUTLINE from acars flat-aircraft.ts, mirrored. The stroke sits under the fill, so 3 units show. -->
   <path d="M32 2.56 35.52 7.68 36.16 23.04 60.8 38.4V43.52L36.16 37.12 35.2 51.2 43.52 57.6V60.8L33.28 58.88H30.72L20.48 60.8V57.6L28.8 51.2 27.84 37.12 3.2 43.52V38.4L27.84 23.04 28.48 7.68Z"
-        fill="#0d6da7" stroke="#ffffff" stroke-width="6" stroke-linejoin="round" paint-order="stroke"/>
+        fill="currentColor" stroke="#ffffff" stroke-width="6" stroke-linejoin="round" paint-order="stroke"/>
 </svg>

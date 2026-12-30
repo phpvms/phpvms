@@ -46,6 +46,16 @@ function toFeatureCollection(
   };
 }
 
+/** The aircraft file with its CSS `color` set: an image cannot see the page's styles or variables. */
+function aircraftImage(color: string | undefined): string {
+  if (!color) return aircraftSvg;
+
+  const svg = new DOMParser().parseFromString(aircraftSvg, "image/svg+xml").documentElement as unknown as SVGSVGElement;
+  svg.style.color = color;
+
+  return new XMLSerializer().serializeToString(svg);
+}
+
 export function createLiveFlightMarkers(
   map: MapLibreMapType,
   options: LiveFlightMarkersOptions = {},
@@ -72,9 +82,8 @@ export function createLiveFlightMarkers(
   });
 
   // A half-decoded image registers as a zero-sized icon, so add it only after decode().
-  const svg = options.color ? aircraftSvg.replace(/fill="[^"]*"/, `fill="${options.color}"`) : aircraftSvg;
   const icon = new Image(ICON_SIZE_PX * PIXEL_RATIO, ICON_SIZE_PX * PIXEL_RATIO);
-  icon.src = `data:image/svg+xml,${encodeURIComponent(svg)}`;
+  icon.src = `data:image/svg+xml,${encodeURIComponent(aircraftImage(options.color))}`;
   icon
     .decode()
     .then(() => {
