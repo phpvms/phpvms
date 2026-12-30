@@ -28,6 +28,8 @@ it('shows the user code and gives a working token after the pilot confirms', fun
         ->assertRedirect(route('passport.device'))
         ->assertSessionHas('status', 'authorization-approved');
 
+    $this->get(route('passport.device'))->assertSeeText(__('oauth.device_approved_title'));
+
     $token = $this->postJson('/oauth/token', [
         'grant_type'  => 'urn:ietf:params:oauth:grant-type:device_code',
         'client_id'   => $this->clientId,
@@ -37,6 +39,22 @@ it('shows the user code and gives a working token after the pilot confirms', fun
     app('auth')->forgetGuards();
 
     $this->withToken($token)->getJson('/api/user')->assertOk()->assertJsonPath('data.id', $pilot->id);
+});
+
+it('gives no token after the pilot cancels', function (): void {
+    $this->actingAs(User::factory()->create())
+        ->get('/oauth/device/authorize?user_code='.$this->device['user_code'])
+        ->assertOk();
+
+    $this->followingRedirects()
+        ->delete('/oauth/device/authorize', ['auth_token' => session('authToken')])
+        ->assertSeeText(__('oauth.device_denied_title'));
+
+    $this->postJson('/oauth/token', [
+        'grant_type'  => 'urn:ietf:params:oauth:grant-type:device_code',
+        'client_id'   => $this->clientId,
+        'device_code' => $this->device['device_code'],
+    ])->assertUnauthorized()->assertJsonPath('error', 'access_denied');
 });
 
 it('brings a signed-out pilot back to the same code after the login', function (): void {
