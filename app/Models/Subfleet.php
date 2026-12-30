@@ -148,6 +148,17 @@ class Subfleet extends Model
         );
     }
 
+    /**
+     * The flight types this subfleet is limited to, null when it may fly all of them.
+     * The admin form saves an empty selection as `[]`, not null.
+     *
+     * @return \Illuminate\Support\Collection<int, FlightType>|null
+     */
+    public function restrictedRouteTypes(): ?\Illuminate\Support\Collection
+    {
+        return $this->route_types?->isNotEmpty() ? $this->route_types : null;
+    }
+
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()

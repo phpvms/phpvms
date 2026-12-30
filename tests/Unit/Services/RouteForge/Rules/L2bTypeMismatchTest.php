@@ -53,6 +53,14 @@ it('does not fire when at least one selected subfleet has NULL route_types (unre
     )))->toBe([]);
 });
 
+it('does not fire when a selected subfleet has an empty route_types list', function (): void {
+    expect(new L2bTypeMismatch()->check(RF::ctx(
+        rows: [RF::row()],
+        selectedSubfleets: new Collection([l2bSubfleet([])]),
+        flightType: FlightType::CHARTER_CARGO_MAIL,
+    )))->toBe([]);
+});
+
 it('does not fire when the batch flight_type is contained in any selected subfleet', function (): void {
     $subfleets = new Collection([
         l2bSubfleet([FlightType::SCHED_PAX, FlightType::CHARTER_CARGO_MAIL]),

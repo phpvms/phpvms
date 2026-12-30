@@ -16,8 +16,8 @@ use Illuminate\Support\Collection;
  * L2b — Flight type vs subfleet route_types mismatch.
  *
  * Fires when the batch's single batch-wide flight_type is not contained in any
- * selected subfleet's `route_types` set. Subfleets with `route_types = NULL`
- * are treated as unrestricted (always compatible). The rule trigger is
+ * selected subfleet's `route_types` set. Subfleets with a NULL or empty
+ * `route_types` are unrestricted (always compatible). The rule trigger is
  * batch-wide but the spec requires per-row attachment, so we emit one issue
  * per row when the check fails.
  */
@@ -66,11 +66,9 @@ final class L2bTypeMismatch implements LintRule
 
     private function subfleetCovers(Subfleet $subfleet, FlightType $type): bool
     {
-        /** @var Collection<int, FlightType>|null $routeTypes */
-        $routeTypes = $subfleet->route_types;
+        $routeTypes = $subfleet->restrictedRouteTypes();
 
-        // NULL route_types = unrestricted = always compatible.
-        if ($routeTypes === null) {
+        if (!$routeTypes instanceof Collection) {
             return true;
         }
 

@@ -38,7 +38,7 @@ final class RouteForgeSubfleetResource extends Resource
             'type'           => $subfleet->type,
             'cruise_speed'   => $subfleet->cruise_speed,
             'max_range_nm'   => $subfleet->max_range_nm,
-            'route_types'    => $subfleet->route_types?->map(fn (FlightType $t): string => $t->value)->values()->all(),
+            'route_types'    => $subfleet->restrictedRouteTypes()?->map(fn (FlightType $t): string => $t->value)->values()->all(),
             'aircraft_count' => (int) ($subfleet->aircraft_count ?? $subfleet->aircraft->count()),
         ];
     }
