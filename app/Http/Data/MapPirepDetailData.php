@@ -64,7 +64,7 @@ final class MapPirepDetailData extends Data
         ?int $plannedFallbackAltitudeFt = null,
     ): self {
         $phase = MapLiveFlightData::resolvePhase($p);
-        // Only a flight on the live map has a row; its in-flight figures are there.
+        // Only a flight on the live map has a row; its flown distance is there.
         $position = $p->position;
 
         return new self(
@@ -97,8 +97,8 @@ final class MapPirepDetailData extends Data
             blockOffTime: $p->block_off_time?->toIso8601String(),
             blockOnTime: $p->block_on_time?->toIso8601String(),
             plannedFlightTime: $p->planned_flight_time,
-            flightTime: $position->flight_time ?? $p->flight_time,
-            fuelUsed: self::fuelLabel($position->fuel_used ?? $p->fuel_used),
+            flightTime: $p->flight_time,
+            fuelUsed: self::fuelLabel($p->fuel_used),
             blockFuel: self::fuelLabel($p->block_fuel),
             distance: PirepListItemData::distanceLabel($position->distance ?? $p->distance),
             plannedDistance: PirepListItemData::distanceLabel($p->planned_distance),

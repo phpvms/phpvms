@@ -85,7 +85,7 @@ function mountIsland(root: HTMLElement): () => void {
     airports.setData(geometry.airports);
 
     layers.push(line, waypoints, airports);
-    frameToRoute(map, geometry.points, { pitch: 30 });
+    frameToRoute(map, geometry.points, { pitch: 30, maxZoom: 11 });
   })();
 
   return () => {

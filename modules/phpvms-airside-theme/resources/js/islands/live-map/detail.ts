@@ -137,6 +137,13 @@ export function createDetailOverlay(
       body.style.visibility = swapping ? "hidden" : "";
     }
 
+    // The selection's own link, so it never opens the flight shown before it.
+    const href = pirepHref(pirepUrl, state.selected);
+
+    if (link instanceof HTMLAnchorElement && href) {
+      link.href = href;
+    }
+
     const detail = state.detail;
 
     if (!detail) {
@@ -203,12 +210,6 @@ export function createDetailOverlay(
 
       el.dataset.state = current < 0 ? "todo" : index < current ? "done" : index === current ? "current" : "todo";
     });
-
-    const href = pirepHref(pirepUrl, detail.pirepId);
-
-    if (link instanceof HTMLAnchorElement && href) {
-      link.href = href;
-    }
   }
 
   return { render };

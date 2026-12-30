@@ -67,12 +67,23 @@ export function groupByPhaseRuns<T extends { phase?: string }>(points: T[]): Pha
   return runs;
 }
 
+// maplibre draws a 179.9 to -179.9 step the long way round; longitudes past ±180 keep it short.
+function unwrapLongitudes(points: RoutePoint[]): RoutePoint[] {
+  let previous = points[0]?.lon ?? 0;
+
+  return points.map((point) => {
+    previous = point.lon - 360 * Math.round((point.lon - previous) / 360);
+
+    return { ...point, lon: previous };
+  });
+}
+
 function toFeatureCollection(
   points: RoutePoint[],
 ): FeatureCollection<LineString, { phase: string | null }> {
   return {
     type: "FeatureCollection",
-    features: groupByPhaseRuns(points).map((run) => ({
+    features: groupByPhaseRuns(unwrapLongitudes(points)).map((run) => ({
       type: "Feature",
       properties: { phase: run.phase ?? null },
       geometry: { type: "LineString", coordinates: run.points.map((p) => [p.lon, p.lat]) },
