@@ -46,6 +46,15 @@ return [
     'expires'                     => 'Sona erme',
     'select_scopes'               => 'Kapsamları seçin',
 
+    // Device code sign-in
+    'device_title'          => 'Bir uygulamada oturum açın',
+    'device_intro'          => 'Uygulamanızın gösterdiği kodu girin.',
+    'device_code_invalid'   => 'Bu kod yanlış veya süresi dolmuş. Oturum açmayı uygulamanızdan yeniden başlatın.',
+    'device_compare'        => 'Bu kodun :client içindeki kodla aynı olduğunu kontrol edin. Yalnızca bu oturum açmayı siz başlattıysanız onaylayın.',
+    'device_approved_title' => 'Erişime izin verildi',
+    'device_denied_title'   => 'Erişim reddedildi',
+    'device_return'         => 'Uygulamanıza dönebilirsiniz.',
+
     // Legacy api key section
     'legacy_key_deprecated' => 'API anahtarının yerini kapsamlı kişisel erişim belirteçleri alıyor. Yukarıdan kişisel erişim belirteci oluşturmayı tercih edin.',
     'scope'                 => [

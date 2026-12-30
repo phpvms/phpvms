@@ -46,6 +46,15 @@ return [
     'expires'                     => 'Expire',
     'select_scopes'               => 'Sélectionner les portées',
 
+    // Device code sign-in
+    'device_title'          => 'Se connecter à une application',
+    'device_intro'          => 'Saisissez le code affiché par votre application.',
+    'device_code_invalid'   => 'Ce code est incorrect ou a expiré. Recommencez la connexion dans votre application.',
+    'device_compare'        => 'Vérifiez que ce code est identique à celui affiché dans :client. Confirmez uniquement si vous avez lancé cette connexion vous-même.',
+    'device_approved_title' => 'Accès autorisé',
+    'device_denied_title'   => 'Accès refusé',
+    'device_return'         => 'Vous pouvez revenir à votre application.',
+
     // Legacy api key section
     'legacy_key_deprecated' => 'La clé d’API est remplacée par des jetons d’accès personnels à portées limitées. Préférez la création d’un jeton d’accès personnel ci-dessus.',
     'scope'                 => [
