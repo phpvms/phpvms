@@ -59,6 +59,7 @@ use App\Http\Composers\PageLinksComposer;
 use App\Http\Middleware\AdminGate;
 use App\Http\Middleware\InstalledCheck;
 use App\Http\Middleware\SetupGate;
+use App\Http\Middleware\StartSession;
 use App\Models\Role;
 use App\Models\User;
 use App\Notifications\SiteUrlChannelManager;
@@ -110,6 +111,7 @@ use Illuminate\Auth\Access\Response;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Console\Events\CommandFinished;
 use Illuminate\Console\Events\CommandStarting;
+use Illuminate\Contracts\Cache\Factory as CacheFactory;
 use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Contracts\Support\Arrayable;
 use Illuminate\Contracts\View\View as ViewContract;
@@ -120,6 +122,8 @@ use Illuminate\Foundation\Application;
 use Illuminate\Http\Request;
 use Illuminate\Notifications\ChannelManager;
 use Illuminate\Pagination\Paginator;
+use Illuminate\Session\Middleware\StartSession as BaseStartSession;
+use Illuminate\Session\SessionManager;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Auth;
@@ -509,6 +513,12 @@ class AppServiceProvider extends ServiceProvider
 
         // Notification links use APP_URL.
         $this->app->extend(ChannelManager::class, static fn (ChannelManager $manager, Application $app): SiteUrlChannelManager => new SiteUrlChannelManager($app));
+
+        // Rebinds Laravel's key, so the web group, the panels and the API all get ours.
+        $this->app->singleton(BaseStartSession::class, static fn (Application $app): StartSession => new StartSession(
+            $app->make(SessionManager::class),
+            static fn () => $app->make(CacheFactory::class),
+        ));
 
         LegacyEnumAliases::register();
         LegacyModules::register();
