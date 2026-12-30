@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Filament\Resources\Subfleets\Pages\EditSubfleet;
 use App\Filament\Resources\Subfleets\Resources\Aircraft\Pages\EditAircraft;
 use App\Models\Aircraft;
+use App\Models\SimBriefAircraft;
 use App\Models\SimBriefAirframe;
 use App\Models\Subfleet;
 use Database\Seeders\RolesPermissionsSeeder;
@@ -24,6 +25,8 @@ beforeEach(function (): void {
     SimBriefAirframe::create(['icao' => 'B738', 'name' => 'PMDG 737-800', 'airframe_id' => 'a1']);
     SimBriefAirframe::create(['icao' => 'B738', 'name' => 'iniBuilds 737-800', 'airframe_id' => 'a2']);
     SimBriefAirframe::create(['icao' => 'A320', 'name' => 'FlyByWire A320neo', 'airframe_id' => 'a3']);
+    SimBriefAircraft::create(['icao' => 'B738', 'name' => 'B737-800']);
+    SimBriefAircraft::create(['icao' => 'A320', 'name' => 'A320neo']);
 });
 
 function selectOptions(Schema $schema, string $name): array
@@ -109,5 +112,5 @@ it('does not duplicate a typed aircraft ICAO that an airframe carries', function
 });
 
 it('does not offer a typed aircraft ICAO longer than the column holds', function (): void {
-    expect(array_keys(aircraftIcaoSearch('FlyByWire')))->toBe(['A320']);
+    expect(array_keys(aircraftIcaoSearch('A320neo')))->toBe(['A320']);
 });

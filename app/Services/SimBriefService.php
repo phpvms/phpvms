@@ -302,23 +302,44 @@ class SimBriefService extends Service
      */
     public function importAircraftAndAirframes(array $json): void
     {
+        // A type's rows also hold its variants' airframes, each with a "Default" of its own.
+        $ownDefaults = collect($json)->flatMap(fn (array $ac): array => $ac['airframes'])
+            ->filter(fn (array $af): bool => $af['airframe_comments'] === 'Default' && $af['airframe_options']['basetype'] === $af['airframe_icao'])
+            ->pluck('airframe_icao')
+            ->flip();
+
+        $ownTypes = collect($json)->filter(fn (array $ac): bool => $ac['aircraft_id'] === $ac['aircraft_icao'])
+            ->pluck('aircraft_icao')
+            ->flip();
+
         // Update Or Create Aircraft Entries
         foreach ($json as $ac) {
             Log::debug('SimBrief | Importing Aircraft : '.$ac['aircraft_icao'].' '.$ac['aircraft_name']);
 
             foreach ($ac['airframes'] as $af) {
                 Log::debug('SimBrief | Importing Airframe : '.$af['airframe_name'].' '.$af['airframe_comments']);
+                // Rows match on ICAO and name, so a variant's default must not take the type's.
+                $basetype = $af['airframe_options']['basetype'];
+                $name = $af['airframe_comments'] === 'Default' && $basetype !== $af['airframe_icao'] && $ownDefaults->has($af['airframe_icao'])
+                    ? 'Default ('.$basetype.')'
+                    : $af['airframe_comments'];
+
                 SimBriefAirframe::updateOrCreate([
                     'icao' => $af['airframe_icao'],
-                    'name' => $af['airframe_comments'],
+                    'name' => $name,
                 ], [
                     'icao'        => $af['airframe_icao'],
-                    'name'        => $af['airframe_comments'],
+                    'name'        => $name,
                     'airframe_id' => ($af['airframe_id'] != false) ? $af['pilot_id'].'_'.$af['airframe_id'] : null,
                     'source'      => AirframeSource::SIMBRIEF,
                     'details'     => json_encode($af),
                     'options'     => json_encode($af['airframe_options']),
                 ]);
+            }
+
+            // A variant shares its type's ICAO (BBJ2 is a B738) and must not take the type's row.
+            if ($ac['aircraft_id'] !== $ac['aircraft_icao'] && $ownTypes->has($ac['aircraft_icao'])) {
+                continue;
             }
 
             unset($ac['airframes']);

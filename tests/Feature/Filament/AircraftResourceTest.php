@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Filament\Resources\Subfleets\Resources\Aircraft\Pages\CreateAircraft;
 use App\Filament\Resources\Subfleets\Resources\Aircraft\Pages\EditAircraft;
 use App\Models\Aircraft;
+use App\Models\SimBriefAircraft;
 use App\Models\SimBriefAirframe;
 use App\Models\Subfleet;
 use Database\Seeders\RolesPermissionsSeeder;
@@ -24,6 +25,7 @@ it('renders the icao airframe dropdown with the stored value resolved from the a
         'name'        => 'iniBuilds (MSFS) - 737-800',
         'airframe_id' => '3_1677576294832',
     ]);
+    SimBriefAircraft::create(['icao' => 'B738', 'name' => 'B737-800']);
 
     // The icao select is an identity field, so it lives in the overview's
     // drawer rather than the page form. The drawer's modal body is rendered
@@ -41,7 +43,7 @@ it('renders the icao airframe dropdown with the stored value resolved from the a
     $icao = $drawer->getSchema($drawer->getMountedActionSchemaName())
         ->getComponent(fn (Component $component): bool => $component instanceof Select && $component->getName() === 'icao');
 
-    expect($icao->getOptionLabel())->toBe('B738 - iniBuilds (MSFS) - 737-800');
+    expect($icao->getOptionLabel())->toBe('B738 - B737-800');
 });
 
 it('puts a field error on values the aircraft columns cannot hold', function (): void {

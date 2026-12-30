@@ -3,10 +3,18 @@
 declare(strict_types=1);
 
 return [
-    'registration'  => 'Matrícula',
-    'last_landing'  => 'Último pouso',
-    'hex_code'      => 'Código hex',
-    'use_subfleet'  => 'Usar subfrota',
+    'registration' => 'Matrícula',
+    'last_landing' => 'Último pouso',
+    'hex_code'     => 'Código hex',
+    'use_subfleet' => 'Usar subfrota',
+    'duplicate'    => 'Duplicar',
+    'duplicated'   => 'Aeronave duplicada',
+    'generate'     => [
+        'registration' => 'Gerar uma matrícula',
+        'selcal'       => 'Gerar um SELCAL',
+        'fin'          => 'Gerar um FIN',
+        'hex_code'     => 'Gerar um código hex',
+    ],
     'icao'          => 'ICAO',
     'held_by'       => 'Bloqueada por',
     'available'     => 'Disponível',

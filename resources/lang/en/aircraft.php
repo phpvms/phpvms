@@ -3,10 +3,18 @@
 declare(strict_types=1);
 
 return [
-    'registration'  => 'Registration',
-    'last_landing'  => 'Last landing',
-    'hex_code'      => 'Hex code',
-    'use_subfleet'  => 'Use subfleet',
+    'registration' => 'Registration',
+    'last_landing' => 'Last landing',
+    'hex_code'     => 'Hex code',
+    'use_subfleet' => 'Use subfleet',
+    'duplicate'    => 'Duplicate',
+    'duplicated'   => 'Aircraft duplicated',
+    'generate'     => [
+        'registration' => 'Generate a registration',
+        'selcal'       => 'Generate a SELCAL',
+        'fin'          => 'Generate a FIN',
+        'hex_code'     => 'Generate a hex code',
+    ],
     'icao'          => 'ICAO',
     'held_by'       => 'Held by',
     'available'     => 'Available',

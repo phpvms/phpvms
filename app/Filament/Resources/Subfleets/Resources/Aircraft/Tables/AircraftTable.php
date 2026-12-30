@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Subfleets\Resources\Aircraft\Tables;
 
 use App\Enums\AircraftStatus;
+use App\Filament\Actions\DuplicateAircraftAction;
 use App\Models\Aircraft;
 use App\Models\Airport;
 use App\Models\File;
@@ -105,6 +106,7 @@ class AircraftTable
             ->recordActions([
                 ActionGroup::make([
                     EditAction::make(),
+                    DuplicateAircraftAction::make(),
                     DeleteAction::make(),
                     ForceDeleteAction::make()->before(function (Aircraft $record): void {
                         $record->files()->each(function (File $file): void {
