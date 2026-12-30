@@ -46,6 +46,15 @@ return [
     'expires'                     => '有効期限',
     'select_scopes'               => 'スコープを選択',
 
+    // Device code sign-in
+    'device_title'          => 'アプリにサインイン',
+    'device_intro'          => 'アプリに表示されているコードを入力してください。',
+    'device_code_invalid'   => 'コードが間違っているか、有効期限が切れています。アプリでサインインをやり直してください。',
+    'device_compare'        => 'このコードが :client に表示されているコードと同じか確認してください。ご自身でサインインを開始した場合にのみ確認してください。',
+    'device_approved_title' => 'アクセスを許可しました',
+    'device_denied_title'   => 'アクセスを拒否しました',
+    'device_return'         => 'アプリに戻ってください。',
+
     // Legacy api key section
     'legacy_key_deprecated' => 'APIキーは、スコープ付きの個人用アクセストークンに置き換えられます。上で個人用アクセストークンを作成することを推奨します。',
     'scope'                 => [

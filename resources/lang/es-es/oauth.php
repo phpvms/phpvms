@@ -46,6 +46,15 @@ return [
     'expires'                     => 'Caduca',
     'select_scopes'               => 'Seleccionar ámbitos',
 
+    // Device code sign-in
+    'device_title'          => 'Iniciar sesión en una aplicación',
+    'device_intro'          => 'Introduce el código que muestra tu aplicación.',
+    'device_code_invalid'   => 'Este código es incorrecto o ha caducado. Vuelve a iniciar sesión desde tu aplicación.',
+    'device_compare'        => 'Comprueba que este código es el mismo que aparece en :client. Confirma solo si has iniciado tú esta sesión.',
+    'device_approved_title' => 'Acceso concedido',
+    'device_denied_title'   => 'Acceso denegado',
+    'device_return'         => 'Ya puedes volver a tu aplicación.',
+
     // Legacy api key section
     'legacy_key_deprecated' => 'La clave API se está sustituyendo por tokens de acceso personal con ámbitos. Es preferible crear un token de acceso personal arriba.',
     'scope'                 => [

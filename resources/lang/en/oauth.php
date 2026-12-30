@@ -46,6 +46,15 @@ return [
     'expires'                     => 'Expires',
     'select_scopes'               => 'Select scopes',
 
+    // Device code sign-in
+    'device_title'          => 'Sign in to an app',
+    'device_intro'          => 'Enter the code that your app shows.',
+    'device_code_invalid'   => 'This code is wrong or has expired. Start the sign-in again in your app.',
+    'device_compare'        => 'Check that this code is the same as the code in :client. Confirm only if you started this sign-in yourself.',
+    'device_approved_title' => 'Access approved',
+    'device_denied_title'   => 'Access denied',
+    'device_return'         => 'You can go back to your app.',
+
     // Legacy api key section
     'legacy_key_deprecated' => 'The API key is being replaced by scoped personal access tokens. Prefer creating a personal access token above.',
     'scope'                 => [

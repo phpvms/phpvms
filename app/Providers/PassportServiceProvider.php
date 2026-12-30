@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Auth\DeviceCodeRepository;
 use App\Auth\Grants\ApiKeyGrant;
 use App\Auth\ScopeRepository;
 use App\Services\PermissionRegistry;
 use App\Support\ApiScope;
 use Illuminate\Support\ServiceProvider;
+use Laravel\Passport\Bridge\DeviceCodeRepository as PassportDeviceCodeRepository;
 use Laravel\Passport\Bridge\ScopeRepository as PassportScopeRepository;
 use Laravel\Passport\Passport;
 use League\OAuth2\Server\AuthorizationServer;
@@ -16,7 +18,7 @@ use Override;
 
 /**
  * Wires Laravel Passport into the application: the OAuth scope catalog, token
- * lifetimes, and the custom authorization (consent) screen.
+ * lifetimes, and the custom authorization (consent) and device code screens.
  *
  * Octane note: every call here mutates Passport's static configuration once at
  * worker boot. None of it is per-request mutable state, so it is Octane-safe —
@@ -37,6 +39,7 @@ class PassportServiceProvider extends ServiceProvider
         // per-plugin ScopeRepository binding. Bound in register() so it is in
         // place before the AuthorizationServer singleton is first resolved.
         $this->app->bind(PassportScopeRepository::class, ScopeRepository::class);
+        $this->app->bind(PassportDeviceCodeRepository::class, DeviceCodeRepository::class);
 
         // Add the api_key grant lazily — only when Passport actually builds the
         // AuthorizationServer (on a real token request), never at boot. Resolving
@@ -85,7 +88,7 @@ class PassportServiceProvider extends ServiceProvider
         Passport::refreshTokensExpireIn(now()->addMonths(3));
         Passport::personalAccessTokensExpireIn(now()->addMonths(6));
 
-        // Custom consent screen rendered inside the app frontend theme.
-        Passport::authorizationView('oauth.authorize');
+        // Consent screen and device code pages, rendered inside the app frontend theme.
+        Passport::viewPrefix('oauth'); // oauth.authorize, oauth.device.authorize, oauth.device.user-code
     }
 }

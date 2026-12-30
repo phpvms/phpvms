@@ -46,6 +46,15 @@ return [
     'expires'                     => 'Läuft ab',
     'select_scopes'               => 'Berechtigungen auswählen',
 
+    // Device code sign-in
+    'device_title'          => 'Bei einer App anmelden',
+    'device_intro'          => 'Gib den Code ein, den deine App anzeigt.',
+    'device_code_invalid'   => 'Dieser Code ist falsch oder abgelaufen. Starte die Anmeldung in deiner App neu.',
+    'device_compare'        => 'Prüfe, ob dieser Code mit dem Code in :client übereinstimmt. Bestätige nur, wenn du diese Anmeldung selbst gestartet hast.',
+    'device_approved_title' => 'Zugriff erlaubt',
+    'device_denied_title'   => 'Zugriff abgelehnt',
+    'device_return'         => 'Du kannst zu deiner App zurückkehren.',
+
     // Legacy api key section
     'legacy_key_deprecated' => 'Der API Key wird durch persönliche Zugriffstokens mit Berechtigungen ersetzt. Erstelle besser oben ein persönliches Zugriffstoken.',
     'scope'                 => [

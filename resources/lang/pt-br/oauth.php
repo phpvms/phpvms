@@ -46,6 +46,15 @@ return [
     'expires'                     => 'Expira',
     'select_scopes'               => 'Selecionar escopos',
 
+    // Device code sign-in
+    'device_title'          => 'Entrar em um aplicativo',
+    'device_intro'          => 'Digite o código mostrado pelo seu aplicativo.',
+    'device_code_invalid'   => 'Este código está errado ou expirou. Inicie o acesso novamente no seu aplicativo.',
+    'device_compare'        => 'Confira se este código é igual ao código em :client. Confirme somente se você mesmo iniciou este acesso.',
+    'device_approved_title' => 'Acesso permitido',
+    'device_denied_title'   => 'Acesso negado',
+    'device_return'         => 'Você pode voltar ao seu aplicativo.',
+
     // Legacy api key section
     'legacy_key_deprecated' => 'A chave API está sendo substituída por tokens de acesso pessoal com escopos. Prefira criar um token de acesso pessoal acima.',
     'scope'                 => [

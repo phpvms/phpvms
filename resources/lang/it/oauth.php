@@ -46,6 +46,15 @@ return [
     'expires'                     => 'Scade',
     'select_scopes'               => 'Seleziona ambiti',
 
+    // Device code sign-in
+    'device_title'          => "Accedi a un'app",
+    'device_intro'          => 'Inserisci il codice mostrato dalla tua app.',
+    'device_code_invalid'   => "Questo codice è errato o scaduto. Avvia di nuovo l'accesso dalla tua app.",
+    'device_compare'        => "Controlla che questo codice sia uguale a quello mostrato in :client. Conferma solo se hai avviato tu l'accesso.",
+    'device_approved_title' => 'Accesso consentito',
+    'device_denied_title'   => 'Accesso negato',
+    'device_return'         => 'Puoi tornare alla tua app.',
+
     // Legacy api key section
     'legacy_key_deprecated' => 'La chiave API sta per essere sostituita da token di accesso personale con ambiti. Preferisci creare un token di accesso personale qui sopra.',
     'scope'                 => [
