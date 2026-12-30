@@ -95,8 +95,8 @@ export async function renderPirepMapFromApi(el, { pirepId, config, theme, fallba
  * D13). Subsequent polls go through `fetchLiveFlights()` +
  * `handle.setFlights()` directly; this only covers the first paint.
  */
-export async function renderLiveMapFromApi(el, { config, theme }) {
+export async function renderLiveMapFromApi(el, { config, theme, zoom }) {
   const flights = await fetchLiveFlights();
 
-  return renderLiveMap(el, { config, theme, flights });
+  return renderLiveMap(el, { config, theme, zoom, flights });
 }

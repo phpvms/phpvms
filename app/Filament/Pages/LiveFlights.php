@@ -232,8 +232,20 @@ class LiveFlights extends Page implements HasTable
             ])
             // One card per row: the card is horizontal, so it takes the width.
             ->contentGrid(['default' => 1])
-            ->recordUrl(fn (Pirep $record): string => PirepResource::getUrl('view', ['record' => $record->id]))
+            ->recordAction('showOnMap')
             ->recordActions([
+                // The row click. Filament only mounts a registered record action,
+                // so it exists here and its own button is hidden.
+                Action::make('showOnMap')
+                    ->action(fn (Pirep $record) => $this->dispatch('live-map-focus', pirepId: $record->id))
+                    ->extraAttributes(['class' => 'hidden']),
+
+                Action::make('viewPirep')
+                    ->label(__('pireps.view_pirep'))
+                    ->icon(Phosphor::EyeLight)
+                    ->link()
+                    ->url(fn (Pirep $record): string => PirepResource::getUrl('view', ['record' => $record->id])),
+
                 Action::make('purge')
                     ->authorize(fn (): bool => static::canEdit())
                     ->label(__('filament.live_flights.purge.label'))
