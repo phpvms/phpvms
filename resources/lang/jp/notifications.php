@@ -134,6 +134,18 @@ return [
             'state'   => '状態: :state',
             'subject' => '新しいユーザーが登録しました',
         ],
+        'admin_user_leave' => [
+            'title'            => 'パイロットが休暇中になりました',
+            'pilot'            => 'パイロット: :pilot',
+            'last_pirep'       => '最後のPIREP: :date',
+            'no_pirep'         => 'PIREPはまだありません',
+            'last_login'       => '最終ログイン: :date',
+            'never_signed_in'  => 'ログインしたことがありません',
+            'view_pilot'       => 'パイロットを表示',
+            'subject'          => 'パイロットが休暇中に設定されました',
+            'returned_title'   => 'パイロットが休暇から復帰しました',
+            'returned_subject' => 'パイロットが休暇から復帰しました',
+        ],
     ],
     'email_failure' => [
         'title'          => 'メールの送信に失敗しました',

@@ -134,6 +134,18 @@ return [
             'state'   => 'Estado: :state',
             'subject' => 'Um novo usuário se registrou',
         ],
+        'admin_user_leave' => [
+            'title'            => 'Um piloto está de licença',
+            'pilot'            => 'Piloto: :pilot',
+            'last_pirep'       => 'Último PIREP: :date',
+            'no_pirep'         => 'Nenhum PIREP ainda',
+            'last_login'       => 'Último acesso: :date',
+            'never_signed_in'  => 'Nunca acessou',
+            'view_pilot'       => 'Ver piloto',
+            'subject'          => 'Um piloto foi marcado como de licença',
+            'returned_title'   => 'Um piloto voltou da licença',
+            'returned_subject' => 'Um piloto voltou da licença',
+        ],
     ],
     'email_failure' => [
         'title'          => 'Falha no envio de email',

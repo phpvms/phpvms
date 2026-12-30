@@ -134,6 +134,18 @@ return [
             'state'   => 'State: :state',
             'subject' => 'A new user registered',
         ],
+        'admin_user_leave' => [
+            'title'            => 'A pilot is on leave',
+            'pilot'            => 'Pilot: :pilot',
+            'last_pirep'       => 'Last PIREP: :date',
+            'no_pirep'         => 'No PIREP yet',
+            'last_login'       => 'Last login: :date',
+            'never_signed_in'  => 'Never signed in',
+            'view_pilot'       => 'View pilot',
+            'subject'          => 'A pilot is marked as on leave',
+            'returned_title'   => 'A pilot is back from leave',
+            'returned_subject' => 'A pilot is back from leave',
+        ],
     ],
     'email_failure' => [
         'title'          => 'Email delivery failed',
