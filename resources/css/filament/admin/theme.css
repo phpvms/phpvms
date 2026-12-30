@@ -726,9 +726,18 @@
   > .fi-grid-col:first-child
   > .fi-sc-component:first-child
   > .fi-sc-tabs:not(.fi-contained) {
+  margin: -34px calc(-1 * var(--page-pad)) 0;
+}
+
+/* The strip only: on the whole box, a modal opened in a panel stays under the top bar. */
+.fi-page-content
+  > .fi-sc:first-child
+  > .fi-grid-col:first-child
+  > .fi-sc-component:first-child
+  > .fi-sc-tabs:not(.fi-contained)
+  > .fi-tabs {
   position: relative;
   z-index: 3;
-  margin: -34px calc(-1 * var(--page-pad)) 0;
 }
 
 /* The 34px height and the 10px strip inset sit on the strip itself, not on
@@ -4109,6 +4118,12 @@ html[data-density="comfortable"] .fi-page-content {
 
 .fi-page-content .fi-sc-tabs.fi-contained > .fi-sc-tabs-tab {
   padding: var(--section-pad);
+}
+
+/* A tab that holds a list page's table: the table sits on the tab strip, as it
+ * does on a list without tabs. */
+.fi-sc-tabs > .fi-sc-tabs-tab.fi-sc-tabs-tab--flush.fi-active {
+  margin-top: 0;
 }
 
 /* Stats overview widgets: one ruled strip, rules between the cells. */
