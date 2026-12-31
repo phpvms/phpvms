@@ -74,10 +74,12 @@ return [
         ],
     ],
     'web_installer' => [
+        'intro'         => 'Cela prend quelques minutes. Gardez cette page ouverte.',
         'title'         => 'Installer phpvms',
         'cron_required' => 'La dernière étape nécessite cron, et cron n’a pas été exécuté au cours des cinq dernières minutes. Ajoutez cette ligne à votre crontab. L’installation se terminera à la prochaine exécution :',
     ],
     'first_user' => [
+        'intro'                 => 'Ce compte gère l’ensemble du site.',
         'title'                 => 'Créer le premier administrateur',
         'password'              => 'Mot de passe',
         'password_confirmation' => 'Confirmer le mot de passe',
@@ -85,6 +87,7 @@ return [
         'busy'                  => 'Une autre configuration est en cours. Réessayez dans un instant.',
     ],
     'setup_wizard' => [
+        'intro'             => 'Cinq étapes rapides. Vous pourrez tout modifier plus tard.',
         'busy'              => 'La configuration est déjà en cours d’enregistrement. Réessayez dans un instant.',
         'title'             => 'Configurez votre compagnie',
         'save'              => 'Terminer la configuration',

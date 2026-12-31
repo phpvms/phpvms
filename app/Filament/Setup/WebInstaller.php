@@ -13,8 +13,8 @@ use App\Features\Setup\Enums\StepOutcome;
 use App\Features\Setup\Support\RunSnapshot;
 use App\Features\Setup\Support\SetupRunState;
 use App\Filament\Setup\Concerns\ShowsSetupRun;
+use App\Filament\Setup\Concerns\UsesSetupLayout;
 use Filament\Pages\SimplePage;
-use Filament\Support\Enums\Width;
 use Illuminate\Contracts\Support\Htmlable;
 use Livewire\Attributes\Locked;
 use Override;
@@ -29,12 +29,11 @@ class WebInstaller extends SimplePage
     use ShowsSetupRun {
         retry as protected retryRun;
     }
+    use UsesSetupLayout;
 
     protected static ?string $slug = 'install';
 
     protected string $view = 'filament.setup.web-installer';
-
-    protected Width|string|null $maxContentWidth = Width::ThreeExtraLarge;
 
     // Set while the only step left is the Octane reload, which only cron can do.
     #[Locked]
@@ -106,10 +105,9 @@ class WebInstaller extends SimplePage
         return __('installer.web_installer.title');
     }
 
-    #[Override]
-    public function getHeading(): string|Htmlable|null
+    public function getIntro(): string
     {
-        return __('installer.web_installer.title');
+        return __('installer.web_installer.intro');
     }
 
     /**

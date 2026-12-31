@@ -11,6 +11,7 @@ use App\Features\Setup\Support\RequestSiteState;
 use App\Filament\Pages\Dashboard;
 use App\Filament\Pages\SystemUpdates;
 use App\Filament\Setup\CreateFirstUser;
+use App\Filament\Setup\SetupAirline;
 use App\Filament\Setup\WebInstaller;
 use App\Models\Role;
 use App\Models\User;
@@ -25,7 +26,7 @@ use Throwable;
 
 /**
  * Sends a logged-in admin to the update page while core setup work is pending, then to the
- * dashboard, where the onboarding wizard opens, until setup is complete. Guests still get the login page, so nothing is queued for them.
+ * dashboard, which sends on to the setup wizard page, until setup is complete. Guests still get the login page, so nothing is queued for them.
  * Registered after Filament's auth and as Livewire persistent middleware, so updates from a page
  * that was already open are gated too.
  */
@@ -40,6 +41,7 @@ class AdminGate implements Middleware
         Dashboard::class,
         WebInstaller::class,
         CreateFirstUser::class,
+        SetupAirline::class,
         SystemUpdates::class,
         // On the dashboard: DatabaseNotifications polls, and Notifications shows the
         // wizard's messages, so gating them would reload the page under the wizard.
@@ -93,7 +95,7 @@ class AdminGate implements Middleware
         $panel = Filament::getPanel('admin');
 
         // The update page stays reachable, or the update redirect and the wizard redirect would loop.
-        if (in_array($name, [Dashboard::getRouteName($panel), SystemUpdates::getRouteName($panel), $panel->generateRouteName('auth.logout')], true)) {
+        if (in_array($name, [Dashboard::getRouteName($panel), $panel->generateRouteName('setup'), SystemUpdates::getRouteName($panel), $panel->generateRouteName('auth.logout')], true)) {
             return true;
         }
 

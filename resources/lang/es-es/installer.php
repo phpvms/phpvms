@@ -74,10 +74,12 @@ return [
         ],
     ],
     'web_installer' => [
+        'intro'         => 'Tarda unos minutos. No cierres esta página.',
         'title'         => 'Instalar phpvms',
         'cron_required' => 'El último paso necesita cron y cron no se ha ejecutado en los últimos cinco minutos. Añade esta línea a tu crontab. La instalación terminará en la siguiente ejecución:',
     ],
     'first_user' => [
+        'intro'                 => 'Esta cuenta gestiona todo el sitio.',
         'title'                 => 'Crea el primer administrador',
         'password'              => 'Contraseña',
         'password_confirmation' => 'Confirmar contraseña',
@@ -85,6 +87,7 @@ return [
         'busy'                  => 'Hay otra configuración en curso. Vuelve a intentarlo en un momento.',
     ],
     'setup_wizard' => [
+        'intro'             => 'Cinco pasos cortos. Puedes cambiarlo todo más tarde.',
         'busy'              => 'La configuración ya se está guardando. Vuelve a intentarlo en un momento.',
         'title'             => 'Configura tu aerolínea',
         'save'              => 'Finalizar configuración',

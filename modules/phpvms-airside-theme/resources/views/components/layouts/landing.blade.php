@@ -12,6 +12,8 @@
     $user = $shell->user();
     $rows = collect(\Modules\PhpvmsAirsideTheme\Support\NavigationRows::build($shell->navigation(), request()))
         ->filter(fn (array $row): bool => $row['depth'] === 0 && ! $row['group']);
+    // Public pages answer "being set up" until the wizard is done, so their links wait too.
+    $settingUp = ! setting('general.setup_completed', true);
 @endphp
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}" data-airside-layout="{{ theme_option('layout') }}" x-data="tallstackui_darkTheme({ default: 'system' })" x-bind:class="{ 'dark': darkTheme }">
@@ -29,7 +31,7 @@
         </a>
 
         <nav class="vms-landing-links flex items-center gap-8" aria-label="{{ __('airside.common.main_navigation') }}">
-            @foreach ($rows as $row)
+            @foreach ($settingUp ? [] : $rows as $row)
                 @php($item = $row['item'])
                 @if ($item['new_window'] ?? false)
                     <a href="{{ $item['url'] }}" target="_blank" rel="noopener noreferrer" @if ($row['active']) aria-current="page" @endif>{{ $item['label'] }}</a>
@@ -47,7 +49,7 @@
                     <span>{{ $user['name'] }}</span>
                     <x-ts-avatar :image="$user['avatar'] ?? null" :text="mb_strtoupper(mb_substr($user['name'], 0, 2))" sm />
                 </a>
-            @else
+            @elseif (! $settingUp)
                 <a href="{{ url('/login') }}">{{ __('ui.sign_in') }}</a>
                 @if (! setting('general.disable_registrations', false))
                     <a href="{{ route('register') }}" class="vms-pill vms-pill--dark">{{ __('common.register') }}</a>

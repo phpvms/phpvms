@@ -74,10 +74,12 @@ return [
         ],
     ],
     'web_installer' => [
+        'intro'         => 'Bu birkaç dakika sürer. Bu sayfayı açık tutun.',
         'title'         => 'phpvms Kurulumu',
         'cron_required' => 'Son adım için cron gerekiyor ve cron son beş dakikada çalışmadı. Bu satırı crontab dosyanıza ekleyin. Kurulum bir sonraki çalışmada tamamlanır:',
     ],
     'first_user' => [
+        'intro'                 => 'Bu hesap tüm siteyi yönetir.',
         'title'                 => 'İlk yöneticiyi oluşturun',
         'password'              => 'Şifre',
         'password_confirmation' => 'Şifreyi onayla',
@@ -85,6 +87,7 @@ return [
         'busy'                  => 'Başka bir kurulum çalışıyor. Birazdan tekrar deneyin.',
     ],
     'setup_wizard' => [
+        'intro'             => 'Beş kısa adım. Her şeyi sonra değiştirebilirsiniz.',
         'busy'              => 'Kurulum zaten kaydediliyor. Birazdan tekrar deneyin.',
         'title'             => 'Havayolunuzu kurun',
         'save'              => 'Kurulumu tamamla',
