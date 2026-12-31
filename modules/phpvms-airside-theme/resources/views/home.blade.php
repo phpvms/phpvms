@@ -30,29 +30,8 @@
         </article>
     </section>
 
-    <section class="vms-landing-news" aria-labelledby="news-title">
-        <div class="vms-section-head">
-            <div>
-                <p class="vms-section-eyebrow">{{ __('airside.home.announcements') }}</p>
-                <h2 id="news-title" class="vms-section-title">{{ __('ui.latest_news') }}</h2>
-            </div>
-        </div>
-        <div class="vms-news-grid">
-            <article class="vms-news">
-                <time datetime="2026-10-28">28 October 2026</time>
-                <h4>Summer schedule is live</h4>
-                <p>Forty new routes across Europe and the Atlantic, plus two new A350 bases.</p>
-            </article>
-            <article class="vms-news">
-                <time datetime="2026-10-14">14 October 2026</time>
-                <h4>Around the Pacific tour</h4>
-                <p>A twelve-leg journey from Honolulu to Sydney. Bid the whole tour in one go.</p>
-            </article>
-            <article class="vms-news">
-                <time datetime="2026-10-02">2 October 2026</time>
-                <h4>Welcome to our new pilots</h4>
-                <p>Thirty-two pilots joined the crew last month. Say hello on Discord.</p>
-            </article>
-        </div>
-    </section>
+    @include('page-sections.news', [
+        'heading' => __('airside.home.announcements'),
+        'news' => \App\Features\Dashboard\Livewire\LatestNews::items(3),
+    ])
 </x-vms::layouts.landing>

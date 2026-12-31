@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Filament\Pages\Dashboard;
+use App\Filament\Setup\SetupAirline;
 use App\Services\VersionService;
 use Database\Seeders\RolesPermissionsSeeder;
 use Filament\Facades\Filament;
@@ -34,14 +34,13 @@ function finishWizard(array $data = []): void
 {
     updateSetting('general.setup_completed', false);
 
-    $wizard = Livewire::test(Dashboard::class)
-        ->mountAction('onboarding')
+    $wizard = Livewire::test(SetupAirline::class)
         ->fillForm(['airline_icao' => 'TEL', 'airline_name' => 'Telemetry Air', 'airline_country' => 'us', ...$data]);
 
     // Only now: Filament's test helpers need the testing environment.
     inProduction();
 
-    $wizard->callMountedAction()->assertHasNoActionErrors();
+    $wizard->call('save')->assertHasNoFormErrors();
 }
 
 // Without the shared pending-work filter: the test database records no data migrations.

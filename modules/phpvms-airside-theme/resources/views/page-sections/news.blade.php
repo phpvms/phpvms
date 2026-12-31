@@ -98,7 +98,7 @@
       size="3xl"
       center
       scrollable
-      x-on:close="$dispatch('news-modal-closed', { id: @js($modalId) })"
+      x-on:close="$dispatch('news-modal-closed', { id: '{{ $modalId }}' })"
     >
       <div id="{{ $modalId }}-content" data-news-modal-content></div>
     </x-ts-modal>

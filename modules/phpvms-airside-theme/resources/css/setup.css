@@ -1,0 +1,42 @@
+/*
+ * airside's look for the setup pages in the admin panel. Built by the root Vite
+ * config, not the theme's: they must work before the theme's asset link exists.
+ * No preflight and no sources, so it adds only airside's own rules to Filament's.
+ */
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities) source(none);
+@custom-variant dark (&:where(.dark, .dark *));
+
+@import "@fontsource-variable/manrope";
+@import "@fontsource-variable/noto-serif";
+@import "./airside.css";
+
+@layer components {
+    .vms-setup {
+        font-family: var(--font-sans);
+    }
+
+    /* airside's auth card (TallStackUI card, scope `airside.auth`), which needs the active theme. */
+    .vms-setup-card {
+        border-radius: var(--vms-radius-lg);
+        @apply border border-gray-200 bg-white shadow-xl shadow-dark-900/10 dark:border-dark-600 dark:bg-dark-800;
+    }
+
+    .vms-setup-card-footer {
+        border-radius: 0 0 var(--vms-radius-lg) var(--vms-radius-lg);
+        @apply border-t border-gray-200 bg-gray-50 px-5 py-5 dark:border-dark-700 dark:bg-dark-900/40;
+    }
+}
+
+/* The sign-in page's button: solid brand colour and height, through Filament's own colour variables. */
+.vms-setup .fi-btn.fi-color-primary:not(.fi-outlined) {
+    --bg: var(--primary-700);
+    --hover-bg: var(--primary-800);
+    --text: var(--color-white);
+    --hover-text: var(--color-white);
+    --dark-bg: var(--primary-800);
+    --dark-hover-bg: var(--primary-700);
+    --dark-text: var(--color-white);
+    --dark-hover-text: var(--color-white);
+    padding-block: 0.625rem;
+}

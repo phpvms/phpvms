@@ -7,7 +7,9 @@ namespace App\Filament\Setup;
 use App\Features\Setup\Actions\CreateFirstUser as CreateFirstUserAction;
 use App\Features\Setup\Actions\ResolveSiteState;
 use App\Features\Setup\Enums\SiteState;
+use App\Filament\Setup\Concerns\UsesSetupLayout;
 use App\Models\User;
+use Filafly\Icons\Phosphor\Enums\Phosphor;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\TextInput;
@@ -17,7 +19,6 @@ use Filament\Schemas\Components\Actions;
 use Filament\Schemas\Components\EmbeddedSchema;
 use Filament\Schemas\Components\Form;
 use Filament\Schemas\Schema;
-use Filament\Support\Enums\Width;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Validation\Rules\Password;
 use Override;
@@ -30,9 +31,9 @@ use Override;
  */
 class CreateFirstUser extends SimplePage
 {
-    protected static ?string $slug = 'first-user';
+    use UsesSetupLayout;
 
-    protected Width|string|null $maxContentWidth = Width::Large;
+    protected static ?string $slug = 'first-user';
 
     /** @var array<string, mixed>|null */
     public ?array $data = [];
@@ -129,9 +130,13 @@ class CreateFirstUser extends SimplePage
         return __('installer.first_user.title');
     }
 
-    #[Override]
-    public function getHeading(): string|Htmlable|null
+    public function getIntro(): string
     {
-        return __('installer.first_user.title');
+        return __('installer.first_user.intro');
+    }
+
+    public function getCardIcon(): Phosphor
+    {
+        return Phosphor::UserPlusLight;
     }
 }

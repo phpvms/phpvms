@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Filament\Pages\Dashboard;
 use App\Filament\Pages\Settings;
+use App\Filament\Setup\SetupAirline;
 use App\Http\Middleware\AdminGate;
 use App\Http\Middleware\InstalledCheck;
 use App\Models\Page;
@@ -37,7 +38,7 @@ it('keeps the wizard and logout reachable while setup is incomplete', function (
     updateSetting('general.setup_completed', false);
     $this->actingAs(createAdminUser(['airline_id' => null]));
 
-    $this->get(Dashboard::getUrl(panel: 'admin'))->assertOk();
+    $this->get(SetupAirline::getUrl())->assertOk();
 
     $this->post(Filament::getPanel('admin')->getLogoutUrl())
         ->assertRedirect()
@@ -100,7 +101,7 @@ it('ignores a forged components parameter on a public page', function (): void {
     $this->actingAs(createAdminUser(['airline_id' => null]));
     updateSetting('general.setup_completed', false);
 
-    $wizard = pageComponent($this->get(Dashboard::getUrl(panel: 'admin'))->assertOk()->getContent());
+    $wizard = pageComponent($this->get(SetupAirline::getUrl())->assertOk()->getContent());
 
     $this->get('/?'.http_build_query(['components' => [$wizard]]))->assertStatus(503);
 });
@@ -110,11 +111,11 @@ it('lets a Livewire batch of only exempt components through and gates one that m
 
     $settings = pageComponent($this->get(Settings::getUrl(panel: 'admin'))->assertOk()->getContent());
     updateSetting('general.setup_completed', false);
-    // The Dashboard component itself, not the first snapshot on the page (Filament's topbar).
-    preg_match_all('/wire:snapshot="([^"]+)"/', (string) $this->get(Dashboard::getUrl(panel: 'admin'))->assertOk()->getContent(), $matches);
+    // The SetupAirline component itself, not the first snapshot on the page (Filament's topbar).
+    preg_match_all('/wire:snapshot="([^"]+)"/', (string) $this->get(SetupAirline::getUrl())->assertOk()->getContent(), $matches);
     $wizard = collect($matches[1])
         ->map(fn (string $raw): array => ['snapshot' => htmlspecialchars_decode($raw, ENT_QUOTES), 'updates' => [], 'calls' => []])
-        ->first(fn (array $component): bool => app('livewire.factory')->resolveComponentClass(json_decode($component['snapshot'], true)['memo']['name']) === Dashboard::class);
+        ->first(fn (array $component): bool => app('livewire.factory')->resolveComponentClass(json_decode($component['snapshot'], true)['memo']['name']) === SetupAirline::class);
 
     $headers = ['X-Livewire' => 'true'];
     $update = Livewire::getUpdateUri();

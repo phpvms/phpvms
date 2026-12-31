@@ -10,6 +10,7 @@ use App\Features\Comments\Filament\Resources\PirepUserComments\PirepUserCommentR
 use App\Filament\Backups\Backups;
 use App\Filament\Pages\Dashboard;
 use App\Filament\Setup\CreateFirstUser;
+use App\Filament\Setup\SetupAirline;
 use App\Filament\Setup\WebInstaller;
 use App\Filament\Support\BuiltAlpineComponent;
 use App\Support\Branding;
@@ -36,8 +37,9 @@ class AdminPanelProvider extends BasePanelProvider
             ->routes(function (): void {
                 Route::get('/install', WebInstaller::class)->name('install');
                 Route::get('/first-user', CreateFirstUser::class)->name('first-user');
-                // The first-start wizard now opens as a modal on the dashboard.
-                Route::redirect('/setup', '/admin');
+            })
+            ->authenticatedRoutes(function (): void {
+                Route::get('/setup', SetupAirline::class)->name('setup');
             })
             ->id('admin')
             // Old add-on pages show no navigation, so the user menu moves from the rail to the topbar.

@@ -27,6 +27,7 @@ export default defineConfig(({ mode }) => {
       laravel({
         input: [
           "resources/css/filament/admin/theme.css",
+          "modules/phpvms-airside-theme/resources/css/setup.css",
           "resources/js/apps/admin/app.js",
           "resources/js/apps/admin/routeforge/main.tsx",
           "resources/js/apps/seven/entrypoint.js",

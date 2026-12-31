@@ -246,6 +246,8 @@ Route::middleware(['web', 'auth', 'permission:edit:page', HandleInertiaRequests:
 Route::get('/update', fn (): Redirector|RedirectResponse => redirect('/system/upgrade'));
 // The page was /system/update before; keep old bookmarks and docs working.
 Route::permanentRedirect('/system/update', '/system/upgrade');
+// The installer's phpvms 7 address.
+Route::redirect('/system/install', '/admin/install');
 
 /*
  * Pages claim their own paths, so the last word on an unmatched URL belongs to

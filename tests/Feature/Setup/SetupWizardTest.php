@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Filament\Pages\Dashboard;
+use App\Filament\Setup\SetupAirline;
 use App\Models\Airline;
 use App\Models\User;
 use App\Services\AirlineService;
@@ -30,9 +31,10 @@ function wizardForm(): array
 }
 
 it('creates the airline, assigns it to the admin and marks setup complete', function (): void {
-    Livewire::test(Dashboard::class)
-        ->callAction('onboarding', wizardForm())
-        ->assertHasNoActionErrors();
+    Livewire::test(SetupAirline::class)
+        ->fillForm(wizardForm())
+        ->call('save')
+        ->assertHasNoFormErrors();
 
     $airline = Airline::query()->where('icao', 'TST')->firstOrFail();
 
@@ -45,8 +47,9 @@ it('keeps nothing and leaves the gate closed when the save fails', function (): 
     $airlines->shouldReceive('createAirline')->andThrow(new RuntimeException('airline failed'));
     app()->instance(AirlineService::class, $airlines);
 
-    Livewire::test(Dashboard::class)
-        ->callAction('onboarding', wizardForm());
+    Livewire::test(SetupAirline::class)
+        ->fillForm(wizardForm())
+        ->call('save');
 
     expect(Airline::query()->where('icao', 'TST')->exists())->toBeFalse()
         ->and(User::query()->whereKey($this->admin->id)->value('airline_id'))->toBeNull()
@@ -54,18 +57,14 @@ it('keeps nothing and leaves the gate closed when the save fails', function (): 
 });
 
 it('creates nothing when another tab completed setup after this one opened', function (): void {
-    $component = Livewire::test(Dashboard::class)->mountAction('onboarding')->fillForm(wizardForm());
+    $component = Livewire::test(SetupAirline::class)->fillForm(wizardForm());
 
     updateSetting('general.setup_completed', true);
 
-    $component->callMountedAction()->assertRedirect(Filament::getUrl());
+    $component->call('save')->assertRedirect(Filament::getUrl());
 
     expect(Airline::query()->where('icao', 'TST')->exists())->toBeFalse()
         ->and(User::query()->whereKey($this->admin->id)->value('airline_id'))->toBeNull();
-});
-
-it('redirects the old /admin/setup URL to the dashboard', function (): void {
-    $this->get('/admin/setup')->assertRedirect(Filament::getUrl());
 });
 
 it('does not let a user without admin access open the wizard', function (): void {

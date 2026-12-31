@@ -7,6 +7,7 @@ namespace App\Filament\Pages;
 use App\Filament\Concerns\AuthorizesAccess;
 use App\Filament\Concerns\HasPeriodFilter;
 use App\Filament\Setup\OnboardingWizard;
+use App\Filament\Setup\SetupAirline;
 use App\Filament\Widgets\ActivityCalendarWidget;
 use App\Filament\Widgets\BlockHoursStatWidget;
 use App\Filament\Widgets\DistanceStatWidget;
@@ -22,14 +23,12 @@ use App\Models\User;
 use BackedEnum;
 use Filafly\Icons\Phosphor\Enums\Phosphor;
 use Filament\Actions\Action;
-use Filament\Facades\Filament;
 use Filament\Forms\Components\Radio;
 use Filament\Notifications\Notification;
 use Filament\Panel;
 use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\Text;
 use Filament\Schemas\Components\View as ViewComponent;
-use Filament\Support\Enums\Width;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
@@ -100,6 +99,13 @@ class Dashboard extends DynamicDashboard
     {
         abort_unless(static::canAccess(), 403);
 
+        // Until setup is done, whoever may save the wizard gets it instead.
+        if (!setting('general.setup_completed', true) && OnboardingWizard::canSave()) {
+            $this->redirect(SetupAirline::getUrl());
+
+            return;
+        }
+
         $dashboard = DashboardModel::query()->firstOrCreate(
             [
                 'page'        => static::class,
@@ -125,43 +131,7 @@ class Dashboard extends DynamicDashboard
 
         $this->restorePeriodFilterState(session(self::SESSION_KEY));
 
-        if ($this->shouldOpenOnboarding()) {
-            $this->defaultAction = 'onboarding';
-        }
-
         parent::mount();
-    }
-
-    /**
-     * Opens only on first install, until setup creates the first airline.
-     */
-    protected function shouldOpenOnboarding(): bool
-    {
-        return !setting('general.setup_completed', true);
-    }
-
-    public function onboardingAction(): Action
-    {
-        return Action::make('onboarding')
-            ->authorize(fn (): bool => OnboardingWizard::canSave())
-            ->modalHeading(__('installer.setup_wizard.title'))
-            ->modalIcon(Phosphor::RocketLaunchLight)
-            ->modalWidth(Width::FiveExtraLarge)
-            ->modalSubmitActionLabel(__('installer.setup_wizard.save'))
-            ->closeModalByClickingAway(false)
-            // Until setup is done the dashboard has nothing else to offer, so the wizard cannot be dismissed.
-            ->closeModalByEscaping(fn (): bool => setting('general.setup_completed', true))
-            ->modalCloseButton(fn (): bool => setting('general.setup_completed', true))
-            ->modalCancelAction(fn (): ?bool => setting('general.setup_completed', true) ? null : false)
-            ->fillForm(fn (): array => OnboardingWizard::fill())
-            ->steps(OnboardingWizard::steps())
-            ->action(function (array $data, Action $action): void {
-                if (!OnboardingWizard::complete($data)) {
-                    $action->halt();
-                }
-
-                $this->redirect(Filament::getUrl());
-            });
     }
 
     #[Override]
@@ -185,7 +155,7 @@ class Dashboard extends DynamicDashboard
             ->viewData(fn (): array => [
                 'template' => $template,
                 // Widgets are their own Livewire components, which AdminGate redirects until
-                // setup is done; only the dashboard itself is exempt, for the onboarding wizard.
+                // setup is done, so a viewer who cannot save the wizard sees none.
                 'widgetsBySection' => setting('general.setup_completed', true) ? $this->buildWidgetsViewData($template) : [],
                 'pageFilters'      => $this->resolvedPeriodFilters(),
                 'canEdit'          => static::canEdit(),
