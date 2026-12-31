@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
+use App\Features\Setup\Actions\CreateSqliteFile;
 use App\Features\Setup\Actions\DetectPendingWork;
 use App\Features\Setup\Actions\RunSetup;
 use App\Features\Setup\Enums\RunOutcome;
@@ -28,6 +29,11 @@ class PhpvmsUpdate extends Command
 {
     public function handle(DetectPendingWork $detect, RunSetup $update): int
     {
+        // Before the first question to the database, which a new SQLite site cannot answer yet.
+        if (!$this->option('check')) {
+            app(CreateSqliteFile::class)->handle();
+        }
+
         $pending = $this->detect($detect, (int) $this->option('db-timeout'));
 
         if (!$pending instanceof PendingWork) {
