@@ -1,11 +1,16 @@
 <?php
 
 use App\Enums\ExpenseType;
+use App\Enums\FareType;
 use App\Enums\FlightType;
 use App\Enums\PirepPhase;
 use App\Enums\PirepSource;
 use App\Enums\PirepState;
+use App\Features\Finance\PirepFinanceLine;
+use App\Features\Hooks\Facades\Hooks;
 use App\Filament\Resources\Expenses\Pages\ManageExpenses;
+use App\Hooks\Filters\FilterPirepExpenses;
+use App\Hooks\Filters\FilterPirepIncome;
 use App\Models\Airline;
 use App\Models\Airport;
 use App\Models\Expense;
@@ -31,6 +36,7 @@ use App\Support\Math;
 use App\Support\Money;
 use Carbon\Carbon;
 use Database\Seeders\RolesPermissionsSeeder;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 
@@ -1327,4 +1333,152 @@ test('an expense with cents saved in the admin is charged in full', function ():
 
     expect((int) $charged('Plain'))->toBe(150)
         ->and((int) $charged('Handling'))->toBe(225);
+});
+
+/**
+ * Post a PIREP's finances and return its rows, in the order they were posted
+ */
+function financeRows(Pirep $pirep): Collection
+{
+    app(PirepFinanceService::class)->processFinancesForPirep($pirep->fresh());
+
+    return JournalTransaction::where('ref_model_id', $pirep->id)->get()
+        ->map(fn (JournalTransaction $row): array => [
+            'journal' => $row->journal_id,
+            'memo'    => $row->memo,
+            'credit'  => $row->getRawOriginal('credit'),
+            'debit'   => $row->getRawOriginal('debit'),
+            'group'   => $row->transaction_group,
+            'tags'    => $row->tags,
+        ])
+        ->sortBy(fn (array $row): string => implode('|', $row))
+        ->values();
+}
+
+test('a listener can remove, change and add pirep costs', function (): void {
+    [, $pirep] = createFullPirep();
+
+    $listener = new class()
+    {
+        public function handle(FilterPirepExpenses $hook): array
+        {
+            $lines = [new PirepFinanceLine('acme.fee', Money::createFromAmount(5), 'Acme fee', 'Acme', 'expense')];
+
+            foreach ($hook->value as $line) {
+                if ($line->key === 'ground_handling.departure') {
+                    $line = $line->withAmount(Money::createFromAmount(3));
+                }
+
+                if ($line->key !== 'fuel') {
+                    $lines[] = $line;
+                }
+            }
+
+            return $lines;
+        }
+    };
+    Hooks::listen(FilterPirepExpenses::class, $listener::class);
+
+    $rows = financeRows($pirep);
+
+    expect($rows->where('tags', 'fuel'))->toBeEmpty()
+        ->and((int) $rows->firstWhere('memo', 'Ground Handling (Departure)')['debit'])->toBe(300)
+        ->and((int) $rows->firstWhere('memo', 'Ground Handling (Arrival)')['debit'])->toBe(1000)
+        ->and((int) $rows->firstWhere('memo', 'Acme fee')['debit'])->toBe(500)
+        ->and(financeRows($pirep)->all())->toBe($rows->all());
+});
+
+test('a listener can remove the cost of a fare and add income', function (): void {
+    [, $pirep] = createFullPirep();
+    PirepFare::create(['pirep_id' => $pirep->id, 'code' => 'Y1', 'count' => 2, 'price' => 100, 'cost' => 50, 'type' => FareType::PASSENGER]);
+    PirepFare::create(['pirep_id' => $pirep->id, 'code' => 'Y2', 'count' => 1, 'price' => 100, 'cost' => 50, 'type' => FareType::PASSENGER]);
+
+    $costs = new class()
+    {
+        public function handle(FilterPirepExpenses $hook): array
+        {
+            return array_filter($hook->value, fn (PirepFinanceLine $line): bool => $line->key !== 'fare.Y1');
+        }
+    };
+    $income = new class()
+    {
+        public function handle(FilterPirepIncome $hook): array
+        {
+            return [...$hook->value, new PirepFinanceLine('acme.cargo', Money::createFromAmount(7), 'Acme cargo', 'Acme', 'additional-sales')];
+        }
+    };
+    Hooks::listen(FilterPirepExpenses::class, $costs::class);
+    Hooks::listen(FilterPirepIncome::class, $income::class);
+
+    $rows = financeRows($pirep);
+    $fares = $rows->where('tags', 'fare');
+    $amounts = fn (array $row): array => [(int) $row['credit'], $row['debit'] === null ? null : (int) $row['debit']];
+
+    expect($fares)->toHaveCount(2)
+        ->and($amounts($fares->first(fn (array $row): bool => str_contains($row['memo'], 'Y1'))))->toBe([20000, null])
+        ->and($amounts($fares->first(fn (array $row): bool => str_contains($row['memo'], 'Y2'))))->toBe([10000, 5000])
+        ->and($amounts($rows->firstWhere('memo', 'Acme cargo')))->toBe([700, null]);
+});
+
+test('a changed pilot pay line changes what the airline pays and the pilot gets', function (): void {
+    [$user, $pirep] = createFullPirep();
+
+    $listener = new class()
+    {
+        public function handle(FilterPirepExpenses $hook): array
+        {
+            return array_map(
+                fn (PirepFinanceLine $line): PirepFinanceLine => $line->key === 'pilot_pay' ? $line->withAmount(Money::createFromAmount(42)) : $line,
+                $hook->value,
+            );
+        }
+    };
+    Hooks::listen(FilterPirepExpenses::class, $listener::class);
+
+    $pay = financeRows($pirep)->where('tags', 'pilot_pay');
+
+    expect($pay)->toHaveCount(2)
+        ->and((int) $pay->firstWhere('journal', $pirep->airline->journal->id)['debit'])->toBe(4200)
+        ->and((int) $pay->firstWhere('journal', $user->fresh()->journal->id)['credit'])->toBe(4200);
+});
+
+test('a direct pay call still books its rows', function (): void {
+    [$user, $pirep] = createFullPirep();
+    PirepFare::create(['pirep_id' => $pirep->id, 'code' => 'Y1', 'count' => 2, 'price' => 100, 'cost' => 50, 'type' => FareType::PASSENGER]);
+
+    app(PirepFinanceService::class)->payFaresForPirep($pirep);
+    app(PirepFinanceService::class)->payPilotForPirep($pirep);
+
+    $rows = JournalTransaction::where('ref_model_id', $pirep->id)->get();
+    $fare = $rows->where('tags', 'fare')->sole();
+    $pay = $rows->where('tags', 'pilot_pay');
+
+    expect([(int) $fare->getRawOriginal('credit'), (int) $fare->getRawOriginal('debit')])->toBe([20000, 10000])
+        ->and($pay)->toHaveCount(2)
+        ->and($pay->pluck('journal_id')->sort()->values()->all())
+        ->toBe(collect([$pirep->airline->journal->id, $user->fresh()->journal->id])->sort()->values()->all());
+});
+
+test('income stays with the airline when the pilot pays the cost with the same key', function (): void {
+    [, $pirep] = createFullPirep();
+    PirepFare::create(['pirep_id' => $pirep->id, 'code' => 'Y1', 'count' => 2, 'price' => 100, 'cost' => 50, 'type' => FareType::PASSENGER]);
+
+    $listener = new class()
+    {
+        public function handle(FilterPirepExpenses $hook): array
+        {
+            return array_map(
+                fn (PirepFinanceLine $line): PirepFinanceLine => $line->key === 'fare.Y1'
+                    ? new PirepFinanceLine($line->key, $line->amount(), $line->memo, $line->group, $line->tag, chargeToUser: true)
+                    : $line,
+                $hook->value,
+            );
+        }
+    };
+    Hooks::listen(FilterPirepExpenses::class, $listener::class);
+
+    $fares = financeRows($pirep)->where('tags', 'fare');
+
+    expect((int) $fares->firstWhere('journal', $pirep->airline->journal->id)['credit'])->toBe(20000)
+        ->and($fares->firstWhere('journal', $pirep->user->journal->id)['credit'])->toBeNull();
 });
