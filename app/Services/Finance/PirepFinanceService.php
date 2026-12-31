@@ -128,6 +128,8 @@ class PirepFinanceService extends Service
      * Post the lines to the journals. A cost and an income with the same key
      * (a fare) share one row.
      *
+     * The filters need the full lists, so a direct pay*() call doesn't run them.
+     *
      * @param array<array-key, PirepFinanceLine> $costs
      * @param array<array-key, PirepFinanceLine> $income
      */
@@ -168,6 +170,11 @@ class PirepFinanceService extends Service
         );
     }
 
+    public function payFaresForPirep(Pirep $pirep): void
+    {
+        $this->postLines($pirep, ...$this->getFareLines($pirep));
+    }
+
     /**
      * The cost and the price side of each fare class
      *
@@ -199,6 +206,11 @@ class PirepFinanceService extends Service
         }
 
         return [$costs, $income];
+    }
+
+    public function payFaresEventsForPirep(Pirep $pirep): void
+    {
+        $this->postLines($pirep, ...$this->getFareEventLines($pirep));
     }
 
     /**
@@ -315,6 +327,11 @@ class PirepFinanceService extends Service
             'Fuel',
             'fuel'
         );
+    }
+
+    public function payExpensesForSubfleet(Pirep $pirep): void
+    {
+        $this->postLines($pirep, $this->getSubfleetLines($pirep));
     }
 
     /**
@@ -453,6 +470,11 @@ class PirepFinanceService extends Service
         return $lines;
     }
 
+    public function payAirportExpensesForPirep(Pirep $pirep): void
+    {
+        $this->postLines($pirep, $this->getAirportExpenseLines($pirep));
+    }
+
     /**
      * The airport-specific expenses for a PIREP
      *
@@ -484,6 +506,11 @@ class PirepFinanceService extends Service
         });
 
         return $lines;
+    }
+
+    public function payExpensesEventsForPirep(Pirep $pirep): void
+    {
+        $this->postLines($pirep, $this->getExpenseEventLines($pirep));
     }
 
     /**
@@ -545,6 +572,11 @@ class PirepFinanceService extends Service
         return $lines;
     }
 
+    public function payGroundHandlingForPirep(Pirep $pirep): void
+    {
+        $this->postLines($pirep, $this->getGroundHandlingLines($pirep));
+    }
+
     /**
      * The ground handling cost at both ends
      *
@@ -565,6 +597,11 @@ class PirepFinanceService extends Service
             new PirepFinanceLine('ground_handling.departure', Money::createFromAmount($departure), 'Ground Handling (Departure)', 'Ground Handling', 'ground_handling'),
             new PirepFinanceLine('ground_handling.arrival', Money::createFromAmount($arrival), 'Ground Handling (Arrival)', 'Ground Handling', 'ground_handling'),
         ];
+    }
+
+    public function payPilotForPirep(Pirep $pirep): void
+    {
+        $this->postLines($pirep, [$this->getPilotPayLine($pirep)]);
     }
 
     /**

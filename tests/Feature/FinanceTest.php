@@ -1441,3 +1441,20 @@ test('a changed pilot pay line changes what the airline pays and the pilot gets'
         ->and((int) $pay->firstWhere('journal', $pirep->airline->journal->id)['debit'])->toBe(4200)
         ->and((int) $pay->firstWhere('journal', $user->fresh()->journal->id)['credit'])->toBe(4200);
 });
+
+test('a direct pay call still books its rows', function (): void {
+    [$user, $pirep] = createFullPirep();
+    PirepFare::create(['pirep_id' => $pirep->id, 'code' => 'Y1', 'count' => 2, 'price' => 100, 'cost' => 50, 'type' => FareType::PASSENGER]);
+
+    app(PirepFinanceService::class)->payFaresForPirep($pirep);
+    app(PirepFinanceService::class)->payPilotForPirep($pirep);
+
+    $rows = JournalTransaction::where('ref_model_id', $pirep->id)->get();
+    $fare = $rows->where('tags', 'fare')->sole();
+    $pay = $rows->where('tags', 'pilot_pay');
+
+    expect([(int) $fare->getRawOriginal('credit'), (int) $fare->getRawOriginal('debit')])->toBe([20000, 10000])
+        ->and($pay)->toHaveCount(2)
+        ->and($pay->pluck('journal_id')->sort()->values()->all())
+        ->toBe(collect([$pirep->airline->journal->id, $user->fresh()->journal->id])->sort()->values()->all());
+});
