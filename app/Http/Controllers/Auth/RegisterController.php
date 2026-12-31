@@ -263,6 +263,8 @@ class RegisterController extends Controller
             'name', 'email', 'airline_id', 'home_airport_id', 'password', 'country',
             'timezone', 'opt_in', 'toc_accepted', 'transfer_time',
         ]);
+        // The checkbox posts "on", which MySQL and MariaDB refuse for a boolean.
+        $opts['toc_accepted'] = $request->boolean('toc_accepted');
         $opts['password'] = Hash::make($oauthRegistration ? Str::random(64) : $opts['password']);
 
         if (setting('general.record_user_ip', true)) {

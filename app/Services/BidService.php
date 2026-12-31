@@ -433,6 +433,14 @@ class BidService extends Service
             ]);
         }
 
+        // The pilot's own flight may be kept out of the schedule.
+        if (!$flight->visible
+            && ($flight->owner_type !== $user->getMorphClass() || (string) $flight->owner_id !== (string) $user->id)) {
+            throw ValidationException::withMessages([
+                'flightId' => __('bids.flight_unavailable'),
+            ]);
+        }
+
         if ((bool) setting('operations.only_flights_from_current', false)
             && $flight->dpt_airport_id !== $user->curr_airport_id) {
             throw ValidationException::withMessages([

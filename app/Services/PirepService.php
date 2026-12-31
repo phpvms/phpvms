@@ -13,6 +13,7 @@ use App\Enums\PirepSource;
 use App\Enums\PirepState;
 use App\Events\PirepAccepted;
 use App\Events\PirepCancelled;
+use App\Events\PirepDiverted;
 use App\Events\PirepFiled;
 use App\Events\PirepPrefiled;
 use App\Events\PirepRejected;
@@ -47,7 +48,7 @@ use App\Models\PirepFieldValue;
 use App\Models\PirepPosition;
 use App\Models\SimBrief;
 use App\Models\User;
-use App\Notifications\Messages\Broadcast\PirepDiverted;
+use App\Notifications\Messages\Broadcast\PirepDiverted as PirepDivertedBroadcast;
 use App\Notifications\Notifiables\PublicBroadcast;
 use App\Services\Finance\PirepFinanceService;
 use App\Support\PirepLevelNormalizer;
@@ -1085,7 +1086,7 @@ class PirepService extends Service
         event(new PirepDiverted($pirep));
 
         if (setting('notifications.discord_pirep_diverted', false)) {
-            Notification::send([app(PublicBroadcast::class)], new PirepDiverted($pirep));
+            Notification::send([app(PublicBroadcast::class)], new PirepDivertedBroadcast($pirep));
         }
 
         // Update aircraft position

@@ -25,6 +25,7 @@ return [
     'aircraft_ineligible'        => 'This aircraft is no longer eligible. Refresh the aircraft list.',
     'assign_failed'              => 'The aircraft could not be assigned to this bid.',
     'other_company'              => 'This flight is not available to your company.',
+    'flight_unavailable'         => 'This flight is not available.',
     'not_at_departure'           => 'You must be at the departure airport to place this bid.',
     'not_scheduled_today'        => 'This flight is not scheduled to operate today.',
     'flight_taken'               => 'A bid already exists for this flight',

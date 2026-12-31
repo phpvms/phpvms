@@ -25,6 +25,7 @@ return [
     'aircraft_ineligible'        => 'この機体は対象外になりました。機体一覧を更新してください。',
     'assign_failed'              => 'この予約に機体を割り当てられませんでした。',
     'other_company'              => 'このフライトはあなたの会社では利用できません。',
+    'flight_unavailable'         => 'このフライトは利用できません。',
     'not_at_departure'           => '予約するには出発空港にいる必要があります。',
     'not_scheduled_today'        => 'このフライトは本日の運航予定がありません。',
     'flight_taken'               => 'このフライトにはすでに予約があります',

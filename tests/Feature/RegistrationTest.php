@@ -77,6 +77,21 @@ test('access to registration when registration enabled', function (): void {
         ->assertRedirect('/dashboard');
 });
 
+test('a ticked terms box is stored as a boolean', function (): void {
+    Notification::fake();
+
+    // SQLite and PostgreSQL accept "on", so check the value given to the database.
+    $stored = null;
+    User::creating(function (User $user) use (&$stored): void {
+        $stored = $user->getAttributes()['toc_accepted'];
+    });
+
+    $this->post('/register', [...getUserData(), 'toc_accepted' => 'on'])
+        ->assertRedirect('/dashboard');
+
+    expect($stored)->toBeTrue();
+});
+
 test('mail transport failure does not fail registration and notifies admins', function (): void {
     seed(RolesPermissionsSeeder::class);
 

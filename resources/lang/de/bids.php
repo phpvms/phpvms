@@ -25,6 +25,7 @@ return [
     'aircraft_ineligible'        => 'Dieses Flugzeug ist nicht mehr zulässig. Aktualisiere die Flugzeugliste.',
     'assign_failed'              => 'Das Flugzeug konnte dieser Buchung nicht zugewiesen werden.',
     'other_company'              => 'Dieser Flug steht deiner Gesellschaft nicht zur Verfügung.',
+    'flight_unavailable'         => 'Dieser Flug ist nicht verfügbar.',
     'not_at_departure'           => 'Du musst am Abflughafen sein, um diese Buchung vorzunehmen.',
     'not_scheduled_today'        => 'Dieser Flug ist heute nicht im Flugplan.',
     'flight_taken'               => 'Für diesen Flug besteht bereits eine Buchung',

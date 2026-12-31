@@ -25,6 +25,7 @@ return [
     'aircraft_ineligible'        => 'Bu uçak artık uygun değil. Uçak listesini yenileyin.',
     'assign_failed'              => 'Uçak bu rezervasyona atanamadı.',
     'other_company'              => 'Bu uçuş şirketiniz için kullanılamaz.',
+    'flight_unavailable'         => 'Bu uçuş kullanılabilir değil.',
     'not_at_departure'           => 'Bu rezervasyonu yapmak için kalkış havalimanında olmalısınız.',
     'not_scheduled_today'        => 'Bu uçuş bugün için tarifede yok.',
     'flight_taken'               => 'Bu uçuş için zaten bir rezervasyon var',

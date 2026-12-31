@@ -25,6 +25,7 @@ use App\Services\PirepService;
 use App\Support\Units\Fuel;
 use Carbon\Carbon;
 use Database\Seeders\RolesPermissionsSeeder;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Notification;
 
 use function Pest\Laravel\seed;
@@ -846,6 +847,20 @@ test('diversion handler', function (): void {
         ->and($aircraft->airport_id)->toEqual($diversionAirport->id);
 
     Notification::assertSentTo([app(PublicBroadcast::class)], PirepDiverted::class);
+});
+
+test('a diversion fires the PirepDiverted event', function (): void {
+    updateSetting('pireps.handle_diversion', true);
+    Event::fake([App\Events\PirepDiverted::class]);
+
+    $pirepSvc = app(PirepService::class);
+    $pirep = Pirep::factory()->create(['aircraft_id' => Aircraft::factory()]);
+    $pirepSvc->create($pirep, [
+        ['name' => 'Diversion Airport', 'value' => Airport::factory()->create()->id, 'source' => PirepFieldSource::ACARS],
+    ]);
+    $pirepSvc->submit($pirep);
+
+    Event::assertDispatched(App\Events\PirepDiverted::class, fn (App\Events\PirepDiverted $event): bool => $event->pirep->id === $pirep->id);
 });
 
 /*
