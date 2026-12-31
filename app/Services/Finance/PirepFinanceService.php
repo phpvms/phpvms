@@ -12,10 +12,15 @@ use App\Enums\PirepSource;
 use App\Enums\PirepState;
 use App\Events\Expenses as ExpensesEvent;
 use App\Events\Fares as FaresEvent;
+use App\Features\Finance\PirepFinanceLine;
+use App\Features\Hooks\Facades\Hooks;
+use App\Hooks\Filters\FilterPirepExpenses;
+use App\Hooks\Filters\FilterPirepIncome;
 use App\Models\Aircraft;
 use App\Models\Airport;
 use App\Models\Expense;
 use App\Models\Fare;
+use App\Models\Journal;
 use App\Models\Pirep;
 use App\Models\PirepFare;
 use App\Models\Subfleet;
@@ -81,15 +86,27 @@ class PirepFinanceService extends Service
             Log::info('Finance: Starting PIREP pay for '.$pirep->id);
 
             // Now start and pay from scratch
-            $this->payFuelCosts($pirep);
-            $this->payFaresForPirep($pirep);
-            $this->payFaresEventsForPirep($pirep);
-            $this->payExpensesForSubfleet($pirep);
-            $this->payExpensesForPirep($pirep);
-            $this->payAirportExpensesForPirep($pirep);
-            $this->payExpensesEventsForPirep($pirep);
-            $this->payGroundHandlingForPirep($pirep);
-            $this->payPilotForPirep($pirep);
+            $fuel = $this->getFuelCostLine($pirep);
+            [$fareCosts, $fareIncome] = $this->getFareLines($pirep);
+            [$saleCosts, $saleIncome] = $this->getFareEventLines($pirep);
+
+            $costs = [
+                $fuel,
+                ...$fareCosts,
+                ...$saleCosts,
+                ...$this->getSubfleetLines($pirep),
+                ...$this->getExpenseLines($pirep),
+                ...$this->getAirportExpenseLines($pirep),
+                ...$this->getExpenseEventLines($pirep),
+                ...$this->getGroundHandlingLines($pirep),
+                $this->getPilotPayLine($pirep),
+            ];
+
+            $this->postLines(
+                $pirep,
+                Hooks::filter(new FilterPirepExpenses($pirep, $costs)),
+                Hooks::filter(new FilterPirepIncome($pirep, [...$fareIncome, ...$saleIncome])),
+            );
         });
 
         $pirep->airline->journal->refresh();
@@ -108,15 +125,61 @@ class PirepFinanceService extends Service
     }
 
     /**
-     * Collect all of the fares and then post each fare class's profit and
-     * the costs for each seat and post it to the journal
+     * Post the lines to the journals. A cost and an income with the same key
+     * (a fare) share one row.
      *
+     * @param array<array-key, PirepFinanceLine> $costs
+     * @param array<array-key, PirepFinanceLine> $income
+     */
+    private function postLines(Pirep $pirep, array $costs, array $income = []): void
+    {
+        foreach ($costs as $line) {
+            $match = array_find_key($income, fn (PirepFinanceLine $other): bool => $other->key === $line->key);
+            $credit = null;
+
+            if ($match !== null) {
+                $credit = $income[$match]->amount();
+                unset($income[$match]);
+            }
+
+            $this->postLine($pirep, $line, $line->chargeToUser ? $pirep->user->journal : $pirep->airline->journal, $credit, $line->amount());
+
+            if ($line->key === 'pilot_pay') {
+                $this->postLine($pirep, $line, $pirep->user->journal, $line->amount(), null);
+            }
+        }
+
+        foreach ($income as $line) {
+            $this->postLine($pirep, $line, $pirep->airline->journal, $line->amount(), null);
+        }
+    }
+
+    private function postLine(Pirep $pirep, PirepFinanceLine $line, Journal $journal, ?Money $credit, ?Money $debit): void
+    {
+        $this->journalSvc->post(
+            $journal,
+            $credit,
+            $debit,
+            $pirep,
+            $line->memo,
+            $pirep->submitted_at,
+            $line->group,
+            $line->tag
+        );
+    }
+
+    /**
+     * The cost and the price side of each fare class
+     *
+     * @return array{list<PirepFinanceLine>, list<PirepFinanceLine>}
      *
      * @throws UnexpectedValueException
      * @throws InvalidArgumentException
      */
-    public function payFaresForPirep(Pirep $pirep): void
+    private function getFareLines(Pirep $pirep): array
     {
+        $costs = [];
+        $income = [];
         $fares = $this->getFaresForPirep($pirep);
 
         /** @var PirepFare $fare */
@@ -131,32 +194,30 @@ class PirepFinanceService extends Service
             $memo = $fare->type->getLabel().' fare: '.$fare->code.': '.$fare->count
                 .'; price: '.$fare->price.', cost: '.$fare->cost;
 
-            $this->journalSvc->post(
-                $pirep->airline->journal,
-                $credit,
-                $debit,
-                $pirep,
-                $memo,
-                $pirep->submitted_at,
-                'Fares',
-                'fare'
-            );
+            $costs[] = new PirepFinanceLine('fare.'.$fare->code, $debit, $memo, 'Fares', 'fare');
+            $income[] = new PirepFinanceLine('fare.'.$fare->code, $credit, $memo, 'Fares', 'fare');
         }
+
+        return [$costs, $income];
     }
 
     /**
-     * Collect all of the fares from listeners and apply those to the journal
+     * Collect all of the fares from listeners
      *
+     * @return array{list<PirepFinanceLine>, list<PirepFinanceLine>}
      *
      * @throws UnexpectedValueException
      * @throws InvalidArgumentException
      */
-    public function payFaresEventsForPirep(Pirep $pirep): void
+    private function getFareEventLines(Pirep $pirep): array
     {
+        $costs = [];
+        $income = [];
+
         // Throw an event and collect any fares returned from it
         $gathered_fares = event(new FaresEvent($pirep));
         if (!\is_array($gathered_fares)) {
-            return;
+            return [$costs, $income];
         }
 
         foreach ($gathered_fares as $event_fare) {
@@ -176,24 +237,23 @@ class PirepFinanceService extends Service
                 $debit = Money::createFromAmount($fare->cost);
                 Log::info('Finance: Income From Listener N='.$fare->name.', C='.$credit.', D='.$debit);
 
-                $this->journalSvc->post(
-                    $pirep->airline->journal,
-                    $credit,
-                    $debit,
-                    $pirep,
-                    $fare->name,
-                    $pirep->submitted_at,
-                    $fare->notes,
-                    'additional-sales'
-                );
+                $costs[] = new PirepFinanceLine('sale.'.$fare->name, $debit, (string) $fare->name, $fare->notes, 'additional-sales');
+                $income[] = new PirepFinanceLine('sale.'.$fare->name, $credit, (string) $fare->name, $fare->notes, 'additional-sales');
             }
         }
+
+        return [$costs, $income];
     }
 
     /**
      * Calculate the fuel used by the PIREP and add those costs in
      */
     public function payFuelCosts(Pirep $pirep): void
+    {
+        $this->postLines($pirep, [$this->getFuelCostLine($pirep)]);
+    }
+
+    private function getFuelCostLine(Pirep $pirep): PirepFinanceLine
     {
         // Get Airport Fuel Prices or Use Defaults
         $ap = $pirep->dpt_airport;
@@ -248,14 +308,12 @@ class PirepFinanceService extends Service
         $debit = Money::createFromAmount($fuel_amount * $fuel_cost);
         Log::info('Finance: Fuel cost, (fuel='.$fuel_amount.', cost='.$fuel_cost.') D='.$debit->getAmount());
 
-        $this->financeSvc->debitFromJournal(
-            $pirep->airline->journal,
+        return new PirepFinanceLine(
+            'fuel',
             $debit,
-            $pirep,
             'Fuel Cost ('.$fuel_cost.'/'.config('phpvms.internal_units.fuel').')',
             'Fuel',
-            'fuel',
-            $pirep->submitted_at
+            'fuel'
         );
     }
 
@@ -264,16 +322,18 @@ class PirepFinanceService extends Service
      * in this subfleet, as-per the block time
      *
      *
+     * @return list<PirepFinanceLine>
+     *
      * @throws UnexpectedValueException
      * @throws InvalidArgumentException
      */
-    public function payExpensesForSubfleet(Pirep $pirep): void
+    private function getSubfleetLines(Pirep $pirep): array
     {
         $sf = $pirep->aircraft->subfleet;
 
         // Haven't entered a cost
         if (!filled($sf->cost_block_hour)) {
-            return;
+            return [];
         }
 
         // Convert to cost per-minute
@@ -285,15 +345,13 @@ class PirepFinanceService extends Service
         $debit = Money::createFromAmount($cost_per_min * $block_time);
         Log::info('Finance: Subfleet Block Hourly, D='.$debit->getAmount());
 
-        $this->financeSvc->debitFromJournal(
-            $pirep->airline->journal,
+        return [new PirepFinanceLine(
+            'subfleet',
             $debit,
-            $pirep,
             'Subfleet '.$sf->type.': Block Time Cost',
             'Subfleet '.$sf->type,
-            'subfleet',
-            $pirep->submitted_at
-        );
+            'subfleet'
+        )];
     }
 
     /**
@@ -305,15 +363,25 @@ class PirepFinanceService extends Service
      */
     public function payExpensesForPirep(Pirep $pirep): void
     {
+        $this->postLines($pirep, $this->getExpenseLines($pirep));
+    }
+
+    /**
+     * @return list<PirepFinanceLine>
+     */
+    private function getExpenseLines(Pirep $pirep): array
+    {
         $expenses = $this->financeSvc->getExpensesForType(
             ExpenseType::FLIGHT,
             $pirep->airline_id
         );
 
+        $lines = [];
+
         /*
          * Go through the expenses and apply a mulitplier if present
          */
-        $expenses->map(function (Expense $expense, int $i) use ($pirep): void {
+        $expenses->map(function (Expense $expense, int $i) use ($pirep, &$lines): void {
             // Airport expenses are paid out separately
             if ($expense->ref_model instanceof Airport) {
                 return;
@@ -371,29 +439,26 @@ class PirepFinanceService extends Service
 
             $debit = Money::createFromAmount($expense->amount);
 
-            // If the expense is marked to charge it to a user (only applicable to Flight)
-            // then change the journal to the user's to debit there
-            $journal = $pirep->airline->journal;
-            if ($expense->charge_to_user) {
-                $journal = $pirep->user->journal;
-            }
-
-            $this->financeSvc->debitFromJournal(
-                $journal,
+            $lines[] = new PirepFinanceLine(
+                'expense.'.$expense->id,
                 $debit,
-                $pirep,
                 $memo,
                 $transaction_group,
                 strtolower($klass),
-                $pirep->submitted_at
+                // Only applicable to flight expenses
+                (bool) $expense->charge_to_user
             );
         });
+
+        return $lines;
     }
 
     /**
-     * Pay the airport-specific expenses for a PIREP
+     * The airport-specific expenses for a PIREP
+     *
+     * @return list<PirepFinanceLine>
      */
-    public function payAirportExpensesForPirep(Pirep $pirep): void
+    private function getAirportExpenseLines(Pirep $pirep): array
     {
         $expenses = $this->financeSvc->getExpensesForType(
             ExpenseType::FLIGHT,
@@ -402,10 +467,12 @@ class PirepFinanceService extends Service
             $pirep->arr_airport_id
         );
 
+        $lines = [];
+
         /*
          * Go through the expenses and apply a mulitplier if present
          */
-        $expenses->map(function (Expense $expense, int $i) use ($pirep): void {
+        $expenses->map(function (Expense $expense, int $i) use ($pirep, &$lines): void {
             Log::info('Finance: PIREP: '.$pirep->id.', airport expense:', $expense->toArray());
 
             $memo = sprintf('Airport Expense: %s (%s)', $expense->name, $expense->ref_model_id);
@@ -413,35 +480,30 @@ class PirepFinanceService extends Service
 
             $debit = Money::createFromAmount($expense->amount);
 
-            // Charge to the airlines journal
-            $journal = $pirep->airline->journal;
-            $this->financeSvc->debitFromJournal(
-                $journal,
-                $debit,
-                $pirep,
-                $memo,
-                $transaction_group,
-                'airport',
-                $pirep->submitted_at
-            );
+            $lines[] = new PirepFinanceLine('airport.'.$expense->id, $debit, $memo, $transaction_group, 'airport');
         });
+
+        return $lines;
     }
 
     /**
-     * Collect all of the expenses from the listeners and apply those to the journal
+     * Collect all of the expenses from the listeners
      *
+     * @return list<PirepFinanceLine>
      *
      * @throws UnexpectedValueException
      * @throws InvalidArgumentException
      */
-    public function payExpensesEventsForPirep(Pirep $pirep): void
+    private function getExpenseEventLines(Pirep $pirep): array
     {
+        $lines = [];
+
         /**
          * Throw an event and collect any expenses returned from it
          */
         $gathered_expenses = event(new ExpensesEvent($pirep));
         if (!\is_array($gathered_expenses)) {
-            return;
+            return $lines;
         }
 
         foreach ($gathered_expenses as $event_expense) {
@@ -468,71 +530,52 @@ class PirepFinanceService extends Service
 
                 $debit = Money::createFromAmount($expense->amount);
 
-                // Honour charge_to_user here too — payExpensesForPirep already does, and a
-                // listener-supplied Expense had no way to bill the pilot before this.
-                $journal = $pirep->airline->journal;
-                if ($expense->charge_to_user) {
-                    $journal = $pirep->user->journal;
-                }
-
-                $this->financeSvc->debitFromJournal(
-                    $journal,
+                $lines[] = new PirepFinanceLine(
+                    'event_expense.'.$expense->name,
                     $debit,
-                    $pirep,
                     'Expense: '.$expense->name,
                     $expense->transaction_group ?? 'Expenses',
                     'expense',
-                    $pirep->submitted_at
+                    // A listener-supplied Expense can bill the pilot too
+                    (bool) $expense->charge_to_user
                 );
             }
         }
+
+        return $lines;
     }
 
     /**
-     * Collect and apply the ground handling cost
+     * The ground handling cost at both ends
      *
+     * @return list<PirepFinanceLine>
      *
      * @throws UnexpectedValueException
      * @throws InvalidArgumentException
      */
-    public function payGroundHandlingForPirep(Pirep $pirep): void
+    private function getGroundHandlingLines(Pirep $pirep): array
     {
-        $ground_handling_cost = $this->getGroundHandlingCost($pirep, $pirep->dpt_airport);
-        Log::info('Finance: PIREP: '.$pirep->id.'; dpt ground handling: '.$ground_handling_cost);
+        $departure = $this->getGroundHandlingCost($pirep, $pirep->dpt_airport);
+        Log::info('Finance: PIREP: '.$pirep->id.'; dpt ground handling: '.$departure);
 
-        $this->financeSvc->debitFromJournal(
-            $pirep->airline->journal,
-            Money::createFromAmount($ground_handling_cost),
-            $pirep,
-            'Ground Handling (Departure)',
-            'Ground Handling',
-            'ground_handling',
-            $pirep->submitted_at
-        );
+        $arrival = $this->getGroundHandlingCost($pirep, $pirep->arr_airport);
+        Log::info('Finance: PIREP: '.$pirep->id.'; arr ground handling: '.$arrival);
 
-        $ground_handling_cost = $this->getGroundHandlingCost($pirep, $pirep->arr_airport);
-        Log::info('Finance: PIREP: '.$pirep->id.'; arr ground handling: '.$ground_handling_cost);
-
-        $this->financeSvc->debitFromJournal(
-            $pirep->airline->journal,
-            Money::createFromAmount($ground_handling_cost),
-            $pirep,
-            'Ground Handling (Arrival)',
-            'Ground Handling',
-            'ground_handling',
-            $pirep->submitted_at
-        );
+        return [
+            new PirepFinanceLine('ground_handling.departure', Money::createFromAmount($departure), 'Ground Handling (Departure)', 'Ground Handling', 'ground_handling'),
+            new PirepFinanceLine('ground_handling.arrival', Money::createFromAmount($arrival), 'Ground Handling (Arrival)', 'Ground Handling', 'ground_handling'),
+        ];
     }
 
     /**
-     * Figure out what the pilot pay is. Debit it from the airline journal
-     * But also reference the PIREP
+     * Figure out what the pilot pay is. It's debited from the airline journal
+     * and credited to the pilot's
      *
      *
      * @throws UnexpectedValueException
      * @throws InvalidArgumentException
      */
-    public function payPilotForPirep(Pirep $pirep): void
+    private function getPilotPayLine(Pirep $pirep): PirepFinanceLine
     {
         $pilot_pay = $this->getPilotPay($pirep);
 
@@ -548,25 +591,7 @@ class PirepFinanceService extends Service
                 .'; pilot pay: '.$pilot_pay_rate.', total: '.$pilot_pay);
         }
 
-        $this->financeSvc->debitFromJournal(
-            $pirep->airline->journal,
-            $pilot_pay,
-            $pirep,
-            $memo,
-            'Pilot Pay',
-            'pilot_pay',
-            $pirep->submitted_at
-        );
-
-        $this->financeSvc->creditToJournal(
-            $pirep->user->journal,
-            $pilot_pay,
-            $pirep,
-            $memo,
-            'Pilot Pay',
-            'pilot_pay',
-            $pirep->submitted_at
-        );
+        return new PirepFinanceLine('pilot_pay', $pilot_pay, $memo, 'Pilot Pay', 'pilot_pay');
     }
 
     /**
