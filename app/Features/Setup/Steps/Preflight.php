@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Features\Setup\Steps;
 
+use App\Features\Setup\Actions\CreateSqliteFile;
 use App\Features\Setup\Contracts\Step;
 use App\Features\Setup\Enums\SetupStep;
 use App\Features\Setup\Support\Requirements;
@@ -34,5 +35,7 @@ final class Preflight implements Step
         if ($problems !== []) {
             throw new RuntimeException(implode("\n", $problems));
         }
+
+        app(CreateSqliteFile::class)->handle();
     }
 }
