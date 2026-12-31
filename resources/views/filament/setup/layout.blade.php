@@ -55,7 +55,11 @@
 
                     @auth
                         <div class="vms-setup-card-footer text-center">
-                            <a href="{{ url('/logout') }}" class="text-sm font-medium text-primary-600 dark:text-primary-400">{{ __('ui.sign_out') }}</a>
+                            {{-- GET /logout lands on the public site, which is down during setup --}}
+                            <form method="post" action="{{ filament()->getLogoutUrl() }}">
+                                @csrf
+                                <button type="submit" class="text-sm font-medium text-primary-600 dark:text-primary-400">{{ __('ui.sign_out') }}</button>
+                            </form>
                         </div>
                     @endauth
                 </div>
