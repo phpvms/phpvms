@@ -126,7 +126,7 @@ class PirepFinanceService extends Service
 
     /**
      * Post the lines to the journals. A cost and an income with the same key
-     * (a fare) share one row.
+     * (a fare) share one row, unless the pilot pays the cost.
      *
      * The filters need the full lists, so a direct pay*() call doesn't run them.
      *
@@ -136,7 +136,8 @@ class PirepFinanceService extends Service
     private function postLines(Pirep $pirep, array $costs, array $income = []): void
     {
         foreach ($costs as $line) {
-            $match = array_find_key($income, fn (PirepFinanceLine $other): bool => $other->key === $line->key);
+            // Income belongs to the airline, so it can't share a row in the pilot's journal
+            $match = $line->chargeToUser ? null : array_find_key($income, fn (PirepFinanceLine $other): bool => $other->key === $line->key);
             $credit = null;
 
             if ($match !== null) {

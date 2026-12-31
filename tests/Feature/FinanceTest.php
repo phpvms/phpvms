@@ -1458,3 +1458,27 @@ test('a direct pay call still books its rows', function (): void {
         ->and($pay->pluck('journal_id')->sort()->values()->all())
         ->toBe(collect([$pirep->airline->journal->id, $user->fresh()->journal->id])->sort()->values()->all());
 });
+
+test('income stays with the airline when the pilot pays the cost with the same key', function (): void {
+    [, $pirep] = createFullPirep();
+    PirepFare::create(['pirep_id' => $pirep->id, 'code' => 'Y1', 'count' => 2, 'price' => 100, 'cost' => 50, 'type' => FareType::PASSENGER]);
+
+    $listener = new class()
+    {
+        public function handle(FilterPirepExpenses $hook): array
+        {
+            return array_map(
+                fn (PirepFinanceLine $line): PirepFinanceLine => $line->key === 'fare.Y1'
+                    ? new PirepFinanceLine($line->key, $line->amount(), $line->memo, $line->group, $line->tag, chargeToUser: true)
+                    : $line,
+                $hook->value,
+            );
+        }
+    };
+    Hooks::listen(FilterPirepExpenses::class, $listener::class);
+
+    $fares = financeRows($pirep)->where('tags', 'fare');
+
+    expect((int) $fares->firstWhere('journal', $pirep->airline->journal->id)['credit'])->toBe(20000)
+        ->and($fares->firstWhere('journal', $pirep->user->journal->id)['credit'])->toBeNull();
+});

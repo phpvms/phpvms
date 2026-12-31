@@ -14,7 +14,9 @@ use App\Models\Pirep;
  * A listener receives `$hook->value`, the lines, and returns the new list. A
  * result that is not an array of `PirepFinanceLine` is dropped and the previous
  * array stays. An income line and a cost line with the same key are posted as
- * one journal row. It runs again each time the finances are recalculated.
+ * one journal row, with the memo, group and tag of the cost line. A cost the
+ * pilot pays stays on its own row. It runs again each time the finances are
+ * recalculated.
  *
  * Keys: `fare.<code>` and `sale.<name>`.
  *
