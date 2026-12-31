@@ -13,7 +13,7 @@ use Livewire\Livewire;
 
 it('lets a user created in the admin sign in with the typed password', function (): void {
     $this->seed(RolesPermissionsSeeder::class);
-    createAdminUser();
+    $this->actingAs(createAdminUser());
 
     Livewire::test(CreateUser::class)
         ->fillForm([
