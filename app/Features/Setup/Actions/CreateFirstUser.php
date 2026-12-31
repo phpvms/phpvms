@@ -56,7 +56,7 @@ final readonly class CreateFirstUser
                         'opt_in'            => true,
                         'state'             => UserState::ACTIVE,
                         'email_verified_at' => now(),
-                    ], [Role::superAdminName()], UserState::ACTIVE->value);
+                    ], [Role::superAdminName()], UserState::ACTIVE);
 
                     // In the transaction so a failure cannot leave a user with the wizard skipped.
                     // The second flag holds the gate closed until the setup wizard has run.

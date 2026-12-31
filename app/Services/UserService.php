@@ -127,7 +127,7 @@ class UserService extends Service
      * @param array $attrs Array with the user data
      * @param array $roles List of "display_name" of groups to assign
      */
-    public function createUser(array $attrs, array $roles = [], ?int $state = null): User
+    public function createUser(array $attrs, array $roles = [], ?UserState $state = null): User
     {
         $user = DB::transaction(function () use ($attrs, $roles, $state): User {
             $user = User::create($attrs);
@@ -135,11 +135,7 @@ class UserService extends Service
             $user->curr_airport_id = $user->home_airport_id;
 
             // Determine if we want to auto accept
-            if ($state === null && setting('pilots.auto_accept') === true) {
-                $user->state = UserState::ACTIVE;
-            } elseif ($state === null) {
-                $user->state = UserState::PENDING;
-            }
+            $user->state = $state ?? (setting('pilots.auto_accept') === true ? UserState::ACTIVE : UserState::PENDING);
 
             $user->save();
 

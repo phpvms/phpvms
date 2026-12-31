@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use App\Enums\UserState;
+use App\Events\UserAccepted;
 use App\Filament\RelationManagers\FaresRelationManager;
 use App\Filament\Resources\Airlines\Pages\CreateAirline;
 use App\Filament\Resources\AwardSnippets\Pages\ManageAwardSnippets;
@@ -33,6 +35,7 @@ use App\Models\Subfleet;
 use App\Models\Typerating;
 use App\Models\User;
 use Database\Seeders\RolesPermissionsSeeder;
+use Illuminate\Support\Facades\Event;
 use Livewire\Livewire;
 
 beforeEach(function (): void {
@@ -129,4 +132,27 @@ it('keeps transferred minutes that are not whole hours', function (): void {
         ->assertHasNoFormErrors();
 
     expect($user->refresh()->transfer_time)->toBe(90);
+});
+
+test('a user created in the admin gets the chosen state', function (): void {
+    updateSetting('general.invite_only_registrations', false);
+    updateSetting('pilots.auto_accept', true);
+    Event::fake([UserAccepted::class]);
+
+    Livewire::test(CreateUser::class)
+        ->fillForm([
+            'pilot_id'        => 4242,
+            'name'            => 'New Pilot',
+            'email'           => 'new.pilot@phpvms.net',
+            'password'        => 'secret-password',
+            'airline_id'      => Airline::factory()->create()->id,
+            'home_airport_id' => Airport::factory()->create(['hub' => true])->id,
+            'rank_id'         => Rank::factory()->create()->id,
+            'state'           => UserState::PENDING,
+        ])
+        ->call('create')
+        ->assertHasNoFormErrors();
+
+    expect(User::query()->where('email', 'new.pilot@phpvms.net')->firstOrFail()->state)->toBe(UserState::PENDING);
+    Event::assertNotDispatched(UserAccepted::class);
 });

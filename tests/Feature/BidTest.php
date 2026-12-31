@@ -301,6 +301,22 @@ test('add bid api', function (): void {
     expect($body)->toHaveCount(0);
 });
 
+test('add bid api refuses a hidden flight unless the pilot owns it', function (): void {
+    updateSetting('operations.block_aircraft', false);
+
+    $user = User::factory()->create();
+    apiAs($user);
+
+    $hidden = ['airline_id' => $user->airline_id, 'visible' => false];
+    $flight = Flight::factory()->create($hidden);
+    $owned = Flight::factory()->create([...$hidden, 'owner_type' => $user->getMorphClass(), 'owner_id' => $user->id]);
+
+    $this->putJson('/api/user/bids', ['flight_id' => $flight->id])->assertStatus(400);
+    $this->putJson('/api/user/bids', ['flight_id' => $owned->id])->assertOk();
+
+    expect(Bid::query()->pluck('flight_id')->all())->toBe([$owned->id]);
+});
+
 test('add bid api returns not found for missing flight', function (): void {
     $user = User::factory()->create();
     apiAs($user);

@@ -25,6 +25,7 @@ return [
     'aircraft_ineligible'        => "Questo aeromobile non è più idoneo. Aggiorna l'elenco degli aeromobili.",
     'assign_failed'              => "Impossibile assegnare l'aeromobile a questa prenotazione.",
     'other_company'              => 'Questo volo non è disponibile per la tua compagnia.',
+    'flight_unavailable'         => 'Questo volo non è disponibile.',
     'not_at_departure'           => "Devi trovarti all'aeroporto di partenza per effettuare questa prenotazione.",
     'not_scheduled_today'        => 'Questo volo non è in programma per oggi.',
     'flight_taken'               => 'Esiste già una prenotazione per questo volo',

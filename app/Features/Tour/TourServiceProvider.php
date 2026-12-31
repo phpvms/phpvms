@@ -38,11 +38,6 @@ class TourServiceProvider extends ServiceProvider
 
         // A tour is a chain: a leg that leaves the filed-and-accepted path
         // leaves the aircraft somewhere the remaining legs cannot depart from.
-        //
-        // PirepDiverted is listed for completeness, but nothing dispatches it
-        // today — PirepService imports the broadcast notification of the same
-        // name (`PirepService.php:43`) and fires that at `:836` instead. The
-        // diversion is caught in PirepEventsSubscriber::handlePirepFiled.
         Event::listen(
             [PirepDiverted::class, PirepRejected::class, PirepCancelled::class],
             function (PirepDiverted|PirepRejected|PirepCancelled $event): void {

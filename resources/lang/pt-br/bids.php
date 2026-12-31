@@ -25,6 +25,7 @@ return [
     'aircraft_ineligible'        => 'Esta aeronave não é mais elegível. Atualize a lista de aeronaves.',
     'assign_failed'              => 'Não foi possível atribuir a aeronave a esta reserva.',
     'other_company'              => 'Este voo não está disponível para sua companhia.',
+    'flight_unavailable'         => 'Este voo não está disponível.',
     'not_at_departure'           => 'Você precisa estar no aeroporto de partida para fazer esta reserva.',
     'not_scheduled_today'        => 'Este voo não está programado para operar hoje.',
     'flight_taken'               => 'Já existe uma reserva para este voo',
