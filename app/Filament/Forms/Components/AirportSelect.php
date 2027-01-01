@@ -4,9 +4,12 @@ namespace App\Filament\Forms\Components;
 
 use App\Models\Airport;
 use App\Services\AirportService;
+use Closure;
 use Filament\Forms\Components\Select;
 use Filament\Notifications\Notification;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class AirportSelect extends Select
 {
@@ -60,9 +63,32 @@ class AirportSelect extends Select
                 ->mapWithKeys(fn (Airport $airport): array => [$airport->getKey() => self::airportLabel($airport)])
                 ->all())
             ->getOptionLabelFromRecordUsing(self::airportLabel(...))
-            ->getSearchResultsUsing(static fn (AirportSelect $component, AirportService $airportService, string $search): array => $component->airportSearchResults($airportService, $search));
+            ->getSearchResultsUsing(static fn (AirportSelect $component, AirportService $airportService, string $search): array => $component->airportSearchResults($airportService, $search))
+            ->rule(static fn (AirportSelect $component): Closure => $component->refuseNewlyDeleted(...));
 
         return $this;
+    }
+
+    /**
+     * An airport can be deleted after it was picked. One the record already
+     * has still saves.
+     */
+    protected function refuseNewlyDeleted(string $attribute, mixed $value, Closure $fail): void
+    {
+        $record = $this->getRecord();
+        $relationship = $this->getRelationship();
+
+        if ($record instanceof Model
+            && $relationship instanceof BelongsTo
+            && $record->getOriginal($relationship->getForeignKeyName()) === $value) {
+            return;
+        }
+
+        $airport = Airport::onlyTrashed()->find($value);
+
+        if ($airport instanceof Airport) {
+            $fail(__('airports.deleted', ['icao' => $airport->icao]));
+        }
     }
 
     /**
