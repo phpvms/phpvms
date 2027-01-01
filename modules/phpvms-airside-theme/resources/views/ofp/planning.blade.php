@@ -11,7 +11,6 @@
         'providerFields' => $planning->providerFields,
         'callsignEditable' => $planning->callsignEditable,
         'blockTime' => $flight->summary->blockTime,
-        'returnUrl' => route('frontend.flights.show', $flight->summary->id),
     ] : null;
     $cancelUrl = $flight ? route('frontend.flights.show', $flight->summary->id) : route('frontend.flights.index');
 @endphp
@@ -92,6 +91,7 @@
                     @if ($planning)
                         <x-ts-button type="button" color="slate" light data-role="retry" hidden>{{ __('airside.ofp.check_completed') }}</x-ts-button>
                         <x-ts-button type="button" data-role="generate">{{ __('airside.ofp.generate') }}</x-ts-button>
+                        <x-ts-button :href="$cancelUrl" data-role="return" data-show="complete" hidden>{{ __('airside.ofp.go_to_briefing') }}</x-ts-button>
                     @else
                         <x-ts-button type="button" disabled>{{ __('airside.ofp.generate') }}</x-ts-button>
                     @endif

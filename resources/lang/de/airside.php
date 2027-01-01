@@ -185,6 +185,7 @@ return [
         'no_text_ofp'                    => 'Kein Text-OFP verfügbar.',
         'planning_title'                 => 'SimBrief-Flugplanung',
         'back_to_briefing'               => 'Zurück zum Briefing :callsign',
+        'go_to_briefing'                 => 'Zum Briefing',
         'plan_with_simbrief'             => 'Mit SimBrief planen',
         'plan_callsign'                  => ':callsign mit SimBrief planen',
         'state_ready'                    => 'bereit',

@@ -80,3 +80,12 @@ it('refuses the seven SimBrief form for an aircraft with no SimBrief type', func
 
     expect(session('flash_notification')->first()->message)->toBe(__(SimBriefPlanningService::MISSING_TYPE));
 });
+
+it('renders the Go to briefing link the island follows when the OFP is complete', function (): void {
+    $flight = $this->fixture['flight'];
+
+    $this->actingAs($this->fixture['user'])
+        ->get('/ofp/planning?flight_id='.$flight->id.'&aircraft_id='.$this->fixture['aircraft']->id)
+        ->assertOk()
+        ->assertSeeInOrder(['href="'.route('frontend.flights.show', $flight->id).'"', 'data-role="return"', __('airside.ofp.go_to_briefing')], false);
+});

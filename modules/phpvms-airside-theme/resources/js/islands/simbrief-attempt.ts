@@ -11,9 +11,8 @@ import { departureTiming } from "./ofp/departure-timing";
  * The SimBrief generate flow on the OFP planning page: the popup is reserved synchronously on click (so
  * the browser does not block it), the api code is requested, the provider form
  * is submitted into the popup, then the attempt is polled every 3s up to 60
- * times. When the briefing is ready the popup closes and the page shows the
- * complete state; it does not navigate until the generate step moves to
- * Livewire with a server-side redirect (CodeQL js/xss-through-dom).
+ * times. When the briefing is ready the popup closes, Generate gives way to the
+ * "Go to briefing" link and the island follows it.
  *
  * Mounts on `[data-airside-island="simbrief-attempt"]`, reads its data from the
  * child `<script type="application/json">` and the options from the
@@ -47,6 +46,7 @@ function mountIsland(root: HTMLElement): () => void {
 
   const generateButton = root.querySelector<HTMLButtonElement>('[data-role="generate"]');
   const retryButton = root.querySelector<HTMLElement>('[data-role="retry"]');
+  const returnLink = root.querySelector<HTMLElement>('[data-role="return"]');
   const stateBadge = root.querySelector<HTMLElement>('[data-role="state-badge"]');
   const failureText = root.querySelector<HTMLElement>('[data-role="failure"]');
   const pollingNode = root.querySelector<HTMLElement>('[data-role="polling"]');
@@ -74,6 +74,7 @@ function mountIsland(root: HTMLElement): () => void {
     if (stateBadge) stateBadge.textContent = state.replaceAll("-", " ");
     if (generateButton) {
       generateButton.disabled = !["ready", "error"].includes(state);
+      generateButton.hidden = state === "complete";
       generateButton.setAttribute("aria-busy", state === "requesting-code" ? "true" : "false");
     }
     if (retryButton) retryButton.hidden = state !== "error";
@@ -158,6 +159,9 @@ function mountIsland(root: HTMLElement): () => void {
         setState("complete");
         popup?.close();
         popup = null;
+        // A click on a server-rendered link: assigning a URL read from the page to
+        // location is flagged by CodeQL (js/xss-through-dom).
+        returnLink?.click();
       }
     } catch (error) {
       if (disposed) return;

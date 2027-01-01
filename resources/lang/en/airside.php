@@ -200,6 +200,7 @@ return [
         'no_text_ofp'                    => 'No text OFP is available.',
         'planning_title'                 => 'SimBrief flight planning',
         'back_to_briefing'               => 'Back to :callsign briefing',
+        'go_to_briefing'                 => 'Go to briefing',
         'plan_with_simbrief'             => 'Plan with SimBrief',
         'plan_callsign'                  => 'Plan :callsign with SimBrief',
         'state_ready'                    => 'ready',

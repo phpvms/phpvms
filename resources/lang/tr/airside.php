@@ -185,6 +185,7 @@ return [
         'no_text_ofp'                    => 'Metin OFP mevcut değil.',
         'planning_title'                 => 'SimBrief uçuş planlama',
         'back_to_briefing'               => ':callsign brifingine dön',
+        'go_to_briefing'                 => 'Brifinge git',
         'plan_with_simbrief'             => 'SimBrief ile planla',
         'plan_callsign'                  => ':callsign uçuşunu SimBrief ile planla',
         'state_ready'                    => 'hazır',

@@ -185,6 +185,7 @@ return [
         'no_text_ofp'                    => 'テキストOFPはありません。',
         'planning_title'                 => 'SimBriefフライトプランニング',
         'back_to_briefing'               => ':callsign のブリーフィングに戻る',
+        'go_to_briefing'                 => 'ブリーフィングへ',
         'plan_with_simbrief'             => 'SimBriefで計画',
         'plan_callsign'                  => ':callsign をSimBriefで計画',
         'state_ready'                    => '準備完了',
