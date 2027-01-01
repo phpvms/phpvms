@@ -28,6 +28,7 @@ return [
     'deleted'                     => ':icao is deleted. Restore it first.',
     'delete_in_use'               => 'Used by :usage. They will keep working, but it can’t be picked for new records.',
     'force_delete_in_use'         => 'Not permanently deleted, because they are still in use: :airports',
+    'force_delete_usage'          => 'Used by :usage. Deleted records count too.',
     'usage'                       => [
         'aircraft'  => ':count aircraft|:count aircraft',
         'flights'   => ':count flight|:count flights',

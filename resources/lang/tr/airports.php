@@ -28,6 +28,7 @@ return [
     'deleted'                     => ':icao silinmiş. Önce geri yükleyin.',
     'delete_in_use'               => 'Kullananlar: :usage. Çalışmaya devam ederler, ancak yeni kayıtlar için seçilemez.',
     'force_delete_in_use'         => 'Hâlâ kullanımda oldukları için kalıcı olarak silinmedi: :airports',
+    'force_delete_usage'          => 'Kullananlar: :usage. Silinmiş kayıtlar da sayılır.',
     'usage'                       => [
         'aircraft'  => ':count uçak|:count uçak',
         'flights'   => ':count uçuş|:count uçuş',

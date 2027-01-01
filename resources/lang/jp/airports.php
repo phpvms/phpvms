@@ -28,6 +28,7 @@ return [
     'deleted'                     => ':icao は削除されています。先に復元してください。',
     'delete_in_use'               => '使用中: :usage。これらは引き続き機能しますが、新しいデータでは選択できません。',
     'force_delete_in_use'         => '使用中のため完全に削除されませんでした: :airports',
+    'force_delete_usage'          => '使用中: :usage。削除済みのデータも含みます。',
     'usage'                       => [
         'aircraft'  => '航空機:count機',
         'flights'   => 'フライト:count件',

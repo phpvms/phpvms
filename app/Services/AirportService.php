@@ -232,19 +232,19 @@ class AirportService extends Service
     }
 
     /**
-     * How many rows use these airports, without soft-deleted rows. A row that
-     * names them in two columns counts once.
+     * How many rows use these airports. A row that names them in two columns
+     * counts once.
      *
      * @param  list<string>       $airportIds
      * @return array<string, int> table => rows, only tables with any
      */
-    public function airportUsage(array $airportIds): array
+    public function airportUsage(array $airportIds, bool $withDeletedRows = false): array
     {
         $usage = [];
 
         foreach (self::AIRPORT_ID_COLUMNS as $table => $columns) {
             $count = DB::table($table)
-                ->whereNull('deleted_at')
+                ->unless($withDeletedRows, fn (Builder $query): Builder => $query->whereNull('deleted_at'))
                 ->where(function (Builder $query) use ($columns, $airportIds): void {
                     foreach ($columns as $column) {
                         $query->orWhereIn($column, $airportIds);

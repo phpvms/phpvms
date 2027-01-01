@@ -28,6 +28,7 @@ return [
     'deleted'                     => ':icao está eliminado. Restáuralo primero.',
     'delete_in_use'               => 'En uso por: :usage. Seguirán funcionando, pero no se podrá elegir para nuevos registros.',
     'force_delete_in_use'         => 'No se eliminaron definitivamente porque siguen en uso: :airports',
+    'force_delete_usage'          => 'En uso por: :usage. Los registros eliminados también cuentan.',
     'usage'                       => [
         'aircraft'  => ':count aeronave|:count aeronaves',
         'flights'   => ':count vuelo|:count vuelos',

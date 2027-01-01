@@ -57,17 +57,19 @@ class AirportDeleteActions
      */
     private static function usageText(array $airportIds): ?string
     {
-        $usage = app(AirportService::class)->airportUsage($airportIds);
+        $usage = self::usage($airportIds);
 
-        if ($usage === []) {
-            return null;
-        }
+        return $usage === '' ? null : __('airports.delete_in_use', ['usage' => $usage]);
+    }
 
-        return __('airports.delete_in_use', [
-            'usage' => collect($usage)
-                ->map(fn (int $count, string $table): string => trans_choice('airports.usage.'.$table, $count, ['count' => $count]))
-                ->implode(', '),
-        ]);
+    /**
+     * @param list<string> $airportIds
+     */
+    private static function usage(array $airportIds, bool $withDeletedRows = false): string
+    {
+        return collect(app(AirportService::class)->airportUsage($airportIds, $withDeletedRows))
+            ->map(fn (int $count, string $table): string => trans_choice('airports.usage.'.$table, $count, ['count' => $count]))
+            ->implode(', ');
     }
 
     /**
@@ -75,7 +77,7 @@ class AirportDeleteActions
      */
     private static function notifyInUse(array $airportIds): bool
     {
-        $inUse = Airport::withTrashed()->whereKey($airportIds)->inUse()->orderByIcao()->pluck('icao');
+        $inUse = Airport::withTrashed()->whereKey($airportIds)->inUse()->orderByIcao()->pluck('icao', 'id');
 
         if ($inUse->isEmpty()) {
             return false;
@@ -83,6 +85,8 @@ class AirportDeleteActions
 
         Notification::make()
             ->title(__('airports.force_delete_in_use', ['airports' => $inUse->implode(', ')]))
+            // Deleted records are not in the normal lists, so say that they count.
+            ->body(__('airports.force_delete_usage', ['usage' => self::usage($inUse->keys()->all(), withDeletedRows: true)]))
             ->danger()
             ->send();
 

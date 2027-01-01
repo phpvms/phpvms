@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Services\AirportService;
 use Database\Seeders\RolesPermissionsSeeder;
 use Filament\Actions\Testing\TestAction;
+use Filament\Notifications\Notification;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 
@@ -76,21 +77,24 @@ it('says what uses the airports before deleting them in bulk', function (): void
     expect(Airport::whereKey($airports->modelKeys())->count())->toBe(0);
 });
 
-it('refuses to permanently delete an airport in use', function (Closure $use): void {
+it('refuses to permanently delete an airport in use', function (Closure $use, string $usage): void {
     $airport = airportWithFile();
     $use($airport->id);
     $airport->delete();
 
     Livewire::test(EditAirport::class, ['record' => $airport->id])
         ->callAction('forceDelete')
-        ->assertNotified(__('airports.force_delete_in_use', ['airports' => $airport->icao]));
+        ->assertNotified(Notification::make()
+            ->title(__('airports.force_delete_in_use', ['airports' => $airport->icao]))
+            ->body(__('airports.force_delete_usage', ['usage' => $usage]))
+            ->danger());
 
     expect(Airport::withTrashed()->whereKey($airport->id)->exists())->toBeTrue()
         ->and(airportFileExists($airport))->toBeTrue();
 })->with([
-    'flight'        => [fn (string $id) => Flight::factory()->create(['alt_airport_id' => $id])],
-    'deleted PIREP' => [fn (string $id) => Pirep::factory()->create(['arr_airport_id' => $id])->delete()],
-    'aircraft hub'  => [fn (string $id) => Aircraft::factory()->create(['hub_id' => $id])],
+    'flight'        => [fn (string $id) => Flight::factory()->create(['alt_airport_id' => $id]), '1 flight'],
+    'deleted PIREP' => [fn (string $id) => Pirep::factory()->create(['arr_airport_id' => $id])->delete(), '1 PIREP'],
+    'aircraft hub'  => [fn (string $id) => Aircraft::factory()->create(['hub_id' => $id]), '1 aircraft'],
 ]);
 
 it('refuses it for any code that deletes through the model', function (): void {
