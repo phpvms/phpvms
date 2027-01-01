@@ -15,6 +15,7 @@ use App\Services\Awards\AwardExport;
 use App\Services\Awards\AwardRunService;
 use App\Services\Awards\Constraints\Operators\PirepOperator;
 use App\Services\Awards\CriteriaCompilationFailed;
+use App\Services\PirepService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Modules\Awards\Awards\PilotFlightAwards;
@@ -98,6 +99,22 @@ test('legacy class-based award still grants through the same ProcessAward event'
     event(new ProcessAward($user));
 
     expect(heldBy($award, $user))->toBe(1);
+});
+
+test('an award whose class is gone does not stop PIREP acceptance or the other awards', function (): void {
+    Award::factory()->create([
+        'ref_model_type'   => 'Modules\\Removed\\Awards\\Gone',
+        'ref_model_params' => 1,
+        'active'           => 1,
+    ]);
+    $award = Award::factory()->rules(flightsRule(1), AwardTrigger::Pirep)->create(['active' => 1]);
+    $user = User::factory()->create(['flights' => 0]);
+    $pirep = Pirep::factory()->create(['user_id' => $user->id, 'airline_id' => $user->airline_id, 'state' => PirepState::PENDING]);
+
+    app(PirepService::class)->accept($pirep);
+
+    expect($pirep->refresh()->state)->toBe(PirepState::ACCEPTED)
+        ->and(heldBy($award, $user))->toBe(1);
 });
 
 /*
