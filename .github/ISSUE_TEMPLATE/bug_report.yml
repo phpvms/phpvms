@@ -1,0 +1,152 @@
+name: Bug report
+description: Something in phpVMS is broken or doesn't behave as it should
+type: Bug
+labels:
+  - bug
+  - unconfirmed
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for taking the time to report a bug. The details below are what we need to reproduce and fix it.
+
+        - Please report **one bug per issue**.
+        - Security problem? [Report it privately](https://github.com/phpvms/phpvms/security/advisories/new) instead.
+        - Problem in the vmsACARS desktop app? Use the [ACARS tracker](https://github.com/phpvms/acars-issues/issues).
+        - Problem in a third-party addon or theme? Contact its author.
+        - Need help with your setup? [Ask in Discussions](https://github.com/phpvms/phpvms/discussions/new?category=q-a).
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before you start
+      options:
+        - label: I searched the [open and closed issues](https://github.com/phpvms/phpvms/issues?q=is%3Aissue) and this bug has not been reported.
+          required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Describe the problem, including the exact error message if there is one. You can drag and drop screenshots here.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect to happen?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: List every step needed to see the bug, starting from a page or command. Include the values or settings that matter.
+      placeholder: |
+        1. Go to Admin > Aircraft
+        2. Click "Import from CSV" and choose a file with one aircraft
+        3. Tick "Delete existing data" and submit
+        4. The other aircraft are still listed
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Affected area
+      description: Pick the closest match.
+      options:
+        - Installer / updater
+        - Login, registration and user accounts
+        - Roles and permissions
+        - Flights, schedules and bids
+        - PIREPs
+        - ACARS data and live map
+        - Fleet, airports and airlines
+        - Finances
+        - Ranks, awards and type ratings
+        - SimBrief
+        - CSV import / export
+        - Admin panel (other)
+        - Public site / theme
+        - Addons / modules
+        - API
+        - Email and Discord notifications
+        - Scheduled tasks (cron) and queue
+        - Other / not sure
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: phpVMS version
+      description: Open `https://your-site/api/status` to see your phpVMS and PHP versions. If your site doesn't load, give the version you downloaded. Please don't write "latest". Add the commit if you run a development build.
+      placeholder: 8.0.0-beta.1
+    validations:
+      required: true
+  - type: input
+    id: last-working-version
+    attributes:
+      label: Last version where it worked
+      description: Only if this broke after an update.
+      placeholder: 7.0.13
+  - type: dropdown
+    id: install-method
+    attributes:
+      label: How is phpVMS installed?
+      options:
+        - Release download on shared hosting (cPanel, Plesk, ...)
+        - Release download on a VPS or dedicated server
+        - Docker
+        - Git clone
+        - Local development environment
+        - Other (explain under Additional context)
+    validations:
+      required: true
+  - type: input
+    id: php-version
+    attributes:
+      label: PHP version
+      description: The `php` value on the same page, or the one shown in your hosting panel.
+      placeholder: 8.4.1
+    validations:
+      required: true
+  - type: input
+    id: database
+    attributes:
+      label: Database and version
+      placeholder: MariaDB 11.8
+    validations:
+      required: true
+  - type: dropdown
+    id: isolation
+    attributes:
+      label: Does it happen without third-party addons and with a default theme?
+      description: Turn them off and try again, or try the same steps on the [demo site](https://demo.phpvms.net).
+      options:
+        - "Yes, it still happens"
+        - "No, it only happens with an addon or custom theme"
+        - I couldn't test this
+    validations:
+      required: true
+  - type: textarea
+    id: addons
+    attributes:
+      label: Theme and addons in use
+      description: The name of your theme, and each third-party addon with its version. Write "none" if you have no third-party addons.
+      placeholder: |
+        Theme: seven
+        Addons: none
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant log output
+      description: |
+        For any error page or failed task, paste the matching entry from the newest file in `storage/logs`. Start at the line with the date and error message, and include the first lines of the stack trace. No backticks needed. For a blank page with nothing in that folder, check the PHP or web server error log.
+
+        **This is public.** Remove passwords, API keys, email addresses and other personal data first.
+      render: shell
+  - type: textarea
+    id: context
+    attributes:
+      label: Additional context
+      description: Anything else that could help, such as related settings (for example, how the expense is set up), browser and console errors for display problems, a sample CSV file, or the cause if you already found it.
