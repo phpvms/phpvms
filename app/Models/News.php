@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Contracts\Model;
+use App\Enums\NewsStatus;
 use Database\Factories\NewsFactory;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
@@ -25,6 +26,7 @@ use Override;
  * @property string      $body
  * @property bool        $public
  * @property Carbon|null $published_at
+ * @property bool        $notify_on_publish
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read DatabaseNotificationCollection<int, DatabaseNotification> $notifications
@@ -65,7 +67,13 @@ class News extends Model
     ];
 
     protected $attributes = [
-        'public' => false,
+        'public'            => false,
+        'notify_on_publish' => false,
+    ];
+
+    /** Internal bookkeeping of NewsService, not part of the API. */
+    protected $hidden = [
+        'notify_on_publish',
     ];
 
     /**
@@ -125,9 +133,24 @@ class News extends Model
     protected function casts(): array
     {
         return [
-            'public'       => 'boolean',
-            'published_at' => 'datetime',
+            'public'            => 'boolean',
+            'published_at'      => 'datetime',
+            'notify_on_publish' => 'boolean',
         ];
+    }
+
+    public function status(): NewsStatus
+    {
+        return match (true) {
+            $this->published_at === null    => NewsStatus::Draft,
+            $this->published_at->isFuture() => NewsStatus::Scheduled,
+            default                         => NewsStatus::Published,
+        };
+    }
+
+    public function isLive(): bool
+    {
+        return $this->status() === NewsStatus::Published;
     }
 
     public array $sortable = [

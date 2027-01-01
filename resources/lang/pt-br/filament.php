@@ -416,6 +416,10 @@ return [
     'news_published_at'                         => 'Publicado em',
     'news_published_at_helper'                  => 'Deixe vazio para um rascunho ou defina um horário futuro para agendar.',
     'news_send_notifications'                   => 'Enviar notificações',
+    'news_status'                               => 'Status',
+    'news_status_draft'                         => 'Rascunho',
+    'news_status_scheduled'                     => 'Agendada',
+    'news_status_published'                     => 'Publicada',
     'login_heading'                             => 'Bem-vindo de volta',
     'login_subtitle'                            => 'Entre para administrar sua companhia aérea virtual.',
     'bundles'                                   => [

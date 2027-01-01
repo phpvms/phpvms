@@ -416,6 +416,10 @@ return [
     'news_published_at'                         => '公開日時',
     'news_published_at_helper'                  => '空欄にすると下書きになります。未来の日時を指定すると予約投稿になります。',
     'news_send_notifications'                   => '通知を送信',
+    'news_status'                               => 'ステータス',
+    'news_status_draft'                         => '下書き',
+    'news_status_scheduled'                     => '予約済み',
+    'news_status_published'                     => '公開中',
     'login_heading'                             => 'おかえりなさい',
     'login_subtitle'                            => 'サインインしてバーチャルエアラインを管理します。',
     'bundles'                                   => [

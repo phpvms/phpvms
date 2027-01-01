@@ -416,6 +416,10 @@ return [
     'news_published_at'                         => 'Yayın tarihi',
     'news_published_at_helper'                  => 'Taslak için boş bırakın veya zamanlamak için ileri bir tarih seçin.',
     'news_send_notifications'                   => 'Bildirim Gönder',
+    'news_status'                               => 'Durum',
+    'news_status_draft'                         => 'Taslak',
+    'news_status_scheduled'                     => 'Zamanlandı',
+    'news_status_published'                     => 'Yayımlandı',
     'login_heading'                             => 'Tekrar hoş geldiniz',
     'login_subtitle'                            => 'Sanal havayolunuzu yönetmek için giriş yapın.',
     'bundles'                                   => [

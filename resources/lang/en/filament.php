@@ -416,6 +416,10 @@ return [
     'news_published_at'                         => 'Published at',
     'news_published_at_helper'                  => 'Leave empty for a draft, or set a future time to schedule it.',
     'news_send_notifications'                   => 'Send Notifications',
+    'news_status'                               => 'Status',
+    'news_status_draft'                         => 'Draft',
+    'news_status_scheduled'                     => 'Scheduled',
+    'news_status_published'                     => 'Published',
     'login_heading'                             => 'Welcome back',
     'login_subtitle'                            => 'Sign in to manage your virtual airline.',
     'bundles'                                   => [

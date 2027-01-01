@@ -22,11 +22,8 @@ class NewsService extends Service
             $attrs['published_at'] = now();
         }
 
-        $news = News::create($attrs);
-
-        if (array_key_exists('send_notifications', $attrs) && get_truth_state($attrs['send_notifications'])) {
-            event(new NewsAdded($news));
-        }
+        $news = new News($attrs);
+        $this->saveAndAnnounce($news, $attrs);
 
         return $news;
     }
@@ -42,13 +39,35 @@ class NewsService extends Service
             return null;
         }
 
-        $news->fill($attrs)->save();
+        // Live news whose announcement is still due has not been announced yet.
+        $announced = $news->isLive() && !$news->notify_on_publish;
 
-        if (array_key_exists('send_notifications', $attrs) && get_truth_state($attrs['send_notifications'])) {
-            event(new NewsUpdated($news));
-        }
+        $news->fill($attrs);
+        $this->saveAndAnnounce($news, $attrs, $announced);
 
         return $news;
+    }
+
+    /**
+     * Live news is announced at once. A draft or scheduled item remembers the
+     * choice until it goes live. Without `send_notifications` in the attributes
+     * the stored choice stays as it is.
+     */
+    private function saveAndAnnounce(News $news, array $attrs, bool $alreadyAnnounced = false): void
+    {
+        $chosen = array_key_exists('send_notifications', $attrs);
+        $notify = $chosen && get_truth_state($attrs['send_notifications']);
+        $live = $news->isLive();
+
+        if ($chosen) {
+            $news->notify_on_publish = $notify && !$live;
+        }
+
+        $news->save();
+
+        if ($notify && $live) {
+            event($alreadyAnnounced ? new NewsUpdated($news) : new NewsAdded($news));
+        }
     }
 
     /**

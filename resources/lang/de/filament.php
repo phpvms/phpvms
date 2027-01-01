@@ -416,6 +416,10 @@ return [
     'news_published_at'                         => 'Veröffentlicht am',
     'news_published_at_helper'                  => 'Leer lassen für einen Entwurf, oder einen zukünftigen Zeitpunkt zur Planung festlegen.',
     'news_send_notifications'                   => 'Benachrichtigungen senden',
+    'news_status'                               => 'Status',
+    'news_status_draft'                         => 'Entwurf',
+    'news_status_scheduled'                     => 'Geplant',
+    'news_status_published'                     => 'Veröffentlicht',
     'login_heading'                             => 'Willkommen zurück',
     'login_subtitle'                            => 'Melde dich an, um deine virtuelle Airline zu verwalten.',
     'bundles'                                   => [

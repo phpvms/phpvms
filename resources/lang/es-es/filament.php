@@ -416,6 +416,10 @@ return [
     'news_published_at'                         => 'Publicado el',
     'news_published_at_helper'                  => 'Déjalo vacío para un borrador o indica una fecha futura para programarlo.',
     'news_send_notifications'                   => 'Enviar notificaciones',
+    'news_status'                               => 'Estado',
+    'news_status_draft'                         => 'Borrador',
+    'news_status_scheduled'                     => 'Programada',
+    'news_status_published'                     => 'Publicada',
     'login_heading'                             => 'Bienvenido de nuevo',
     'login_subtitle'                            => 'Inicia sesión para gestionar tu aerolínea virtual.',
     'bundles'                                   => [

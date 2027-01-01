@@ -15,6 +15,7 @@ use App\Events\PirepStatusChange;
 use App\Events\UserStateChanged;
 use App\Events\UserStatsChanged;
 use App\Features\Email\Actions\NotifyAdmins;
+use App\Models\News;
 use App\Models\User;
 use App\Notifications\Messages;
 use App\Notifications\Messages\AdminUserRegistered;
@@ -233,10 +234,7 @@ class NotificationsSubscriber
             $this->notifyAllUsers(new Messages\NewsAdded($event->news));
         }
 
-        /*
-         * Broadcast notifications
-         */
-        Notification::send([app(PublicBroadcast::class)], new Messages\Broadcast\NewsAdded($event->news));
+        $this->broadcastNews($event->news);
     }
 
     /**
@@ -249,10 +247,17 @@ class NotificationsSubscriber
             $this->notifyAllUsers(new Messages\NewsAdded($event->news));
         }
 
-        /*
-         * Broadcast notifications
-         */
-        Notification::send([app(PublicBroadcast::class)], new Messages\Broadcast\NewsAdded($event->news));
+        $this->broadcastNews($event->news);
+    }
+
+    /**
+     * The public channel is read by everyone, so private news stays out of it.
+     */
+    private function broadcastNews(News $news): void
+    {
+        if ($news->public) {
+            Notification::send([app(PublicBroadcast::class)], new Messages\Broadcast\NewsAdded($news));
+        }
     }
 
     /**

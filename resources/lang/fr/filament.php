@@ -416,6 +416,10 @@ return [
     'news_published_at'                         => 'Publié le',
     'news_published_at_helper'                  => 'Laissez vide pour un brouillon, ou indiquez une date future pour programmer la publication.',
     'news_send_notifications'                   => 'Envoyer des notifications',
+    'news_status'                               => 'Statut',
+    'news_status_draft'                         => 'Brouillon',
+    'news_status_scheduled'                     => 'Programmée',
+    'news_status_published'                     => 'Publiée',
     'login_heading'                             => 'Bon retour',
     'login_subtitle'                            => 'Connectez-vous pour gérer votre compagnie aérienne virtuelle.',
     'bundles'                                   => [

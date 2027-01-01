@@ -416,6 +416,10 @@ return [
     'news_published_at'                         => 'Pubblicato il',
     'news_published_at_helper'                  => 'Lascia vuoto per una bozza, oppure imposta una data futura per programmarla.',
     'news_send_notifications'                   => 'Invia notifiche',
+    'news_status'                               => 'Stato',
+    'news_status_draft'                         => 'Bozza',
+    'news_status_scheduled'                     => 'Programmata',
+    'news_status_published'                     => 'Pubblicata',
     'login_heading'                             => 'Bentornato',
     'login_subtitle'                            => 'Accedi per gestire la tua compagnia aerea virtuale.',
     'bundles'                                   => [
