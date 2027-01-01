@@ -26,7 +26,16 @@ return [
     'hub_not_available'           => 'Este aeroporto não é um hub da companhia selecionada.',
     'choose_home'                 => 'Escolha um aeroporto local para a nova companhia.',
     'deleted'                     => ':icao foi excluído. Restaure-o primeiro.',
-    'hubs_not_loaded'             => 'Não foi possível carregar os hubs desta companhia. Pesquise seu aeroporto local para tentar de novo.',
+    'delete_in_use'               => 'Em uso por: :usage. Eles continuarão funcionando, mas não poderá ser escolhido para novos registros.',
+    'force_delete_in_use'         => 'Não excluídos permanentemente porque ainda estão em uso: :airports',
+    'usage'                       => [
+        'aircraft'  => ':count aeronave|:count aeronaves',
+        'flights'   => ':count voo|:count voos',
+        'pireps'    => ':count PIREP|:count PIREPs',
+        'subfleets' => ':count subfrota|:count subfrotas',
+        'users'     => ':count piloto|:count pilotos',
+    ],
+    'hubs_not_loaded' => 'Não foi possível carregar os hubs desta companhia. Pesquise seu aeroporto local para tentar de novo.',
 
     'bulk_add'                   => 'Adicionar em massa',
     'lookup'                     => 'Consultar',

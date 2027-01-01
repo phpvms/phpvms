@@ -26,7 +26,16 @@ return [
     'hub_not_available'           => 'Bu havalimanı seçilen havayolunun ana üssü değil.',
     'choose_home'                 => 'Yeni havayolu için bir ana havalimanı seçin.',
     'deleted'                     => ':icao silinmiş. Önce geri yükleyin.',
-    'hubs_not_loaded'             => 'Bu havayolunun ana üsleri yüklenemedi. Yeniden denemek için ana havalimanınızı arayın.',
+    'delete_in_use'               => 'Kullananlar: :usage. Çalışmaya devam ederler, ancak yeni kayıtlar için seçilemez.',
+    'force_delete_in_use'         => 'Hâlâ kullanımda oldukları için kalıcı olarak silinmedi: :airports',
+    'usage'                       => [
+        'aircraft'  => ':count uçak|:count uçak',
+        'flights'   => ':count uçuş|:count uçuş',
+        'pireps'    => ':count PIREP|:count PIREP',
+        'subfleets' => ':count alt filo|:count alt filo',
+        'users'     => ':count pilot|:count pilot',
+    ],
+    'hubs_not_loaded' => 'Bu havayolunun ana üsleri yüklenemedi. Yeniden denemek için ana havalimanınızı arayın.',
 
     'bulk_add'                   => 'Toplu Ekle',
     'lookup'                     => 'Sorgula',

@@ -26,7 +26,16 @@ return [
     'hub_not_available'           => 'Dieser Flughafen ist kein Hub der ausgewählten Airline.',
     'choose_home'                 => 'Wähle einen Heimatflughafen für die neue Airline.',
     'deleted'                     => ':icao ist gelöscht. Stelle ihn zuerst wieder her.',
-    'hubs_not_loaded'             => 'Die Hubs dieser Airline konnten nicht geladen werden. Suche deinen Heimatflughafen, um es erneut zu versuchen.',
+    'delete_in_use'               => 'Verwendet von: :usage. Diese funktionieren weiter, aber für neue Einträge ist die Auswahl nicht mehr möglich.',
+    'force_delete_in_use'         => 'Nicht endgültig gelöscht, weil noch in Verwendung: :airports',
+    'usage'                       => [
+        'aircraft'  => ':count Flugzeug|:count Flugzeuge',
+        'flights'   => ':count Flug|:count Flüge',
+        'pireps'    => ':count PIREP|:count PIREPs',
+        'subfleets' => ':count Subflotte|:count Subflotten',
+        'users'     => ':count Pilot|:count Piloten',
+    ],
+    'hubs_not_loaded' => 'Die Hubs dieser Airline konnten nicht geladen werden. Suche deinen Heimatflughafen, um es erneut zu versuchen.',
 
     'bulk_add'                   => 'Mehrere hinzufügen',
     'lookup'                     => 'Nachschlagen',

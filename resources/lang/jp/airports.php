@@ -26,7 +26,16 @@ return [
     'hub_not_available'           => 'この空港は選択したエアラインのハブではありません。',
     'choose_home'                 => '新しいエアラインのホーム空港を選択してください。',
     'deleted'                     => ':icao は削除されています。先に復元してください。',
-    'hubs_not_loaded'             => 'このエアラインのハブを読み込めませんでした。ホーム空港を検索して、もう一度お試しください。',
+    'delete_in_use'               => '使用中: :usage。これらは引き続き機能しますが、新しいデータでは選択できません。',
+    'force_delete_in_use'         => '使用中のため完全に削除されませんでした: :airports',
+    'usage'                       => [
+        'aircraft'  => '航空機:count機',
+        'flights'   => 'フライト:count件',
+        'pireps'    => 'PIREP:count件',
+        'subfleets' => 'サブフリート:count件',
+        'users'     => 'パイロット:count名',
+    ],
+    'hubs_not_loaded' => 'このエアラインのハブを読み込めませんでした。ホーム空港を検索して、もう一度お試しください。',
 
     'bulk_add'                   => '一括追加',
     'lookup'                     => '照会',

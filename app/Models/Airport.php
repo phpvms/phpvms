@@ -19,6 +19,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Carbon;
 use Kyslik\ColumnSortable\Sortable;
 use Override;
@@ -73,6 +74,7 @@ use Spatie\Activitylog\Traits\LogsActivity;
  * @method static Builder<static>|Airport byHub()
  * @method static AirportFactory          factory($count = null, $state = [])
  * @method static Builder<static>|Airport hubFor(int|string|null $airlineId)
+ * @method static Builder<static>|Airport inUse()
  * @method static Builder<static>|Airport newModelQuery()
  * @method static Builder<static>|Airport newQuery()
  * @method static Builder<static>|Airport onlyTrashed()
@@ -291,6 +293,25 @@ class Airport extends Model
     protected function active(Builder $q): Builder
     {
         return $q->whereNull('deleted_at');
+    }
+
+    /**
+     * Airports that any row points to, soft-deleted rows included: those can
+     * be restored, and need their airport then.
+     */
+    #[Scope]
+    protected function inUse(Builder $q): Builder
+    {
+        return $q->where(function (Builder $used): void {
+            foreach (AirportService::AIRPORT_ID_COLUMNS as $table => $columns) {
+                foreach ($columns as $column) {
+                    $used->orWhereExists(fn (QueryBuilder $query): QueryBuilder => $query
+                        ->selectRaw('1')
+                        ->from($table)
+                        ->whereColumn($table.'.'.$column, 'airports.id'));
+                }
+            }
+        });
     }
 
     /**

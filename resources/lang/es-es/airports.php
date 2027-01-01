@@ -26,7 +26,16 @@ return [
     'hub_not_available'           => 'Este aeropuerto no es un hub de la aerolínea seleccionada.',
     'choose_home'                 => 'Elige un aeropuerto base para la nueva aerolínea.',
     'deleted'                     => ':icao está eliminado. Restáuralo primero.',
-    'hubs_not_loaded'             => 'No se pudieron cargar los hubs de esta aerolínea. Busca tu aeropuerto base para reintentarlo.',
+    'delete_in_use'               => 'En uso por: :usage. Seguirán funcionando, pero no se podrá elegir para nuevos registros.',
+    'force_delete_in_use'         => 'No se eliminaron definitivamente porque siguen en uso: :airports',
+    'usage'                       => [
+        'aircraft'  => ':count aeronave|:count aeronaves',
+        'flights'   => ':count vuelo|:count vuelos',
+        'pireps'    => ':count PIREP|:count PIREP',
+        'subfleets' => ':count subflota|:count subflotas',
+        'users'     => ':count piloto|:count pilotos',
+    ],
+    'hubs_not_loaded' => 'No se pudieron cargar los hubs de esta aerolínea. Busca tu aeropuerto base para reintentarlo.',
 
     'bulk_add'                   => 'Alta masiva',
     'lookup'                     => 'Buscar datos',

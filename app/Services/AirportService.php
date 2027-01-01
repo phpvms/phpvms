@@ -30,7 +30,7 @@ class AirportService extends Service
      *
      * @var array<string, list<string>>
      */
-    private const array AIRPORT_ID_COLUMNS = [
+    public const array AIRPORT_ID_COLUMNS = [
         'aircraft'  => ['airport_id', 'hub_id'],
         'flights'   => ['dpt_airport_id', 'arr_airport_id', 'alt_airport_id'],
         'pireps'    => ['dpt_airport_id', 'arr_airport_id', 'alt_airport_id'],
@@ -229,6 +229,35 @@ class AirportService extends Service
         $airport->save();
 
         return $airport;
+    }
+
+    /**
+     * How many rows use these airports, without soft-deleted rows. A row that
+     * names them in two columns counts once.
+     *
+     * @param  list<string>       $airportIds
+     * @return array<string, int> table => rows, only tables with any
+     */
+    public function airportUsage(array $airportIds): array
+    {
+        $usage = [];
+
+        foreach (self::AIRPORT_ID_COLUMNS as $table => $columns) {
+            $count = DB::table($table)
+                ->whereNull('deleted_at')
+                ->where(function (Builder $query) use ($columns, $airportIds): void {
+                    foreach ($columns as $column) {
+                        $query->orWhereIn($column, $airportIds);
+                    }
+                })
+                ->count();
+
+            if ($count > 0) {
+                $usage[$table] = $count;
+            }
+        }
+
+        return $usage;
     }
 
     /**
