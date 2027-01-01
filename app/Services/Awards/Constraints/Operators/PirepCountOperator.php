@@ -79,10 +79,15 @@ class PirepCountOperator extends PirepOperator
         $comparison = $this->getComparison();
 
         // Security: settings arrive from a stored tree and can be tampered with.
-        // A non-numeric count, an unoffered comparison, or a triggering-PIREP
-        // scope with no PIREP bound applies nothing rather than reaching SQL.
-        if ($count === null || $comparison === null || !$this->canApply()) {
+        // A non-numeric count or an unoffered comparison applies nothing rather
+        // than reaching SQL.
+        if ($count === null || $comparison === null) {
             return $query;
+        }
+
+        // No PIREP bound: match nobody. Skipping the rule would match every user.
+        if (!$this->canApply()) {
+            return $query->whereKey([]);
         }
 
         return $query->has(
