@@ -92,9 +92,11 @@ it('does not deliver a queued message to an account deleted since', function (ar
     emailPilots($pilots->all());
 
     $pilots[0]->forceFill($deletion)->save();
-    Artisan::call('queue:work', ['--stop-when-empty' => true]);
+    // One job per run: a worker over its memory limit, as late in a full test run, stops after one
+    $pilots->each(fn () => Artisan::call('queue:work', ['--once' => true]));
 
     expect(pilotMailRecipients())->toBe([$pilots[1]->email])
+        ->and(DB::table('jobs')->count())->toBe(0)
         ->and(DB::table('failed_jobs')->count())->toBe(0);
 })->with(['state' => [['state' => UserState::DELETED]], 'trashed' => [['deleted_at' => '2026-01-01 00:00:00']]]);
 
