@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Services\CronService;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Mail\Transport\ArrayTransport;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Spatie\Activitylog\Models\Activity;
 use Symfony\Component\Mime\Address;
@@ -84,6 +85,18 @@ it('never emails a deleted account, and still honours the opt-out of the other p
         ->and(emailPilots([$deleted, $optedOut]))->toBe(['sent' => 0, 'skipped' => 2, 'failed' => 0])
         ->and(pilotMails())->toBeEmpty();
 });
+
+it('does not deliver a queued message to an account deleted since', function (array $deletion): void {
+    config(['queue.default' => 'database']);
+    $pilots = User::factory()->count(2)->create(['opt_in' => true]);
+    emailPilots($pilots->all());
+
+    $pilots[0]->forceFill($deletion)->save();
+    Artisan::call('queue:work', ['--stop-when-empty' => true]);
+
+    expect(pilotMailRecipients())->toBe([$pilots[1]->email])
+        ->and(DB::table('failed_jobs')->count())->toBe(0);
+})->with(['state' => [['state' => UserState::DELETED]], 'trashed' => [['deleted_at' => '2026-01-01 00:00:00']]]);
 
 it('strips scripts from the message', function (): void {
     emailPilots([User::factory()->create(['opt_in' => true])], '<p>Hello <strong>crew</strong></p><script>alert(1)</script>');

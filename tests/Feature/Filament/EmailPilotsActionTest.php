@@ -89,6 +89,37 @@ it('emails a single selected pilot who did not opt in', function (): void {
     Notification::assertSentToTimes($pilot, StaffMessage::class, 1);
 });
 
+it('treats all rows selected but one unticked down to a single pilot as one pilot', function (): void {
+    $admin = createAdminUser();
+    $this->actingAs($admin);
+    $pilot = User::factory()->create(['opt_in' => false]);
+
+    Livewire::test(ListUsers::class)
+        ->set('isTrackingDeselectedTableRecords', true)
+        ->set('deselectedTableRecords', [(string) $admin->id])
+        ->callAction(TestAction::make('emailSelected')->table()->bulk(), STAFF_MAIL);
+
+    Notification::assertSentToTimes($pilot, StaffMessage::class, 1);
+});
+
+it('keeps the opt-out when a selected pilot is deleted while the form is open', function (bool $selectAll): void {
+    $admin = createAdminUser();
+    $this->actingAs($admin);
+    $optedOut = User::factory()->create(['opt_in' => false]);
+    $deleted = User::factory()->create(['opt_in' => true]);
+
+    $page = Livewire::test(ListUsers::class);
+    $selectAll
+        ? $page->set('isTrackingDeselectedTableRecords', true)->set('deselectedTableRecords', [(string) $admin->id])
+        : $page->selectTableRecords([$optedOut->id, $deleted->id]);
+    $page->mountAction(TestAction::make('emailSelected')->table()->bulk())->fillForm(STAFF_MAIL);
+
+    $deleted->delete();
+    $page->callMountedAction()->assertNotified(__('filament.email_pilots.none_sent'));
+
+    Notification::assertNothingSentTo($optedOut);
+})->with(['ticked rows' => false, 'select all' => true]);
+
 it('says so when nobody selected can be emailed', function (): void {
     $this->actingAs(createAdminUser());
     $pilots = User::factory()->count(2)->create(['opt_in' => false]);

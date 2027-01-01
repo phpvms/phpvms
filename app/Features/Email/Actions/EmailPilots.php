@@ -7,6 +7,7 @@ namespace App\Features\Email\Actions;
 use App\Enums\UserState;
 use App\Models\User;
 use App\Notifications\Messages\StaffMessage;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 
 /**
@@ -27,9 +28,24 @@ final readonly class EmailPilots
     public function recipients(Collection $pilots, bool $includeOptedOut = false): Collection
     {
         return $pilots
-            ->reject(fn (User $pilot): bool => $pilot->trashed() || $pilot->state === UserState::DELETED)
+            ->reject(fn (User $pilot): bool => $pilot->isDeletedAccount())
             ->filter(fn (User $pilot): bool => $includeOptedOut || $pilot->opt_in === true)
             ->values();
+    }
+
+    /**
+     * How many of the pilots would be skipped for not opting in. Counted in the
+     * database, as the selection can be every pilot.
+     *
+     * @param Builder<User> $pilots
+     */
+    public function countOptedOut(Builder $pilots): int
+    {
+        return $pilots->clone()
+            ->whereNull('users.deleted_at')
+            ->where('users.state', '!=', UserState::DELETED)
+            ->where(fn (Builder $query): Builder => $query->whereNull('users.opt_in')->orWhere('users.opt_in', false))
+            ->count();
     }
 
     /**

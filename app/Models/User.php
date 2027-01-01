@@ -658,6 +658,14 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, MustVerif
             && $this->holdsAll($role->permissions()->pluck('name'));
     }
 
+    /**
+     * Whether the account was deleted. One with PIREPs keeps its row, marked by its state.
+     */
+    public function isDeletedAccount(): bool
+    {
+        return $this->trashed() || $this->state === UserState::DELETED;
+    }
+
     public function hasAdminAccess(): bool
     {
         if ($this->hasRole(Role::superAdminName().'|admin')) {

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Notifications\Messages;
 
 use App\Contracts\Notification;
+use App\Models\User;
 use App\Notifications\Channels\MailChannel;
 
 /**
@@ -26,5 +27,11 @@ class StaffMessage extends Notification
     public function via(object $notifiable): array
     {
         return ['mail'];
+    }
+
+    /** Checked at delivery: the account may have been deleted while the mail was queued. */
+    public function shouldSend(object $notifiable, string $channel): bool
+    {
+        return !$notifiable instanceof User || !$notifiable->isDeletedAccount();
     }
 }
