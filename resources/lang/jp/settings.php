@@ -410,6 +410,18 @@ return [
             'label'       => 'Discordの非公開送信先',
             'description' => '非公開(スタッフ向け)通知の送信先です。DiscordのWebhook URL、またはボットで投稿するチャンネルIDを指定します(チャンネルIDにはDISCORD_BOT_TOKENの設定が必要です)',
         ],
+        'discord_color_success' => [
+            'label'       => 'Discordの色(成功)',
+            'description' => 'PIREPの提出、アワード、ランク変更、ニュース、新規ユーザーのメッセージ',
+        ],
+        'discord_color_warning' => [
+            'label'       => 'Discordの色(進行中)',
+            'description' => '通常のフライト状況更新のメッセージ',
+        ],
+        'discord_color_error' => [
+            'label'       => 'Discordの色(問題)',
+            'description' => 'ダイバート、キャンセル、一時停止、緊急事態のメッセージ',
+        ],
         'discord_pirep_status' => [
             'label'       => 'DiscordのPIREPメッセージ(公開)',
             'description' => 'PIREPの状況メッセージです(主なイベントのみ送信します)',

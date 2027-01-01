@@ -22,6 +22,15 @@ final class NotificationsSettings extends Settings
     public string $discord_private_route = '';
 
     #[SettingField(section: 'discord')]
+    public string $discord_color_success = '#0B6623';
+
+    #[SettingField(section: 'discord')]
+    public string $discord_color_warning = '#FD6A02';
+
+    #[SettingField(section: 'discord')]
+    public string $discord_color_error = '#ED2939';
+
+    #[SettingField(section: 'discord')]
     public bool $discord_pirep_status = true;
 
     #[SettingField(section: 'mail')]

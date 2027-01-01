@@ -410,6 +410,18 @@ return [
             'label'       => 'Private Discord-Route',
             'description' => 'Wohin private (Staff-)Benachrichtigungen gesendet werden: entweder eine Discord-Webhook-URL oder eine Kanal-ID, um über deinen Bot zu posten (für eine Kanal-ID muss DISCORD_BOT_TOKEN gesetzt sein)',
         ],
+        'discord_color_success' => [
+            'label'       => 'Discord-Farbe: Erfolg',
+            'description' => 'Nachrichten zu eingereichten PIREPs, Auszeichnungen, Rangänderungen, News und neuen Benutzern',
+        ],
+        'discord_color_warning' => [
+            'label'       => 'Discord-Farbe: In Bearbeitung',
+            'description' => 'Nachrichten zu normalen Flugstatus-Updates',
+        ],
+        'discord_color_error' => [
+            'label'       => 'Discord-Farbe: Problem',
+            'description' => 'Nachrichten zu Umleitungen, Stornierungen, Pausen und Notfällen',
+        ],
         'discord_pirep_status' => [
             'label'       => 'Discord-PIREP-Meldungen (Öffentlich)',
             'description' => 'PIREP-Statusmeldungen (nur wichtige Ereignisse werden gesendet)',

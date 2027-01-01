@@ -41,7 +41,7 @@ class PirepDiverted extends Notification
         $user_avatar = $this->discordAvatarUrl($pirep->user);
 
         $embed = DiscordEmbed::make()
-            ->color(DiscordEmbedColor::Error->value)
+            ->color(DiscordEmbedColor::Error->resolve())
             ->title(__('notifications.discord.pirep_diverted', ['ident' => $pirep->ident]))
             ->thumbnail($user_avatar)
             ->author(DiscordEmbedAuthor::make(__('notifications.discord.diverted.pilot_in_command', [

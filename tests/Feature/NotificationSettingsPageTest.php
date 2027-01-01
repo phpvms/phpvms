@@ -4,9 +4,15 @@ declare(strict_types=1);
 
 use App\Filament\Pages\NotificationSettings;
 use App\Filament\Pages\Settings;
+use App\Models\News;
 use App\Models\Permission;
+use App\Models\Pirep;
 use App\Models\Role;
 use App\Models\User;
+use App\Notifications\DiscordEmbedColor;
+use App\Notifications\Messages\Broadcast\NewsAdded;
+use App\Notifications\Messages\Broadcast\PirepDiverted;
+use App\Notifications\Notifiables\PublicBroadcast;
 use Database\Seeders\RolesPermissionsSeeder;
 use Filament\Actions\Testing\TestAction;
 use Livewire\Livewire;
@@ -22,7 +28,7 @@ it('holds the notification settings instead of the Settings page', function (): 
         ->assertSeeHtml('id="settings-discord"')
         ->assertSeeHtml('id="settings-mail"')
         ->assertDontSeeHtml('id="settings-general"')
-        ->assertSet('data.notifications.discord_pirep_filed', true)
+        ->assertSet('data.notifications.discord_color_success', '#0B6623')
         ->assertSet('data.notifications.mail_news', true);
 
     Livewire::test(Settings::class)
@@ -31,14 +37,46 @@ it('holds the notification settings instead of the Settings page', function (): 
         ->assertDontSeeHtml('id="settings-discord"');
 });
 
+it('sends embeds in the colours saved on the page', function (): void {
+    Livewire::test(NotificationSettings::class)
+        ->set('data.notifications.discord_color_success', '#123456')
+        ->set('data.notifications.discord_color_error', '#abcdef')
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    $news = discordEmbed(new NewsAdded(News::factory()->create())->toDiscord(app(PublicBroadcast::class)));
+    $diverted = discordEmbed(new PirepDiverted(Pirep::factory()->create())->toDiscord(app(PublicBroadcast::class)));
+
+    expect($news['color'])->toBe(0x123456)
+        ->and($diverted['color'])->toBe(0xABCDEF)
+        ->and(DiscordEmbedColor::Warning->resolve())->toBe(DiscordEmbedColor::Warning->value);
+});
+
 it('saves only the section whose save was used', function (): void {
     Livewire::test(NotificationSettings::class)
-        ->set('data.notifications.discord_pirep_filed', false)
+        ->set('data.notifications.discord_color_success', '#123456')
         ->set('data.notifications.mail_news', false)
         ->callAction(TestAction::make('saveSection-settings-mail')->schemaComponent('settings-mail', schema: 'form'));
 
     expect(setting('notifications.mail_news'))->toBeFalse()
-        ->and(setting('notifications.discord_pirep_filed'))->toBeTrue();
+        ->and(setting('notifications.discord_color_success'))->toBe('#0B6623');
+});
+
+it('rejects a value that is not a hex colour', function (?string $color): void {
+    Livewire::test(NotificationSettings::class)
+        ->set('data.notifications.discord_color_success', $color)
+        ->call('save')
+        ->assertHasFormErrors(['notifications.discord_color_success']);
+})->with(['green', '#fff', '', null]);
+
+it('defaults every colour to the built-in palette', function (DiscordEmbedColor $color): void {
+    expect($color->resolve())->toBe($color->value);
+})->with(DiscordEmbedColor::cases());
+
+it('falls back to the default when the stored colour is unusable', function (): void {
+    setting_save('notifications.discord_color_error', 'red');
+
+    expect(DiscordEmbedColor::Error->resolve())->toBe(DiscordEmbedColor::Error->value);
 });
 
 it('has its own view and edit permissions', function (): void {

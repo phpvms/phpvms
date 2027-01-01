@@ -38,7 +38,7 @@ class UserRankChanged extends Notification implements ShouldQueue
 
         return DiscordMessage::make()->embed(
             DiscordEmbed::make()
-                ->color(DiscordEmbedColor::Success->value)
+                ->color(DiscordEmbedColor::Success->resolve())
                 ->title(__('notifications.discord.rank_changed', ['rank' => $user->rank->name]))
                 ->description($discordId
                     ? __('notifications.discord.rank_changed_for', ['mention' => '<@'.$discordId.'>'])

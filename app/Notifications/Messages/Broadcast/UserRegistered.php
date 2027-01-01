@@ -36,7 +36,7 @@ class UserRegistered extends Notification implements ShouldQueue
     {
         return DiscordMessage::make()->embed(
             DiscordEmbed::make()
-                ->color(DiscordEmbedColor::Success->value)
+                ->color(DiscordEmbedColor::Success->resolve())
                 ->title(__('notifications.discord.user_registered', ['ident' => $this->user->ident]))
                 ->author(DiscordEmbedAuthor::make($this->user->ident.' - '.$this->user->name_private)
                     ->iconUrl($this->user->resolveAvatarUrl()))
