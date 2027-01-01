@@ -6,6 +6,7 @@ use App\Filament\Exports\AirportExporter;
 use App\Filament\Imports\AirportImporter;
 use App\Models\Airline;
 use App\Models\Airport;
+use App\Models\Flight;
 use Illuminate\Support\Facades\DB;
 
 function airportsCsv(string $header, string $row): string
@@ -55,4 +56,36 @@ it('leaves no links behind when existing airports are deleted', function (): voi
     importCsv(AirportImporter::class, airportsCsv('hub', '1'), ['deletePrevious' => true]);
 
     expect(DB::table('airline_hub')->count())->toBe(0);
+});
+
+it('keeps airports in use when existing ones are deleted', function (): void {
+    Airport::factory()->create(['id' => 'KAAA', 'icao' => 'KAAA']);
+    Airport::factory()->create(['id' => 'KBBB', 'icao' => 'KBBB']);
+    $flight = Flight::factory()->create(['dpt_airport_id' => 'KAAA', 'arr_airport_id' => 'KORD', 'alt_airport_id' => null]);
+
+    expect(importCsv(AirportImporter::class, airportsCsv('hub', '1'), ['deletePrevious' => true])['errors'])->toBe([])
+        ->and(Airport::onlyTrashed()->pluck('id')->all())->toContain('KAAA')
+        ->and(Airport::withTrashed()->whereKey('KBBB')->exists())->toBeFalse()
+        ->and($flight->fresh()->dpt_airport?->icao)->toBe('KAAA')
+        // KORD is in use and in the file, so it is back.
+        ->and(Airport::find('KORD')?->name)->toBe('Chicago');
+});
+
+it('matches an airport stored under a catalog id', function (array $options): void {
+    $this->hub->airlines()->detach();
+    $this->hub->forceDelete();
+    Airport::factory()->create(['id' => 'catalogId1', 'icao' => 'KORD']);
+    Flight::factory()->create(['dpt_airport_id' => 'catalogId1']);
+
+    expect(importCsv(AirportImporter::class, airportsCsv('hub', '1'), $options)['errors'])->toBe([])
+        ->and(Airport::withTrashed()->where('icao', 'KORD')->pluck('id')->all())->toBe(['catalogId1'])
+        ->and(Airport::find('catalogId1')?->name)->toBe('Chicago');
+})->with(['update' => [[]], 'delete existing' => [['deletePrevious' => true]]]);
+
+it('deletes nothing when a row is refused', function (): void {
+    Airport::factory()->create(['id' => 'KAAA', 'icao' => 'KAAA']);
+    Flight::factory()->create(['dpt_airport_id' => 'KAAA']);
+
+    expect(importCsv(AirportImporter::class, airportsCsv('hub,airlines', '1,DLH;ZZZ'), ['deletePrevious' => true])['errors'])->not->toBe([])
+        ->and(Airport::whereKey(['KAAA', 'KORD'])->count())->toBe(2);
 });
