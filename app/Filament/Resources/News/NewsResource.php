@@ -3,6 +3,8 @@
 namespace App\Filament\Resources\News;
 
 use App\Enums\NavigationGroup;
+use App\Filament\Resources\News\Pages\CreateNews;
+use App\Filament\Resources\News\Pages\EditNews;
 use App\Filament\Resources\News\Pages\ListNews;
 use App\Filament\Resources\News\Schemas\NewsForm;
 use App\Filament\Resources\News\Tables\NewsTable;
@@ -45,7 +47,9 @@ class NewsResource extends Resource
     public static function getPages(): array
     {
         return [
-            'index' => ListNews::route('/'),
+            'index'  => ListNews::route('/'),
+            'create' => CreateNews::route('/create'),
+            'edit'   => EditNews::route('/{record}/edit'),
         ];
     }
 
