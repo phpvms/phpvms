@@ -10,11 +10,13 @@ use App\Models\UserField;
 use App\Models\UserFieldValue;
 use App\Rules\AvailableHomeAirport;
 use App\Support\Countries;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
 use Intervention\Image\Constraint;
@@ -52,8 +54,16 @@ final readonly class UpdateProfile
             'simbrief_username' => 'nullable|string',
             'country'           => ['nullable', 'string', Countries::rule($user->country)],
             'timezone'          => 'nullable|string',
-            'home_airport_id'   => ['bail', 'nullable', 'exists:airports,id', new AvailableHomeAirport($airlineId, $user)],
-            'opt_in'            => 'boolean',
+            'home_airport_id'   => [
+                'bail',
+                'nullable',
+                // A pilot whose home was deleted keeps it until they choose another.
+                Rule::exists('airports', 'id')->where(fn (Builder $query) => $query
+                    ->whereNull('deleted_at')
+                    ->orWhere('id', $user->home_airport_id)),
+                new AvailableHomeAirport($airlineId, $user),
+            ],
+            'opt_in' => 'boolean',
         ];
 
         $required = UserField::where(['show_on_registration' => true, 'required' => true, 'internal' => false])->get();

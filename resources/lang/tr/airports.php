@@ -25,6 +25,7 @@ return [
     'hub_airlines_helper'         => 'Bu ana üssü tüm havayollarına açmak için boş bırakın. Yalnızca ayarlarda "Ana havalimanı olarak hub\'lar" açıkken geçerlidir.',
     'hub_not_available'           => 'Bu havalimanı seçilen havayolunun ana üssü değil.',
     'choose_home'                 => 'Yeni havayolu için bir ana havalimanı seçin.',
+    'deleted'                     => ':icao silinmiş. Önce geri yükleyin.',
     'hubs_not_loaded'             => 'Bu havayolunun ana üsleri yüklenemedi. Yeniden denemek için ana havalimanınızı arayın.',
 
     'bulk_add'                   => 'Toplu Ekle',

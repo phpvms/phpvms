@@ -25,6 +25,7 @@ return [
     'hub_airlines_helper'         => 'Leer lassen, um diesen Hub für alle Airlines zu öffnen. Gilt nur, wenn „Hubs als Heimatflughafen“ in den Einstellungen aktiviert ist.',
     'hub_not_available'           => 'Dieser Flughafen ist kein Hub der ausgewählten Airline.',
     'choose_home'                 => 'Wähle einen Heimatflughafen für die neue Airline.',
+    'deleted'                     => ':icao ist gelöscht. Stelle ihn zuerst wieder her.',
     'hubs_not_loaded'             => 'Die Hubs dieser Airline konnten nicht geladen werden. Suche deinen Heimatflughafen, um es erneut zu versuchen.',
 
     'bulk_add'                   => 'Mehrere hinzufügen',

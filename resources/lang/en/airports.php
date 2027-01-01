@@ -25,6 +25,7 @@ return [
     'hub_airlines_helper'         => 'Leave empty to open this hub to every airline. Only applies when "Hubs as home airport" is on in the settings.',
     'hub_not_available'           => 'This airport is not a hub of the selected airline.',
     'choose_home'                 => 'Choose a home airport for the new airline.',
+    'deleted'                     => ':icao is deleted. Restore it first.',
     'hubs_not_loaded'             => 'Could not load the hubs of this airline. Search for your home airport to try again.',
 
     'bulk_add'                   => 'Bulk Add',

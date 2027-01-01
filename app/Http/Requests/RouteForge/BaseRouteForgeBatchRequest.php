@@ -78,12 +78,12 @@ abstract class BaseRouteForgeBatchRequest extends FormRequest
             // columns are being widened for will carry digits, '-' and '_' --
             // so the rule could only ever reject an airport that the
             // 'exists' check right next to it would have accepted.
-            'origins.*' => ['string', 'max:16', 'exists:airports,id'],
+            'origins.*' => ['string', 'max:16', Rule::exists('airports', 'id')->withoutTrashed()],
             // 'present' (not 'required'): a tour batch has no destinations —
             // its chain is origins alone. A non-tour batch with an empty list
             // generates zero rows and still fails on `rows.required`.
             'destinations'   => ['present', 'array'],
-            'destinations.*' => ['string', 'max:16', 'exists:airports,id'],
+            'destinations.*' => ['string', 'max:16', Rule::exists('airports', 'id')->withoutTrashed()],
 
             'bundle'                    => ['required', 'array'],
             'bundle.existing_bundle_id' => [

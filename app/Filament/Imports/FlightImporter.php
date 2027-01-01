@@ -3,6 +3,7 @@
 namespace App\Filament\Imports;
 
 use App\Enums\FlightType;
+use App\Exceptions\AirportDeleted;
 use App\Filament\Resources\FlightBundles\Resources\Flight\Schemas\FlightForm;
 use App\Models\Airline;
 use App\Models\Fare;
@@ -235,6 +236,12 @@ class FlightImporter extends Importer
 
     protected function beforeSave(): void
     {
+        try {
+            app(FlightService::class)->refuseDeletedAirports($this->record);
+        } catch (AirportDeleted $airportDeleted) {
+            throw new RowImportFailedException($airportDeleted->getMessage(), previous: $airportDeleted);
+        }
+
         if (blank($this->record->bundle_id)) {
             $this->record->bundle_id = $this->getImportBundleId()
                 ?? throw new RowImportFailedException(__('filament.import_errors.no_flight_bundle'));

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests\RouteForge;
 
 use App\Http\Requests\SearchAirportsRequest;
+use Illuminate\Validation\Rule;
 use Override;
 
 /**
@@ -39,7 +40,7 @@ final class PreviewAirportsRequest extends SearchAirportsRequest
                 'sometimes',
                 'string',
                 'max:16',
-                'exists:airports,id',
+                Rule::exists('airports', 'id')->withoutTrashed(),
             ],
             'max_range_nm' => [
                 'sometimes',

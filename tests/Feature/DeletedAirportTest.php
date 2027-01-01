@@ -5,20 +5,28 @@ declare(strict_types=1);
 use App\Contracts\Metar as MetarProvider;
 use App\Enums\PirepFieldSource;
 use App\Enums\PirepState;
+use App\Exceptions\AirportDeleted;
 use App\Features\Dashboard\Livewire\NextFlight;
 use App\Features\Profile\Actions\PilotRouteMap;
+use App\Filament\Exports\FlightExporter;
+use App\Filament\Imports\FlightImporter;
 use App\Models\Aircraft;
+use App\Models\Airline;
 use App\Models\Airport;
 use App\Models\Flight;
+use App\Models\FlightBundle;
 use App\Models\Pirep;
 use App\Models\Subfleet;
 use App\Models\User;
 use App\Services\AirportService;
+use App\Services\FlightService;
 use App\Services\PirepService;
+use Database\Seeders\RolesPermissionsSeeder;
 use Illuminate\Support\Facades\Notification;
 use Livewire\Livewire;
 use Modules\PhpvmsWidgets\Livewire\Weather;
 use Modules\PhpvmsWidgets\Providers\PhpvmsWidgetsServiceProvider;
+use Tests\Support\RouteForgeTestHelpers as RF;
 
 function deletedAirport(array $attributes = []): Airport
 {
@@ -125,4 +133,107 @@ it('accepts a diversion to a deleted airport', function (): void {
 
     expect($pirep->fresh()->arr_airport_id)->toBe($diversion->id)
         ->and(Airport::find($diversion->id))->toBeNull();
+});
+
+it('refuses a new flight to a deleted airport', function (string $column): void {
+    $fields = [
+        'airline_id'     => Airline::factory()->create()->id,
+        'bundle_id'      => FlightBundle::factory()->create()->id,
+        'flight_number'  => 100,
+        'dpt_airport_id' => Airport::factory()->create()->id,
+        'arr_airport_id' => Airport::factory()->create()->id,
+        'hours'          => 2,
+        'minutes'        => 0,
+        'active'         => true,
+    ];
+    $deleted = deletedAirport();
+
+    expect(fn () => app(FlightService::class)->createFlight([...$fields, $column => $deleted->id]))
+        ->toThrow(AirportDeleted::class, __('airports.deleted', ['icao' => $deleted->icao]))
+        ->and(Flight::count())->toBe(0);
+})->with(['dpt_airport_id', 'arr_airport_id', 'alt_airport_id']);
+
+it('refuses to move a flight to a deleted airport', function (): void {
+    $flight = Flight::factory()->create();
+
+    expect(fn () => app(FlightService::class)->updateFlight($flight, [
+        'dpt_airport_id' => $flight->dpt_airport_id,
+        'arr_airport_id' => deletedAirport()->id,
+        'hours'          => 2,
+        'minutes'        => 0,
+        'active'         => true,
+    ]))->toThrow(AirportDeleted::class);
+});
+
+it('still updates a flight whose airport was deleted', function (): void {
+    $flight = Flight::factory()->create();
+    Airport::find($flight->arr_airport_id)->delete();
+
+    $updated = app(FlightService::class)->updateFlight($flight->fresh(), [
+        'dpt_airport_id' => $flight->dpt_airport_id,
+        'arr_airport_id' => $flight->arr_airport_id,
+        'route'          => 'DCT NEW',
+        'hours'          => 2,
+        'minutes'        => 0,
+        'active'         => true,
+    ]);
+
+    expect($updated->route)->toBe('DCT NEW');
+});
+
+it('imports an existing flight whose airport was deleted', function (): void {
+    $flight = Flight::factory()->create();
+    $file = exportCsv(FlightExporter::class, [$flight->fresh()]);
+    Airport::find($flight->arr_airport_id)->delete();
+
+    expect(importCsv(FlightImporter::class, $file)['errors'])->toBe([])
+        ->and(Flight::count())->toBe(1);
+});
+
+it('deletes nothing when a replacing import has a flight to a deleted airport', function (): void {
+    $flight = Flight::factory()->create();
+    $file = exportCsv(FlightExporter::class, [$flight->fresh()]);
+    $airport = Airport::find($flight->arr_airport_id);
+    $airport->delete();
+
+    expect(importCsv(FlightImporter::class, $file, ['deletePrevious' => 'all'])['errors'][0] ?? null)
+        ->toContain(__('airports.deleted', ['icao' => $airport->icao]))
+        ->and(Flight::find($flight->id))->not->toBeNull();
+});
+
+it('refuses a deleted home airport on registration', function (): void {
+    updateSetting('operations.home_hubs_only', false);
+    updateSetting('general.disable_registrations', false);
+    updateSetting('general.invite_only_registrations', false);
+
+    $this->post('/register', [
+        'airline_id'      => Airline::factory()->create()->id,
+        'home_airport_id' => deletedAirport()->id,
+    ])->assertSessionHasErrors('home_airport_id');
+});
+
+it('saves a profile whose home airport was deleted, but not a new deleted one', function (bool $hubsOnly): void {
+    updateSetting('operations.home_hubs_only', $hubsOnly);
+    $home = deletedAirport(['hub' => true]);
+    $pilot = User::factory()->create(['home_airport_id' => $home->id]);
+    $put = fn (string $airportId) => $this->actingAs($pilot)->put(route('frontend.profile.update', $pilot), [
+        'name'            => 'New Name',
+        'email'           => $pilot->email,
+        'airline_id'      => $pilot->airline_id,
+        'home_airport_id' => $airportId,
+    ]);
+
+    $put($home->id)->assertSessionHasNoErrors();
+    expect($pilot->refresh())->name->toBe('New Name')->home_airport_id->toBe($home->id);
+
+    $put(deletedAirport(['hub' => true])->id)->assertSessionHasErrors('home_airport_id');
+})->with(['hubs only' => true, 'any airport' => false]);
+
+it('refuses a deleted airport in RouteForge', function (): void {
+    $this->seed(RolesPermissionsSeeder::class);
+    $this->actingAs(createAdminUser());
+
+    $payload = RF::batchPayload(Airline::factory()->create()->id, deletedAirport()->id, Airport::factory()->create()->id);
+
+    $this->postJson('/admin/route-forge/api/lint', $payload)->assertJsonValidationErrors('origins.0');
 });
