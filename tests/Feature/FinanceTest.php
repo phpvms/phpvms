@@ -1576,4 +1576,8 @@ test('a pilot edit of a pending pirep takes the prices again when the arrival ai
     $edit(['arr_airport_id' => Airport::factory()->create(['ground_handling_cost' => 77])->id]);
 
     expect($arrivalHandling())->toEqual(7700);
+
+    $edit(['flight_id' => Flight::factory()->create(['pilot_pay' => 1000])->id]);
+
+    expect(financeRows($pirep)->where('tags', 'pilot_pay')->max('credit'))->toEqual(100000);
 });

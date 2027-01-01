@@ -151,7 +151,7 @@ class PirepFinanceService extends Service
      */
     public function retakePrices(Pirep $pirep): void
     {
-        if (!$pirep->wasChanged(['airline_id', 'aircraft_id', 'dpt_airport_id', 'arr_airport_id', 'flight_type'])) {
+        if (!$pirep->wasChanged(['airline_id', 'aircraft_id', 'dpt_airport_id', 'arr_airport_id', 'flight_type', 'flight_id'])) {
             return;
         }
 
