@@ -69,6 +69,7 @@ it('lets an admin edit the slug, visibility and publish time on an existing item
             'body'         => '<p>Old body.</p>',
             'slug'         => 'editable-news-renamed',
             'public'       => true,
+            'is_draft'     => false,
             'published_at' => now()->subHour()->format('Y-m-d H:i:s'),
         ])
         ->assertHasNoActionErrors();
