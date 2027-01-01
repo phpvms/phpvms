@@ -6,11 +6,10 @@ use App\Features\Setup\Steps\SeedCore;
 use App\Features\Setup\Support\CoreSeeds;
 use App\Features\Setup\Support\StepContext;
 use App\Models\User;
-use Illuminate\Database\Migrations\Migration;
 use Laravel\Passport\Client;
 use Laravel\Passport\ClientRepository;
 
-function personalAccessClientMigration(): Migration
+function personalAccessClientMigration(): object
 {
     return require base_path('database/migrations_data/2027_01_01_000000_create_personal_access_client.php');
 }
