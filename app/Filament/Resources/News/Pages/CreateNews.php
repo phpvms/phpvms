@@ -19,6 +19,9 @@ class CreateNews extends CreateRecord
 
     protected static string $resource = NewsResource::class;
 
+    /** A third button does not fit the sidebar's footer. */
+    protected static bool $canCreateAnother = false;
+
     /**
      * NewsService also announces the item, or stores that for later.
      */
