@@ -74,7 +74,6 @@ return [
         'selected_subfleet'        => 'Subflota seleccionada',
         'eligible_aircraft_count'  => 'Aeronaves aptas disponibles ahora: :count',
         'loading_aircraft'         => 'Cargando las aeronaves aptas actuales',
-        'aircraft_unavailable'     => 'Aeronave no disponible',
         'aircraft_load_failed'     => 'No se han podido cargar las aeronaves aptas. Elige otra subflota o inténtalo de nuevo.',
         'try_again'                => 'Intentar de nuevo',
         'no_eligible_aircraft'     => 'No hay aeronaves aptas',

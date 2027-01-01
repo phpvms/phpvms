@@ -36,7 +36,7 @@ use Livewire\Component;
  * (App\Features\Flights\Livewire\FlightOverviewDrawer), which hands over here.
  *
  * @property-read array{flight: FlightDetailData, policy: FlightDispatchPolicyData, subfleets: Collection<int, EligibleSubfleetData>, selection: ?BidSelectionData}|null $dispatchPayload
- * @property-read list<EligibleAircraftData>|null $aircraftList
+ * @property-read ?EligibleAircraftData $selectedAircraft
  */
 class AssignmentDrawer extends Component
 {
@@ -71,7 +71,7 @@ class AssignmentDrawer extends Component
     {
         $this->failureType = null;
         $this->failureMessage = null;
-        unset($this->dispatchPayload, $this->aircraftList);
+        unset($this->dispatchPayload, $this->selectedAircraft);
 
         try {
             $payload = $this->dispatchPayload();
@@ -182,7 +182,7 @@ class AssignmentDrawer extends Component
     private function resetState(): void
     {
         $this->reset(['flightId', 'state', 'subfleetId', 'aircraftId', 'editingSubfleet', 'editingAircraft', 'failureType', 'failureMessage', 'changed']);
-        unset($this->dispatchPayload, $this->aircraftList);
+        unset($this->dispatchPayload, $this->selectedAircraft);
     }
 
     protected function pilot(): User

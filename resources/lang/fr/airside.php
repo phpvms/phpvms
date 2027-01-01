@@ -74,7 +74,6 @@ return [
         'selected_subfleet'        => 'Sous-flotte sélectionnée',
         'eligible_aircraft_count'  => ':count avion(s) éligible(s) actuellement disponible(s)',
         'loading_aircraft'         => 'Chargement des avions éligibles',
-        'aircraft_unavailable'     => 'Avion indisponible',
         'aircraft_load_failed'     => 'Impossible de charger les avions éligibles. Choisissez une autre sous-flotte ou réessayez.',
         'try_again'                => 'Réessayer',
         'no_eligible_aircraft'     => 'Aucun avion éligible',

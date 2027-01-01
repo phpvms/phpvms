@@ -30,7 +30,7 @@ The card every auth page sits in.
 
 ### `vms-infinite-select`
 
-A select that loads its options page by page, such as the home airport on registration.
+A select that loads its options page by page, such as the home airport on registration or the aircraft of a bid.
 
 - **View:** `resources/views/components/ui/infinite-select.blade.php`
 - **Element:** the wrapper `<div>` around the label, the `<select>` and its errors.
@@ -812,7 +812,7 @@ The weather card in the Next flight widget (the `airport-weather` component, loa
 
 ### `vms-aircraft-selection`
 
-Aircraft assignment for a bid: a `vms-select-menu` for the subfleet, then one for the aircraft; each choice collapses to a card with Edit. Reusable as `<x-vms::bids.aircraft-selection>`.
+Aircraft assignment for a bid: a `vms-select-menu` for the subfleet, then a `vms-infinite-select` for the aircraft; each choice collapses to a card with Edit. Reusable as `<x-vms::bids.aircraft-selection>`.
 
 - **View:** `resources/views/components/bids/aircraft-selection.blade.php`
 - **Element:** the `<fieldset>`.

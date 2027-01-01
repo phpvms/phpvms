@@ -74,7 +74,6 @@ return [
         'selected_subfleet'        => 'Subfleet selezionata',
         'eligible_aircraft_count'  => ':count aeromobili idonei attualmente disponibili',
         'loading_aircraft'         => 'Caricamento degli aeromobili idonei',
-        'aircraft_unavailable'     => 'Aeromobile non disponibile',
         'aircraft_load_failed'     => "Impossibile caricare gli aeromobili idonei. Scegli un'altra subfleet o riprova.",
         'try_again'                => 'Riprova',
         'no_eligible_aircraft'     => 'Nessun aeromobile idoneo',

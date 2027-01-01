@@ -251,7 +251,7 @@
                             @if ($step['key'] === 'aircraft' && $selecting)
                                 <x-vms::bids.aircraft-selection
                                     :subfleets="$subfleets"
-                                    :aircraft="$this->aircraftList"
+                                    :selected-aircraft="$this->selectedAircraft"
                                     :subfleet-id="$this->subfleetId"
                                     :aircraft-id="$this->aircraftId"
                                     :editing-subfleet="$this->editingSubfleet"
