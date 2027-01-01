@@ -32,7 +32,7 @@ class SubfleetFactory extends Factory
         return [
             'airline_id'                 => fn () => Airline::factory()->create()->id,
             'name'                       => fake()->unique()->text(50),
-            'type'                       => fake()->unique()->text(7),
+            'type'                       => fake()->unique()->regexify('[A-Z]{2}[0-9]{4}'),
             'ground_handling_multiplier' => fake()->numberBetween(50, 200),
         ];
     }

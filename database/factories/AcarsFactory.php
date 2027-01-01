@@ -28,11 +28,13 @@ class AcarsFactory extends Factory
     public function definition(): array
     {
         return [
-            'id'           => null,
-            'pirep_id'     => null,
-            'log'          => fake()->text(100),
-            'lat'          => fake()->latitude(),
-            'lon'          => fake()->longitude(),
+            'id'       => null,
+            'pirep_id' => null,
+            'log'      => fake()->text(100),
+            // 5 decimals, as the columns store: a 6th gets rounded on save, and a
+            // test comparing rounded values then fails at random.
+            'lat'          => fake()->randomFloat(5, -90, 90),
+            'lon'          => fake()->randomFloat(5, -180, 180),
             'distance'     => fake()->numberBetween(0, 6000),
             'heading'      => fake()->numberBetween(0, 359),
             'altitude_agl' => fake()->numberBetween(20, 400),
