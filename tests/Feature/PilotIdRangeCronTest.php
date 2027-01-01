@@ -43,9 +43,6 @@ function runCron(): void
     new CheckPilotIdRange(app(KvpService::class))->handle(new CronNightly());
 }
 
-// Range is kept small (20) to stay well under UserFactory's unique()
-// text(5) pool (~68 values before it throws) across a single test.
-
 test('crossing 80 percent notifies super admins by mail and database', function (): void {
     Notification::fake();
 

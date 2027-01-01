@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 use App\Models\Acars;
 use App\Models\Airline;
+use App\Models\Airport;
+use App\Models\PirepEvent;
 use App\Models\Role;
 use App\Models\User;
 
 it('never repeats a value that has a unique index', function (): void {
-    $emails = collect(range(1, 400))->map(fn (): string => User::factory()->make(['airline_id' => 1])->email);
+    $emails = collect(range(1, 400))->map(fn (): string => User::factory()->make(['airline_id' => 1, 'rank_id' => 1])->email);
     $roles = collect(range(1, 3000))->map(fn (): string => Role::factory()->make()->name);
 
     expect($emails->duplicates())->toBeEmpty()
@@ -23,9 +25,14 @@ it('never generates an airline code a test could hardcode', function (): void {
         ->and($codes->duplicates())->toBeEmpty();
 });
 
-it('generates ACARS positions the database stores without rounding', function (): void {
+it('generates positions the database stores without rounding', function (string $model): void {
     // The position columns are decimal(_, 5).
-    $positions = collect(range(1, 50))->flatMap(fn (): array => Acars::factory()->make()->only(['lat', 'lon']));
+    $positions = collect(range(1, 50))->flatMap(function () use ($model): array {
+        $position = $model::factory()->raw();
 
-    expect($positions->reject(fn (float $value): bool => $value === round($value, 5)))->toBeEmpty();
-});
+        return [$position['lat'], $position['lon']];
+    });
+
+    expect($positions)->toHaveCount(100)
+        ->and($positions->reject(fn (float $value): bool => $value === round($value, 5)))->toBeEmpty();
+})->with([Acars::class, Airport::class, PirepEvent::class]);
