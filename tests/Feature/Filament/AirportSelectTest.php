@@ -141,9 +141,9 @@ it('offers only active airports but keeps a deleted one already set', function (
     $deleted = Airport::factory()->create();
     $deleted->delete();
 
-    $select = Livewire::test(AirportSelectHarness::class)
-        ->set('data.airport_id', $deleted->id)
-        ->instance()->form->getComponent('airport_id');
+    $harness = livewireInstance(AirportSelectHarness::class);
+    $harness->data['airport_id'] = $deleted->id;
+    $select = $harness->form->getComponent('airport_id');
 
     expect($select->getOptions())->toHaveKey($active->id)->not->toHaveKey($deleted->id)
         ->and($select->getOptionLabel())->toBe($deleted->icao.' - '.$deleted->name);
