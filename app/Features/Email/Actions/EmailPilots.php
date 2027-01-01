@@ -18,19 +18,17 @@ final readonly class EmailPilots
     public function __construct(private NotifyUsers $notifyUsers) {}
 
     /**
-     * Who gets the message. Written to one pilot it always goes; written to
-     * several, only to those who opted in unless $includeOptedOut.
+     * Who gets the message: those who opted in, unless $includeOptedOut, as for
+     * a message written to one pilot.
      *
      * @param  Collection<int, User> $pilots
      * @return Collection<int, User>
      */
     public function recipients(Collection $pilots, bool $includeOptedOut = false): Collection
     {
-        $everyone = $includeOptedOut || $pilots->count() === 1;
-
         return $pilots
             ->reject(fn (User $pilot): bool => $pilot->trashed() || $pilot->state === UserState::DELETED)
-            ->filter(fn (User $pilot): bool => $everyone || $pilot->opt_in === true)
+            ->filter(fn (User $pilot): bool => $includeOptedOut || $pilot->opt_in === true)
             ->values();
     }
 

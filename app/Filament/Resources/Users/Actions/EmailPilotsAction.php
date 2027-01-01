@@ -6,7 +6,9 @@ namespace App\Filament\Resources\Users\Actions;
 
 use App\Enums\UserState;
 use App\Features\Email\Actions\EmailPilots;
+use App\Filament\Resources\Users\Pages\ListUsers;
 use App\Models\User;
+use Closure;
 use Filafly\Icons\Phosphor\Enums\Phosphor;
 use Filament\Actions\Action;
 use Filament\Actions\BulkAction;
@@ -31,7 +33,7 @@ class EmailPilotsAction
             ->modalHeading(fn (User $record): string => __('filament.email_pilots.heading_one', ['name' => $record->name]))
             ->visible(fn (User $record): bool => !$record->trashed() && $record->state !== UserState::DELETED)
             ->schema(self::fields())
-            ->action(fn (User $record, array $data) => self::send(new Collection([$record]), $data));
+            ->action(fn (User $record, array $data) => self::send(new Collection([$record]), $data, true));
     }
 
     public static function bulk(): BulkAction
@@ -40,12 +42,25 @@ class EmailPilotsAction
             ->label(__('filament.email_pilots.action_selected'))
             ->modalHeading(fn (BulkAction $action): string => trans_choice('filament.email_pilots.heading', $action->getTotalSelectedRecordsCount()))
             ->modalDescription(__('filament.email_pilots.description'))
-            ->schema(fn (BulkAction $action): array => [
+            ->schema(fn (BulkAction $action, ListUsers $livewire): array => [
                 ...self::fields(),
-                ...self::optOutField($action->getSelectedRecords()->collect()),
+                ...(self::isOneSelected($livewire) ? [] : self::optOutField($action->getSelectedRecords()->collect())),
             ])
-            ->action(fn (Collection $records, array $data) => self::send($records, $data))
+            ->action(fn (Collection $records, array $data, ListUsers $livewire) => self::send(
+                $records,
+                $data,
+                self::isOneSelected($livewire) || ($data['include_opted_out'] ?? false),
+            ))
             ->deselectRecordsAfterCompletion();
+    }
+
+    /**
+     * Counts the ticked rows, not the loaded records: a pilot deleted since is
+     * missing from those, and must not turn a group mail into a personal one.
+     */
+    private static function isOneSelected(ListUsers $livewire): bool
+    {
+        return !$livewire->isTrackingDeselectedTableRecords && count($livewire->selectedTableRecords) === 1;
     }
 
     /**
@@ -78,6 +93,14 @@ class EmailPilotsAction
             RichEditor::make('body')
                 ->label(__('filament.email_pilots.body'))
                 ->required()
+                // required() only refuses a single empty paragraph
+                ->rule(static fn (RichEditor $component): Closure => static function (string $attribute, mixed $value, Closure $fail) use ($component): void {
+                    $text = html_entity_decode(strip_tags((string) $component->getState()));
+
+                    if (preg_replace('/[\s\x{00A0}]+/u', '', $text) === '') {
+                        $fail('validation.required')->translate(['attribute' => $component->getValidationAttribute()]);
+                    }
+                })
                 ->fileAttachments(false),
         ];
     }
@@ -102,7 +125,7 @@ class EmailPilotsAction
      * @param Collection<int, User> $pilots
      * @param array<string, mixed>  $data
      */
-    private static function send(Collection $pilots, array $data): void
+    private static function send(Collection $pilots, array $data, bool $includeOptedOut): void
     {
         /** @var User $sender */
         $sender = auth()->user();
@@ -112,7 +135,7 @@ class EmailPilotsAction
             $pilots,
             $data['subject'],
             $data['body'],
-            (bool) ($data['include_opted_out'] ?? false),
+            $includeOptedOut,
         );
 
         $notes = array_filter([

@@ -64,6 +64,31 @@ it('emails the selected pilots, and those who did not opt in only when told to',
     Notification::assertNotSentTo($unselected, StaffMessage::class);
 });
 
+it('keeps the opt-out of a pilot when the other one selected was deleted', function (): void {
+    $this->actingAs(createAdminUser());
+    $optedOut = User::factory()->create(['opt_in' => false]);
+    $deleted = User::factory()->create(['opt_in' => true]);
+
+    $page = Livewire::test(ListUsers::class)->selectTableRecords([$optedOut->id, $deleted->id]);
+    $deleted->delete();
+
+    $page->callAction(TestAction::make('emailSelected')->table()->bulk(), STAFF_MAIL)
+        ->assertNotified(__('filament.email_pilots.none_sent'));
+
+    Notification::assertNothingSentTo($optedOut);
+});
+
+it('emails a single selected pilot who did not opt in', function (): void {
+    $this->actingAs(createAdminUser());
+    $pilot = User::factory()->create(['opt_in' => false]);
+
+    Livewire::test(ListUsers::class)
+        ->selectTableRecords([$pilot->id])
+        ->callAction(TestAction::make('emailSelected')->table()->bulk(), STAFF_MAIL);
+
+    Notification::assertSentToTimes($pilot, StaffMessage::class, 1);
+});
+
 it('says so when nobody selected can be emailed', function (): void {
     $this->actingAs(createAdminUser());
     $pilots = User::factory()->count(2)->create(['opt_in' => false]);
@@ -76,16 +101,16 @@ it('says so when nobody selected can be emailed', function (): void {
     Notification::assertNothingSentTo($pilots);
 });
 
-it('refuses an empty message', function (): void {
+it('refuses an empty message', function (string $body): void {
     $this->actingAs(createAdminUser());
     $pilot = User::factory()->create();
 
     Livewire::test(ListUsers::class)
-        ->callAction(TestAction::make('emailPilot')->table($pilot), ['subject' => '', 'body' => '<p></p>'])
+        ->callAction(TestAction::make('emailPilot')->table($pilot), ['subject' => '', 'body' => $body])
         ->assertHasFormErrors(['subject' => 'required', 'body']);
 
     Notification::assertNothingSentTo($pilot);
-});
+})->with(['<p></p>', '<p></p><p></p>', '<p><br></p>', '<p>&nbsp;</p>']);
 
 it('needs the email-pilots permission', function (): void {
     expect(app(PermissionRegistry::class)->all())->toContain('email-pilots');

@@ -69,10 +69,6 @@ it('skips pilots who did not opt in, unless told to include them', function (boo
         ->and(pilotMails())->toHaveCount($sent);
 })->with(['skipped' => [false, 1], 'included' => [true, 3]]);
 
-it('sends to a single pilot who did not opt in', function (): void {
-    expect(emailPilots([User::factory()->create(['opt_in' => false])])['sent'])->toBe(1);
-});
-
 it('never emails a deleted account, and still honours the opt-out of the other pilot', function (): void {
     $trashed = User::factory()->create(['opt_in' => true]);
     $trashed->delete();
@@ -80,13 +76,13 @@ it('never emails a deleted account, and still honours the opt-out of the other p
     $deleted = User::factory()->create(['opt_in' => true, 'state' => UserState::DELETED]);
     $optedOut = User::factory()->create(['opt_in' => false]);
 
-    expect(emailPilots([$trashed])['sent'])->toBe(0)
+    expect(emailPilots([$trashed], includeOptedOut: true)['sent'])->toBe(0)
         ->and(emailPilots([$deleted, $optedOut]))->toBe(['sent' => 0, 'skipped' => 2, 'failed' => 0])
         ->and(pilotMails())->toBeEmpty();
 });
 
 it('strips scripts from the message', function (): void {
-    emailPilots([User::factory()->create()], '<p>Hello <strong>crew</strong></p><script>alert(1)</script>');
+    emailPilots([User::factory()->create(['opt_in' => true])], '<p>Hello <strong>crew</strong></p><script>alert(1)</script>');
 
     expect(pilotMails()[0]->getHtmlBody())->toContain('crew</strong>')->not->toContain('alert(1)');
 });
