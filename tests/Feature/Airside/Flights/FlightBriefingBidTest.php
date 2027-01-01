@@ -29,7 +29,8 @@ it('places the bid with the chosen aircraft', function (): void {
         ->call('selectSubfleet', $this->fixture['subfleet']->id)
         ->call('selectAircraft', $this->fixture['aircraft']->id)
         ->call('placeBid')
-        ->assertSet('failureMessage', null);
+        ->assertSet('failureMessage', null)
+        ->assertDispatched('bids-updated', count: 1);
 
     expect(Bid::query()->where('flight_id', $this->fixture['flight']->id)->value('aircraft_id'))->toBe($this->fixture['aircraft']->id)
         ->and($component->get('detail')['flight']->summary->primaryAction)->toBe('overview');

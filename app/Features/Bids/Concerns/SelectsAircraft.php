@@ -34,6 +34,8 @@ use Livewire\Attributes\Computed;
  */
 trait SelectsAircraft
 {
+    use AnnouncesBidCount;
+
     public ?int $subfleetId = null;
 
     public ?int $aircraftId = null;
@@ -216,6 +218,7 @@ trait SelectsAircraft
 
         $this->failureType = null;
         $this->failureMessage = null;
+        $this->announceBidCount($user);
 
         return true;
     }
