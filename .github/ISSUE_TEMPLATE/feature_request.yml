@@ -1,0 +1,76 @@
+name: Feature request
+description: Suggest a new feature or an improvement to an existing one
+type: Feature
+labels:
+  - feature request
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for sharing your idea. Please suggest **one feature per issue**, so each one can be discussed and tracked on its own.
+
+        Ideas for the vmsACARS desktop app belong in the [ACARS tracker](https://github.com/phpvms/acars-issues/issues).
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before you start
+      options:
+        - label: I searched the [open and closed issues](https://github.com/phpvms/phpvms/issues?q=is%3Aissue) and this has not been requested.
+          required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem would this solve?
+      description: Describe what you are trying to do and what makes it hard or impossible today.
+      placeholder: When I import subfleets from a CSV file, type ratings are not included, so I have to edit each subfleet by hand afterwards.
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: What would you like to happen?
+      description: Describe how it would work for the person using it. Mockups and screenshots are welcome.
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Related area
+      description: Pick the closest match.
+      options:
+        - Installer / updater
+        - Login, registration and user accounts
+        - Roles and permissions
+        - Flights, schedules and bids
+        - PIREPs
+        - ACARS data and live map
+        - Fleet, airports and airlines
+        - Finances
+        - Ranks, awards and type ratings
+        - SimBrief
+        - CSV import / export
+        - Admin panel (other)
+        - Public site / theme
+        - Addons / modules
+        - API
+        - Email and Discord notifications
+        - Scheduled tasks (cron) and queue
+        - Other / not sure
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: phpVMS version you use
+      description: Shown on the admin dashboard. It helps us see whether a newer version already covers this.
+      placeholder: 8.0.0-beta.1
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives and workarounds
+      description: How do you handle this today? Does an existing addon or another platform do it?
+  - type: textarea
+    id: context
+    attributes:
+      label: Additional context
+      description: Links, examples or anything else that helps explain the idea.

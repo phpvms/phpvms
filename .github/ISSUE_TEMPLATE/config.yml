@@ -1,0 +1,17 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Installation help or question
+    url: https://github.com/phpvms/phpvms/discussions/new?category=q-a
+    about: Not sure it is a bug, or need help setting something up? Ask the community here.
+  - name: Security vulnerability
+    url: https://github.com/phpvms/phpvms/security/advisories/new
+    about: Report security problems privately. Please do not open a public issue.
+  - name: vmsACARS desktop app
+    url: https://github.com/phpvms/acars-issues/issues
+    about: Report bugs and suggest features for the ACARS client in its own tracker.
+  - name: Getting help
+    url: https://docs.phpvms.net/v8/getting-started/help
+    about: Where to ask, and what to include so others can help you.
+  - name: Discord
+    url: https://discord.gg/wvAmMnd
+    about: Chat with the community and get quick help.
