@@ -200,11 +200,12 @@ return [
         'no_text_ofp'                    => 'No text OFP is available.',
         'planning_title'                 => 'SimBrief flight planning',
         'back_to_briefing'               => 'Back to :callsign briefing',
+        'go_to_briefing'                 => 'Go to briefing',
         'plan_with_simbrief'             => 'Plan with SimBrief',
         'plan_callsign'                  => 'Plan :callsign with SimBrief',
         'state_ready'                    => 'ready',
         'no_route_published'             => 'No route published',
-        'return_note'                    => "When SimBrief finishes, you return to the flight with the OFP's fixes in the timeline.",
+        'return_note'                    => 'When SimBrief finishes, the OFP briefing opens.',
         'check_completed'                => 'Check for completed OFP',
     ],
     'flights' => [

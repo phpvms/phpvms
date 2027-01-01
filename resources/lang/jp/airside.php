@@ -185,11 +185,12 @@ return [
         'no_text_ofp'                    => 'テキストOFPはありません。',
         'planning_title'                 => 'SimBriefフライトプランニング',
         'back_to_briefing'               => ':callsign のブリーフィングに戻る',
+        'go_to_briefing'                 => 'ブリーフィングへ',
         'plan_with_simbrief'             => 'SimBriefで計画',
         'plan_callsign'                  => ':callsign をSimBriefで計画',
         'state_ready'                    => '準備完了',
         'no_route_published'             => '公開されている経路はありません',
-        'return_note'                    => 'SimBriefの処理が完了すると、OFPのフィックスがタイムラインに反映された状態でフライトに戻ります。',
+        'return_note'                    => 'SimBriefの処理が完了すると、OFPのブリーフィングが開きます。',
         'check_completed'                => '完成したOFPを確認',
     ],
     'flights' => [

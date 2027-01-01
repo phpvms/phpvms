@@ -80,3 +80,14 @@ it('refuses the seven SimBrief form for an aircraft with no SimBrief type', func
 
     expect(session('flash_notification')->first()->message)->toBe(__(SimBriefPlanningService::MISSING_TYPE));
 });
+
+it('renders the Go to briefing link to the briefing the completed attempt creates', function (): void {
+    $response = $this->actingAs($this->fixture['user'])
+        ->get('/ofp/planning?flight_id='.$this->fixture['flight']->id.'&aircraft_id='.$this->fixture['aircraft']->id)
+        ->assertOk();
+
+    // The attempt's static id becomes the OFP's id, so the link is known before SimBrief runs.
+    $staticId = SimBriefAttempt::query()->where('user_id', $this->fixture['user']->id)->sole()->static_id;
+
+    $response->assertSeeInOrder(['href="'.route('frontend.ofp.briefing', $staticId).'"', 'data-role="briefing"', __('airside.ofp.go_to_briefing')], false);
+});
