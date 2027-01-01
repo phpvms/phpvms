@@ -6,6 +6,7 @@ use App\Models\Acars;
 use App\Models\Airline;
 use App\Models\Airport;
 use App\Models\PirepEvent;
+use App\Models\PirepPosition;
 use App\Models\Role;
 use App\Models\User;
 
@@ -25,14 +26,20 @@ it('never generates an airline code a test could hardcode', function (): void {
         ->and($codes->duplicates())->toBeEmpty();
 });
 
-it('generates positions the database stores without rounding', function (string $model): void {
+it('generates positions the database stores without rounding', function (string $model, array $attributes = []): void {
     // The position columns are decimal(_, 5).
-    $positions = collect(range(1, 50))->flatMap(function () use ($model): array {
-        $position = $model::factory()->raw();
+    $positions = collect(range(1, 50))->flatMap(function () use ($model, $attributes): array {
+        $position = $model::factory()->raw($attributes);
 
         return [$position['lat'], $position['lon']];
     });
 
     expect($positions)->toHaveCount(100)
         ->and($positions->reject(fn (float $value): bool => $value === round($value, 5)))->toBeEmpty();
-})->with([Acars::class, Airport::class, PirepEvent::class]);
+})->with([
+    [Acars::class],
+    [Airport::class],
+    [PirepEvent::class],
+    // Ids given, or the factory creates a PIREP for every position
+    [PirepPosition::class, ['pirep_id' => 'x', 'user_id' => 1]],
+]);
