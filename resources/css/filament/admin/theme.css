@@ -3467,7 +3467,7 @@ html[data-density="comfortable"] .fi-sidebar-item-btn {
  * action via ->extraModalWindowAttributes(['class' => 'drawer-branded']).
  * ------------------------------------------------------------------------- */
 .drawer-branded .fi-modal-header {
-  @apply relative overflow-hidden border-b-0;
+  @apply relative shrink-0 overflow-hidden border-b-0;
   background-color: color-mix(in oklab, var(--primary-600) 78%, var(--ink));
   box-shadow: inset 0 1px 0 color-mix(in oklab, white 22%, transparent);
 }
