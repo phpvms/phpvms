@@ -190,7 +190,7 @@ return [
         'plan_callsign'                  => 'Pianifica :callsign con SimBrief',
         'state_ready'                    => 'pronto',
         'no_route_published'             => 'Nessuna rotta pubblicata',
-        'return_note'                    => "Quando SimBrief termina, torni al volo con i punti dell'OFP nella timeline.",
+        'return_note'                    => "Quando SimBrief termina, si apre il briefing dell'OFP.",
         'check_completed'                => "Controlla se l'OFP è completato",
     ],
     'flights' => [

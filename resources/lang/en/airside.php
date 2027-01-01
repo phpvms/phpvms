@@ -205,7 +205,7 @@ return [
         'plan_callsign'                  => 'Plan :callsign with SimBrief',
         'state_ready'                    => 'ready',
         'no_route_published'             => 'No route published',
-        'return_note'                    => "When SimBrief finishes, you return to the flight with the OFP's fixes in the timeline.",
+        'return_note'                    => 'When SimBrief finishes, the OFP briefing opens.',
         'check_completed'                => 'Check for completed OFP',
     ],
     'flights' => [

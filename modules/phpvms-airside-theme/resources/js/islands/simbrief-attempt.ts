@@ -46,7 +46,7 @@ function mountIsland(root: HTMLElement): () => void {
 
   const generateButton = root.querySelector<HTMLButtonElement>('[data-role="generate"]');
   const retryButton = root.querySelector<HTMLElement>('[data-role="retry"]');
-  const returnLink = root.querySelector<HTMLElement>('[data-role="return"]');
+  const briefingLink = root.querySelector<HTMLElement>('[data-role="briefing"]');
   const stateBadge = root.querySelector<HTMLElement>('[data-role="state-badge"]');
   const failureText = root.querySelector<HTMLElement>('[data-role="failure"]');
   const pollingNode = root.querySelector<HTMLElement>('[data-role="polling"]');
@@ -161,7 +161,7 @@ function mountIsland(root: HTMLElement): () => void {
         popup = null;
         // A click on a server-rendered link: assigning a URL read from the page to
         // location is flagged by CodeQL (js/xss-through-dom).
-        returnLink?.click();
+        briefingLink?.click();
       }
     } catch (error) {
       if (disposed) return;

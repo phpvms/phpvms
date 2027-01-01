@@ -190,7 +190,7 @@ return [
         'plan_callsign'                  => ':callsign をSimBriefで計画',
         'state_ready'                    => '準備完了',
         'no_route_published'             => '公開されている経路はありません',
-        'return_note'                    => 'SimBriefの処理が完了すると、OFPのフィックスがタイムラインに反映された状態でフライトに戻ります。',
+        'return_note'                    => 'SimBriefの処理が完了すると、OFPのブリーフィングが開きます。',
         'check_completed'                => '完成したOFPを確認',
     ],
     'flights' => [

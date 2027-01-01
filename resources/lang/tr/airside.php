@@ -190,7 +190,7 @@ return [
         'plan_callsign'                  => ':callsign uçuşunu SimBrief ile planla',
         'state_ready'                    => 'hazır',
         'no_route_published'             => 'Yayımlanmış rota yok',
-        'return_note'                    => "SimBrief işlemi bitirdiğinde, OFP'deki fix noktaları zaman çizelgesinde olacak şekilde uçuşa dönersiniz.",
+        'return_note'                    => 'SimBrief işlemi bitirdiğinde OFP brifingi açılır.',
         'check_completed'                => "Tamamlanan OFP'yi kontrol et",
     ],
     'flights' => [
