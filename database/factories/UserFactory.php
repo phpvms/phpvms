@@ -10,6 +10,7 @@ use App\Models\Airline;
 use App\Models\Rank;
 use App\Models\User;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 
 /**
  * @extends Factory<User>
@@ -39,7 +40,7 @@ class UserFactory extends Factory
         return [
             'pilot_id'          => null,
             'name'              => fake()->name(),
-            'email'             => fake()->safeEmail(),
+            'email'             => fake()->unique()->numerify('pilot-########@example.com'),
             'password'          => self::$password,
             'api_key'           => fake()->sha1(),
             'airline_id'        => fn () => Airline::factory()->create()->id,
@@ -48,7 +49,7 @@ class UserFactory extends Factory
             'flight_time'       => fake()->numberBetween(0, 10000),
             'transfer_time'     => fake()->numberBetween(0, 10000),
             'state'             => UserState::ACTIVE,
-            'remember_token'    => fake()->unique()->text(5),
+            'remember_token'    => Str::random(10),
             'email_verified_at' => now(),
             'avatar'            => '',
         ];
