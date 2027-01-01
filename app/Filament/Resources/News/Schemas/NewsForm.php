@@ -88,13 +88,14 @@ class NewsForm
                         DatePicker::make('publish_date')
                             ->label(__('filament.news_publish_date'))
                             ->native(false)
+                            ->live()
                             ->visible(self::isScheduled(...))
                             ->required(),
 
                         Select::make('publish_time')
                             ->label(__('filament.news_publish_time'))
                             ->helperText(__('filament.news_publish_time_helper'))
-                            ->options(fn (?News $record): array => self::times($record))
+                            ->options(fn (Get $get, ?News $record): array => self::times($get('publish_date'), $record))
                             ->searchable()
                             ->native(false)
                             ->visible(self::isScheduled(...))
@@ -177,11 +178,11 @@ class NewsForm
 
     /**
      * Every quarter hour of the day, because that is how often scheduled news
-     * is announced. An item scheduled at another time keeps that time as well.
+     * is announced. An item stored at another time keeps that time on its own day.
      *
      * @return array<string, string>
      */
-    private static function times(?News $record): array
+    private static function times(mixed $date, ?News $record): array
     {
         $times = [];
 
@@ -189,7 +190,7 @@ class NewsForm
             $times[] = sprintf('%02d:%02d', intdiv($minute, 60), $minute % 60);
         }
 
-        if ($record?->published_at !== null) {
+        if ($record?->published_at !== null && filled($date) && $record->published_at->isSameDay(Carbon::parse($date))) {
             $times[] = $record->published_at->format('H:i');
         }
 

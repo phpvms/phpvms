@@ -173,3 +173,17 @@ it('filters the list by status', function (NewsStatus $status): void {
         ->assertCanSeeTableRecords([$items[$status->value]])
         ->assertCanNotSeeTableRecords(collect($items)->except($status->value)->values()->all());
 })->with(NewsStatus::cases());
+
+it('rejects an off-step time on another day', function (string $publishedAt, string $newDate): void {
+    $news = News::factory()->create(['published_at' => $publishedAt]);
+
+    editNews($news)
+        ->fillForm(['status' => 'scheduled', 'publish_date' => $newDate, 'publish_time' => Carbon::parse($publishedAt)->format('H:i')])
+        ->call('save')
+        ->assertHasFormErrors(['publish_time']);
+
+    expect($news->refresh()->published_at->toDateTimeString())->toBe($publishedAt);
+})->with([
+    'older schedule moved'  => ['2027-01-08 18:07:00', '2027-01-09'],
+    'live item rescheduled' => ['2027-01-03 10:07:00', '2027-01-09'],
+]);
