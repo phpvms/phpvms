@@ -145,6 +145,10 @@ it('offers only active airports but keeps a deleted one already set', function (
     $harness->data['airport_id'] = $deleted->id;
     $select = $harness->form->getComponent('airport_id');
 
+    if (!$select instanceof AirportSelect) {
+        throw new RuntimeException('The harness has no airport picker.');
+    }
+
     expect($select->getOptions())->toHaveKey($active->id)->not->toHaveKey($deleted->id)
         ->and($select->getOptionLabel())->toBe($deleted->icao.' - '.$deleted->name);
 });
