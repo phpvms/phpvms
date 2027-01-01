@@ -31,6 +31,9 @@ class NewsService extends Service
 
     /**
      * Update a news
+     *
+     * `announcement_pending` is what the caller knew about the item, for a form
+     * that was opened a while ago. It defaults to the stored flag.
      */
     public function updateNews(array $attrs): ?News
     {
@@ -40,11 +43,11 @@ class NewsService extends Service
             return null;
         }
 
-        // Live news whose announcement is still due has not been announced yet.
-        $announced = $news->isLive() && !$news->notify_on_publish;
+        $wasLive = $news->isLive();
+        $pending = $attrs['announcement_pending'] ?? $news->notify_on_publish;
 
         $news->fill($attrs);
-        $this->saveAndAnnounce($news, $attrs, $announced);
+        $this->saveAndAnnounce($news, $attrs, $wasLive, $pending);
 
         return $news;
     }
@@ -54,11 +57,17 @@ class NewsService extends Service
      * choice until it goes live. Without `send_notifications` in the attributes
      * the stored choice stays as it is.
      */
-    private function saveAndAnnounce(News $news, array $attrs, bool $alreadyAnnounced = false): void
+    private function saveAndAnnounce(News $news, array $attrs, bool $wasLive = false, bool $pending = false): void
     {
         $chosen = array_key_exists('send_notifications', $attrs);
         $notify = $chosen && get_truth_state($attrs['send_notifications']);
         $live = $news->isLive();
+
+        // Live news that was waiting for its announcement: whoever clears the
+        // flag sends it. Cron got there first when there is nothing to clear.
+        if ($notify && $live && $pending && !$this->claimAnnouncement($news) && $wasLive) {
+            $notify = false;
+        }
 
         if ($chosen) {
             $news->notify_on_publish = $notify && !$live;
@@ -67,8 +76,16 @@ class NewsService extends Service
         $news->save();
 
         if ($notify && $live) {
-            event($alreadyAnnounced ? new NewsUpdated($news) : new NewsAdded($news));
+            event($wasLive && !$pending ? new NewsUpdated($news) : new NewsAdded($news));
         }
+    }
+
+    private function claimAnnouncement(News $news): bool
+    {
+        return News::query()
+            ->whereKey($news->id)
+            ->where('notify_on_publish', true)
+            ->update(['notify_on_publish' => false]) === 1;
     }
 
     /**

@@ -40,7 +40,7 @@ it('stores the announcement for scheduled news and drafts', function (?string $a
 
     expect($news->fresh()->notify_on_publish)->toBeTrue();
     Event::assertNotDispatched(NewsAdded::class);
-})->with(['draft' => [null], 'scheduled' => ['2099-01-01 12:15:00']]);
+})->with(['draft' => [null], 'scheduled' => ['2037-01-01 12:15:00']]);
 
 it('announces live news at once', function (): void {
     Event::fake([NewsAdded::class, NewsUpdated::class]);
@@ -109,3 +109,19 @@ it('posts only public news to Discord and emails both', function (bool $public, 
     'public'  => true,
     'private' => false,
 ])->with([NewsAdded::class, NewsUpdated::class]);
+
+it('does not announce again when cron announces during the save', function (): void {
+    Event::fake([NewsAdded::class, NewsUpdated::class]);
+    $news = News::factory()->create();
+    $news->forceFill(['notify_on_publish' => true])->save();
+
+    // Cron claims the item right after the service has loaded it.
+    News::retrieved(function (News $loaded): void {
+        News::query()->whereKey($loaded->id)->update(['notify_on_publish' => false]);
+    });
+
+    app(NewsService::class)->updateNews(['id' => $news->id, 'send_notifications' => true]);
+
+    Event::assertNotDispatched(NewsAdded::class);
+    Event::assertNotDispatched(NewsUpdated::class);
+});

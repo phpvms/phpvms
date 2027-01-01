@@ -46,15 +46,12 @@ class EditNews extends EditRecord
     #[Override]
     protected function handleRecordUpdate(Model $record, array $data): Model
     {
-        $attributes = NewsForm::toAttributes($data, $record);
-
-        // Cron announced the item while this page was open. The switch still
-        // shows the old choice, which would send a second announcement.
-        if ($this->announcementPending && $record->isLive() && !$record->notify_on_publish) {
-            unset($attributes['send_notifications']);
-        }
-
-        app(NewsService::class)->updateNews([...$attributes, 'id' => $record->id]);
+        app(NewsService::class)->updateNews([
+            ...NewsForm::toAttributes($data, $record),
+            'id' => $record->id,
+            // Cron may have announced the item while this page was open.
+            'announcement_pending' => $this->announcementPending,
+        ]);
 
         return $record->refresh();
     }

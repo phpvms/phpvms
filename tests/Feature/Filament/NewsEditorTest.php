@@ -187,3 +187,17 @@ it('rejects an off-step time on another day', function (string $publishedAt, str
     'older schedule moved'  => ['2027-01-08 18:07:00', '2027-01-09'],
     'live item rescheduled' => ['2027-01-03 10:07:00', '2027-01-09'],
 ]);
+
+it('keeps the notification choice when a stale page reschedules the item', function (): void {
+    $news = News::factory()->create(['published_at' => '2027-01-04 10:15:00']);
+    $news->forceFill(['notify_on_publish' => true])->save();
+    $page = editNews($news);
+
+    $this->travelTo(Carbon::parse('2027-01-04 10:16:00'));
+    app(NewsService::class)->announceDue();
+    $page->fillForm(['publish_date' => '2027-01-08', 'publish_time' => '18:15'])->call('save')->assertHasNoFormErrors();
+
+    expect($news->refresh()->published_at->toDateTimeString())->toBe('2027-01-08 18:15:00')
+        ->and($news->notify_on_publish)->toBeTrue();
+    Event::assertDispatchedTimes(NewsAdded::class, 1);
+});
