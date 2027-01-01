@@ -411,6 +411,7 @@ class PirepService extends Service
         $this->writeWithAircraftChange($pirep, $attrs, function () use ($pirep, $attrs): void {
             $pirep->update(PirepLevelNormalizer::normalize($attrs));
         });
+        $this->pirepFinanceSvc->retakePrices($pirep);
         $pirep->refresh();
         $this->snapshotScheduledArrival($pirep);
 

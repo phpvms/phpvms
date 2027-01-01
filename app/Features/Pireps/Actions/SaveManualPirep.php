@@ -14,6 +14,7 @@ use App\Models\PirepFieldValue;
 use App\Models\SimBrief;
 use App\Models\User;
 use App\Services\FareService;
+use App\Services\Finance\PirepFinanceService;
 use App\Services\PirepService;
 use App\Services\SimBriefService;
 use App\Support\PirepLevelNormalizer;
@@ -36,6 +37,7 @@ final readonly class SaveManualPirep
 {
     public function __construct(
         private FareService $fares,
+        private PirepFinanceService $finances,
         private PirepService $pireps,
         private SimBriefService $simbrief,
     ) {}
@@ -139,6 +141,7 @@ final readonly class SaveManualPirep
         $input['fuel_used'] = Fuel::make((float) $input['fuel_used'], setting('units.fuel'));
 
         $pirep->update(PirepLevelNormalizer::normalize($input));
+        $this->finances->retakePrices($pirep);
         $pirep->refresh();
 
         // A route change in the PIREP, so update the saved points in the ACARS table

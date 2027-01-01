@@ -8,6 +8,7 @@ use App\Enums\PirepSource;
 use App\Enums\PirepState;
 use App\Features\Finance\PirepFinanceLine;
 use App\Features\Hooks\Facades\Hooks;
+use App\Features\Pireps\Actions\SaveManualPirep;
 use App\Filament\Resources\Expenses\Pages\ManageExpenses;
 use App\Filament\Resources\Pireps\Pages\EditPirep;
 use App\Filament\Resources\Pireps\Pages\ViewPirep;
@@ -1558,3 +1559,21 @@ test('a flight that promotes its pilot is paid at the rank held at filing', func
     expect($user->fresh()->rank_id)->toBe($next->id)
         ->and((int) $pay->getRawOriginal('credit'))->toBe(2000);
 })->with(['auto accepted' => true, 'accepted by staff' => false]);
+
+test('a pilot edit of a pending pirep takes the prices again when the arrival airport changes', function (): void {
+    [, $pirep] = createFullPirep();
+    $pirep->update(['state' => PirepState::PENDING]);
+    app(PirepArchiveService::class)->save($pirep->fresh());
+    $edit = fn (array $input = []): string => app(SaveManualPirep::class)
+        ->update($pirep->fresh(), ['hours' => 2, 'minutes' => 0, 'block_fuel' => 10, 'fuel_used' => 9, ...$input], 'save');
+    $arrivalHandling = fn (): mixed => financeRows($pirep)->firstWhere('memo', 'Ground Handling (Arrival)')['debit'];
+
+    $pirep->arr_airport->update(['ground_handling_cost' => 50]);
+    $edit();
+
+    expect($arrivalHandling())->toEqual(1000);
+
+    $edit(['arr_airport_id' => Airport::factory()->create(['ground_handling_cost' => 77])->id]);
+
+    expect($arrivalHandling())->toEqual(7700);
+});

@@ -7,7 +7,6 @@ use App\Filament\Resources\Pireps\Actions\AcceptAction;
 use App\Filament\Resources\Pireps\Actions\RejectAction;
 use App\Filament\Resources\Pireps\PirepResource;
 use App\Models\Pirep;
-use App\Models\PirepArchive;
 use App\Services\Finance\PirepFinanceService;
 use Carbon\Carbon;
 use Filafly\Icons\Phosphor\Enums\Phosphor;
@@ -48,27 +47,14 @@ class EditPirep extends EditRecord
         ];
     }
 
-    /**
-     * The stored prices belong to these, so a change to one takes them all again
-     */
     protected function afterSave(): void
     {
         $this->refreshSaveBar();
 
-        if (!$this->record->wasChanged(['airline_id', 'aircraft_id', 'dpt_airport_id', 'arr_airport_id', 'flight_type'])) {
-            return;
-        }
-
         /** @var Pirep $pirep */
-        $pirep = $this->record->fresh();
+        $pirep = $this->record;
 
-        // Without an aircraft there is nothing to price
-        if ($pirep->aircraft === null) {
-            return;
-        }
-
-        PirepArchive::whereKey($pirep->id)->whereNotNull('finances')->first()
-            ?->update(['finances' => app(PirepFinanceService::class)->getPrices($pirep)]);
+        app(PirepFinanceService::class)->retakePrices($pirep);
     }
 
     #[Override]

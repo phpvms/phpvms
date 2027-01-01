@@ -146,6 +146,28 @@ class PirepFinanceService extends Service
     }
 
     /**
+     * The stored prices belong to these, so an edit to one takes them all
+     * again. Call it with the model that was just updated.
+     */
+    public function retakePrices(Pirep $pirep): void
+    {
+        if (!$pirep->wasChanged(['airline_id', 'aircraft_id', 'dpt_airport_id', 'arr_airport_id', 'flight_type'])) {
+            return;
+        }
+
+        /** @var Pirep $fresh */
+        $fresh = $pirep->fresh();
+
+        // Without an aircraft there is nothing to price
+        if ($fresh->aircraft === null) {
+            return;
+        }
+
+        PirepArchive::whereKey($fresh->id)->whereNotNull('finances')->first()
+            ?->update(['finances' => $this->getPrices($fresh)]);
+    }
+
+    /**
      * The PIREP's stored prices. One without any takes today's now and keeps them.
      *
      * @return array<string, mixed>
