@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Enums\ImportExportType;
 use App\Exceptions\FileTypeNotAllowed;
 use App\Filament\Backups\Backups;
+use App\Filament\Pages\NotificationSettings;
 use App\Filament\Pages\Settings;
 use App\Filament\Pages\SystemUpdates;
 use App\Filament\RelationManagers\FilesRelationManager;
@@ -207,9 +208,13 @@ it('leaves secret settings and invite links out for view-only staff', function (
     updateSetting('captcha.secret_key', 'captcha-secret-value');
     updateSetting('notifications.discord_private_route', 'https://discord.invalid/webhooks/secret-value');
     updateSetting('general.invite_only_registrations', true);
-    $this->actingAs(staffWith('view:settings'));
+    $this->actingAs(staffWith('view:settings', 'view:notification-settings'));
 
     Livewire::test(Settings::class)
+        ->assertOk()
+        ->assertDontSee('secret-value');
+
+    Livewire::test(NotificationSettings::class)
         ->assertOk()
         ->assertDontSee('secret-value');
 

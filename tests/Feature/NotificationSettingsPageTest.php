@@ -1,0 +1,73 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Filament\Pages\NotificationSettings;
+use App\Filament\Pages\Settings;
+use App\Models\Permission;
+use App\Models\Role;
+use App\Models\User;
+use Database\Seeders\RolesPermissionsSeeder;
+use Filament\Actions\Testing\TestAction;
+use Livewire\Livewire;
+
+beforeEach(function (): void {
+    $this->seed(RolesPermissionsSeeder::class);
+    $this->actingAs(createAdminUser());
+});
+
+it('holds the notification settings instead of the Settings page', function (): void {
+    Livewire::test(NotificationSettings::class)
+        ->assertSuccessful()
+        ->assertSeeHtml('id="settings-discord"')
+        ->assertSeeHtml('id="settings-mail"')
+        ->assertDontSeeHtml('id="settings-general"')
+        ->assertSet('data.notifications.discord_pirep_filed', true)
+        ->assertSet('data.notifications.mail_news', true);
+
+    Livewire::test(Settings::class)
+        ->assertSuccessful()
+        ->assertSet('data.notifications', null)
+        ->assertDontSeeHtml('id="settings-discord"');
+});
+
+it('saves only the section whose save was used', function (): void {
+    Livewire::test(NotificationSettings::class)
+        ->set('data.notifications.discord_pirep_filed', false)
+        ->set('data.notifications.mail_news', false)
+        ->callAction(TestAction::make('saveSection-settings-mail')->schemaComponent('settings-mail', schema: 'form'));
+
+    expect(setting('notifications.mail_news'))->toBeFalse()
+        ->and(setting('notifications.discord_pirep_filed'))->toBeTrue();
+});
+
+it('has its own view and edit permissions', function (): void {
+    $user = User::factory()->create();
+    $this->actingAs($user);
+    expect(NotificationSettings::canAccess())->toBeFalse();
+
+    $user->givePermissionTo('view:notification-settings');
+    expect(NotificationSettings::canAccess())->toBeTrue()
+        ->and(Settings::canAccess())->toBeFalse();
+
+    Livewire::test(NotificationSettings::class)->call('save')->assertForbidden();
+});
+
+it('grants the page to whoever had the matching Settings permission', function (): void {
+    $viewer = Role::create(['name' => 'viewer', 'guard_name' => 'web']);
+    $viewer->givePermissionTo('view:settings');
+
+    $editor = User::factory()->create();
+    $editor->givePermissionTo(['view:settings', 'edit:settings']);
+
+    $bystander = Role::create(['name' => 'crew', 'guard_name' => 'web']);
+    Permission::where('name', 'like', '%:notification-settings')->get()->each->delete();
+
+    $migration = require base_path('database/migrations_data/2027_01_02_000000_grant_notification_settings_permissions.php');
+    $migration->up();
+    $migration->up();
+
+    expect($viewer->fresh()->permissions->pluck('name')->all())->toEqualCanonicalizing(['view:settings', 'view:notification-settings'])
+        ->and($editor->fresh()->can('edit:notification-settings'))->toBeTrue()
+        ->and($bystander->fresh()->permissions)->toBeEmpty();
+});
