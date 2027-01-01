@@ -1523,6 +1523,12 @@ test('staff change a stored price or the arrival airport and the rows follow', f
         ->assertHasNoFormErrors();
 
     expect(financeRows($pirep)->firstWhere('memo', 'Ground Handling (Arrival)')['debit'])->toEqual(7700);
+
+    Livewire::test(EditPirep::class, ['record' => $pirep->id])
+        ->fillForm(['aircraft_id' => null, 'flight_number' => 100])
+        ->call('save')
+        ->assertHasNoFormErrors()
+        ->assertDispatched('save-bar-saved');
 });
 
 test('a pirep without stored prices takes the prices of its first calculation', function (): void {

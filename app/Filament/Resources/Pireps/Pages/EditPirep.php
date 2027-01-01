@@ -20,7 +20,9 @@ use Override;
 
 class EditPirep extends EditRecord
 {
-    use HasSaveBar;
+    use HasSaveBar {
+        afterSave as refreshSaveBar;
+    }
 
     protected static string $resource = PirepResource::class;
 
@@ -51,12 +53,19 @@ class EditPirep extends EditRecord
      */
     protected function afterSave(): void
     {
+        $this->refreshSaveBar();
+
         if (!$this->record->wasChanged(['airline_id', 'aircraft_id', 'dpt_airport_id', 'arr_airport_id', 'flight_type'])) {
             return;
         }
 
         /** @var Pirep $pirep */
         $pirep = $this->record->fresh();
+
+        // Without an aircraft there is nothing to price
+        if ($pirep->aircraft === null) {
+            return;
+        }
 
         PirepArchive::whereKey($pirep->id)->whereNotNull('finances')->first()
             ?->update(['finances' => app(PirepFinanceService::class)->getPrices($pirep)]);
