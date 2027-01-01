@@ -209,6 +209,10 @@ class AirportService extends Service
         $airport = $this->findAirport($icao);
 
         if ($airport instanceof Airport) {
+            if ($airport->trashed()) {
+                $airport->restore();
+            }
+
             return $airport;
         }
 

@@ -52,6 +52,13 @@ class AirportSelect extends Select
     {
         $this
             ->relationship($name, 'icao')
+            // The relation includes deleted airports, for the records that already use one.
+            ->options(static fn (AirportSelect $component): array => Airport::query()
+                ->orderBy('icao')
+                ->limit($component->getOptionsLimit())
+                ->get()
+                ->mapWithKeys(fn (Airport $airport): array => [$airport->getKey() => self::airportLabel($airport)])
+                ->all())
             ->getOptionLabelFromRecordUsing(self::airportLabel(...))
             ->getSearchResultsUsing(static fn (AirportSelect $component, AirportService $airportService, string $search): array => $component->airportSearchResults($airportService, $search));
 

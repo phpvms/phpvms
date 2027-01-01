@@ -135,3 +135,27 @@ it('adds a selected vacentral airport and replaces the temporary value', functio
         ->name->toBe('Quartz Field')
         ->location->toBe('Quartz City');
 });
+
+it('offers only active airports but keeps a deleted one already set', function (): void {
+    $active = Airport::factory()->create();
+    $deleted = Airport::factory()->create();
+    $deleted->delete();
+
+    $select = Livewire::test(AirportSelectHarness::class)
+        ->set('data.airport_id', $deleted->id)
+        ->instance()->form->getComponent('airport_id');
+
+    expect($select->getOptions())->toHaveKey($active->id)->not->toHaveKey($deleted->id)
+        ->and($select->getOptionLabel())->toBe($deleted->icao.' - '.$deleted->name);
+});
+
+it('restores a deleted airport picked from vacentral', function (): void {
+    Airport::factory()->create(['id' => 'KFFT', 'icao' => 'KFFT'])->delete();
+
+    Livewire::test(AirportSelectHarness::class)
+        ->set('data.airport_id', 'vacentral:KFFT')
+        ->assertSet('data.airport_id', 'KFFT');
+
+    expect(Airport::find('KFFT'))->not->toBeNull()
+        ->and(Airport::withTrashed()->where('icao', 'KFFT')->count())->toBe(1);
+});
