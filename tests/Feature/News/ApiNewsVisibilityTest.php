@@ -68,3 +68,9 @@ it('treats an invalid api key on the public news endpoint as a guest', function 
 
     expect($response->json('data.0.id'))->toBe($public->id);
 });
+
+it('does not expose the announcement flag', function (): void {
+    News::factory()->create();
+
+    expect($this->get('/api/news')->json('data.0'))->toHaveKey('subject')->not->toHaveKey('notify_on_publish');
+});

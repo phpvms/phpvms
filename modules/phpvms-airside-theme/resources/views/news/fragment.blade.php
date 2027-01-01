@@ -7,7 +7,7 @@
     <div class="grid min-w-0 gap-2">
       <h1 class="vms-page-title m-0 text-4xl leading-none font-extrabold tracking-tight sm:text-5xl">{{ $news->subject }}</h1>
       <p class="vms-page-description m-0 max-w-2xl text-sm">
-        {{ $news->user?->name_private }}@if ($news->user) · @endif{{ show_datetime($news->created_at) }}
+        {{ $news->user?->name_private }}@if ($news->user) · @endif{{ show_datetime($news->published_at) }}
       </p>
     </div>
     {{-- Not in the news section's modal, which loads this fragment on its own. --}}

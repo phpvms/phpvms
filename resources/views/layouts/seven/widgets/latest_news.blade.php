@@ -13,7 +13,7 @@
             <div>
                 <h4><a href="{{ route('frontend.news.show', $item) }}">{{ $item->subject }}</a></h4>
                 <p class="category">{{ $item->user->name_private }}
-                    - {{ show_datetime($item->created_at) }}</p>
+                    - {{ show_datetime($item->published_at) }}</p>
                 <span>
                     {!! $item->body !!}
                 </span>

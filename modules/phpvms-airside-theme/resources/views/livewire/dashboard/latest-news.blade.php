@@ -6,7 +6,7 @@
                 <a href="{{ route('frontend.news.show', $item) }}" class="vms-news-link">{{ $item->subject }}</a>
             </h4>
             <p class="m-0 text-xs text-dark-400">
-                {{ $item->user?->name_private }}@if ($item->user) · @endif{{ show_datetime($item->created_at) }}
+                {{ $item->user?->name_private }}@if ($item->user) · @endif{{ show_datetime($item->published_at) }}
             </p>
             <p class="m-0 text-[13px] text-dark-600 dark:text-dark-300">{{ \App\Features\Dashboard\Livewire\LatestNews::excerpt($item->body) }}</p>
         </article>

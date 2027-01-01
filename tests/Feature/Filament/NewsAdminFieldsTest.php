@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-use App\Filament\Resources\News\Pages\ListNews;
+use App\Filament\Resources\News\Pages\CreateNews;
+use App\Filament\Resources\News\Pages\EditNews;
 use App\Models\News;
 use Database\Seeders\RolesPermissionsSeeder;
-use Filament\Actions\Testing\TestAction;
 use Livewire\Livewire;
 
 beforeEach(function (): void {
@@ -13,24 +13,24 @@ beforeEach(function (): void {
     $this->actingAs(createAdminUser());
 });
 
-it('shows the slug, public and published at fields on the news form', function (): void {
-    Livewire::test(ListNews::class)
-        ->mountAction('create')
+it('shows the slug, public and status fields on the news form', function (): void {
+    Livewire::test(CreateNews::class)
         ->assertFormFieldExists('slug')
         ->assertFormFieldExists('public')
-        ->assertFormFieldExists('published_at');
+        ->assertFormFieldExists('status');
 });
 
 it('saves the slug, visibility and publish time from the admin form', function (): void {
-    Livewire::test(ListNews::class)
-        ->callAction('create', [
-            'subject'      => 'Admin Created News',
-            'body'         => '<p>Admin body.</p>',
-            'slug'         => 'admin-created-news',
-            'public'       => true,
-            'published_at' => now()->subDay()->format('Y-m-d H:i:s'),
+    Livewire::test(CreateNews::class)
+        ->fillForm([
+            'subject' => 'Admin Created News',
+            'body'    => '<p>Admin body.</p>',
+            'slug'    => 'admin-created-news',
+            'public'  => true,
+            'status'  => 'published',
         ])
-        ->assertHasNoActionErrors();
+        ->call('create')
+        ->assertHasNoFormErrors();
 
     $news = News::where('subject', 'Admin Created News')->firstOrFail();
 
@@ -41,13 +41,14 @@ it('saves the slug, visibility and publish time from the admin form', function (
 });
 
 it('fills the slug from the subject when the admin leaves it empty', function (): void {
-    Livewire::test(ListNews::class)
-        ->callAction('create', [
+    Livewire::test(CreateNews::class)
+        ->fillForm([
             'subject' => 'Auto Slug Item',
             'body'    => '<p>Body.</p>',
             'slug'    => '',
         ])
-        ->assertHasNoActionErrors();
+        ->call('create')
+        ->assertHasNoFormErrors();
 
     $news = News::where('subject', 'Auto Slug Item')->firstOrFail();
 
@@ -63,15 +64,16 @@ it('lets an admin edit the slug, visibility and publish time on an existing item
         'published_at' => null,
     ]);
 
-    Livewire::test(ListNews::class)
-        ->callAction(TestAction::make('edit')->table($news), [
-            'subject'      => 'Editable News',
-            'body'         => '<p>Old body.</p>',
-            'slug'         => 'editable-news-renamed',
-            'public'       => true,
-            'published_at' => now()->subHour()->format('Y-m-d H:i:s'),
+    Livewire::test(EditNews::class, ['record' => $news->getRouteKey()])
+        ->fillForm([
+            'subject' => 'Editable News',
+            'body'    => '<p>Old body.</p>',
+            'slug'    => 'editable-news-renamed',
+            'public'  => true,
+            'status'  => 'published',
         ])
-        ->assertHasNoActionErrors();
+        ->call('save')
+        ->assertHasNoFormErrors();
 
     $news->refresh();
 
@@ -81,14 +83,15 @@ it('lets an admin edit the slug, visibility and publish time on an existing item
 });
 
 it('normalizes a custom slug to one URL-safe path segment', function (): void {
-    Livewire::test(ListNews::class)
-        ->callAction('create', [
+    Livewire::test(CreateNews::class)
+        ->fillForm([
             'subject' => 'Slash Slug Item',
             'body'    => '<p>Body.</p>',
             'slug'    => 'Company/Update',
             'public'  => true,
         ])
-        ->assertHasNoActionErrors();
+        ->call('create')
+        ->assertHasNoFormErrors();
 
     $news = News::where('subject', 'Slash Slug Item')->firstOrFail();
 
@@ -97,13 +100,14 @@ it('normalizes a custom slug to one URL-safe path segment', function (): void {
 });
 
 it('rejects a custom slug that has no URL-safe characters', function (): void {
-    Livewire::test(ListNews::class)
-        ->callAction('create', [
+    Livewire::test(CreateNews::class)
+        ->fillForm([
             'subject' => 'Punctuation Slug Item',
             'body'    => '<p>Body.</p>',
             'slug'    => '!!!',
         ])
-        ->assertHasActionErrors(['slug']);
+        ->call('create')
+        ->assertHasFormErrors(['slug']);
 
     expect(News::where('subject', 'Punctuation Slug Item')->exists())->toBeFalse();
 });

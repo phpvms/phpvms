@@ -26,7 +26,7 @@ class LatestNews extends Component
      */
     public static function items(int $limit = self::LIMIT): Collection
     {
-        return News::with('user')->visible()->latest()->limit($limit)->get();
+        return News::with('user')->visible()->latestPublished()->limit($limit)->get();
     }
 
     /**
