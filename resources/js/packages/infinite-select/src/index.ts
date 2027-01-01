@@ -8,6 +8,8 @@ export type InfiniteSelectPage = { options: InfiniteSelectOption[]; hasMore: boo
 export type InfiniteSelectOptions = {
   getPage(search: string, page: number): Promise<InfiniteSelectPage>;
   placeholder?: string;
+  /** Shown when nothing matches, instead of Tom Select's English text. */
+  emptyText?: string;
   initial?: InfiniteSelectOption | null;
   onChange(value: string | null): void;
   resolveLabel?(value: string): Promise<string | null>;
@@ -23,7 +25,7 @@ export function createInfiniteSelect(
   el: HTMLSelectElement,
   opts: InfiniteSelectOptions,
 ): InfiniteSelectHandle {
-  const { getPage, placeholder, initial, onChange, resolveLabel, onError } = opts;
+  const { getPage, placeholder, emptyText, initial, onChange, resolveLabel, onError } = opts;
   const options = initial ? [{ value: String(initial.value), label: initial.label }] : [];
 
   let destroyed = false;
@@ -42,6 +44,14 @@ export function createInfiniteSelect(
     loadThrottle: 300,
     options,
     items: options.map((option) => option.value),
+    ...(emptyText
+      ? {
+          render: {
+            no_results: (_data: unknown, escape: (text: string) => string) =>
+              `<div class="no-results">${escape(emptyText)}</div>`,
+          },
+        }
+      : {}),
     // Server does the filtering; do not re-score locally.
     score: () => () => 1,
     firstUrl: () => 1,
@@ -130,6 +140,13 @@ export function createInfiniteSelect(
       onChange(value === "" ? null : value);
     },
   } as any);
+
+  // Tom Select names its search box after a <label> only.
+  const ariaLabel = el.getAttribute("aria-label");
+
+  if (ariaLabel) {
+    tom.control_input.setAttribute("aria-label", ariaLabel);
+  }
 
   // Tell input-driven loads from scroll-driven ones: only the input path
   // calls load() from inside _onInput.
