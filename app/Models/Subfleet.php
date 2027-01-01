@@ -191,7 +191,7 @@ class Subfleet extends Model
 
     public function home(): BelongsTo
     {
-        return $this->belongsTo(Airport::class, 'hub_id');
+        return $this->belongsTo(Airport::class, 'hub_id')->withTrashed();
     }
 
     #[Deprecated(message: 'use home()')]

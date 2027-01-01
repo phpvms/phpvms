@@ -187,6 +187,9 @@ class AirportService extends Service
      * generated id. Compared through `UPPER()` rather than on the column so
      * the match does not depend on the connection's collation.
      *
+     * A deleted airport is found too, after the active ones: a pilot can still
+     * fly there, and its id is taken.
+     *
      * Public because the paths that only want to *validate* that an airport is
      * already here -- `PirepService::prefile()` with
      * `airports.allow_unadded_airports` off -- need the same id-or-ICAO
@@ -195,7 +198,9 @@ class AirportService extends Service
     public function findAirport(string $value): ?Airport
     {
         return Airport::find($value)
-            ?? Airport::whereRaw('UPPER(icao) = ?', [strtoupper($value)])->first();
+            ?? Airport::whereRaw('UPPER(icao) = ?', [strtoupper($value)])->first()
+            ?? Airport::onlyTrashed()->find($value)
+            ?? Airport::onlyTrashed()->whereRaw('UPPER(icao) = ?', [strtoupper($value)])->first();
     }
 
     public function addAirportFromVacentral(string $icao): ?Airport

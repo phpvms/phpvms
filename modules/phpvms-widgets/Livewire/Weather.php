@@ -36,7 +36,7 @@ class Weather extends Component
         // ICAO is looked up rather than taken from the id.
         $user = Auth::user();
         $airportId = $user?->curr_airport_id ?? $user?->home_airport_id;
-        $this->icao = $airportId === null ? null : Airport::query()->whereKey($airportId)->value('icao');
+        $this->icao = $airportId === null ? null : Airport::withTrashed()->whereKey($airportId)->value('icao');
     }
 
     public function render(AirportService $airports): View

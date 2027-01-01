@@ -531,17 +531,17 @@ class Flight extends Model
 
     public function dpt_airport(): BelongsTo
     {
-        return $this->belongsTo(Airport::class);
+        return $this->belongsTo(Airport::class)->withTrashed();
     }
 
     public function arr_airport(): BelongsTo
     {
-        return $this->belongsTo(Airport::class);
+        return $this->belongsTo(Airport::class)->withTrashed();
     }
 
     public function alt_airport(): BelongsTo
     {
-        return $this->belongsTo(Airport::class);
+        return $this->belongsTo(Airport::class)->withTrashed();
     }
 
     public function fares(): BelongsToMany

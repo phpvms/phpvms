@@ -151,7 +151,7 @@ class NextFlight extends Component
             return null;
         }
 
-        $airports = Airport::query()->whereIn('id', $ids)->get()->keyBy('id');
+        $airports = Airport::withTrashed()->whereIn('id', $ids)->get()->keyBy('id');
 
         foreach ($ids as $id) {
             if ($airports->has($id)) {
