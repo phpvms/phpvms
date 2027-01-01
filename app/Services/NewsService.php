@@ -8,6 +8,7 @@ use App\Contracts\Service;
 use App\Events\NewsAdded;
 use App\Events\NewsUpdated;
 use App\Models\News;
+use Throwable;
 
 class NewsService extends Service
 {
@@ -68,6 +69,40 @@ class NewsService extends Service
         if ($notify && $live) {
             event($alreadyAnnounced ? new NewsUpdated($news) : new NewsAdded($news));
         }
+    }
+
+    /**
+     * Announce the live news that is still waiting for its announcement.
+     *
+     * Each item is claimed by clearing its flag before it is sent, so two runs
+     * can't announce it twice. An item that fails to send is reported and not
+     * retried, and does not hold back the others.
+     *
+     * @return int how many items were announced
+     */
+    public function announceDue(): int
+    {
+        $due = News::query()
+            ->where('notify_on_publish', true)
+            ->whereNotNull('published_at')
+            ->where('published_at', '<=', now());
+
+        $announced = 0;
+
+        foreach ((clone $due)->orderBy('id')->pluck('id') as $id) {
+            if ((clone $due)->whereKey($id)->update(['notify_on_publish' => false]) !== 1) {
+                continue;
+            }
+
+            try {
+                event(new NewsAdded(News::findOrFail($id)));
+                $announced++;
+            } catch (Throwable $e) {
+                report($e);
+            }
+        }
+
+        return $announced;
     }
 
     /**
