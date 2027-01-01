@@ -13,6 +13,7 @@ use App\Notifications\DiscordEmbedColor;
 use App\Notifications\Messages\Broadcast\NewsAdded;
 use App\Notifications\Messages\Broadcast\PirepDiverted;
 use App\Notifications\Notifiables\PublicBroadcast;
+use App\Services\PermissionRegistry;
 use Database\Seeders\RolesPermissionsSeeder;
 use Filament\Actions\Testing\TestAction;
 use Livewire\Livewire;
@@ -108,4 +109,12 @@ it('grants the page to whoever had the matching Settings permission', function (
     expect($viewer->fresh()->permissions->pluck('name')->all())->toEqualCanonicalizing(['view:settings', 'view:notification-settings'])
         ->and($editor->fresh()->can('edit:notification-settings'))->toBeTrue()
         ->and($bystander->fresh()->permissions)->toBeEmpty();
+});
+
+it('translates its group in the role permissions', function (): void {
+    app()->setLocale('fr');
+
+    $group = collect(app(PermissionRegistry::class)->grouped())->firstWhere('key', 'page:notification-settings');
+
+    expect($group['label'])->toBe('Paramètres de notification');
 });
