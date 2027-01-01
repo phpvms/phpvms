@@ -23,6 +23,7 @@ use Override;
  * @property array|null  $aircraft
  * @property array|null  $simbrief
  * @property array|null  $navlog
+ * @property array|null  $finances
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read Pirep|null $pirep
@@ -52,6 +53,7 @@ class PirepArchive extends Model
         'simbrief',
         'navlog',
         'fines',
+        'finances',
     ];
 
     #[Override]
@@ -64,6 +66,7 @@ class PirepArchive extends Model
             'simbrief'             => 'array',
             'navlog'               => 'array',
             'fines'                => 'array',
+            'finances'             => 'array',
         ];
     }
 

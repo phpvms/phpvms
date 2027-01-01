@@ -11,6 +11,7 @@ use App\Models\Flight;
 use App\Models\Pirep;
 use App\Models\PirepArchive;
 use App\Models\Subfleet;
+use App\Services\Finance\PirepFinanceService;
 use App\Support\Dto\SimBriefOfp\SimBriefOfp;
 use App\Support\Dto\SimBriefOfp\SimBriefOfpNavlog;
 
@@ -22,20 +23,34 @@ use App\Support\Dto\SimBriefOfp\SimBriefOfpNavlog;
  */
 class PirepArchiveService extends Service
 {
+    public function __construct(private readonly PirepFinanceService $pirepFinanceSvc) {}
+
     /**
      * Build and upsert the archive row for a PIREP. Safe to call repeatedly;
      * re-filing replaces the existing row rather than duplicating it.
+     *
+     * Without $data this is a filing, which also stores today's prices. An
+     * accepted PIREP keeps the prices it has; the backfill passes $data.
      *
      * @param array{flight: ?array, aircraft: ?array, simbrief: ?array, navlog: ?array}|null $data
      */
     public function save(Pirep $pirep, ?array $data = null): PirepArchive
     {
+        if ($data === null) {
+            $data = $this->build($pirep);
+
+            // A manual PIREP can be filed without an aircraft, so there is nothing to price
+            if ($pirep->aircraft !== null && ($pirep->state !== PirepState::ACCEPTED || !PirepArchive::find($pirep->id)?->finances)) {
+                $data['finances'] = $this->pirepFinanceSvc->getPrices($pirep);
+            }
+        }
+
         return PirepArchive::updateOrCreate(
             ['pirep_id' => $pirep->id],
             array_merge([
                 'flight_id'            => $pirep->flight_id,
                 'scheduled_arrival_at' => $pirep->scheduled_arrival_at,
-            ], $data ?? $this->build($pirep)),
+            ], $data),
         );
     }
 

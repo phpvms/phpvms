@@ -2,12 +2,15 @@
 
 namespace App\Filament\Resources\Pireps\Pages;
 
+use App\Enums\PirepState;
 use App\Features\AdminTabs\AdminTabs;
+use App\Filament\Actions\Drawer;
 use App\Filament\Resources\Pireps\Actions\AcceptAction;
 use App\Filament\Resources\Pireps\Actions\ClearFlagAction;
 use App\Filament\Resources\Pireps\Actions\RejectAction;
 use App\Filament\Resources\Pireps\PirepResource;
 use App\Models\Pirep;
+use App\Models\PirepArchive;
 use App\Models\PirepEvent;
 use App\Services\Finance\PirepFinanceService;
 use App\Services\Pirep\PerformanceChartService;
@@ -20,6 +23,7 @@ use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\ForceDeleteAction;
 use Filament\Actions\RestoreAction;
+use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ViewRecord;
 use Filament\Schemas\Schema;
@@ -264,6 +268,76 @@ class ViewPirep extends ViewRecord
             ->send();
 
         $this->dispatch('$refresh');
+    }
+
+    /**
+     * The drawer for the stored prices. A posted journal is recalculated on save.
+     */
+    public function editPricesAction(): Action
+    {
+        $archive = PirepArchive::find($this->record->id);
+        $prices = $archive?->finances;
+
+        return Drawer::configure(
+            Action::make('editPrices')
+                ->label(__('filament.finance_prices.edit'))
+                ->visible(fn (): bool => $prices !== null && (auth()->user()?->can('update', $this->record) ?? false))
+                ->modalHeading(__('filament.finance_prices.edit'))
+                ->modalDescription(__('filament.finance_prices.description'))
+                ->modalSubmitActionLabel(__('filament.finance_prices.save'))
+                ->fillForm($prices ?? [])
+                ->action(function (array $data) use ($archive, $prices): void {
+                    $archive->update(['finances' => array_replace_recursive($prices, $data)]);
+
+                    if ($this->record->state === PirepState::ACCEPTED || $this->record->transactions()->exists()) {
+                        $this->recalculateFinances();
+
+                        return;
+                    }
+
+                    Notification::make()
+                        ->success()
+                        ->title(__('filament.finance_prices.saved'))
+                        ->send();
+                }),
+            $this->priceFields($prices ?? []),
+        );
+    }
+
+    /**
+     * One field per stored price the PIREP has
+     *
+     * @param  array<string, mixed> $prices
+     * @return list<TextInput>
+     */
+    private function priceFields(array $prices): array
+    {
+        $currency = setting('units.currency');
+        $field = fn (string $name, string $label): TextInput => TextInput::make($name)
+            ->label($label)
+            ->numeric()
+            ->required()
+            ->suffix($currency);
+
+        $fields = [
+            $field('fuel', __('filament.finance_prices.fuel', ['unit' => config('phpvms.internal_units.fuel')])),
+            $field('ground_handling_departure', __('filament.finance_prices.ground_handling_departure')),
+            $field('ground_handling_arrival', __('filament.finance_prices.ground_handling_arrival')),
+        ];
+
+        foreach (['block_hour', 'pilot_fixed', 'pilot_rate'] as $name) {
+            if (isset($prices[$name])) {
+                $fields[] = $field($name, __('filament.finance_prices.'.$name));
+            }
+        }
+
+        foreach (['expenses', 'airport_expenses'] as $list) {
+            foreach ($prices[$list] ?? [] as $i => $expense) {
+                $fields[] = $field($list.'.'.$i.'.amount', $expense['memo']);
+            }
+        }
+
+        return $fields;
     }
 
     /**

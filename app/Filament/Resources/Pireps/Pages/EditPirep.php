@@ -6,6 +6,8 @@ use App\Filament\Concerns\HasSaveBar;
 use App\Filament\Resources\Pireps\Actions\AcceptAction;
 use App\Filament\Resources\Pireps\Actions\RejectAction;
 use App\Filament\Resources\Pireps\PirepResource;
+use App\Models\Pirep;
+use App\Services\Finance\PirepFinanceService;
 use Carbon\Carbon;
 use Filafly\Icons\Phosphor\Enums\Phosphor;
 use Filament\Actions\Action;
@@ -17,7 +19,9 @@ use Override;
 
 class EditPirep extends EditRecord
 {
-    use HasSaveBar;
+    use HasSaveBar {
+        afterSave as refreshSaveBar;
+    }
 
     protected static string $resource = PirepResource::class;
 
@@ -41,6 +45,16 @@ class EditPirep extends EditRecord
             ForceDeleteAction::make()->icon(Phosphor::TrashSimpleLight),
             RestoreAction::make()->icon(Phosphor::ArrowUUpLeftLight),
         ];
+    }
+
+    protected function afterSave(): void
+    {
+        $this->refreshSaveBar();
+
+        /** @var Pirep $pirep */
+        $pirep = $this->record;
+
+        app(PirepFinanceService::class)->retakePrices($pirep);
     }
 
     #[Override]
