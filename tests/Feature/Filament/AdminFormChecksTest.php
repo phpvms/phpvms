@@ -156,3 +156,21 @@ test('a user created in the admin gets the chosen state', function (): void {
     expect(User::query()->where('email', 'new.pilot@phpvms.net')->firstOrFail()->state)->toBe(UserState::PENDING);
     Event::assertNotDispatched(UserAccepted::class);
 });
+
+test('a user can be created in the admin without a home airport', function (): void {
+    Livewire::test(CreateUser::class)
+        ->fillForm([
+            'pilot_id'        => 4242,
+            'name'            => 'New Pilot',
+            'email'           => 'new.pilot@phpvms.net',
+            'password'        => 'secret-password',
+            'airline_id'      => Airline::factory()->create()->id,
+            'home_airport_id' => null,
+            'rank_id'         => Rank::factory()->create()->id,
+            'state'           => UserState::ACTIVE,
+        ])
+        ->call('create')
+        ->assertHasNoFormErrors();
+
+    expect(User::query()->where('email', 'new.pilot@phpvms.net')->firstOrFail()->home_airport_id)->toBeNull();
+});
