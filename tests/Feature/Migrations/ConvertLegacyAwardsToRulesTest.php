@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Enums\AwardTrigger;
 use App\Enums\PirepState;
+use App\Enums\UserState;
 use App\Events\ProcessAward;
 use App\Models\Airport;
 use App\Models\Award;
@@ -112,6 +113,17 @@ it('converts a route award, for the accepted PIREP only', function (string $para
     'trailing colon' => ['KJFK:KLAX:'],
 ]);
 
+it('grants a converted route award to nobody when it runs without a PIREP', function (): void {
+    $award = legacyAward(LEGACY_ROUTE_AWARD, 'KJFK:KLAX');
+    User::factory()->count(2)->create(['state' => UserState::ACTIVE]);
+
+    convertLegacyAwards();
+
+    // What the "Run now" button does
+    expect(app(AwardRunService::class)->run($award->refresh(), grant: true))->toBeEmpty()
+        ->and(UserAward::count())->toBe(0);
+});
+
 it('stores a tree the award editor can open', function (string $class, string $params): void {
     $award = legacyAward($class, $params);
 
@@ -185,7 +197,7 @@ it('keeps rules an admin already wrote, and can run twice', function (): void {
     $converted = $legacy->refresh()->rule->conditions;
     convertLegacyAwards();
 
-    expect($ruled->refresh()->rule->conditions)->toBe($before)
-        ->and($legacy->refresh()->rule->conditions)->toBe($converted)
+    expect($ruled->refresh()->rule->conditions)->toEqual($before) // MySQL reorders JSON keys
+        ->and($legacy->refresh()->rule->conditions)->toEqual($converted)
         ->and(AwardRule::count())->toBe(2);
 });
