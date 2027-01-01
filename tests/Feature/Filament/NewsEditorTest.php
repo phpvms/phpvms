@@ -2,11 +2,13 @@
 
 declare(strict_types=1);
 
+use App\Enums\NewsStatus;
 use App\Events\NewsAdded;
 use App\Events\NewsUpdated;
 use App\Filament\Resources\News\NewsResource;
 use App\Filament\Resources\News\Pages\CreateNews;
 use App\Filament\Resources\News\Pages\EditNews;
+use App\Filament\Resources\News\Pages\ListNews;
 use App\Models\News;
 use App\Models\User;
 use App\Services\NewsService;
@@ -158,3 +160,16 @@ it('requires news permissions', function (): void {
     $this->get(NewsResource::getUrl('create', panel: 'admin'))->assertForbidden();
     $this->get(NewsResource::getUrl('edit', ['record' => $news], panel: 'admin'))->assertForbidden();
 });
+
+it('filters the list by status', function (NewsStatus $status): void {
+    $items = [
+        'draft'     => News::factory()->draft()->create(),
+        'scheduled' => News::factory()->scheduled()->create(),
+        'published' => News::factory()->create(),
+    ];
+
+    Livewire::test(ListNews::class)
+        ->filterTable('status', $status->value)
+        ->assertCanSeeTableRecords([$items[$status->value]])
+        ->assertCanNotSeeTableRecords(collect($items)->except($status->value)->values()->all());
+})->with(NewsStatus::cases());

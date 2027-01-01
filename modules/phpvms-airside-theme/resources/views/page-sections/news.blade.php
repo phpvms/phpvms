@@ -84,7 +84,7 @@
               data-news-modal="{{ $modalId }}"
               x-on:click.prevent="openNews($event)"
             >
-              <time datetime="{{ $item->created_at?->toDateString() }}">{{ $item->created_at?->isoFormat('LL') }}</time>
+              <time datetime="{{ $item->published_at?->toDateString() }}">{{ $item->published_at?->isoFormat('LL') }}</time>
               <h4>{{ $item->subject }}</h4>
               <p>{{ \App\Features\Dashboard\Livewire\LatestNews::excerpt($item->body) }}</p>
             </a>

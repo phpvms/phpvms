@@ -129,6 +129,29 @@ class News extends Model
             ->unless($viewer instanceof User, fn (Builder $query) => $query->where('public', true));
     }
 
+    /**
+     * Newest first by publish date, so scheduled news appears on top when it
+     * goes live rather than where it was written.
+     */
+    #[Scope]
+    protected function latestPublished(Builder $query): Builder
+    {
+        return $query->orderByDesc('published_at')->orderByDesc('id');
+    }
+
+    /**
+     * The query counterpart of `status()`.
+     */
+    #[Scope]
+    protected function withStatus(Builder $query, NewsStatus $status): Builder
+    {
+        return match ($status) {
+            NewsStatus::Draft     => $query->whereNull('published_at'),
+            NewsStatus::Scheduled => $query->where('published_at', '>', now()),
+            NewsStatus::Published => $query->where('published_at', '<=', now()),
+        };
+    }
+
     #[Override]
     protected function casts(): array
     {

@@ -23,7 +23,7 @@ class NewsController extends Controller
 
         $news = News::with('user')
             ->visible()
-            ->latest()
+            ->latestPublished()
             ->paginate($limit)
             ->appends($request->except(['page', 'user']));
 
