@@ -78,5 +78,5 @@ will phase the raw key out.
   `PASSPORT_PRIVATE_KEY` / `PASSPORT_PUBLIC_KEY` so every node shares the same
   pair (see `.env.example`); when these are set the installer leaves them alone.
 - For a manual/CLI setup you can still run `php artisan passport:keys` and
-  `php artisan passport:client --personal` yourself; `composer run setup` does
-  this for you.
+  `php artisan passport:client --personal` yourself; `composer run setup` only
+  generates the keys.

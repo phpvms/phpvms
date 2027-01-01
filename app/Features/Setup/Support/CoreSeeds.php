@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Features\Setup\Support;
 
 use Closure;
+use Database\Seeders\PassportSeeder;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schema;
 use RuntimeException;
@@ -20,7 +21,7 @@ final readonly class CoreSeeds
     }
 
     /**
-     * Upgrades only sync permissions; base data (ranks, fares, ratings) is seeded on fresh installs.
+     * Upgrades only sync permissions and the personal access client; base data (ranks, fares, ratings) is seeded on fresh installs.
      *
      * @param ?Closure(string): void $log
      */
@@ -30,8 +31,11 @@ final readonly class CoreSeeds
             throw new RuntimeException('permission:sync failed: '.trim(Artisan::output()));
         }
 
+        app(PassportSeeder::class)->run();
+
         if ($log instanceof Closure) {
             $log('Synced permissions');
+            $log('Checked the personal access client');
         }
     }
 }

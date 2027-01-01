@@ -18,7 +18,9 @@ class PassportSeeder extends Seeder
 
     public function run(): void
     {
+        // Passport ignores revoked clients when it issues a token.
         $hasPersonalClient = Client::query()
+            ->where('revoked', false)
             ->get()
             ->contains(fn (Client $client): bool => $client->hasGrantType('personal_access'));
 
