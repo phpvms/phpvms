@@ -51,6 +51,9 @@ return [
             // module is loaded, so declare it here instead of depending on discovery.
             'view:modules' => 'View Addons',
         ],
+        'Pilots' => [
+            'email-pilots' => 'Email Pilots',
+        ],
         // Backup action permissions are contributed by the Backups page so they
         // appear in the same group as its `view` permission. Managed mode drops
         // that page, so declare them here to keep existing role grants.

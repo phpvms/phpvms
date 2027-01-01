@@ -99,18 +99,20 @@ it('keeps sending when one address fails', function (): void {
         ->and(pilotMailRecipients())->toBe([$fine->email]);
 });
 
-it('records who was emailed without their addresses', function (): void {
+it('records each emailed pilot without their address', function (): void {
     activity()->enableLogging();
+    $broken = User::factory()->create(['opt_in' => true, 'email' => 'not an address']);
     $pilots = User::factory()->count(2)->create(['opt_in' => true]);
 
-    emailPilots($pilots->all());
+    emailPilots([$broken, ...$pilots->all()]);
 
-    $activity = Activity::query()->where('event', 'emailed')->sole();
+    $activities = Activity::with('causer')->where('event', 'emailed')->orderBy('subject_id')->get();
 
-    expect($activity->causer)->toBeInstanceOf(User::class)
-        ->and($activity->properties['subject'])->toBe('Crew meeting')
-        ->and($activity->properties['user_ids'])->toBe($pilots->modelKeys())
-        ->and($activity->toJson())->not->toContain(...$pilots->pluck('email')->all());
+    expect($activities->pluck('subject_id')->map(fn (string $id): int => (int) $id)->all())->toBe($pilots->modelKeys())
+        ->and($activities[0]->subject_type)->toBe(User::class)
+        ->and($activities[0]->causer)->toBeInstanceOf(User::class)
+        ->and($activities[0]->changes['attributes'])->toBe(['subject' => 'Crew meeting'])
+        ->and($activities->toJson())->not->toContain(...$pilots->pluck('email')->all());
 });
 
 it('leaves mail to several pilots to the cron on a site without a queue', function (): void {

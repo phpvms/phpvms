@@ -1365,6 +1365,22 @@ return [
         'ranks'                      => 'Patentes',
         'type_ratings'               => 'Habilitações de tipo',
     ],
+    'email_pilots' => [
+        'action'          => 'Enviar e-mail',
+        'action_selected' => 'Enviar e-mail aos selecionados',
+        'heading_one'     => 'Enviar e-mail para :name',
+        'heading'         => 'Enviar e-mail para :count piloto|Enviar e-mail para :count pilotos',
+        'description'     => 'Cada piloto recebe seu próprio e-mail e não vê os outros destinatários.',
+        'subject'         => 'Assunto',
+        'body'            => 'Mensagem',
+        'opted_out'       => 'Enviar também para :count piloto que não aceitou receber e-mails|Enviar também para :count pilotos que não aceitaram receber e-mails',
+        'opted_out_hint'  => 'Caso contrário, são ignorados. Use apenas para mensagens administrativas.',
+        'send'            => 'Enviar',
+        'sent'            => ':count e-mail a caminho|:count e-mails a caminho',
+        'skipped'         => ':count piloto ignorado.|:count pilotos ignorados.',
+        'failed'          => ':count e-mail não pôde ser enviado.|:count e-mails não puderam ser enviados.',
+        'none_sent'       => 'Nenhum e-mail enviado',
+    ],
     'permission_groups' => [
         'resource' => [
             'activity'           => 'Atividades',
@@ -1414,6 +1430,7 @@ return [
         'custom' => [
             'Developers' => 'Desenvolvedores',
             'Backups'    => 'Backups',
+            'Pilots'     => 'Pilotos',
         ],
     ],
     'permission_names' => [
@@ -1423,6 +1440,7 @@ return [
         'create-backup'   => 'Criar backup',
         'download-backup' => 'Baixar backup',
         'delete-backup'   => 'Excluir backup',
+        'email-pilots'    => 'Enviar e-mails aos pilotos',
     ],
     'abilities' => [
         'view'   => 'Ver',

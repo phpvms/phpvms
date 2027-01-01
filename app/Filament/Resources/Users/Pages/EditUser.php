@@ -8,6 +8,7 @@ use App\Events\UserStateChanged;
 use App\Events\UserStatsChanged;
 use App\Filament\Concerns\HasRelationManagerTabs;
 use App\Filament\Concerns\HasSaveBar;
+use App\Filament\Resources\Users\Actions\EmailPilotsAction;
 use App\Filament\Resources\Users\UserResource;
 use App\Models\User;
 use Filafly\Icons\Phosphor\Enums\Phosphor;
@@ -135,6 +136,7 @@ class EditUser extends EditRecord
     protected function getHeaderActions(): array
     {
         return [
+            EmailPilotsAction::make(),
             $this->resetSignInFactorsAction(),
             ForceDeleteAction::make()->icon(Phosphor::TrashSimpleLight),
             RestoreAction::make()->icon(Phosphor::ArrowUUpLeftLight),

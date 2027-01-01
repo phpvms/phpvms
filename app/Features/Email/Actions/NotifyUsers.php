@@ -26,21 +26,21 @@ final readonly class NotifyUsers
     /**
      * @param  Collection<int, User> $users
      * @param  bool                  $leaveToCron without a queue, let the cron send it
-     * @return int                   how many were sent or queued
+     * @return Collection<int, User> those it was sent to or queued for
      */
-    public function handle(Collection $users, Notification $notification, bool $leaveToCron = true): int
+    public function handle(Collection $users, Notification $notification, bool $leaveToCron = true): Collection
     {
         // With no queue, a mail to every pilot would hold the page open. Cron sends them instead.
         if ($leaveToCron && config('queue.default') === 'sync' && !$this->cron->cronProblemExists()) {
             $notification = (clone $notification)->onConnection('database')->onQueue(NotificationsSubscriber::MASS_MAIL_QUEUE);
         }
 
-        $sent = 0;
+        $sent = new Collection();
 
         foreach ($users as $user) {
             try {
                 $user->notify($notification);
-                $sent++;
+                $sent->push($user);
             } catch (Throwable $throwable) {
                 $this->emailFailureReporter->report($throwable, $user->email);
             }

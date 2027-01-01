@@ -53,16 +53,16 @@ final readonly class EmailPilots
             leaveToCron: $recipients->count() > 1,
         );
 
-        // Ids, not addresses: more staff can read the activity log than the users list
-        activity()
-            ->causedBy($sender)
-            ->event('emailed')
-            ->withProperties([
-                'subject'  => $subject,
-                'user_ids' => $recipients->map(fn (User $pilot): int => $pilot->id)->all(),
-            ])
-            ->log('emailed');
+        // The address stays out: more staff can read the activity log than the users list
+        foreach ($sent as $pilot) {
+            activity()
+                ->causedBy($sender)
+                ->performedOn($pilot)
+                ->event('emailed')
+                ->withProperties(['attributes' => ['subject' => $subject]])
+                ->log('emailed');
+        }
 
-        return ['sent' => $sent, 'skipped' => $skipped, 'failed' => $recipients->count() - $sent];
+        return ['sent' => $sent->count(), 'skipped' => $skipped, 'failed' => $recipients->count() - $sent->count()];
     }
 }
