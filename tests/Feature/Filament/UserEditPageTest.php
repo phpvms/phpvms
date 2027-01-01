@@ -119,3 +119,30 @@ it('marks a verified email unverified and sends the notification from the email 
     expect($user->refresh()->email_verified_at)->toBeNull();
     Notification::assertSentTo($user, VerifyEmail::class);
 });
+
+it('saves a user who has no home airport without asking for one', function (): void {
+    $this->actingAs(createAdminUser());
+    $user = User::factory()->create(['home_airport_id' => null]);
+
+    Livewire::test(EditUser::class, ['record' => $user->id])
+        ->fillForm(['name' => 'New Name'])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    expect($user->refresh())
+        ->name->toBe('New Name')
+        ->home_airport_id->toBeNull();
+});
+
+it('does not let a home airport that is already set be removed', function (): void {
+    $this->actingAs(createAdminUser());
+    $airport = Airport::factory()->create();
+    $user = User::factory()->create(['home_airport_id' => $airport->id]);
+
+    Livewire::test(EditUser::class, ['record' => $user->id])
+        ->fillForm(['home_airport_id' => null])
+        ->call('save')
+        ->assertHasFormErrors(['home_airport_id' => 'required']);
+
+    expect($user->refresh()->home_airport_id)->toBe($airport->id);
+});

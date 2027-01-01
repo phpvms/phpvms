@@ -116,7 +116,9 @@ class UserForm
                         AirportSelect::make('home_airport_id')
                             ->label(__('airports.home'))
                             ->airportRelationship('home_airport')
-                            ->required(),
+                            // Optional until one is set, then it can be
+                            // changed but not cleared.
+                            ->required(fn (?User $record): bool => filled($record?->home_airport_id)),
 
                         AirportSelect::make('current_airport_id')
                             ->label(__('airports.current'))
