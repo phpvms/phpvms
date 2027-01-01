@@ -35,11 +35,12 @@ final readonly class EligibleAircraftOptions
             ->when($search !== '', function (Builder $query) use ($search): void {
                 $pattern = generate_search_pattern($search, hasLeadingWildcard: true, hasTrailingWildcard: true, databaseConnection: $query->getConnection());
 
+                // Null: case-insensitive on every database. The default is case-sensitive on PostgreSQL.
                 $query->where(function (Builder $query) use ($pattern): void {
-                    apply_search_constraint($query, 'registration', $pattern);
-                    apply_search_constraint($query, 'icao', $pattern, 'or');
+                    apply_search_constraint($query, 'registration', $pattern, isSearchForcedCaseInsensitive: null);
+                    apply_search_constraint($query, 'icao', $pattern, 'or', isSearchForcedCaseInsensitive: null);
                     // An airport's id is not always its ICAO.
-                    $query->orWhereIn('airport_id', apply_search_constraint(Airport::query()->select('id'), 'icao', $pattern));
+                    $query->orWhereIn('airport_id', apply_search_constraint(Airport::query()->select('id'), 'icao', $pattern, isSearchForcedCaseInsensitive: null));
                 });
             })
             // Registrations may repeat; pages need a total order.
