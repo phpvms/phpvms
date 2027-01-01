@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Features\Bids\Livewire;
 
 use App\Features\Bids\Actions\LoadDispatch;
+use App\Features\Bids\Concerns\AnnouncesBidCount;
 use App\Features\Bids\Concerns\SelectsAircraft;
 use App\Http\Data\BidSelectionData;
 use App\Http\Data\EligibleAircraftData;
@@ -40,6 +41,7 @@ use Livewire\Component;
  */
 class AssignmentDrawer extends Component
 {
+    use AnnouncesBidCount;
     use SelectsAircraft;
 
     public bool $open = false;
@@ -129,6 +131,7 @@ class AssignmentDrawer extends Component
         }
 
         $this->changed = true;
+        $this->announceBidCount($this->pilot());
         $this->state = 'overview';
         unset($this->dispatchPayload);
 

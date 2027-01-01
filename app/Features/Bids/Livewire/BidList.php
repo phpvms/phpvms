@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Features\Bids\Livewire;
 
 use App\Features\Bids\Actions\RemoveBid;
+use App\Features\Bids\Concerns\AnnouncesBidCount;
 use App\Features\Bids\Queries\PilotBids;
 use App\Http\Data\BidRowData;
 use App\Models\User;
@@ -24,6 +25,8 @@ use Throwable;
  */
 class BidList extends Component
 {
+    use AnnouncesBidCount;
+
     /**
      * Shown when a bid could not be removed.
      */
@@ -46,6 +49,7 @@ class BidList extends Component
         }
 
         unset($this->rows);
+        $this->announceBidCount($this->pilot());
     }
 
     /**
