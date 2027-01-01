@@ -8,6 +8,7 @@ use App\Listeners\NotificationsSubscriber;
 use App\Models\User;
 use App\Services\CronService;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Mail\Transport\ArrayTransport;
 use Illuminate\Support\Facades\DB;
 use Spatie\Activitylog\Models\Activity;
 use Symfony\Component\Mime\Address;
@@ -16,7 +17,10 @@ use Symfony\Component\Mime\Email;
 /** @return list<Email> */
 function pilotMails(): array
 {
-    return app('mailer')->getSymfonyTransport()->messages()
+    $transport = app('mailer')->getSymfonyTransport();
+    assert($transport instanceof ArrayTransport);
+
+    return $transport->messages()
         ->map(fn ($sent): Email => $sent->getOriginalMessage())->values()->all();
 }
 
