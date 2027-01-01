@@ -9,6 +9,8 @@ use App\Enums\PirepState;
 use App\Features\Finance\PirepFinanceLine;
 use App\Features\Hooks\Facades\Hooks;
 use App\Filament\Resources\Expenses\Pages\ManageExpenses;
+use App\Filament\Resources\Pireps\Pages\EditPirep;
+use App\Filament\Resources\Pireps\Pages\ViewPirep;
 use App\Hooks\Filters\FilterPirepExpenses;
 use App\Hooks\Filters\FilterPirepIncome;
 use App\Models\Airline;
@@ -31,6 +33,7 @@ use App\Services\Finance\RecurringFinanceService;
 use App\Services\FinanceService;
 use App\Services\FleetService;
 use App\Services\JournalService;
+use App\Services\PirepArchiveService;
 use App\Services\PirepService;
 use App\Support\Math;
 use App\Support\Money;
@@ -1482,3 +1485,70 @@ test('income stays with the airline when the pilot pays the cost with the same k
     expect((int) $fares->firstWhere('journal', $pirep->airline->journal->id)['credit'])->toBe(20000)
         ->and($fares->firstWhere('journal', $pirep->user->journal->id)['credit'])->toBeNull();
 });
+
+test('a filed pirep is recalculated at the prices it was filed at', function (): void {
+    [$user, $pirep] = createFullPirep();
+    $expense = Expense::factory()->create(['airline_id' => null, 'amount' => 25, 'type' => ExpenseType::FLIGHT]);
+    $pirep->update(['state' => PirepState::PENDING]);
+    app(PirepService::class)->submit($pirep->fresh());
+    $filed = financeRows($pirep);
+
+    $pirep->dpt_airport->update(['fuel_jeta_cost' => 99, 'ground_handling_cost' => 99]);
+    $pirep->aircraft->subfleet->update(['cost_block_hour' => 99]);
+
+    $user->rank->update(['acars_base_pay_rate' => 99]);
+    $expense->delete();
+
+    expect(financeRows($pirep))->toEqual($filed)
+        ->and($filed->pluck('memo'))->toContain('Expense: '.$expense->name);
+});
+
+test('staff change a stored price or the arrival airport and the rows follow', function (): void {
+    $this->seed(RolesPermissionsSeeder::class);
+    $this->actingAs(createAdminUser());
+    [, $pirep] = createFullPirep();
+    $pirep->update(['state' => PirepState::PENDING]);
+    app(PirepArchiveService::class)->save($pirep->fresh());
+
+    Livewire::test(ViewPirep::class, ['record' => $pirep->id])
+        ->callAction('editPrices', ['fuel' => 20])
+        ->assertHasNoFormErrors();
+
+    expect(financeRows($pirep)->firstWhere('group', 'Fuel')['debit'])->toEqual(18000);
+
+    $airport = Airport::factory()->create(['ground_handling_cost' => 77]);
+    Livewire::test(EditPirep::class, ['record' => $pirep->id])
+        ->fillForm(['arr_airport_id' => $airport->id, 'flight_number' => 100])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    expect(financeRows($pirep)->firstWhere('memo', 'Ground Handling (Arrival)')['debit'])->toEqual(7700);
+});
+
+test('a pirep without stored prices takes the prices of its first calculation', function (): void {
+    [, $pirep] = createFullPirep();
+    $first = financeRows($pirep);
+
+    $pirep->dpt_airport->update(['fuel_jeta_cost' => 99]);
+
+    expect(financeRows($pirep))->toEqual($first);
+});
+
+test('a flight that promotes its pilot is paid at the rank held at filing', function (bool $autoAccept): void {
+    [$user, $pirep] = createFullPirep();
+    $user->rank->update(['hours' => 0, 'auto_promote' => true, 'auto_approve_acars' => $autoAccept]);
+    $user->update(['auto_accept_pireps' => false]);
+
+    $next = Rank::factory()->create(['hours' => 1, 'auto_promote' => true, 'acars_base_pay_rate' => 99]);
+    $pirep->update(['state' => PirepState::PENDING]);
+
+    app(PirepService::class)->submit($pirep->fresh());
+    if (!$autoAccept) {
+        app(PirepService::class)->accept($pirep->fresh());
+    }
+
+    $pay = JournalTransaction::where(['ref_model_id' => $pirep->id, 'journal_id' => $user->fresh()->journal->id, 'tags' => 'pilot_pay'])->sole();
+
+    expect($user->fresh()->rank_id)->toBe($next->id)
+        ->and((int) $pay->getRawOriginal('credit'))->toBe(2000);
+})->with(['auto accepted' => true, 'accepted by staff' => false]);

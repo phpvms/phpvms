@@ -17,6 +17,7 @@ use App\Models\Subfleet;
 use App\Models\User;
 use App\Services\FareService;
 use App\Services\GeoService;
+use App\Services\PirepArchiveService;
 use App\Services\PirepService;
 use App\Support\Money;
 use Laravel\Passport\Passport;
@@ -43,6 +44,7 @@ function apiStaffWith(string ...$permissions): User
 
 it('recalculates finances only for an accepted PIREP', function (): void {
     $pirep = pirepIn(PirepState::PENDING);
+    app(PirepArchiveService::class)->save($pirep);
     apiAs($pirep->user);
     $uri = '/api/pireps/'.$pirep->id.'/finances/recalculate';
 
@@ -57,6 +59,20 @@ it('recalculates finances only for an accepted PIREP', function (): void {
 
     apiAs(User::factory()->create());
     $this->post($uri)->assertForbidden();
+});
+
+it('lets the pilot recalculate a PIREP that has its own prices', function (): void {
+    $pirep = pirepIn(PirepState::ACCEPTED);
+    $uri = '/api/pireps/'.$pirep->id.'/finances/recalculate';
+
+    apiAs($pirep->user);
+    $this->post($uri)->assertForbidden();
+
+    apiAs(apiStaffWith('edit:pirep'));
+    $this->post($uri)->assertOk();
+
+    apiAs($pirep->user);
+    $this->post($uri)->assertOk();
 });
 
 it("shows a PIREP's private data to its pilot and staff only", function (string $path): void {

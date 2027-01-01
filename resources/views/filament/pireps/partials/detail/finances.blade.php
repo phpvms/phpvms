@@ -72,6 +72,11 @@
 <div class="panel__head border-t border-line rounded-none">
     <h2 class="panel__title">@svg('phosphor-receipt-light') {{ __('filament.pirep_view.journal_transactions') }} <em>{{ $record->transactions->count() }}</em></h2>
     <div class="panel__tools">
+        @if ($this->editPricesAction->isVisible())
+            <button type="button" class="ghost-btn" wire:click="mountAction('editPrices')">
+                @svg('phosphor-pencil-simple-light') {{ __('filament.finance_prices.edit') }}
+            </button>
+        @endif
         <button type="button" class="ghost-btn" wire:click="recalculateFinances">
             @svg('phosphor-arrows-clockwise-light') {{ __('filament.recalculate_finances') }}
         </button>

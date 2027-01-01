@@ -22,11 +22,13 @@ use App\Models\Expense;
 use App\Models\Fare;
 use App\Models\Journal;
 use App\Models\Pirep;
+use App\Models\PirepArchive;
 use App\Models\PirepFare;
 use App\Models\Subfleet;
 use App\Services\FareService;
 use App\Services\FinanceService;
 use App\Services\JournalService;
+use App\Services\PirepArchiveService;
 use App\Support\Math;
 use App\Support\Money;
 use Exception;
@@ -86,7 +88,8 @@ class PirepFinanceService extends Service
             Log::info('Finance: Starting PIREP pay for '.$pirep->id);
 
             // Now start and pay from scratch
-            $fuel = $this->getFuelCostLine($pirep);
+            $prices = $this->keepPrices($pirep);
+            $fuel = $this->getFuelCostLine($pirep, $prices);
             [$fareCosts, $fareIncome] = $this->getFareLines($pirep);
             [$saleCosts, $saleIncome] = $this->getFareEventLines($pirep);
 
@@ -94,12 +97,12 @@ class PirepFinanceService extends Service
                 $fuel,
                 ...$fareCosts,
                 ...$saleCosts,
-                ...$this->getSubfleetLines($pirep),
-                ...$this->getExpenseLines($pirep),
-                ...$this->getAirportExpenseLines($pirep),
+                ...$this->getSubfleetLines($pirep, $prices),
+                ...$this->getStoredExpenseLines($prices['expenses']),
+                ...$this->getStoredExpenseLines($prices['airport_expenses']),
                 ...$this->getExpenseEventLines($pirep),
-                ...$this->getGroundHandlingLines($pirep),
-                $this->getPilotPayLine($pirep),
+                ...$this->getGroundHandlingLines($pirep, $prices),
+                $this->getPilotPayLine($pirep, $prices),
             ];
 
             $this->postLines(
@@ -117,6 +120,55 @@ class PirepFinanceService extends Service
         $pirep->user->journal->recalculateBalance();
 
         return $pirep;
+    }
+
+    /**
+     * What the calculation needs, at today's prices: plain numbers in the site's currency
+     *
+     * @return array<string, mixed>
+     */
+    public function getPrices(Pirep $pirep): array
+    {
+        $sf = $pirep->aircraft->subfleet;
+        $fixed = empty($pirep->flight->pilot_pay) ? null : $pirep->flight->pilot_pay;
+
+        return [
+            'fuel'                      => $this->getFuelPrice($pirep),
+            'ground_handling_departure' => $this->getGroundHandlingCost($pirep, $pirep->dpt_airport),
+            'ground_handling_arrival'   => $this->getGroundHandlingCost($pirep, $pirep->arr_airport),
+            'block_hour'                => filled($sf->cost_block_hour) ? $sf->cost_block_hour : null,
+            'subfleet_type'             => $sf->type,
+            'pilot_fixed'               => $fixed,
+            'pilot_rate'                => $fixed === null ? $this->getPilotPayRateForPirep($pirep) : null,
+            'expenses'                  => $this->getExpensePrices($pirep),
+            'airport_expenses'          => $this->getAirportExpensePrices($pirep),
+        ];
+    }
+
+    /**
+     * The PIREP's stored prices. One without any takes today's now and keeps them.
+     *
+     * @return array<string, mixed>
+     */
+    private function keepPrices(Pirep $pirep): array
+    {
+        $archive = PirepArchive::find($pirep->id) ?? app(PirepArchiveService::class)->save($pirep);
+
+        if (!$archive->finances) {
+            $archive->update(['finances' => $this->getPrices($pirep)]);
+        }
+
+        return $archive->finances;
+    }
+
+    /**
+     * For the pay*() methods, which post one part and store nothing
+     *
+     * @return array<string, mixed>
+     */
+    private function readPrices(Pirep $pirep): array
+    {
+        return PirepArchive::find($pirep->id)->finances ?? $this->getPrices($pirep);
     }
 
     public function deleteFinancesForPirep(Pirep $pirep): void
@@ -263,10 +315,10 @@ class PirepFinanceService extends Service
      */
     public function payFuelCosts(Pirep $pirep): void
     {
-        $this->postLines($pirep, [$this->getFuelCostLine($pirep)]);
+        $this->postLines($pirep, [$this->getFuelCostLine($pirep, $this->readPrices($pirep))]);
     }
 
-    private function getFuelCostLine(Pirep $pirep): PirepFinanceLine
+    private function getFuelPrice(Pirep $pirep): mixed
     {
         // Get Airport Fuel Prices or Use Defaults
         $ap = $pirep->dpt_airport;
@@ -284,6 +336,16 @@ class PirepFinanceService extends Service
         } else { // Default to JetA
             $fuel_cost = empty($ap->fuel_jeta_cost) ? setting('airports.default_jet_a_fuel_cost') : $ap->fuel_jeta_cost;
         }
+
+        return $fuel_cost;
+    }
+
+    /**
+     * @param array<string, mixed> $prices
+     */
+    private function getFuelCostLine(Pirep $pirep, array $prices): PirepFinanceLine
+    {
+        $fuel_cost = $prices['fuel'];
 
         if (setting('operations.advanced_fuel', false)) {
             // Find the previous accepted pirep on this aircraft, only looking at older ones so that
@@ -332,7 +394,7 @@ class PirepFinanceService extends Service
 
     public function payExpensesForSubfleet(Pirep $pirep): void
     {
-        $this->postLines($pirep, $this->getSubfleetLines($pirep));
+        $this->postLines($pirep, $this->getSubfleetLines($pirep, $this->readPrices($pirep)));
     }
 
     /**
@@ -340,22 +402,21 @@ class PirepFinanceService extends Service
      * in this subfleet, as-per the block time
      *
      *
+     * @param  array<string, mixed>   $prices
      * @return list<PirepFinanceLine>
      *
      * @throws UnexpectedValueException
      * @throws InvalidArgumentException
      */
-    private function getSubfleetLines(Pirep $pirep): array
+    private function getSubfleetLines(Pirep $pirep, array $prices): array
     {
-        $sf = $pirep->aircraft->subfleet;
-
         // Haven't entered a cost
-        if (!filled($sf->cost_block_hour)) {
+        if ($prices['block_hour'] === null) {
             return [];
         }
 
         // Convert to cost per-minute
-        $cost_per_min = round($sf->cost_block_hour / 60, 2);
+        $cost_per_min = round($prices['block_hour'] / 60, 2);
 
         // Time to use - use the flight time
         $block_time = $pirep->flight_time;
@@ -366,8 +427,8 @@ class PirepFinanceService extends Service
         return [new PirepFinanceLine(
             'subfleet',
             $debit,
-            'Subfleet '.$sf->type.': Block Time Cost',
-            'Subfleet '.$sf->type,
+            'Subfleet '.$prices['subfleet_type'].': Block Time Cost',
+            'Subfleet '.$prices['subfleet_type'],
             'subfleet'
         )];
     }
@@ -381,13 +442,29 @@ class PirepFinanceService extends Service
      */
     public function payExpensesForPirep(Pirep $pirep): void
     {
-        $this->postLines($pirep, $this->getExpenseLines($pirep));
+        $this->postLines($pirep, $this->getStoredExpenseLines($this->readPrices($pirep)['expenses']));
     }
 
     /**
+     * @param  list<array<string, mixed>> $expenses
      * @return list<PirepFinanceLine>
      */
-    private function getExpenseLines(Pirep $pirep): array
+    private function getStoredExpenseLines(array $expenses): array
+    {
+        return array_map(fn (array $expense): PirepFinanceLine => new PirepFinanceLine(
+            $expense['key'],
+            Money::createFromAmount($expense['amount']),
+            $expense['memo'],
+            $expense['group'],
+            $expense['tag'],
+            $expense['charge_to_user']
+        ), $expenses);
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    private function getExpensePrices(Pirep $pirep): array
     {
         $expenses = $this->financeSvc->getExpensesForType(
             ExpenseType::FLIGHT,
@@ -455,17 +532,15 @@ class PirepFinanceService extends Service
                 $expense->amount = Math::applyAmountOrPercent($expense->amount, $multiplier);
             }
 
-            $debit = Money::createFromAmount($expense->amount);
-
-            $lines[] = new PirepFinanceLine(
-                'expense.'.$expense->id,
-                $debit,
-                $memo,
-                $transaction_group,
-                strtolower($klass),
+            $lines[] = [
+                'key'    => 'expense.'.$expense->id,
+                'amount' => $expense->amount,
+                'memo'   => $memo,
+                'group'  => $transaction_group,
+                'tag'    => strtolower($klass),
                 // Only applicable to flight expenses
-                (bool) $expense->charge_to_user
-            );
+                'charge_to_user' => (bool) $expense->charge_to_user,
+            ];
         });
 
         return $lines;
@@ -473,15 +548,15 @@ class PirepFinanceService extends Service
 
     public function payAirportExpensesForPirep(Pirep $pirep): void
     {
-        $this->postLines($pirep, $this->getAirportExpenseLines($pirep));
+        $this->postLines($pirep, $this->getStoredExpenseLines($this->readPrices($pirep)['airport_expenses']));
     }
 
     /**
      * The airport-specific expenses for a PIREP
      *
-     * @return list<PirepFinanceLine>
+     * @return list<array<string, mixed>>
      */
-    private function getAirportExpenseLines(Pirep $pirep): array
+    private function getAirportExpensePrices(Pirep $pirep): array
     {
         $expenses = $this->financeSvc->getExpensesForType(
             ExpenseType::FLIGHT,
@@ -501,9 +576,14 @@ class PirepFinanceService extends Service
             $memo = sprintf('Airport Expense: %s (%s)', $expense->name, $expense->ref_model_id);
             $transaction_group = 'Airport: '.$expense->ref_model_id;
 
-            $debit = Money::createFromAmount($expense->amount);
-
-            $lines[] = new PirepFinanceLine('airport.'.$expense->id, $debit, $memo, $transaction_group, 'airport');
+            $lines[] = [
+                'key'            => 'airport.'.$expense->id,
+                'amount'         => $expense->amount,
+                'memo'           => $memo,
+                'group'          => $transaction_group,
+                'tag'            => 'airport',
+                'charge_to_user' => false,
+            ];
         });
 
         return $lines;
@@ -575,23 +655,24 @@ class PirepFinanceService extends Service
 
     public function payGroundHandlingForPirep(Pirep $pirep): void
     {
-        $this->postLines($pirep, $this->getGroundHandlingLines($pirep));
+        $this->postLines($pirep, $this->getGroundHandlingLines($pirep, $this->readPrices($pirep)));
     }
 
     /**
      * The ground handling cost at both ends
      *
+     * @param  array<string, mixed>   $prices
      * @return list<PirepFinanceLine>
      *
      * @throws UnexpectedValueException
      * @throws InvalidArgumentException
      */
-    private function getGroundHandlingLines(Pirep $pirep): array
+    private function getGroundHandlingLines(Pirep $pirep, array $prices): array
     {
-        $departure = $this->getGroundHandlingCost($pirep, $pirep->dpt_airport);
+        $departure = $prices['ground_handling_departure'];
         Log::info('Finance: PIREP: '.$pirep->id.'; dpt ground handling: '.$departure);
 
-        $arrival = $this->getGroundHandlingCost($pirep, $pirep->arr_airport);
+        $arrival = $prices['ground_handling_arrival'];
         Log::info('Finance: PIREP: '.$pirep->id.'; arr ground handling: '.$arrival);
 
         return [
@@ -602,7 +683,7 @@ class PirepFinanceService extends Service
 
     public function payPilotForPirep(Pirep $pirep): void
     {
-        $this->postLines($pirep, [$this->getPilotPayLine($pirep)]);
+        $this->postLines($pirep, [$this->getPilotPayLine($pirep, $this->readPrices($pirep))]);
     }
 
     /**
@@ -610,23 +691,24 @@ class PirepFinanceService extends Service
      * and credited to the pilot's
      *
      *
+     * @param array<string, mixed> $prices
+     *
      * @throws UnexpectedValueException
      * @throws InvalidArgumentException
      */
-    private function getPilotPayLine(Pirep $pirep): PirepFinanceLine
+    private function getPilotPayLine(Pirep $pirep, array $prices): PirepFinanceLine
     {
-        $pilot_pay = $this->getPilotPay($pirep);
+        $pilot_pay = $this->calculatePilotPay($pirep, $prices['pilot_fixed'], $prices['pilot_rate']);
 
-        if ($pirep->flight && !empty($pirep->flight->pilot_pay)) {
-            $memo = 'Pilot fixed payment for flight: '.$pirep->flight->pilot_pay;
+        if ($prices['pilot_fixed'] !== null) {
+            $memo = 'Pilot fixed payment for flight: '.$prices['pilot_fixed'];
             Log::info('Finance: PIREP: '.$pirep->id
-                .'; pilot pay: fixed for flight='.$pirep->flight->pilot_pay.', total: '.$pilot_pay);
+                .'; pilot pay: fixed for flight='.$prices['pilot_fixed'].', total: '.$pilot_pay);
         } else {
-            $pilot_pay_rate = $this->getPilotPayRateForPirep($pirep);
-            $memo = 'Pilot Payment @ '.$pilot_pay_rate;
+            $memo = 'Pilot Payment @ '.$prices['pilot_rate'];
 
             Log::info('Finance: PIREP: '.$pirep->id
-                .'; pilot pay: '.$pilot_pay_rate.', total: '.$pilot_pay);
+                .'; pilot pay: '.$prices['pilot_rate'].', total: '.$pilot_pay);
         }
 
         return new PirepFinanceLine('pilot_pay', $pilot_pay, $memo, 'Pilot Pay', 'pilot_pay');
@@ -719,14 +801,23 @@ class PirepFinanceService extends Service
      */
     public function getPilotPay(Pirep $pirep): Money
     {
-        // If there is a fixed price for this flight, return that amount
         $flight = $pirep->flight;
         if ($flight && !empty($flight->pilot_pay)) {
-            return new Money(Money::convertToSubunit($flight->pilot_pay));
+            return $this->calculatePilotPay($pirep, $flight->pilot_pay, null);
+        }
+
+        return $this->calculatePilotPay($pirep, null, $this->getPilotPayRateForPirep($pirep));
+    }
+
+    private function calculatePilotPay(Pirep $pirep, ?float $fixed, ?float $hourly_rate): Money
+    {
+        // If there is a fixed price for this flight, return that amount
+        if ($fixed !== null) {
+            return new Money(Money::convertToSubunit($fixed));
         }
 
         // Divided by 60 to get the rate per minute
-        $pilot_rate = $this->getPilotPayRateForPirep($pirep) / 60;
+        $pilot_rate = $hourly_rate / 60;
         $payment = round($pirep->flight_time * $pilot_rate, 2);
 
         Log::info('Pilot Payment: rate='.$pilot_rate);
