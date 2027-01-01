@@ -59,7 +59,8 @@
                     data-prompt="{{ $row->tourName ? __('airside.bids.cancel_leg_prompt', ['tour' => $row->tourName]) : __('airside.bids.cancel_bid_prompt') }}"
                     data-confirm="{{ $row->tourName ? __('airside.bids.cancel_the_tour') : __('airside.bids.cancel_bid') }}"
                     :data-keep="__('airside.bids.keep')"
-                    x-on:click="$tsui.interaction('dialog').wireable($wire.$id).question($escapeHtml($el.dataset.prompt)).confirm($el.dataset.confirm, 'removeBid', @js($row->bid->flightId)).cancel($el.dataset.keep).send()"
+                    :data-flight="$row->bid->flightId"
+                    x-on:click="$tsui.interaction('dialog').wireable($wire.$id).question($escapeHtml($el.dataset.prompt)).confirm($el.dataset.confirm, 'removeBid', $el.dataset.flight).cancel($el.dataset.keep).send()"
                 >{{ __('common.cancel') }}</x-ts-button>
             @endif
 

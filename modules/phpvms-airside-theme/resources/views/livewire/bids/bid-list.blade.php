@@ -32,7 +32,8 @@
                         :data-prompt="__('airside.tours.cancel_whole_prompt')"
                         :data-confirm="__('airside.tours.cancel_confirm')"
                         :data-keep="__('airside.tours.keep_flying')"
-                        x-on:click="$tsui.interaction('dialog').wireable($wire.$id).question($escapeHtml($el.dataset.prompt)).confirm($el.dataset.confirm, 'removeBid', @js($group['rows'][0]->bid->flightId)).cancel($el.dataset.keep).send()"
+                        :data-flight="$group['rows'][0]->bid->flightId"
+                        x-on:click="$tsui.interaction('dialog').wireable($wire.$id).question($escapeHtml($el.dataset.prompt)).confirm($el.dataset.confirm, 'removeBid', $el.dataset.flight).cancel($el.dataset.keep).send()"
                     >{{ __('airside.tours.cancel_tour') }}</x-ts-button>
                 </div>
                 <x-ts-button :href="route('frontend.tours.show', $group['id'])" wire:navigate sm outline>{{ __('airside.tours.tour_overview') }} →</x-ts-button>

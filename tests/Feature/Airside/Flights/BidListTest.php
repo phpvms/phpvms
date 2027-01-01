@@ -35,6 +35,25 @@ it('removes a plain bid in place, without a reload', function (): void {
         ->and(Bid::query()->where('flight_id', $other['flight']->id)->exists())->toBeTrue();
 });
 
+// Blade does not compile a directive inside a component tag's attribute, so
+// the browser would get it as text and the button would do nothing.
+it('gives the cancel buttons the flight to remove', function (): void {
+    $fixture = airsideDispatchFixture();
+    Bid::query()->create(['user_id' => $fixture['user']->id, 'flight_id' => $fixture['flight']->id]);
+
+    Livewire::actingAs($fixture['user'])->test(BidList::class)
+        ->assertSeeHtml('data-flight="'.$fixture['flight']->id.'"')
+        ->assertDontSeeHtml('@js(');
+
+    $tour = makeTour(3);
+    app(PlaceBid::class)->handle($tour['flights'][0], $tour['user'], $tour['aircraft']);
+
+    Livewire::actingAs($tour['user'])->test(BidList::class)
+        ->assertSee(__('airside.tours.cancel_tour'))
+        ->assertSeeHtml('data-flight="'.$tour['flights'][0]->id.'"')
+        ->assertDontSeeHtml('@js(');
+});
+
 it('shows the error when a bid cannot be removed', function (): void {
     $fixture = airsideDispatchFixture();
 
