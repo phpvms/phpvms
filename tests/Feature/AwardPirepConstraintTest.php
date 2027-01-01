@@ -358,24 +358,27 @@ test('the triggering-PIREP scope narrows the subquery to that record', function 
         ->and(compilePirepTree($tree, $poor->id)->count())->toBe(0);
 });
 
-test('a triggering-PIREP scope with no PIREP bound applies nothing at all', function (): void {
+test('a triggering-PIREP scope with no PIREP bound matches nobody', function (string $operator, array $settings): void {
     $user = User::factory()->create();
     makePirep($user, ['landing_rate' => -120]);
 
-    $tree = pirepRule('count', [
-        PirepOperator::INNER_RULES_NAME            => innerRule('i1', 'landing_rate', 'isMin', ['number' => -200]),
-        PirepOperator::COMPARISON_NAME             => 'atLeast',
-        'count'                                    => 1,
+    $tree = pirepRule($operator, [
+        ...$settings,
         PirepOperator::TRIGGERING_PIREP_SCOPE_NAME => true,
     ]);
 
-    // Fail closed: with nothing bound the rule would otherwise widen to every
-    // PIREP the user has ever filed.
-    $query = compilePirepTree($tree);
-
-    expect($query->toSql())->toBe(User::query()->toSql())
-        ->and($query->getBindings())->toBe([]);
-});
+    // Leaving the rule out instead would match, and grant the award to, everyone.
+    expect(compilePirepTree($tree)->count())->toBe(0);
+})->with([
+    'count'           => ['count', [PirepOperator::COMPARISON_NAME => 'atLeast', 'count' => 1]],
+    'count, inverted' => ['count.inverse', [PirepOperator::COMPARISON_NAME => 'atLeast', 'count' => 1]],
+    'aggregate'       => ['aggregate', [
+        'aggregate'                    => 'max',
+        'column'                       => 'landing_rate',
+        PirepOperator::COMPARISON_NAME => 'atLeast',
+        'value'                        => -200,
+    ]],
+]);
 
 test('a tree using the triggering-PIREP scope is detectable for save-time validation', function (): void {
     $scoped = pirepRule('count', [PirepOperator::TRIGGERING_PIREP_SCOPE_NAME => true, 'count' => 1]);

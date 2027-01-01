@@ -60,8 +60,8 @@ class PirepConstraint extends Constraint
      *
      * Operators whose rule opts into the triggering-PIREP scope narrow their
      * subquery to this record. With nothing bound -- a nightly `user` run --
-     * such a rule applies nothing at all rather than silently widening to
-     * every PIREP the user has ever filed.
+     * such a rule matches nobody rather than silently widening to every
+     * PIREP the user has ever filed.
      */
     public function triggeringPirep(?string $id): static
     {

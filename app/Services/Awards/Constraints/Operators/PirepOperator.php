@@ -116,7 +116,7 @@ abstract class PirepOperator extends Operator
 
     /**
      * A rule scoped to the triggering PIREP is meaningless -- and dangerously
-     * wide -- with no PIREP bound, so it applies nothing at all.
+     * wide -- with no PIREP bound, so it must match nobody.
      */
     protected function canApply(): bool
     {

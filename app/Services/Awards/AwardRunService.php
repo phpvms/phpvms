@@ -100,7 +100,7 @@ class AwardRunService
      * PIREP constraint, and the tour constraint.
      *
      * The triggering-PIREP scope is offered only to `pirep`-triggered awards,
-     * and applies nothing unless an id is bound -- a nightly run has no PIREP
+     * and matches nobody unless an id is bound -- a nightly run has no PIREP
      * to point at, so such a rule fails closed rather than widening to every
      * PIREP the user ever filed.
      *

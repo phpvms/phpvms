@@ -118,10 +118,14 @@ class PirepAggregateOperator extends PirepOperator
 
         // Security: every part of the generated SQL comes from a server-side
         // allowlist -- the aggregate function, the column, and the comparison --
-        // and the value is bound. Anything unrecognised, or a triggering-PIREP
-        // scope with no PIREP bound, applies nothing at all.
-        if ($value === null || $column === null || $aggregate === null || $comparison === null || !$this->canApply()) {
+        // and the value is bound. Anything unrecognised applies nothing at all.
+        if ($value === null || $column === null || $aggregate === null || $comparison === null) {
             return $query;
+        }
+
+        // No PIREP bound: match nobody. Skipping the rule would match every user.
+        if (!$this->canApply()) {
+            return $query->whereKey([]);
         }
 
         /** @var HasMany<Pirep, User> $relationship */
