@@ -43,7 +43,7 @@ final readonly class EmailPilots
     {
         return $pilots->clone()
             ->whereNull('users.deleted_at')
-            ->where('users.state', '!=', UserState::DELETED)
+            ->where(fn (Builder $query): Builder => $query->whereNull('users.state')->orWhere('users.state', '!=', UserState::DELETED))
             ->where(fn (Builder $query): Builder => $query->whereNull('users.opt_in')->orWhere('users.opt_in', false))
             ->count();
     }

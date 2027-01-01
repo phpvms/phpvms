@@ -98,6 +98,18 @@ it('does not deliver a queued message to an account deleted since', function (ar
         ->and(DB::table('failed_jobs')->count())->toBe(0);
 })->with(['state' => [['state' => UserState::DELETED]], 'trashed' => [['deleted_at' => '2026-01-01 00:00:00']]]);
 
+it('counts the pilots who did not opt in, without deleted accounts', function (): void {
+    User::factory()->create(['opt_in' => true]);
+    User::factory()->create(['opt_in' => false]);
+    User::factory()->create(['opt_in' => null]);
+    User::factory()->create(['opt_in' => false, 'state' => UserState::DELETED]);
+    User::factory()->create(['opt_in' => false])->delete();
+    // The column is nullable
+    DB::table('users')->where('id', User::factory()->create(['opt_in' => false])->id)->update(['state' => null]);
+
+    expect(app(EmailPilots::class)->countOptedOut(User::withTrashed()))->toBe(3);
+});
+
 it('strips scripts from the message', function (): void {
     emailPilots([User::factory()->create(['opt_in' => true])], '<p>Hello <strong>crew</strong></p><script>alert(1)</script>');
 
