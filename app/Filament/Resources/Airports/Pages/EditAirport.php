@@ -4,14 +4,10 @@ namespace App\Filament\Resources\Airports\Pages;
 
 use App\Filament\Concerns\HasRelationManagerTabs;
 use App\Filament\Concerns\HasSaveBar;
+use App\Filament\Resources\Airports\Actions\AirportDeleteActions;
 use App\Filament\Resources\Airports\AirportResource;
-use App\Models\Airport;
-use App\Models\File;
-use App\Services\FileService;
 use Filafly\Icons\Phosphor\Enums\Phosphor;
 use Filament\Actions\Action;
-use Filament\Actions\DeleteAction;
-use Filament\Actions\ForceDeleteAction;
 use Filament\Actions\RestoreAction;
 use Filament\Resources\Pages\EditRecord;
 use Filament\Schemas\Components\EmptyState;
@@ -60,18 +56,14 @@ class EditAirport extends EditRecord
 
     protected function saveBarDeleteAction(): ?Action
     {
-        return DeleteAction::make()->icon(Phosphor::TrashLight);
+        return AirportDeleteActions::delete()->icon(Phosphor::TrashLight);
     }
 
     #[Override]
     protected function getHeaderActions(): array
     {
         return [
-            ForceDeleteAction::make()->icon(Phosphor::TrashSimpleLight)->before(function (Airport $record): void {
-                $record->files()->each(function (File $file): void {
-                    app(FileService::class)->removeFile($file);
-                });
-            }),
+            AirportDeleteActions::forceDelete()->icon(Phosphor::TrashSimpleLight),
             RestoreAction::make()->icon(Phosphor::ArrowUUpLeftLight),
         ];
     }

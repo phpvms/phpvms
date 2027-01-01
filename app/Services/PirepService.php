@@ -1064,19 +1064,19 @@ class PirepService extends Service
             return;
         }
 
-        $diversion_airport = Airport::find($diversion_airport_id);
+        $diversion_airport = $this->airportSvc->findAirport((string) $diversion_airport_id);
 
         // Return if diversion airport not found and airport lookup is disabled
         if (!$diversion_airport && !setting('airports.auto_airport_lookup', false)) {
             return;
         }
 
-        if (!$diversion_airport) {
+        if (!$diversion_airport instanceof Airport) {
             $diversion_airport = $this->airportSvc->lookupAirportIfNotFound($diversion_airport_id);
         }
 
         // Return if we still not have any diversion airport
-        if (!$diversion_airport) {
+        if (!$diversion_airport instanceof Airport) {
             return;
         }
 

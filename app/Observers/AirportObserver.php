@@ -3,6 +3,8 @@
 namespace App\Observers;
 
 use App\Models\Airport;
+use App\Models\File;
+use App\Services\FileService;
 
 /**
  * Make sure that the fields are properly capitalized
@@ -44,9 +46,18 @@ class AirportObserver
         }
     }
 
+    /**
+     * Whatever uses the airport would be left without it.
+     */
+    public function forceDeleting(Airport $airport): bool
+    {
+        return !Airport::withTrashed()->whereKey($airport->id)->inUse()->exists();
+    }
+
     public function forceDeleted(Airport $airport): void
     {
         $this->unlinkAirlines($airport);
+        $airport->files()->each(fn (File $file) => app(FileService::class)->removeFile($file));
     }
 
     /**

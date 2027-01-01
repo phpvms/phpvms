@@ -4,10 +4,12 @@ namespace App\Filament\Imports;
 
 use App\Models\Airline;
 use App\Models\Airport;
+use App\Services\AirportService;
 use App\Support\Countries;
 use Closure;
 use Filament\Actions\Imports\Exceptions\RowImportFailedException;
 use Filament\Actions\Imports\ImportColumn;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Override;
 
@@ -89,7 +91,11 @@ class AirportImporter extends Importer
     {
         DB::table('airline_hub')->delete();
 
-        return parent::deleteExisting($choice);
+        // An airport in use is soft-deleted, so what uses it keeps it. If the file has it, its row restores it.
+        Airport::query()->inUse()->update(['deleted_at' => now()]);
+        Airport::withTrashed()->whereNot(fn (Builder $query): Builder => $query->inUse())->toBase()->delete();
+
+        return null;
     }
 
     /**
@@ -129,8 +135,9 @@ class AirportImporter extends Importer
         // `icao` mutator no longer writes the id for us, so a lower-case code
         // in the CSV would otherwise miss the existing row and import a second
         // airport under a differently cased id.
-        return $this->findOrNew([
-            'id' => strtoupper(trim((string) ($this->data['icao'] ?? ''))),
-        ]);
+        $icao = strtoupper(trim((string) ($this->data['icao'] ?? '')));
+
+        // An airport from the catalog has an id that is not its ICAO.
+        return app(AirportService::class)->findAirport($icao) ?? $this->findOrNew(['id' => $icao]);
     }
 }

@@ -96,7 +96,7 @@ class SchemaConstraints
                     return null;
                 }
 
-                $airport = Airport::find($value);
+                $airport = Airport::withTrashed()->find($value);
 
                 // Falls back to the stored code rather than null when the
                 // airport is gone. Returning null makes the select discard the

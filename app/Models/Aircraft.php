@@ -261,7 +261,7 @@ class Aircraft extends Model
 
     public function airport(): BelongsTo
     {
-        return $this->belongsTo(Airport::class, 'airport_id');
+        return $this->belongsTo(Airport::class, 'airport_id')->withTrashed();
     }
 
     public function bid(): BelongsTo
@@ -289,7 +289,7 @@ class Aircraft extends Model
 
     public function home(): BelongsTo
     {
-        return $this->belongsTo(Airport::class, 'hub_id');
+        return $this->belongsTo(Airport::class, 'hub_id')->withTrashed();
     }
 
     /**
