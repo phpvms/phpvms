@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 require_once __DIR__.'/../Airside/Flights/Support.php';
 
+use App\Features\Fleet\Queries\FleetResolver;
 use App\Models\Aircraft;
 use App\Models\Bid;
 use App\Models\FleetGroup;
@@ -68,11 +69,61 @@ it('shows registrations on the flight page for a partial subfleet only', functio
 it('names every partial subfleet beside its registrations on the airside page', function (): void {
     $flight = displayFlight($this->bundle);
     $second = Aircraft::factory()->create(['registration' => 'N-SECOND']);
+    Aircraft::factory()->create(['subfleet_id' => $second->subfleet_id]);
     $flight->assignedAircraft()->attach([$this->{'N-PART1'}->id, $second->id]);
 
     $this->get(route('frontend.flights.show', $flight->id))
         ->assertOk()
         ->assertSeeInOrder(['Partial fleet', 'N-PART1', $second->subfleet->name.': N-SECOND']);
+});
+
+it('shows no registration when every aircraft of a subfleet is listed', function (string $theme): void {
+    theme($theme);
+    $flight = displayFlight($this->bundle);
+    $flight->assignedAircraft()->attach([$this->{'N-PART1'}->id, $this->{'N-PART2'}->id, $this->{'N-OTHER'}->id]);
+    // A deleted aircraft does not make the subfleet partial.
+    Aircraft::factory()->create(['subfleet_id' => $this->partial->id])->delete();
+
+    $this->get(route('frontend.flights.show', $flight->id))
+        ->assertOk()
+        ->assertSee($theme === 'seven' ? 'PART-TYPE' : 'Partial fleet')
+        ->assertDontSee('N-PART1')
+        ->assertDontSee('N-OTHER');
+})->with(['seven', 'airside']);
+
+it('finds the partial subfleets in a constant number of queries', function (): void {
+    $flight = displayFlight($this->bundle);
+    $queries = function (int $count) use ($flight): int {
+        foreach (Subfleet::factory()->count($count)->hasAircraft(2)->create() as $subfleet) {
+            $flight->assignedAircraft()->attach($subfleet->allAircraft()->firstOrFail());
+        }
+        $accepted = app(FleetResolver::class)->forFlight($flight);
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        expect($accepted->partialRegistrations())->toHaveCount($flight->assignedAircraft()->count());
+        DB::disableQueryLog();
+
+        return collect(DB::getQueryLog())->reject(fn (array $query): bool => str_contains($query['query'], 'fleet_assignments'))->count();
+    };
+
+    expect($queries(1))->toBe(2)->and($queries(4))->toBe(2);
+});
+
+it('does not say any subfleet when the pilot may fly none of the list', function (): void {
+    theme('seven');
+    updateSetting('operations.restrict_aircraft_to_rank', true);
+    $flight = displayFlight($this->bundle);
+    $flight->subfleets()->attach($this->whole);
+
+    $this->get(route('frontend.flights.show', $flight->id))
+        ->assertOk()
+        ->assertSee(__('flights.subfleet_none_available'))
+        ->assertDontSee(__('flights.any_subfleet'));
+
+    $this->get(route('frontend.flights.show', displayFlight(FlightBundle::factory()->create())->id))
+        ->assertOk()
+        ->assertSee(__('flights.any_subfleet'))
+        ->assertDontSee(__('flights.subfleet_none_available'));
 });
 
 it('shows no registration when a flight has no list', function (string $theme): void {

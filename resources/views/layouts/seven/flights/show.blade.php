@@ -75,7 +75,7 @@
                                         @endphp
                                         {{ implode(', ', $arr) }}
                                     @else
-                                        {{ __('flights.any_subfleet') }}
+                                        {{ $any_subfleet ? __('flights.any_subfleet') : __('flights.subfleet_none_available') }}
                                     @endif
                                 </div>
                             </div>

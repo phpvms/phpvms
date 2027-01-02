@@ -124,6 +124,17 @@ it('says what an empty list means', function (): void {
     fleetList(FlightBundle::factory()->create())->assertSee("Flights of this bundle without a list of their own can be flown by their airline's fleet or the whole fleet");
 });
 
+it('explains the same when the list holds only empty groups', function (Flight|FlightBundle $owner): void {
+    $explanation = __($owner instanceof Flight ? 'filament.fleet_list.empty_flight' : 'filament.fleet_list.empty_bundle');
+    listFleet($owner, new FleetSelection(groupIds: [FleetGroup::factory()->create()->id]));
+
+    fleetList($owner)->assertCountTableRecords(1)->assertSee($explanation);
+
+    listFleet($owner, new FleetSelection([Subfleet::factory()->create()->id]));
+
+    fleetList($owner)->assertCountTableRecords(2)->assertDontSee($explanation);
+})->with('list owners');
+
 it('assigns a subfleet without creating a group', function (Flight|FlightBundle $owner): void {
     $subfleet = Subfleet::factory()->create(['airline_id' => null]);
 

@@ -7,6 +7,7 @@ namespace App\Features\Fleet\Queries;
 use App\Features\Fleet\Data\FleetSelection;
 use App\Features\Fleet\Enums\FleetOwner;
 use App\Models\FleetAssignment;
+use App\Models\FleetGroup;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
@@ -21,6 +22,8 @@ final class ListsLeftEmpty
     private const int CHUNK = 400;
 
     /**
+     * When these entries are taken off their lists.
+     *
      * @param array<int|string> $ownerIds
      */
     public function without(FleetOwner $owner, array $ownerIds, FleetSelection $removed): int
@@ -42,6 +45,29 @@ final class ListsLeftEmpty
                     ->orWhere(fn (Builder $entry): Builder => $this->notIn($entry, 'group_id', $removed->groupIds)));
 
             $count += $live->whereNotIn($owner->value, $kept)->distinct()->count($owner->value);
+        }
+
+        return $count;
+    }
+
+    /**
+     * When their lists are replaced with these entries.
+     *
+     * @param array<int|string> $ownerIds
+     */
+    public function replacedWith(FleetOwner $owner, array $ownerIds, FleetSelection $entries): int
+    {
+        // The picker only offers live subfleets and aircraft, but a group can be empty.
+        if ($entries->subfleetIds !== []
+            || $entries->aircraftIds !== []
+            || FleetGroup::query()->whereKey($entries->groupIds)->live()->exists()) {
+            return 0;
+        }
+
+        $count = 0;
+
+        foreach (array_chunk($ownerIds, self::CHUNK) as $ids) {
+            $count += FleetAssignment::query()->live()->whereIn($owner->value, $ids)->distinct()->count($owner->value);
         }
 
         return $count;

@@ -10,7 +10,6 @@ use App\Features\Fleet\Enums\FleetAssignMode;
 use App\Features\Fleet\Enums\FleetOwner;
 use App\Features\Fleet\Queries\ListsLeftEmpty;
 use App\Filament\Forms\Components\FleetPicker;
-use App\Models\FleetGroup;
 use App\Models\Flight;
 use Closure;
 use Filafly\Icons\Phosphor\Enums\Phosphor;
@@ -65,7 +64,7 @@ class FlightFleetActions
             ->modalDescription(__('filament.fleet_list.replace_description'))
             ->schema(fn (Collection $records): array => self::fieldsWithWarning(
                 required: false,
-                opened: fn (FleetSelection $picked): int => self::acceptsNothing($picked) ? $records->count() : 0,
+                opened: fn (FleetSelection $picked): int => app(ListsLeftEmpty::class)->replacedWith(FleetOwner::Flight, $records->modelKeys(), $picked),
             ))
             ->action(fn (Collection $records, array $data) => self::save($records, $data, FleetAssignMode::Replace))
             ->deselectRecordsAfterCompletion();
@@ -77,11 +76,17 @@ class FlightFleetActions
      */
     private static function fieldsWithWarning(bool $required, Closure $opened): array
     {
-        $count = fn (Get $get): int => $opened(FleetPicker::selection([
-            'group_ids'    => $get('group_ids') ?? [],
-            'subfleet_ids' => $get('subfleet_ids') ?? [],
-            'aircraft_ids' => $get('aircraft_ids') ?? [],
-        ]));
+        // Filament asks several times per render.
+        $counts = [];
+        $count = function (Get $get) use ($opened, &$counts): int {
+            $picked = [
+                'group_ids'    => $get('group_ids') ?? [],
+                'subfleet_ids' => $get('subfleet_ids') ?? [],
+                'aircraft_ids' => $get('aircraft_ids') ?? [],
+            ];
+
+            return $counts[json_encode($picked)] ??= $opened(FleetPicker::selection($picked));
+        };
 
         return [
             ...array_map(fn (Select $field): Select => $field->live(), FleetPicker::fields($required)),
@@ -90,16 +95,6 @@ class FlightFleetActions
                 ->icon(Phosphor::WarningLight)
                 ->visible(fn (Get $get): bool => $count($get) > 0),
         ];
-    }
-
-    /**
-     * The picker only offers live subfleets and aircraft, but a group can be empty.
-     */
-    private static function acceptsNothing(FleetSelection $picked): bool
-    {
-        return $picked->subfleetIds === []
-            && $picked->aircraftIds === []
-            && FleetGroup::query()->whereKey($picked->groupIds)->live()->doesntExist();
     }
 
     /**

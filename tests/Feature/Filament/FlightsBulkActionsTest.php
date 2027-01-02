@@ -14,6 +14,7 @@ use App\Models\Subfleet;
 use Database\Seeders\RolesPermissionsSeeder;
 use Filament\Actions\Testing\TestAction;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
@@ -211,6 +212,36 @@ it('warns that replacing with nothing makes flights inherit from their bundle', 
 
     expect(FleetAssignment::query()->whereNotNull('flight_id')->count())->toBe(0);
 });
+
+it('counts only the flights that lose a list when replacing with nothing', function (): void {
+    [$bundle, $flights] = bundleWithFlights(3);
+    $flights[0]->subfleets()->attach(Subfleet::factory()->create());
+    // Lists an empty group, so it was open already. The third has no list.
+    $flights[1]->fleetGroups()->attach(FleetGroup::factory()->create());
+
+    bulkFlights($bundle, $flights)
+        ->mountAction(TestAction::make('replace_fleet')->table()->bulk())
+        ->assertMountedActionModalSee('1 flight will then use the fleet of its bundle');
+
+    bulkFlights($bundle, $flights->slice(1))
+        ->mountAction(TestAction::make('replace_fleet')->table()->bulk())
+        ->assertMountedActionModalDontSee('will then use the fleet');
+});
+
+it('counts the flights left without a list once per render', function (string $action): void {
+    [$bundle, $flights] = bundleWithFlights(2);
+    $subfleet = Subfleet::factory()->create();
+    $flights->each(fn (Flight $flight) => $flight->subfleets()->attach($subfleet));
+    $page = bulkFlights($bundle, $flights)->mountAction(TestAction::make($action)->table()->bulk());
+
+    DB::flushQueryLog();
+    DB::enableQueryLog();
+    $page->set('mountedActions.0.data.'.($action === 'remove_fleet' ? 'subfleet_ids' : 'group_ids'), $action === 'remove_fleet' ? [$subfleet->id] : [])
+        ->assertMountedActionModalSee('2 flights will then use the fleet');
+    DB::disableQueryLog();
+
+    expect(collect(DB::getQueryLog())->filter(fn (array $query): bool => str_contains($query['query'], 'count(distinct'))->count())->toBe(1);
+})->with(['remove_fleet', 'replace_fleet']);
 
 it('warns when a bulk removal empties the list of some flights', function (): void {
     [$bundle, $flights] = bundleWithFlights(3);

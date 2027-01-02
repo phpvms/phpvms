@@ -52,7 +52,8 @@ final readonly class FleetAcceptance
     }
 
     /**
-     * Whether only some aircraft of the subfleet are accepted.
+     * Whether aircraft of the subfleet are listed one by one, without the whole
+     * subfleet. They may still be all it has: see partialRegistrations().
      */
     public function isPartial(int $subfleetId): bool
     {
@@ -61,22 +62,37 @@ final readonly class FleetAcceptance
     }
 
     /**
-     * The registrations accepted of each partial subfleet, by subfleet id. Runs
-     * a query when there are any.
+     * The registrations accepted of each subfleet that also has aircraft which
+     * are not, by subfleet id. Takes two queries at most.
      *
      * @return array<int, list<string>>
      */
     public function partialRegistrations(): array
     {
-        if ($this->aircraft === []) {
+        $accepted = array_filter($this->aircraft, $this->isPartial(...));
+
+        if ($accepted === []) {
+            return [];
+        }
+
+        $listed = array_count_values($accepted);
+        $incomplete = Aircraft::query()
+            ->whereIntegerInRaw('subfleet_id', array_keys($listed))
+            ->groupBy('subfleet_id')
+            ->selectRaw('subfleet_id, count(*) as total')
+            ->toBase()
+            ->pluck('total', 'subfleet_id')
+            ->filter(fn (int|string $total, int $subfleetId): bool => (int) $total > $listed[$subfleetId]);
+
+        if ($incomplete->isEmpty()) {
             return [];
         }
 
         return Aircraft::query()
-            ->whereIntegerInRaw('id', array_keys($this->aircraft))
+            ->whereIntegerInRaw('id', array_keys($accepted))
+            ->whereIntegerInRaw('subfleet_id', $incomplete->keys())
             ->orderBy('registration')
             ->get(['id', 'subfleet_id', 'registration'])
-            ->filter(fn (Aircraft $aircraft): bool => $this->isPartial($aircraft->subfleet_id))
             ->groupBy('subfleet_id')
             ->map(fn (Collection $aircraft): array => $aircraft->pluck('registration')->all())
             ->all();

@@ -70,9 +70,8 @@ class FleetAssignmentsRelationManager extends RelationManager
             ])
             ->emptyStateIcon(Phosphor::AirplaneTiltLight)
             ->emptyStateHeading(__('filament.fleet_list.empty'))
-            ->emptyStateDescription(fn (): string => __($this->getOwnerRecord() instanceof Flight
-                ? 'filament.fleet_list.empty_flight'
-                : 'filament.fleet_list.empty_bundle'))
+            ->emptyStateDescription($this->inheritance(...))
+            ->description(fn (): ?string => $this->hasOnlyEmptyGroups() ? $this->inheritance() : null)
             ->headerActions([
                 Action::make('assign_fleet')
                     ->authorize(fn (): bool => Gate::allows('update', $this->getOwnerRecord()))
@@ -130,6 +129,23 @@ class FleetAssignmentsRelationManager extends RelationManager
                 'group.subfleets' => fn (Relation $subfleets) => $subfleets->withCount('allAircraft'),
                 'group.aircraft'  => fn (Relation $aircraft) => $aircraft->has('subfleet'),
             ]);
+    }
+
+    /**
+     * What applies while nothing on the list can be flown.
+     */
+    private function inheritance(): string
+    {
+        return __($this->owner() === FleetOwner::Flight
+            ? 'filament.fleet_list.empty_flight'
+            : 'filament.fleet_list.empty_bundle');
+    }
+
+    private function hasOnlyEmptyGroups(): bool
+    {
+        $entries = FleetAssignment::query()->where($this->owner()->value, $this->getOwnerRecord()->getKey());
+
+        return $entries->clone()->whereNotNull('group_id')->exists() && $entries->live()->doesntExist();
     }
 
     private function name(FleetAssignment $record): string

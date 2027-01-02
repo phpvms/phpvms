@@ -360,6 +360,7 @@ class FlightController extends Controller
         $bladeData = [
             'flight'        => $flight,
             'registrations' => $accepted->partialRegistrations(),
+            'any_subfleet'  => $accepted->isOpen(),
             'map_features'  => $map_features,
             'bid'           => $bid,
             'acars_plugin'  => $this->acarsEnabled(),
