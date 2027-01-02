@@ -412,7 +412,7 @@ return [
         ],
         'discord_color_success' => [
             'label'       => 'Discord-Farbe: Erfolg',
-            'description' => 'Nachrichten zu eingereichten PIREPs, Auszeichnungen, Rangänderungen, News und neuen Benutzern',
+            'description' => 'Nachrichten zu eingereichten PIREPs, Auszeichnungen, Rangänderungen, abgeschlossenen Touren, Monatsfinanzen, News und neuen Benutzern',
         ],
         'discord_color_warning' => [
             'label'       => 'Discord-Farbe: In Bearbeitung',
@@ -457,6 +457,22 @@ return [
         'discord_pirep_filed' => [
             'label'       => 'Discord-Meldung bei eingereichtem PIREP (Öffentlich)',
             'description' => 'Eine Discord-Benachrichtigung senden, wenn ein PIREP eingereicht wird',
+        ],
+        'discord_tour_completed' => [
+            'label'       => 'Discord-Meldung bei abgeschlossener Tour (Öffentlich)',
+            'description' => 'Eine Discord-Benachrichtigung senden, wenn ein Pilot eine Tour abschließt',
+        ],
+        'discord_news' => [
+            'label'       => 'Discord-News (Öffentlich)',
+            'description' => 'Eine Discord-Benachrichtigung senden, wenn öffentliche News angekündigt werden',
+        ],
+        'discord_user_registered' => [
+            'label'       => 'Discord-Meldung bei neuem Benutzer (Privat)',
+            'description' => 'Eine Discord-Benachrichtigung an den Team-Kanal senden, wenn sich ein neuer Benutzer registriert und seine E-Mail-Adresse bestätigt hat',
+        ],
+        'discord_monthly_finances' => [
+            'label'       => 'Discord-Monatsfinanzen (Privat)',
+            'description' => 'Am 1. jedes Monats Einnahmen, Ausgaben und Ergebnis jeder Airline aus dem Vormonat an den Team-Kanal senden',
         ],
     ],
     'fares' => [

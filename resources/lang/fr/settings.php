@@ -412,7 +412,7 @@ return [
         ],
         'discord_color_success' => [
             'label'       => 'Couleur Discord : succès',
-            'description' => 'Messages pour les PIREPs déposés, récompenses, changements de grade, actualités et nouveaux utilisateurs',
+            'description' => 'Messages pour les PIREPs déposés, récompenses, changements de grade, tours terminés, finances mensuelles, actualités et nouveaux utilisateurs',
         ],
         'discord_color_warning' => [
             'label'       => 'Couleur Discord : en cours',
@@ -457,6 +457,22 @@ return [
         'discord_pirep_filed' => [
             'label'       => 'Message Discord de PIREP déposé (public)',
             'description' => 'Envoyer une notification Discord lorsqu’un PIREP est déposé',
+        ],
+        'discord_tour_completed' => [
+            'label'       => 'Tour terminé sur Discord (public)',
+            'description' => 'Envoyer une notification Discord lorsqu’un pilote termine un tour',
+        ],
+        'discord_news' => [
+            'label'       => 'Actualités sur Discord (public)',
+            'description' => 'Envoyer une notification Discord lorsqu’une actualité publique est annoncée',
+        ],
+        'discord_user_registered' => [
+            'label'       => 'Nouvel utilisateur sur Discord (privé)',
+            'description' => 'Envoyer une notification Discord au salon du staff lorsqu’un nouvel utilisateur s’est inscrit et a vérifié son e-mail',
+        ],
+        'discord_monthly_finances' => [
+            'label'       => 'Finances mensuelles sur Discord (privé)',
+            'description' => 'Le 1er de chaque mois, envoyer au salon du staff les revenus, les dépenses et le résultat de chaque compagnie pour le mois précédent',
         ],
     ],
     'fares' => [

@@ -412,7 +412,7 @@ return [
         ],
         'discord_color_success' => [
             'label'       => 'Discord Rengi: Başarılı',
-            'description' => 'Gönderilen PIREP, ödül, rütbe değişikliği, haber ve yeni kullanıcı mesajları',
+            'description' => 'Gönderilen PIREP, ödül, rütbe değişikliği, tamamlanan tur, aylık finans, haber ve yeni kullanıcı mesajları',
         ],
         'discord_color_warning' => [
             'label'       => 'Discord Rengi: Devam Ediyor',
@@ -457,6 +457,22 @@ return [
         'discord_pirep_filed' => [
             'label'       => 'Discord PIREP Gönderim Mesajı (Genel)',
             'description' => 'Bir PIREP gönderildiğinde Discord bildirimi gönder',
+        ],
+        'discord_tour_completed' => [
+            'label'       => 'Discord Tur Tamamlandı (Genel)',
+            'description' => 'Bir pilot bir turu tamamladığında Discord bildirimi gönder',
+        ],
+        'discord_news' => [
+            'label'       => 'Discord Haberler (Genel)',
+            'description' => 'Herkese açık bir haber duyurulduğunda Discord bildirimi gönder',
+        ],
+        'discord_user_registered' => [
+            'label'       => 'Discord Yeni Kullanıcı (Özel)',
+            'description' => 'Yeni bir kullanıcı kaydolup e-postasını doğruladığında personel kanalına Discord bildirimi gönder',
+        ],
+        'discord_monthly_finances' => [
+            'label'       => 'Discord Aylık Finans (Özel)',
+            'description' => "Her ayın 1'inde, her havayolunun önceki aya ait gelir, gider ve net sonucunu personel kanalına gönder",
         ],
     ],
     'fares' => [

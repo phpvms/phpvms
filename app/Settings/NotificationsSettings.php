@@ -57,6 +57,18 @@ final class NotificationsSettings extends Settings
     #[SettingField(section: 'discord')]
     public bool $discord_pirep_filed = true;
 
+    #[SettingField(section: 'discord')]
+    public bool $discord_tour_completed = true;
+
+    #[SettingField(section: 'discord')]
+    public bool $discord_news = true;
+
+    #[SettingField(section: 'discord')]
+    public bool $discord_user_registered = true;
+
+    #[SettingField(section: 'discord')]
+    public bool $discord_monthly_finances = false;
+
     #[Override]
     public static function group(): string
     {
