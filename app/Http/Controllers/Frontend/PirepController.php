@@ -407,7 +407,13 @@ class PirepController extends Controller
             return redirect(route('frontend.pireps.show', [$pirep->id]));
         }
 
-        $outcome = $this->saveManualPirep->update($pirep, $request->all(), (string) $request->input('submit'));
+        try {
+            $outcome = $this->saveManualPirep->update($pirep, $request->all(), (string) $request->input('submit'));
+        } catch (PirepFilingDenied $pirepFilingDenied) {
+            Flash::error($pirepFilingDenied->getMessage());
+
+            return redirect(route('frontend.pireps.show', [$pirep->id]));
+        }
 
         if ($outcome === 'save') {
             Flash::success(__('pireps.pirep_saved'));

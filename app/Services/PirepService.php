@@ -178,11 +178,6 @@ class PirepService extends Service
             throw new AircraftNotActive($aircraft);
         }
 
-        // See if the flight accepts this aircraft
-        if (!$this->mayFlyAircraftOn($pirep->flight_id, $user, $aircraft)) {
-            throw new AircraftNotOnFlight($user, $aircraft);
-        }
-
         // See if this aircraft is available for flight
         /** @var ?Aircraft $aircraft */
         $aircraft = Aircraft::where('id', $pirep->aircraft_id)->where('state', AircraftState::PARKED)->first();
@@ -206,7 +201,12 @@ class PirepService extends Service
         // still in flight is reused: a filed, accepted or rejected PIREP must
         // never be reset to INITIATED or lose its track and logs.
         $dupe_pirep = $this->findDuplicate($pirep, inProgressOnly: true);
+
+        // See if the flight accepts this aircraft. A restarted leg keeps the
+        // pair it has, which the list may have dropped since.
         if ($dupe_pirep !== false) {
+            $this->assertAircraftOnFlight($dupe_pirep, $pirep->only(['flight_id', 'aircraft_id']));
+
             $pirep = $dupe_pirep;
             Log::info('Found duplicate PIREP, id='.$dupe_pirep->id);
 
@@ -219,6 +219,8 @@ class PirepService extends Service
             Acars::where('pirep_id', $pirep->id)
                 ->whereIn('type', [AcarsType::FLIGHT_PATH, AcarsType::LOG])
                 ->delete();
+        } elseif (!$this->mayFlyAircraftOn($pirep->flight_id, $user, $aircraft)) {
+            throw new AircraftNotOnFlight($user, $aircraft);
         }
 
         // The hold needs the PIREP's id, so it is taken after the save, in the
@@ -254,7 +256,8 @@ class PirepService extends Service
     /**
      * Whether the flight's list lets the pilot use this aircraft. A bid on the
      * flight with it still counts after the list drops it. Always true with the
-     * restriction off or without a flight. A deleted flight keeps its list.
+     * restriction off or without a flight. A deleted flight keeps its list; a
+     * deleted aircraft is on none.
      */
     public function mayFlyAircraftOn(?string $flightId, User $user, Aircraft $aircraft): bool
     {
@@ -264,25 +267,31 @@ class PirepService extends Service
 
         $flight = Flight::withTrashed()->find($flightId);
 
-        return !$flight instanceof Flight
-            || $this->fleetResolver->forFlight($flight)->accepts($aircraft)
-            || Bid::where([
-                'user_id'     => $user->id,
-                'flight_id'   => $flight->id,
-                'aircraft_id' => $aircraft->id,
-            ])->exists();
+        if (!$flight instanceof Flight) {
+            return true;
+        }
+
+        return !$aircraft->trashed()
+            && ($this->fleetResolver->forFlight($flight)->accepts($aircraft)
+                || Bid::where([
+                    'user_id'     => $user->id,
+                    'flight_id'   => $flight->id,
+                    'aircraft_id' => $aircraft->id,
+                ])->exists());
     }
 
     /**
      * A write may change the aircraft, the flight or both, so check the pair the
      * PIREP will have. An unchanged pair is skipped, as a list that changed after
-     * prefile must not block the PIREP, unless $evenIfUnchanged.
+     * prefile must not block the PIREP, unless $evenIfUnchanged. A new flight is
+     * checked even with the same aircraft: that pair was never accepted, and
+     * skipping it would let a pilot prefile without a flight and attach one later.
      *
      * @param array<string, mixed> $attrs
      *
      * @throws AircraftNotOnFlight
      */
-    private function assertAircraftOnFlight(Pirep $pirep, array $attrs, bool $evenIfUnchanged = false): void
+    public function assertAircraftOnFlight(Pirep $pirep, array $attrs, bool $evenIfUnchanged = false): void
     {
         if (!setting('operations.restrict_aircraft_to_flight', false)) {
             return;
@@ -298,7 +307,7 @@ class PirepService extends Service
         }
 
         $user = $pirep->user;
-        $aircraft = Aircraft::find($aircraftId);
+        $aircraft = Aircraft::withTrashed()->find($aircraftId);
 
         if ($user instanceof User && $aircraft instanceof Aircraft
             && !$this->mayFlyAircraftOn((string) $flightId, $user, $aircraft)) {

@@ -2,9 +2,12 @@
 
 declare(strict_types=1);
 
+use App\Enums\AcarsType;
 use App\Enums\PirepState;
 use App\Features\Pireps\Actions\PirepFilingDenied;
 use App\Features\Pireps\Actions\SaveManualPirep;
+use App\Features\Pireps\Livewire\PirepForm;
+use App\Models\Acars;
 use App\Models\Aircraft;
 use App\Models\Bid;
 use App\Models\Flight;
@@ -13,6 +16,9 @@ use App\Models\Subfleet;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
+use Livewire\Livewire;
+
+require_once __DIR__.'/../Airside/Support.php';
 
 const NOT_ON_FLIGHT = 'This aircraft is not allowed on this flight';
 
@@ -259,4 +265,135 @@ it('ignores PIREPs without a flight', function (): void {
     filePirep($pirep, ['aircraft_id' => $this->unlisted->id])->assertOk();
 
     expect($pirep->refresh()->aircraft_id)->toBe($this->unlisted->id);
+});
+
+/**
+ * A PIREP prefiled with the listed aircraft, in the given state.
+ */
+function startedPirep(PirepState $state): Pirep
+{
+    $pirep = prefiledPirep();
+    $pirep->state = $state;
+    $pirep->save();
+
+    return $pirep;
+}
+
+/**
+ * Drop the listed aircraft's subfleet from the flight.
+ */
+function changeTheList(): void
+{
+    test()->flight->subfleets()->sync([test()->unlisted->subfleet_id]);
+}
+
+it('submits a started PIREP from the web after the list changed', function (PirepState $state): void {
+    $pirep = startedPirep($state);
+    changeTheList();
+
+    $this->actingAs($this->pilot)->post(route('frontend.pireps.submit', [$pirep->id]))
+        ->assertSessionHasNoErrors();
+
+    expect($pirep->refresh()->state)->not->toBe($state);
+})->with([PirepState::IN_PROGRESS, PirepState::PAUSED]);
+
+it('submits a started PIREP through the web form after the list changed', function (): void {
+    $pirep = startedPirep(PirepState::IN_PROGRESS);
+    changeTheList();
+
+    app(SaveManualPirep::class)->update($pirep, manualInputOnFlight($this->listed), 'submit');
+
+    expect($pirep->refresh()->state)->not->toBe(PirepState::IN_PROGRESS);
+});
+
+it('rejects a web save that puts a disallowed aircraft on a PIREP that is not a draft', function (PirepState $state): void {
+    $pirep = startedPirep($state);
+
+    expect(fn () => app(SaveManualPirep::class)->update($pirep, manualInputOnFlight($this->unlisted), 'save'))
+        ->toThrow(PirepFilingDenied::class, NOT_ON_FLIGHT);
+
+    $pirep->refresh();
+    expect($pirep->aircraft_id)->toBe($this->listed->id)
+        ->and($pirep->flight_number)->not->toBe('1234');
+})->with([PirepState::IN_PROGRESS, PirepState::PAUSED, PirepState::PENDING]);
+
+it('allows a web save of a draft with a disallowed aircraft', function (): void {
+    $pirep = startedPirep(PirepState::DRAFT);
+
+    app(SaveManualPirep::class)->update($pirep, manualInputOnFlight($this->unlisted), 'save');
+
+    expect($pirep->refresh()->aircraft_id)->toBe($this->unlisted->id);
+});
+
+it('deletes a PIREP whatever aircraft the form holds', function (string $submit): void {
+    $pirep = startedPirep(PirepState::PENDING);
+
+    app(SaveManualPirep::class)->update($pirep, manualInputOnFlight($this->unlisted), $submit);
+
+    expect(Pirep::find($pirep->id))->toBeNull();
+})->with(['cancel', 'delete']);
+
+it('shows the error when the web controller rejects a save', function (): void {
+    $pirep = startedPirep(PirepState::PENDING);
+
+    $this->actingAs($this->pilot)
+        ->put(route('frontend.pireps.update', [$pirep->id]), [
+            ...manualInputOnFlight($this->unlisted),
+            'submit' => 'save',
+        ])
+        ->assertRedirect(route('frontend.pireps.show', [$pirep->id]));
+
+    expect(session('flash_notification')->pluck('message')->all())->toContain(NOT_ON_FLIGHT)
+        ->and($pirep->refresh()->aircraft_id)->toBe($this->listed->id);
+});
+
+it('shows the error when the web form rejects a save', function (): void {
+    $pirep = startedPirep(PirepState::PENDING);
+    useAirside();
+    $this->withoutVite();
+    $this->actingAs($this->pilot);
+
+    Livewire::test(PirepForm::class, ['pirepId' => $pirep->id])
+        ->set('form.flight_number', '1234')
+        ->set('form.aircraft_id', (string) $this->unlisted->id)
+        ->call('save')
+        ->assertHasErrors('filing')
+        ->assertSee(NOT_ON_FLIGHT);
+
+    expect($pirep->refresh()->aircraft_id)->toBe($this->listed->id);
+});
+
+it('does not leave an unlisted aircraft on a PIREP filed with an unknown submit mode', function (): void {
+    expect(fn () => app(SaveManualPirep::class)->create($this->pilot, manualInputOnFlight($this->unlisted), 'other'))
+        ->toThrow(PirepFilingDenied::class, NOT_ON_FLIGHT)
+        ->and(Pirep::count())->toBe(0);
+});
+
+it('rejects switching to a deleted aircraft', function (): void {
+    $pirep = prefiledPirep();
+    $deleted = Aircraft::factory()->create(['subfleet_id' => $this->listed->subfleet_id]);
+    $deleted->delete();
+
+    $this->post('/api/pireps/'.$pirep->id.'/update', ['aircraft_id' => $deleted->id])
+        ->assertStatus(400)
+        ->assertJson(['details' => NOT_ON_FLIGHT]);
+
+    expect($pirep->refresh()->aircraft_id)->toBe($this->listed->id);
+});
+
+it('prefiles the same leg again after the list changed', function (): void {
+    $pirep = prefiledPirep();
+    changeTheList();
+
+    expect(prefiledPirep()->id)->toBe($pirep->id);
+});
+
+it('checks another aircraft when the same leg is prefiled again', function (): void {
+    $pirep = prefiledPirep();
+    Acars::factory()->create(['pirep_id' => $pirep->id, 'type' => AcarsType::LOG]);
+
+    assertNotOnFlight(prefileOnFlight(['aircraft_id' => $this->unlisted->id]));
+
+    expect(Acars::where('pirep_id', $pirep->id)->where('type', AcarsType::LOG)->count())->toBe(1)
+        ->and(Pirep::count())->toBe(1);
 });
