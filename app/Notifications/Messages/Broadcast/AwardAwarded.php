@@ -39,7 +39,7 @@ class AwardAwarded extends Notification implements ShouldQueue
 
         return DiscordMessage::make()->embed(
             DiscordEmbed::make()
-                ->color(DiscordEmbedColor::Success->value)
+                ->color(DiscordEmbedColor::Success->resolve())
                 ->title(__('notifications.discord.award_received', ['award' => $award->name]))
                 ->description($discordId
                     ? __('notifications.discord.awarded_to', ['mention' => '<@'.$discordId.'>'])

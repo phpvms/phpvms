@@ -9,6 +9,7 @@ use App\Support\Settings\SettingType;
 use BackedEnum;
 use DateTimeInterface;
 use Filafly\Icons\Phosphor\Enums\Phosphor;
+use Filament\Forms\Components\ColorPicker;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Field;
 use Filament\Forms\Components\Select;
@@ -30,6 +31,10 @@ final class SettingFieldFactory
                 ->searchable()
                 ->required()
                 ->native(false),
+            str_starts_with($definition->key, 'notifications.discord_color_') => ColorPicker::make($definition->key)
+                ->hex()
+                ->regex('/^#[0-9a-f]{6}$/i')
+                ->required(),
             default => self::forType($definition),
         };
 

@@ -410,6 +410,18 @@ return [
             'label'       => 'Ruta privada de Discord',
             'description' => 'Adónde se envían las notificaciones privadas (del personal): una URL de webhook de Discord o un ID de canal para publicar a través de tu bot (el ID de canal requiere que DISCORD_BOT_TOKEN esté definido)',
         ],
+        'discord_color_success' => [
+            'label'       => 'Color de Discord: éxito',
+            'description' => 'Mensajes de PIREPs enviados, premios, cambios de rango, noticias y nuevos usuarios',
+        ],
+        'discord_color_warning' => [
+            'label'       => 'Color de Discord: en curso',
+            'description' => 'Mensajes de actualizaciones habituales del estado del vuelo',
+        ],
+        'discord_color_error' => [
+            'label'       => 'Color de Discord: problema',
+            'description' => 'Mensajes de desvíos, cancelaciones, pausas y emergencias',
+        ],
         'discord_pirep_status' => [
             'label'       => 'Mensajes de PIREPs en Discord (público)',
             'description' => 'Mensajes de estado de PIREPs (solo se envían los eventos clave)',

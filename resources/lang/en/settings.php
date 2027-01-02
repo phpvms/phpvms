@@ -410,6 +410,18 @@ return [
             'label'       => 'Discord Private Route',
             'description' => 'Where private (staff) notifications are sent: either a Discord Webhook URL, or a channel ID to post through your bot (a channel ID requires DISCORD_BOT_TOKEN to be set)',
         ],
+        'discord_color_success' => [
+            'label'       => 'Discord Success Color',
+            'description' => 'Embeds for filed PIREPs, awards, rank changes, news and new users',
+        ],
+        'discord_color_warning' => [
+            'label'       => 'Discord In Progress Color',
+            'description' => 'Embeds for routine flight status updates',
+        ],
+        'discord_color_error' => [
+            'label'       => 'Discord Problem Color',
+            'description' => 'Embeds for diversions, cancellations, pauses and emergencies',
+        ],
         'discord_pirep_status' => [
             'label'       => 'Discord Pirep Messages (Public)',
             'description' => 'Pirep status messages (Only key events are being sent)',

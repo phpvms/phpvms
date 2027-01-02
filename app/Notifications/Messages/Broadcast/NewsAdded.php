@@ -34,7 +34,7 @@ class NewsAdded extends Notification implements ShouldQueue
         return DiscordMessage::make()
             ->embed(
                 DiscordEmbed::make()
-                    ->color(DiscordEmbedColor::Success->value)
+                    ->color(DiscordEmbedColor::Success->resolve())
                     ->title(__('notifications.discord.news', ['subject' => $news->subject]))
                     ->author(DiscordEmbedAuthor::make($news->user->ident.' - '.$news->user->name_private)
                         ->iconUrl($news->user->resolveAvatarUrl()))

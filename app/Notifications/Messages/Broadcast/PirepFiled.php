@@ -38,7 +38,7 @@ class PirepFiled extends Notification implements ShouldQueue
         $discordId = $this->discordIdentityId($pirep->user);
 
         $embed = DiscordEmbed::make()
-            ->color(DiscordEmbedColor::Success->value)
+            ->color(DiscordEmbedColor::Success->resolve())
             ->title(__('notifications.discord.pirep_filed', ['ident' => $pirep->ident]))
             ->description($discordId
                 ? __('notifications.discord.flight_by', ['mention' => '<@'.$discordId.'>'])

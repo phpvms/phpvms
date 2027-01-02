@@ -7,6 +7,7 @@ use App\Enums\NavigationGroup;
 use App\Filament\Concerns\AuthorizesAccess;
 use App\Filament\Concerns\EditsSettings;
 use App\Services\SettingService;
+use App\Settings\NotificationsSettings;
 use App\Settings\UnitsSettings;
 use App\Support\Settings\SettingDefinition;
 use App\Support\Settings\SettingsRegistry;
@@ -22,7 +23,8 @@ use UnitEnum;
 
 /**
  * The core settings: every visible property of the settings classes in
- * App\Settings, one section per settings group.
+ * App\Settings, one section per settings group. The notification settings have
+ * their own page, {@see NotificationSettings}.
  */
 class Settings extends Page
 {
@@ -50,7 +52,7 @@ class Settings extends Page
     protected function settingDefinitions(): Collection
     {
         return app(SettingsRegistry::class)->all()
-            ->reject(fn (SettingDefinition $definition): bool => $definition->hidden)
+            ->reject(fn (SettingDefinition $definition): bool => $definition->hidden || $definition->class === NotificationsSettings::class)
             ->values();
     }
 

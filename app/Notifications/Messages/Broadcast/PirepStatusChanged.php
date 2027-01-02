@@ -58,7 +58,7 @@ class PirepStatusChanged extends Notification implements ShouldQueue
             : DiscordEmbedColor::Warning;
 
         $embed = DiscordEmbed::make()
-            ->color($color->value)
+            ->color($color->resolve())
             ->title(__('notifications.discord.pirep_filed_status', [
                 'ident' => $pirep->ident,
                 'verb'  => __('notifications.discord.status.'.$pirep->status->value),

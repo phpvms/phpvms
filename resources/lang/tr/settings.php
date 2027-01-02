@@ -410,6 +410,18 @@ return [
             'label'       => 'Discord Özel Kanal',
             'description' => "Özel (yetkili) bildirimlerin gönderileceği yer: bir Discord Webhook URL'si veya botunuz üzerinden gönderim için bir kanal ID (kanal ID için DISCORD_BOT_TOKEN ayarlanmalıdır)",
         ],
+        'discord_color_success' => [
+            'label'       => 'Discord Rengi: Başarılı',
+            'description' => 'Gönderilen PIREP, ödül, rütbe değişikliği, haber ve yeni kullanıcı mesajları',
+        ],
+        'discord_color_warning' => [
+            'label'       => 'Discord Rengi: Devam Ediyor',
+            'description' => 'Olağan uçuş durumu güncellemelerinin mesajları',
+        ],
+        'discord_color_error' => [
+            'label'       => 'Discord Rengi: Sorun',
+            'description' => 'Divert, iptal, duraklatma ve acil durum mesajları',
+        ],
         'discord_pirep_status' => [
             'label'       => 'Discord PIREP Mesajları (Genel)',
             'description' => 'PIREP durum mesajları (yalnızca önemli olaylar gönderilir)',

@@ -90,7 +90,6 @@ final class SettingsRegistry
         $reflection = new ReflectionClass($class);
         $isAddon = is_subclass_of($class, AddonSettings::class);
         $group = $class::group();
-        $section = $isAddon ? $class::section() : $group;
         $encrypted = $class::encrypted();
 
         $definitions = [];
@@ -112,7 +111,7 @@ final class SettingsRegistry
             $definitions[] = new SettingDefinition(
                 class: $class,
                 group: $group,
-                section: $section,
+                section: $isAddon ? $class::section() : ($field->section ?? $group),
                 key: $isAddon ? $name : $group.'.'.$name,
                 name: $name,
                 type: $type,
