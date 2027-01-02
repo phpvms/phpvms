@@ -147,7 +147,7 @@ it('mounts the overrides and probe actions on the fares list', function (): void
 
     $fare = Fare::factory()->create();
     $subfleet = Subfleet::factory()->create();
-    $subfleet->fares()->attach($fare->id, ['price' => '+10%']);
+    $subfleet->fares()->attach($fare->id, FareOverride::toColumns(['price' => '+10%']));
 
     // The overrides action is schema-less (modalContent only), which the
     // action test harness can't mount — its content is covered by the
