@@ -22,6 +22,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
 use Modules\AddonManager\Jobs\InstallAddonJob;
 use Modules\AddonManager\Services\RegistryClient;
 use Modules\AddonManager\Support\InstallProgress;
@@ -54,6 +56,8 @@ beforeEach(function (): void {
 
 afterEach(function (): void {
     File::deleteDirectory($this->work);
+    Schema::dropIfExists('demo_things');
+    Schema::dropIfExists('demo_extras');
 });
 
 function pinRegistryKeypair(): string
@@ -64,8 +68,13 @@ function pinRegistryKeypair(): string
     return sodium_crypto_sign_secretkey($kp);
 }
 
-/** Build a minimal installable addon zip; optionally include a failing migration. */
-function buildAddonZip(string $zipPath, string $registryId, string $version, bool $failingMigration = false): string
+/**
+ * Build a minimal installable addon zip; optionally include a failing migration,
+ * and one before it that creates the given tables, which the manifest declares.
+ *
+ * @param list<string> $createdTables
+ */
+function buildAddonZip(string $zipPath, string $registryId, string $version, bool $failingMigration = false, array $createdTables = []): string
 {
     $zip = new ZipArchive();
     $zip->open($zipPath, ZipArchive::CREATE | ZipArchive::OVERWRITE);
@@ -74,9 +83,22 @@ function buildAddonZip(string $zipPath, string $registryId, string $version, boo
         'registry_id' => $registryId,
         'version'     => $version,
         'providers'   => [],
-        'database'    => ['tables' => ['demo_things']],
+        'database'    => ['tables' => $createdTables ?: ['demo_things']],
     ])));
     $zip->addFromString('composer.json', json_encode(['autoload' => ['psr-4' => ['Modules\\Demo\\' => '']]]));
+
+    if ($createdTables !== []) {
+        $creates = implode("\n", array_map(fn (string $table): string => sprintf("Schema::create('%s', fn (Blueprint \$table) => \$table->id());", $table), $createdTables));
+        $zip->addFromString('database/migrations/2026_01_01_000000_a_create.php', <<<PHP
+<?php
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+return new class extends Migration {
+    public function up(): void { {$creates} }
+};
+PHP);
+    }
 
     if ($failingMigration) {
         $zip->addFromString('database/migrations/2026_01_01_000000_boom.php', <<<'PHP'
@@ -242,6 +264,50 @@ it('rolls back a fresh install when migrations fail', function (): void {
     expect(Addon::where('registry_id', 'acme/demo')->exists())->toBeFalse();
     expect(File::isDirectory($this->installed.'/acme-demo'))->toBeFalse();
     expect(InstallProgress::get('acme/demo')['status'])->toBe('error');
+});
+
+it('drops the tables a failed fresh install created, but none that existed before', function (): void {
+    $zip = buildAddonZip($this->work.'/demo.zip', 'acme/demo', '1.0.0', failingMigration: true, createdTables: ['demo_things']);
+    $zipArchive = new ZipArchive();
+    $zipArchive->open($zip);
+
+    $manifest = json_decode((string) $zipArchive->getFromName('manifest.json'), true);
+    $manifest['database']['tables'][] = 'users';
+    $zipArchive->addFromString('manifest.json', json_encode($manifest));
+    $zipArchive->close();
+    fakeRegistry('acme/demo', '1.0.0', $zip, $this->secret);
+
+    runInstall('acme/demo', '1.0.0', true, $this->user->id);
+
+    expect(Schema::hasTable('demo_things'))->toBeFalse()
+        ->and(Schema::hasTable('users'))->toBeTrue()
+        ->and(Addon::where('registry_id', 'acme/demo')->exists())->toBeFalse();
+});
+
+it('finishes the rollback of a fresh install when a later table cannot be dropped', function (): void {
+    $zip = buildAddonZip($this->work.'/demo.zip', 'acme/demo', '1.0.0', failingMigration: true, createdTables: ['demo_things', 'demo_extras']);
+    fakeRegistry('acme/demo', '1.0.0', $zip, $this->secret);
+    Log::spy();
+    $failed = false;
+    DB::connection()->beforeExecuting(function (string $query) use (&$failed): void {
+        if (!$failed && preg_match('/^drop table .*demo_things/i', $query) === 1) {
+            $failed = true;
+
+            throw new RuntimeException('drop failed');
+        }
+    });
+
+    runInstall('acme/demo', '1.0.0', true, $this->user->id);
+
+    expect(Schema::hasTable('demo_extras'))->toBeFalse()
+        ->and(Schema::hasTable('demo_things'))->toBeTrue()
+        ->and(Addon::where('registry_id', 'acme/demo')->exists())->toBeFalse()
+        ->and(File::isDirectory($this->installed.'/acme-demo'))->toBeFalse()
+        ->and(DB::table('migrations')->where('migration', '2026_01_01_000000_a_create')->exists())->toBeFalse()
+        ->and(InstallProgress::get('acme/demo')['message'])->toContain('boom');
+    Log::shouldHaveReceived('error')
+        ->withArgs(fn (string $message, array $context = []): bool => ($context['not_dropped'] ?? null) === ['demo_things'])
+        ->once();
 });
 
 it('restores the previous version when an update migration fails', function (): void {
