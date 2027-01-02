@@ -4216,10 +4216,17 @@ html[data-density="comfortable"] .fi-page-content {
   outline-offset: 1px;
 }
 
-.dashboard-widget-body {
+/* The package hardcodes its dark card and loader colours under `.dark`, so these
+ * need the extra classes to outrank it whichever stylesheet loads last. */
+.dashboard-canvas .dashboard-widget > .dashboard-widget-body {
   border: 1px solid var(--line);
   border-radius: 0;
+  background-color: var(--surface);
   box-shadow: none;
+}
+
+.dashboard-canvas .dashboard-widget-body > .dashboard-widget-loader {
+  background: color-mix(in srgb, var(--surface) 50%, transparent);
 }
 
 .dashboard-widget-body > .fi-wi-widget > .fi-section {
