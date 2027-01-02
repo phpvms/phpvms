@@ -591,8 +591,8 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, MustVerif
 
     /**
      * Composable query for the aircraft this user is allowed to operate.
-     * Pass a Flight to apply the only_aircraft_at_dpt_airport setting against
-     * that flight's departure airport.
+     * Pass a Flight to keep to the aircraft it accepts, and to apply the
+     * only_aircraft_at_dpt_airport setting against its departure airport.
      */
     public function allowedAircraft(?Flight $flight = null): Builder
     {

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support;
 
+use App\Features\Fleet\Queries\FleetResolver;
 use App\Models\Aircraft;
 use App\Models\Flight;
 use App\Models\User;
@@ -65,7 +66,8 @@ final readonly class SubfleetAccessPolicy
     }
 
     /**
-     * Apply subfleet, departure-airport, and aircraft-hold constraints to an Aircraft query.
+     * Apply subfleet, flight list, departure-airport, and aircraft-hold constraints to an
+     * Aircraft query. The flight ones need a flight.
      *
      * @param  Builder<Aircraft> $query
      * @return Builder<Aircraft>
@@ -74,8 +76,12 @@ final readonly class SubfleetAccessPolicy
     {
         $query->whereHas('subfleet', fn (Builder $sub): Builder => $this->applyToSubfleets($sub));
 
-        if ($this->restrictToDepartureAirport && $this->flight instanceof Flight) {
-            $query->where('aircraft.airport_id', $this->flight->dpt_airport_id);
+        if ($this->flight instanceof Flight) {
+            app(FleetResolver::class)->forFlight($this->flight)->constrainAircraft($query);
+
+            if ($this->restrictToDepartureAirport) {
+                $query->where('aircraft.airport_id', $this->flight->dpt_airport_id);
+            }
         }
 
         if ($this->blockBookedAircraft) {

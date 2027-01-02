@@ -117,13 +117,10 @@ class SimBriefController
 
         // No aircraft selected, show selection form
         if (!$aircraft_id) {
-            $subfleet_ids = $flight->accessibleSubfleetsFor($user)->pluck('id');
-
             $aircraft = Aircraft::query()
                 ->allowedFor($user, $flight)
                 ->where('state', AircraftState::PARKED)
                 ->where('status', AircraftStatus::ACTIVE)
-                ->whereIn('subfleet_id', $subfleet_ids)
                 ->with(['sbaircraft', 'sbairframes'])
                 ->orderBy('icao')
                 ->orderBy('registration')

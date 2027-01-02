@@ -149,6 +149,13 @@ it('counts a soft-deleted flight as using its group, because the database does',
     expect($group->isInUse())->toBeTrue();
 });
 
+it('does not count an unsaved group as in use', function (): void {
+    // Its group_id is null, like that of every assignment of a subfleet.
+    Flight::factory()->create()->subfleets()->attach(Subfleet::factory()->create());
+
+    expect(new FleetGroup()->isInUse())->toBeFalse();
+});
+
 it('removes the contents of a deleted group', function (): void {
     $group = FleetGroup::factory()->create();
     $group->subfleets()->attach(Subfleet::factory()->create());

@@ -13,6 +13,7 @@ use App\Features\AircraftHolds\Actions\ReleaseAircraft;
 use App\Features\AircraftHolds\Exceptions\AircraftAlreadyHeld;
 use App\Features\Bids\Actions\PlaceBid;
 use App\Features\Bids\Queries\EligibleAircraft;
+use App\Features\Fleet\Queries\FleetResolver;
 use App\Features\Tour\Models\UserTour;
 use App\Features\Tour\TourService;
 use App\Http\Resources\SubfleetResource;
@@ -68,17 +69,7 @@ class BidService extends Service
 
         if ($bid->flight !== null) {
             if ($bid->aircraft !== null) {
-                // Bid is for a specific aircraft — show only that aircraft's subfleet
-                $bid->flight->setRelation(
-                    'subfleets',
-                    $bid->flight->subfleets()
-                        ->where('subfleets.id', $bid->aircraft->subfleet_id)
-                        ->with([
-                            'fares',
-                            'aircraft' => fn (Relation $q) => $q->where('id', $bid->aircraft_id),
-                        ])
-                        ->get(),
-                );
+                $bid->flight->setRelation('subfleets', $this->bookedSubfleet($bid->flight, $bid->aircraft));
             } else {
                 $bid->flight->setRelation(
                     'subfleets',
@@ -91,6 +82,32 @@ class BidService extends Service
         }
 
         return $bid;
+    }
+
+    /**
+     * The booked aircraft's subfleet, holding only that aircraft. Empty when the
+     * flight's or its bundle's list does not show it, or when neither has one.
+     *
+     * @return EloquentCollection<int, Subfleet>
+     */
+    private function bookedSubfleet(Flight $flight, Aircraft $aircraft): EloquentCollection
+    {
+        $shown = app(FleetResolver::class)->forFlight($flight)->shownSubfleetIds();
+
+        $subfleets = Subfleet::query()
+            ->whereKey(array_intersect($shown, [$aircraft->subfleet_id]))
+            ->with([
+                'fares',
+                'aircraft' => fn (Relation $q) => $q->where('id', $aircraft->id),
+            ])
+            ->get();
+
+        // The API has always sent this pivot here. No such row exists when the
+        // subfleet comes from a group, an aircraft or the bundle; the pairing does.
+        return $subfleets->each(fn (Subfleet $subfleet) => $subfleet->setRelation('pivot', $flight->subfleets()->newExistingPivot([
+            'flight_id'   => $flight->id,
+            'subfleet_id' => $subfleet->id,
+        ])));
     }
 
     /**

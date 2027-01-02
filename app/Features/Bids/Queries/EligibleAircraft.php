@@ -12,8 +12,8 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * Aircraft a pilot may bid with on a flight: parked, active, in a subfleet the
- * pilot may fly on that flight, and not held for another pilot.
+ * Aircraft a pilot may bid with on a flight: parked, active, accepted by the
+ * flight, in a subfleet the pilot may fly, and not held for another pilot.
  */
 final class EligibleAircraft
 {
@@ -22,13 +22,10 @@ final class EligibleAircraft
      */
     public function for(Flight $flight, User $user, ?int $subfleetId = null): Builder
     {
-        $subfleetIds = $flight->accessibleSubfleetsFor($user)->pluck('id');
-
         return Aircraft::query()
             ->allowedFor($user, $flight)
             ->where('state', AircraftState::PARKED)
             ->where('status', AircraftStatus::ACTIVE)
-            ->whereIn('subfleet_id', $subfleetIds)
             ->when($subfleetId !== null, fn (Builder $query): Builder => $query->where('subfleet_id', $subfleetId))
             ->with(['airport', 'subfleet'])
             ->orderBy('icao')

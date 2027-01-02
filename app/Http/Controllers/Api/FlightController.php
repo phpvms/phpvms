@@ -273,10 +273,6 @@ class FlightController extends Controller
             ->allowedFor($user, $flight)
             ->where('state', AircraftState::PARKED)
             ->where('status', AircraftStatus::ACTIVE)
-            ->when(
-                $flight->subfleets()->exists(),
-                fn (Builder $q) => $q->whereIn('subfleet_id', $flight->subfleets()->pluck('subfleets.id')),
-            )
             ->withCount([
                 'bid',
                 'simbriefs' => fn (Builder $q) => $q->whereNull('pirep_id'),

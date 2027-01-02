@@ -335,7 +335,8 @@ class Aircraft extends Model
 
     /**
      * Restrict to aircraft the given user is allowed to operate. Optionally
-     * scope to a flight context to apply departure-airport restriction.
+     * scope to a flight, which limits them to what it accepts and applies the
+     * departure-airport restriction.
      * See SubfleetAccessPolicy.
      */
     #[Scope]

@@ -71,7 +71,7 @@ class FleetGroup extends Model
      */
     public function isInUse(): bool
     {
-        return FleetAssignment::query()->where('group_id', $this->id)->exists();
+        return $this->exists && FleetAssignment::query()->where('group_id', $this->id)->exists();
     }
 
     /**

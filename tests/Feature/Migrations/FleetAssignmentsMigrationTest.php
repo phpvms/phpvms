@@ -164,8 +164,18 @@ it('indexes every allowed pair and every target', function (): void {
 it('has the database refuse a malformed row', function (Closure $row): void {
     DB::table('fleet_assignments')->insert($row());
 })->with([
-    'no owner'               => [fn (): array => ['subfleet_id' => Subfleet::factory()->create()->id]],
-    'no target'              => [fn (): array => ['flight_id' => Flight::factory()->create()->id]],
+    'no owner'   => [fn (): array => ['subfleet_id' => Subfleet::factory()->create()->id]],
+    'two owners' => [fn (): array => [
+        'flight_id'   => Flight::factory()->create()->id,
+        'bundle_id'   => FlightBundle::factory()->create()->id,
+        'subfleet_id' => Subfleet::factory()->create()->id,
+    ]],
+    'no target'   => [fn (): array => ['flight_id' => Flight::factory()->create()->id]],
+    'two targets' => [fn (): array => [
+        'flight_id'   => Flight::factory()->create()->id,
+        'subfleet_id' => Subfleet::factory()->create()->id,
+        'aircraft_id' => Aircraft::factory()->create()->id,
+    ]],
     'a group inside a group' => [fn (): array => [
         'owner_group_id' => FleetGroup::factory()->create()->id,
         'group_id'       => FleetGroup::factory()->create()->id,

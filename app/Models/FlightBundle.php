@@ -99,7 +99,7 @@ class FlightBundle extends Model
 
     /**
      * Default subfleets for this bundle's flights, without those of its groups.
-     * A flight inherits these only when it has no subfleets of its own — see
+     * A flight inherits these only when its own list has no live entry — see
      * Flight::accessibleSubfleetsFor().
      *
      * @return BelongsToMany<Subfleet, $this>

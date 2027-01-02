@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Casts\DistanceCast;
 use App\Contracts\Model;
 use App\Enums\FlightType;
+use App\Features\Fleet\Queries\FleetResolver;
 use App\Observers\FlightObserver;
 use App\Support\Days;
 use App\Traits\HasAirportCodes;
@@ -26,10 +27,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Database\Eloquent\SoftDeletes;
-use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection as SupportCollection;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Kyslik\ColumnSortable\Sortable;
 use LogicException;
@@ -624,12 +623,21 @@ class Flight extends Model
      * Ordering rule: eligibility first, access second. Which rung applies is
      * decided by configuration alone, before any user filtering:
      *
-     *   1. the flight's own subfleets, if it has any LIVE ones;
-     *   2. otherwise its bundle's subfleets, if any are LIVE;
+     *   1. the flight's own list, if it has any LIVE entry;
+     *   2. otherwise its bundle's list, if it has any LIVE entry;
      *   3. otherwise the fallback — airline subfleets when
      *      `operations.only_company_aircraft` is on, all subfleets otherwise.
      *
-     * The rungs replace, they do not union: a flight with its own pins ignores
+     * A list mixes subfleets, individual aircraft and fleet groups, and its
+     * entries add up. An entry is live while it is not soft-deleted; an
+     * aircraft also needs a live subfleet, and a group a live member. Status
+     * and state do not matter: a flight whose only aircraft is in maintenance
+     * stays closed instead of opening to the rest of the fleet.
+     *
+     * A subfleet shown only for some of its aircraft has just those in its
+     * `aircraft`, when that relation is in `$with`.
+     *
+     * The rungs replace, they do not union: a flight with its own list ignores
      * its bundle entirely. The winning rung is then narrowed by access, and a
      * rung narrowed to nothing stays empty — it does not drop to a lower rung.
      * Filtering by access first would let a restricted flight fall through and
@@ -641,7 +649,7 @@ class Flight extends Model
      * RecomputeBundleVisibility is queued, nothing observes a flight moving
      * between bundles, and mass updates bypass observers — so a flight can be
      * visible while its bundle is disabled. In that window this choice still
-     * shows the bundle's configured subfleets, which is a narrowing; consulting
+     * shows what the bundle's list accepts, which is a narrowing; consulting
      * the bundle's state instead would WIDEN those flights to the whole fleet,
      * which is the dangerous direction. Assignments must also survive for
      * restore, and rung 1 likewise ignores the flight's own enabled state.
@@ -674,97 +682,30 @@ class Flight extends Model
     }
 
     /**
-     * Resolve the flight's configured subfleet rung without applying a pilot's
-     * aircraft qualification policy. Dispatch uses this to retain disabled
+     * Resolve the flight's configured rung, as described on
+     * accessibleSubfleetsFor(), without applying a pilot's aircraft
+     * qualification policy. Dispatch uses this to retain disabled
      * zero-result subfleets while the picker evaluates eligibility separately.
      *
      * @param  array<array-key, string|Closure> $with relations to eager load, as for `with()`
      * @return Collection<int, Subfleet>
+     *
+     * @throws LogicException when the model was hydrated without `bundle_id`
      */
     public function configuredSubfleets(array $with = []): Collection
     {
-        // A partially-hydrated model (Flight::select('id')->first()) leaves
-        // bundle_id null, which makes rung 2 vacuously false and silently
-        // WIDENS the result to the whole fleet. Fail loudly instead.
-        if (!array_key_exists('bundle_id', $this->attributes)) {
-            throw new LogicException(
-                'accessibleSubfleetsFor() requires bundle_id; this Flight was hydrated without it.'
-            );
+        $acceptance = app(FleetResolver::class)->forFlight($this);
+
+        $subfleets = $acceptance->constrainSubfleets(Subfleet::query()->with($with))->get();
+
+        // After the load, so it holds however the caller asked for `aircraft`.
+        foreach ($subfleets as $subfleet) {
+            if ($subfleet->relationLoaded('aircraft') && $acceptance->isPartial($subfleet->id)) {
+                $subfleet->setRelation('aircraft', $subfleet->aircraft->filter($acceptance->accepts(...))->values());
+            }
         }
 
-        // "Live" means the referenced subfleet is not soft-deleted. The join
-        // onto `subfleets` is what enforces it, and it matters: soft-deleting a
-        // subfleet leaves its pivot rows in place (nothing detaches them — see
-        // SubfleetObserver) while the outer SoftDeletes scope hides it from the
-        // result. Counting those dead rows as configuration would suppress the
-        // rung below and leave the flight resolving to nothing for every pilot.
-        //
-        // Flights, bundles and groups share the table and leave each other's
-        // owner column null, and `where()` turns a null value into `is null`.
-        // The whereNotNull() keeps a flight without a bundle, or one not saved
-        // yet, from matching every row of the other kinds.
-        $hasLivePins = function (QueryBuilder $sub): void {
-            $sub->select(DB::raw(1))
-                ->from('fleet_assignments')
-                ->join('subfleets as pinned_subfleets', 'pinned_subfleets.id', '=', 'fleet_assignments.subfleet_id')
-                ->whereNull('pinned_subfleets.deleted_at')
-                ->whereNotNull('fleet_assignments.flight_id')
-                ->where('fleet_assignments.flight_id', $this->id);
-        };
-
-        $hasLiveBundleDefaults = function (QueryBuilder $sub): void {
-            $sub->select(DB::raw(1))
-                ->from('fleet_assignments')
-                ->join('subfleets as bundled_subfleets', 'bundled_subfleets.id', '=', 'fleet_assignments.subfleet_id')
-                ->whereNull('bundled_subfleets.deleted_at')
-                ->whereNotNull('fleet_assignments.bundle_id')
-                ->where('fleet_assignments.bundle_id', $this->bundle_id);
-        };
-
-        // Nested rather than three flat OR branches so each "is this rung
-        // configured?" gate is written — and planned — exactly once, and so the
-        // shape mirrors the cascade it implements.
-        return Subfleet::query()
-            ->with($with)
-            ->where(function (Builder $query) use ($hasLivePins, $hasLiveBundleDefaults): void {
-                // Rung 1 — this flight's own pins. No liveness join needed here:
-                // the correlation to `subfleets.id` already rides the outer
-                // SoftDeletes scope. That holds because this method builds the
-                // query itself; copying this closure somewhere that uses
-                // withTrashed() would need the join back.
-                $query->whereExists(function (QueryBuilder $sub): void {
-                    $sub->select(DB::raw(1))
-                        ->from('fleet_assignments')
-                        ->whereColumn('fleet_assignments.subfleet_id', 'subfleets.id')
-                        ->whereNotNull('fleet_assignments.flight_id')
-                        ->where('fleet_assignments.flight_id', $this->id);
-                });
-
-                $query->orWhere(function (Builder $unpinned) use ($hasLivePins, $hasLiveBundleDefaults): void {
-                    $unpinned->whereNotExists($hasLivePins)
-                        ->where(function (Builder $inner) use ($hasLiveBundleDefaults): void {
-                            // Rung 2 — the bundle's defaults.
-                            $inner->whereExists(function (QueryBuilder $sub): void {
-                                $sub->select(DB::raw(1))
-                                    ->from('fleet_assignments')
-                                    ->whereColumn('fleet_assignments.subfleet_id', 'subfleets.id')
-                                    ->whereNotNull('fleet_assignments.bundle_id')
-                                    ->where('fleet_assignments.bundle_id', $this->bundle_id);
-                            });
-
-                            // Rung 3 — fallback, when the bundle configures
-                            // nothing live either.
-                            $inner->orWhere(function (Builder $fallback) use ($hasLiveBundleDefaults): void {
-                                $fallback->whereNotExists($hasLiveBundleDefaults);
-
-                                if (setting('operations.only_company_aircraft', false)) {
-                                    $fallback->where('subfleets.airline_id', $this->airline_id);
-                                }
-                            });
-                        });
-                });
-            })
-            ->get();
+        return $subfleets;
     }
 
     public function user(): BelongsTo
