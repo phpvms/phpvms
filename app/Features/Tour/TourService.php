@@ -15,6 +15,7 @@ use App\Features\AircraftHolds\Actions\HoldAircraft;
 use App\Features\AircraftHolds\Actions\ReleaseAircraft;
 use App\Features\AircraftHolds\Actions\RenewAircraftHold;
 use App\Features\AircraftHolds\Exceptions\AircraftAlreadyHeld;
+use App\Features\Fleet\Queries\FleetResolver;
 use App\Features\Tour\Enums\TourStatus;
 use App\Features\Tour\Events\TourCancelled;
 use App\Features\Tour\Events\TourCompleted;
@@ -49,6 +50,7 @@ class TourService extends Service
         private readonly HoldAircraft $holdAircraft,
         private readonly RenewAircraftHold $renewHold,
         private readonly ReleaseAircraft $releaseAircraft,
+        private readonly FleetResolver $fleets,
     ) {}
 
     /**
@@ -63,7 +65,7 @@ class TourService extends Service
      * their own.
      *
      * @throws BidExistsForAircraft when the aircraft is held for another pilot
-     * @throws ValidationException
+     * @throws ValidationException  when the tour or the aircraft cannot be used
      */
     public function start(Flight $anyLeg, User $user, ?Aircraft $aircraft = null): Bid
     {
@@ -130,9 +132,9 @@ class TourService extends Service
                 }
             }
 
-            // Leg 1 runs the full gauntlet; legs 2..N cannot be checked at all
-            // at this point (they depart elsewhere, and the aircraft is not
-            // PARKED there), so they are inserted unchecked on purpose.
+            // Leg 1 runs the full gauntlet. Of legs 2..N only the fleet list can
+            // be checked, as they depart elsewhere and the aircraft is not
+            // PARKED there.
             $this->bidSvc->assertFlightMayBeBid($lockedFirstLeg, $lockedUser);
 
             if (!(bool) setting('bids.allow_multiple_bids', false)
@@ -153,6 +155,13 @@ class TourService extends Service
 
             if ($lockedAircraft instanceof Aircraft) {
                 $this->bidSvc->assertAircraftMayBeBid($lockedFirstLeg, $lockedUser, $lockedAircraft);
+                $this->assertLegsAccept(
+                    $legs->keyBy('route_leg'),
+                    $lockedAircraft,
+                    (bool) setting('operations.block_aircraft', false)
+                        ? 'tours.errors.aircraft_not_on_leg'
+                        : 'tours.errors.aircraft_not_on_leg_start',
+                );
             }
 
             $tour = UserTour::query()->create([
@@ -327,10 +336,13 @@ class TourService extends Service
      * hold lapsed, and by the admin reassign.
      *
      * @throws BidExistsForAircraft when the aircraft is held for another pilot
+     * @throws ValidationException  when a leg still to fly does not accept it
      */
     public function reassignAircraft(UserTour $tour, Aircraft $aircraft): void
     {
         DB::transaction(function () use ($tour, $aircraft): void {
+            $this->assertLegsAccept($this->legsToFly($tour), $aircraft, 'tours.errors.aircraft_not_on_leg');
+
             $previous = $tour->aircraft;
 
             $this->holdForRun($aircraft, $tour, $tour->user);
@@ -556,6 +568,51 @@ class TourService extends Service
                 default               => null,
             };
         });
+    }
+
+    /**
+     * The flights of the legs not filed yet, by leg number. A deleted flight
+     * keeps its list, as it does when its PIREP is filed.
+     *
+     * @return Collection<int, Flight>
+     */
+    private function legsToFly(UserTour $tour): Collection
+    {
+        $numbers = collect($tour->legs)
+            ->filter(fn (array $leg): bool => ($leg['pirep_id'] ?? null) === null)
+            ->mapWithKeys(fn (array $leg, int $index): array => [$leg['flight_id'] => (int) ($leg['route_leg'] ?? $index + 1)]);
+
+        return Flight::withTrashed()
+            ->findMany($numbers->keys())
+            ->keyBy(fn (Flight $flight): int => $numbers[$flight->id])
+            ->sortKeys();
+    }
+
+    /**
+     * With `operations.restrict_aircraft_to_flight` on, a PIREP accepts whatever
+     * aircraft the pilot's bid on its flight holds. So the run may only hold an
+     * aircraft that every leg still to fly accepts.
+     *
+     * @param Collection<int, Flight> $legs    by leg number
+     * @param string                  $message what to say of the first leg that does not
+     *
+     * @throws ValidationException
+     */
+    private function assertLegsAccept(Collection $legs, Aircraft $aircraft, string $message): void
+    {
+        if (!(bool) setting('operations.restrict_aircraft_to_flight', false)) {
+            return;
+        }
+
+        $accepted = $this->fleets->forFlights($legs);
+
+        foreach ($legs as $number => $leg) {
+            if (!$accepted[(string) $leg->id]->accepts($aircraft)) {
+                throw ValidationException::withMessages([
+                    'aircraftId' => __($message, ['leg' => $number, 'aircraft' => $aircraft->registration]),
+                ]);
+            }
+        }
     }
 
     /**
