@@ -5226,6 +5226,11 @@ html[data-density="comfortable"] .tbl tbody td {
   padding-block: calc(var(--section-pad) * 1.25);
 }
 
+/* A narrow sidebar section: a 20rem switch column would squeeze the label and hint. */
+.news-publishing .fi-fo-field-has-inline-label:has(.fi-toggle) {
+  @apply sm:grid-cols-[minmax(0,1fr)_auto];
+}
+
 /* Vendor spans the control over two of three columns; here it is the second
  * of two, bounded and pushed right. */
 :is(.settings-page, .fi-aside) .fi-fo-field-has-inline-label .fi-fo-field-content-col,

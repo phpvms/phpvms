@@ -71,6 +71,7 @@ class NewsForm
 
                 Section::make(__('filament.news_publishing'))
                     ->columnSpan(['lg' => 1])
+                    ->extraAttributes(['class' => 'news-publishing'])
                     ->schema([
                         Radio::make('status')
                             ->label(__('filament.news_status'))
@@ -111,7 +112,7 @@ class NewsForm
 
                         Toggle::make('public')
                             ->label(__('filament.news_public'))
-                            ->helperText(__('filament.news_public_helper'))
+                            ->belowLabel(__('filament.news_public_helper'))
                             ->inlineLabel()
                             ->default(false)
                             ->onColor('success')
@@ -121,7 +122,7 @@ class NewsForm
 
                         Toggle::make('send_notifications')
                             ->label(__('filament.news_send_notifications'))
-                            ->helperText(__('filament.news_notify_helper'))
+                            ->belowLabel(__('filament.news_notify_helper'))
                             ->columnSpanFull()
                             ->inlineLabel()
                             ->default(false)
