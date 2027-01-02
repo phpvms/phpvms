@@ -16,6 +16,7 @@ use App\Events\UserStateChanged;
 use App\Events\UserStatsChanged;
 use App\Features\Email\Actions\NotifyAdmins;
 use App\Features\Email\Actions\NotifyUsers;
+use App\Features\Tour\Events\TourCompleted;
 use App\Models\News;
 use App\Models\User;
 use App\Notifications\Messages;
@@ -116,7 +117,9 @@ class NotificationsSubscriber
         /*
          * Broadcast notifications
          */
-        Notification::send([app(StaffBroadcast::class)], new Messages\Broadcast\UserRegistered($user));
+        if (setting('notifications.discord_user_registered', true)) {
+            Notification::send([app(StaffBroadcast::class)], new Messages\Broadcast\UserRegistered($user));
+        }
     }
 
     /**
@@ -248,7 +251,7 @@ class NotificationsSubscriber
      */
     private function broadcastNews(News $news): void
     {
-        if ($news->public) {
+        if ($news->public && setting('notifications.discord_news', true)) {
             Notification::send([app(PublicBroadcast::class)], new Messages\Broadcast\NewsAdded($news));
         }
     }
@@ -263,6 +266,16 @@ class NotificationsSubscriber
          */
         if (setting('notifications.discord_award_awarded', true)) {
             Notification::send([app(PublicBroadcast::class)], new Messages\Broadcast\AwardAwarded($event->userAward));
+        }
+    }
+
+    /**
+     * Announce a completed tour, unless its pilot has been deleted since
+     */
+    public function handleTourCompleted(TourCompleted $event): void
+    {
+        if (setting('notifications.discord_tour_completed', true) && $event->tour->user instanceof User) {
+            Notification::send([app(PublicBroadcast::class)], new Messages\Broadcast\TourCompleted($event->tour));
         }
     }
 

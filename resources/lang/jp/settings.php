@@ -412,7 +412,7 @@ return [
         ],
         'discord_color_success' => [
             'label'       => 'Discordの色(成功)',
-            'description' => 'PIREPの提出、アワード、ランク変更、ニュース、新規ユーザーのメッセージ',
+            'description' => 'PIREPの提出、アワード、ランク変更、ツアー完了、ニュース、新規ユーザーのメッセージ',
         ],
         'discord_color_warning' => [
             'label'       => 'Discordの色(進行中)',
@@ -457,6 +457,18 @@ return [
         'discord_pirep_filed' => [
             'label'       => 'DiscordのPIREP提出メッセージ(公開)',
             'description' => 'PIREPが提出されたときにDiscordに通知します',
+        ],
+        'discord_tour_completed' => [
+            'label'       => 'Discordのツアー完了通知(公開)',
+            'description' => 'パイロットがツアーを完了したときにDiscordに通知します',
+        ],
+        'discord_news' => [
+            'label'       => 'Discordのニュース通知(公開)',
+            'description' => '公開ニュースが告知されたときにDiscordに通知します',
+        ],
+        'discord_user_registered' => [
+            'label'       => 'Discordの新規ユーザー通知(非公開)',
+            'description' => '新規ユーザーが登録してメールアドレスを確認したときに、スタッフ用チャンネルに通知します',
         ],
     ],
     'fares' => [

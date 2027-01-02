@@ -15,6 +15,7 @@ return [
             'flight_time'  => 'Uçuş Süresi',
             'distance'     => 'Mesafe',
             'landing_rate' => 'İniş Hızı',
+            'legs'         => 'Etaplar',
         ],
 
         'pirep_filed'        => ':ident uçuş raporu gönderildi',
@@ -33,14 +34,16 @@ return [
             'reason_crashed'     => ':airport yakınında düştü',
             'reason_operational' => 'Operasyonel',
         ],
-        'flight_by'        => ':mention uçuşu',
-        'award_received'   => ':award ödülünü aldı',
-        'awarded_to'       => 'Ödül sahibi: :mention',
-        'rank_changed'     => 'Rütbe değişti: :rank',
-        'rank_changed_for' => ':mention için rütbe değişti',
-        'news'             => 'Haber: :subject',
-        'read_more'        => 'Devamını oku',
-        'user_registered'  => 'Yeni Kullanıcı Kaydoldu: :ident',
+        'flight_by'         => ':mention uçuşu',
+        'award_received'    => ':award ödülünü aldı',
+        'awarded_to'        => 'Ödül sahibi: :mention',
+        'rank_changed'      => 'Rütbe değişti: :rank',
+        'rank_changed_for'  => ':mention için rütbe değişti',
+        'news'              => 'Haber: :subject',
+        'read_more'         => 'Devamını oku',
+        'user_registered'   => 'Yeni Kullanıcı Kaydoldu: :ident',
+        'tour_completed'    => ':tour turunu tamamladı',
+        'tour_completed_by' => 'Uçan: :mention',
 
         /*
          * Verbs completing "Flight <ident> ...", keyed by PirepPhase value.

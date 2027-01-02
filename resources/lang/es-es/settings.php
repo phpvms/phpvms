@@ -412,7 +412,7 @@ return [
         ],
         'discord_color_success' => [
             'label'       => 'Color de Discord: éxito',
-            'description' => 'Mensajes de PIREPs enviados, premios, cambios de rango, noticias y nuevos usuarios',
+            'description' => 'Mensajes de PIREPs enviados, premios, cambios de rango, tours completados, noticias y nuevos usuarios',
         ],
         'discord_color_warning' => [
             'label'       => 'Color de Discord: en curso',
@@ -457,6 +457,18 @@ return [
         'discord_pirep_filed' => [
             'label'       => 'Mensaje de PIREP enviado en Discord (público)',
             'description' => 'Enviar una notificación de Discord cuando se envía un PIREP',
+        ],
+        'discord_tour_completed' => [
+            'label'       => 'Tour completado en Discord (público)',
+            'description' => 'Enviar una notificación de Discord cuando un piloto completa un tour',
+        ],
+        'discord_news' => [
+            'label'       => 'Noticias en Discord (público)',
+            'description' => 'Enviar una notificación de Discord cuando se anuncia una noticia pública',
+        ],
+        'discord_user_registered' => [
+            'label'       => 'Nuevo usuario en Discord (privado)',
+            'description' => 'Enviar una notificación de Discord al canal del personal cuando un nuevo usuario se registra y verifica su correo',
         ],
     ],
     'fares' => [

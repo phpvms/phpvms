@@ -15,6 +15,7 @@ return [
             'flight_time'  => '飛行時間',
             'distance'     => '距離',
             'landing_rate' => '着陸率',
+            'legs'         => 'レグ数',
         ],
 
         'pirep_filed'        => 'フライト :ident が提出されました',
@@ -33,14 +34,16 @@ return [
             'reason_crashed'     => ':airport 付近で墜落',
             'reason_operational' => '運航上の理由',
         ],
-        'flight_by'        => ':mention さんのフライト',
-        'award_received'   => '賞 :award を受賞しました',
-        'awarded_to'       => ':mention さんに授与',
-        'rank_changed'     => 'ランクが変わりました :rank',
-        'rank_changed_for' => ':mention さんのランクが変わりました',
-        'news'             => 'ニュース: :subject',
-        'read_more'        => '続きを読む',
-        'user_registered'  => '新規ユーザーが登録しました: :ident',
+        'flight_by'         => ':mention さんのフライト',
+        'award_received'    => '賞 :award を受賞しました',
+        'awarded_to'        => ':mention さんに授与',
+        'rank_changed'      => 'ランクが変わりました :rank',
+        'rank_changed_for'  => ':mention さんのランクが変わりました',
+        'news'              => 'ニュース: :subject',
+        'read_more'         => '続きを読む',
+        'user_registered'   => '新規ユーザーが登録しました: :ident',
+        'tour_completed'    => 'ツアー :tour を完了しました',
+        'tour_completed_by' => ':mention さんが飛行',
 
         /*
          * Verbs completing "Flight <ident> ...", keyed by PirepPhase value.

@@ -15,6 +15,7 @@ return [
             'flight_time'  => 'Tempo de voo',
             'distance'     => 'Distância',
             'landing_rate' => 'Taxa de pouso',
+            'legs'         => 'Etapas',
         ],
 
         'pirep_filed'        => 'Voo :ident enviado',
@@ -33,14 +34,16 @@ return [
             'reason_crashed'     => 'Acidentou-se perto de :airport',
             'reason_operational' => 'Operacional',
         ],
-        'flight_by'        => 'Voo de :mention',
-        'award_received'   => 'Prêmio :award recebido',
-        'awarded_to'       => 'Concedido a :mention',
-        'rank_changed'     => 'Patente alterada :rank',
-        'rank_changed_for' => 'Patente alterada para :mention',
-        'news'             => 'Notícias: :subject',
-        'read_more'        => 'Leia mais',
-        'user_registered'  => 'Novo usuário registrado: :ident',
+        'flight_by'         => 'Voo de :mention',
+        'award_received'    => 'Prêmio :award recebido',
+        'awarded_to'        => 'Concedido a :mention',
+        'rank_changed'      => 'Patente alterada :rank',
+        'rank_changed_for'  => 'Patente alterada para :mention',
+        'news'              => 'Notícias: :subject',
+        'read_more'         => 'Leia mais',
+        'user_registered'   => 'Novo usuário registrado: :ident',
+        'tour_completed'    => 'Tour :tour concluído',
+        'tour_completed_by' => 'Voado por :mention',
 
         /*
          * Verbs completing "Flight <ident> ...", keyed by PirepPhase value.
