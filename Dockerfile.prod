@@ -100,7 +100,8 @@ COPY --chmod=755 ./resources/docker/healthcheck-phpvms /usr/local/bin/healthchec
 
 # Deal with permissions
 RUN usermod -ou $WWWUSER www-data \
-    && groupmod -og $WWWGROUP www-data
+    && groupmod -og $WWWGROUP www-data \
+    && docker-php-serversideup-set-file-permissions --owner $WWWUSER:$WWWGROUP --service frankenphp
 
 RUN mkdir -p /usr/local/etc/php/conf.d && \
     chmod -R 777 /usr/local/etc/php/conf.d
