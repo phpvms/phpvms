@@ -5,6 +5,8 @@ namespace App\Models;
 use App\Casts\DistanceCast;
 use App\Contracts\Model;
 use App\Enums\FlightType;
+use App\Features\Fleet\Data\FleetAcceptance;
+use App\Features\Fleet\Enums\FleetSource;
 use App\Features\Fleet\Queries\FleetResolver;
 use App\Observers\FlightObserver;
 use App\Support\Days;
@@ -658,14 +660,15 @@ class Flight extends Model
      * Use this in single-flight controllers; list endpoints use the
      * `withAccessibleSubfleets` scope which skips the fallback.
      *
-     * @param  array<array-key, string|Closure> $with relations to eager load, as for `with()`
+     * @param  array<array-key, string|Closure> $with       relations to eager load, as for `with()`
+     * @param  FleetAcceptance|null             $acceptance this flight's, when already resolved with others
      * @return Collection<int, Subfleet>
      *
      * @throws LogicException when the model was hydrated without `bundle_id`
      */
-    public function accessibleSubfleetsFor(User $user, array $with = []): Collection
+    public function accessibleSubfleetsFor(User $user, array $with = [], ?FleetAcceptance $acceptance = null): Collection
     {
-        $configured = $this->configuredSubfleets($with);
+        $configured = $this->configuredSubfleets($with, $acceptance);
         if ($configured->isEmpty()) {
             return $configured;
         }
@@ -687,25 +690,47 @@ class Flight extends Model
      * qualification policy. Dispatch uses this to retain disabled
      * zero-result subfleets while the picker evaluates eligibility separately.
      *
-     * @param  array<array-key, string|Closure> $with relations to eager load, as for `with()`
+     * @param  array<array-key, string|Closure> $with       relations to eager load, as for `with()`
+     * @param  FleetAcceptance|null             $acceptance this flight's, when already resolved with others
      * @return Collection<int, Subfleet>
      *
      * @throws LogicException when the model was hydrated without `bundle_id`
      */
-    public function configuredSubfleets(array $with = []): Collection
+    public function configuredSubfleets(array $with = [], ?FleetAcceptance $acceptance = null): Collection
     {
-        $acceptance = app(FleetResolver::class)->forFlight($this);
+        $acceptance ??= app(FleetResolver::class)->forFlight($this);
 
         $subfleets = $acceptance->constrainSubfleets(Subfleet::query()->with($with))->get();
 
         // After the load, so it holds however the caller asked for `aircraft`.
         foreach ($subfleets as $subfleet) {
-            if ($subfleet->relationLoaded('aircraft') && $acceptance->isPartial($subfleet->id)) {
-                $subfleet->setRelation('aircraft', $subfleet->aircraft->filter($acceptance->accepts(...))->values());
+            if ($subfleet->relationLoaded('aircraft')) {
+                $subfleet->setRelation('aircraft', $acceptance->aircraftOf($subfleet));
             }
         }
 
         return $subfleets;
+    }
+
+    /**
+     * Give subfleets shown for this flight the pivot the API has always sent
+     * with them. No such row exists when the subfleet is not on the flight's own
+     * list; the pairing does. First among the relations, where a query on
+     * subfleets() puts it, because the response keeps their order.
+     *
+     * @param  Collection<int, Subfleet> $subfleets this flight's own instances
+     * @return Collection<int, Subfleet>
+     */
+    public function pairSubfleets(Collection $subfleets): Collection
+    {
+        $relation = $this->subfleets();
+
+        return $subfleets->each(fn (Subfleet $subfleet): Subfleet => $subfleet->setRelations([
+            'pivot' => $relation->newExistingPivot([
+                'flight_id'   => $this->id,
+                'subfleet_id' => $subfleet->id,
+            ]),
+        ] + $subfleet->getRelations()));
     }
 
     public function user(): BelongsTo
@@ -911,178 +936,121 @@ class Flight extends Model
      * `$flight->subfleets`, so consumers keep reading the relation they always
      * read.
      *
-     * Implements rungs 1 and 2 only — the flight's own live pins, else its
-     * bundle's defaults. Rung 3, the fallback to the airline's or the entire
-     * fleet, is deliberately omitted: it is unbounded, and a list page would
-     * materialise it once per flight. A flight that reaches rung 3 shows nothing
-     * here and resolves properly on its own page.
+     * Implements rungs 1 and 2 only — the flight's own list, else its bundle's.
+     * Rung 3, the fallback to the airline's or the entire fleet, is deliberately
+     * omitted: it is unbounded, and a list page would materialise it once per
+     * flight. A flight that reaches rung 3 shows nothing here and resolves
+     * properly on its own page.
      *
      * Rung 2 is also capped, at `phpvms.subfleets.inherited_list_limit` per
-     * bundle, ordered by id so the same N come back every request. The inherited
-     * set here can therefore be a subset of what `accessibleSubfleetsFor`
-     * returns for the same flight. A list row is a summary; the flight page is
-     * the authority. A bundle the cap actually trims logs one debug line per
-     * request — the trimmed rows are the highest ids, so what disappears is
-     * whatever an admin most recently added.
-     *
-     * Which rung applies is decided by configuration BEFORE access filtering.
-     * The has-pins probe deliberately skips `allowedFor`, so a flight whose pins
-     * the user cannot fly resolves to nothing rather than sliding onto its
-     * bundle and offering aircraft the flight never listed.
+     * bundle, lowest ids first, so the same N come back every request. The
+     * inherited set here can therefore be a subset of what
+     * `accessibleSubfleetsFor` returns for the same flight. A list row is a
+     * summary; the flight page is the authority. A bundle the cap actually trims
+     * logs one debug line per request — the trimmed rows are the highest ids, so
+     * what disappears is whatever an admin most recently added.
      *
      * No flight context is passed to the aircraft scope here — airport
      * restriction is a per-flight concern handled by single-flight callers via
      * `Aircraft::allowedFor($user, $flight)`. Rank, type-rating, and bid-block
      * constraints still apply.
      *
-     * `fares` is eager-loaded because callers commonly run the result through
+     * `fares` is loaded because callers commonly run the result through
      * `FareService::getReconciledFaresForFlight()`, which reads
-     * `$subfleet->fares`. Without that load, lazy-loading kicks in and trips
-     * `preventLazyLoading()` in non-prod environments.
+     * `$subfleet->fares`.
      */
     #[Scope]
     protected function withAccessibleSubfleets(Builder $query, User $user): Builder
     {
-        $nested = [
-            'aircraft' => fn (Relation $aq) => $aq->allowedFor($user),
+        return $query
+            ->without('subfleets')
+            ->afterQuery(function (SupportCollection $results) use ($user): SupportCollection {
+                // pluck() passes its values here too, and a scope applied twice
+                // passes flights the first pass has already resolved.
+                $this->loadListedSubfleets($results->filter(
+                    fn (mixed $row): bool => $row instanceof self && !$row->relationLoaded('subfleets')
+                ), $user);
+
+                return $results;
+            });
+    }
+
+    /**
+     * @param SupportCollection<int, self> $flights
+     */
+    private function loadListedSubfleets(SupportCollection $flights, User $user): void
+    {
+        if ($flights->isEmpty()) {
+            return;
+        }
+
+        // Without both columns the list that applies is unknown, so the flight
+        // shows nothing.
+        $accepted = app(FleetResolver::class)->forFlights($flights->filter(
+            fn (self $flight): bool => $flight->getKey() !== null && array_key_exists('bundle_id', $flight->getAttributes())
+        ));
+
+        $allowed = Subfleet::query()
+            ->allowedFor($user)
+            ->whereKey(collect($accepted)->flatMap(fn (FleetAcceptance $acceptance): array => $acceptance->shownSubfleetIds())->unique())
+            ->pluck('id')
+            ->all();
+
+        $shown = [];
+        $ofBundles = [];
+
+        foreach ($flights as $flight) {
+            $acceptance = $accepted[(string) $flight->id] ?? null;
+            $ids = fn (): array => array_values(array_intersect($acceptance?->shownSubfleetIds() ?? [], $allowed));
+
+            $shown[(string) $flight->id] = $acceptance?->source === FleetSource::Bundle
+                ? $ofBundles[$flight->bundle_id] ??= $this->capInherited($flight->bundle_id, $ids())
+                : $ids();
+        }
+
+        $with = [
+            'aircraft' => fn (Relation $aircraft) => $aircraft->allowedFor($user),
             'aircraft.bid',
             'fares',
         ];
 
-        // `limit(0)` on the eager load below compiles to `row_num <= 0` and
-        // matches nothing, so an unusable setting would switch rung 2 off
-        // site-wide instead of falling back. A config cache built before this
-        // release has no key at all and `PHPVMS_INHERITED_SUBFLEET_LIMIT=` in
-        // .env reads back as '' — both cast to 0, as does a literal 0. Hence
-        // the named default, and the floor for a negative.
-        $inheritedLimit = max(1, (int) config('phpvms.subfleets.inherited_list_limit', 25) ?: 25);
+        $subfleets = Subfleet::query()
+            ->with($with)
+            ->orderBy('id')
+            ->findMany(collect($shown)->flatten()->unique());
 
-        // Whether the caller already asked for the bundle. The eager load
-        // added below is this scope's own working state and gets dropped
-        // again afterQuery, but only when the caller was not relying on it.
-        $callerLoadsBundle = array_key_exists('bundle', $query->getEagerLoads());
+        foreach ($flights as $flight) {
+            // Flights share these models, so each gets copies of its own.
+            $flight->setRelation('subfleets', $flight->pairSubfleets(
+                $subfleets->only($shown[(string) $flight->id])->values()->map(
+                    fn (Subfleet $subfleet): Subfleet => $subfleet->copyWithAircraft($accepted[(string) $flight->id]->aircraftOf($subfleet))
+                )
+            ));
+        }
+    }
 
-        return $query
-            // Liveness rides the relation's own SoftDeletes scope: a pin left
-            // dangling by a soft-deleted subfleet (nothing detaches the pivot —
-            // see SubfleetObserver) is not configuration and must not suppress
-            // the rung below.
-            ->withExists('subfleets as has_live_pins')
-            ->with([
-                // Publication state is not eligibility, matching
-                // accessibleSubfleetsFor. Without withTrashed a soft-deleted
-                // bundle would resolve to null here and quietly strip its
-                // flights of the subfleets they are still configured with.
-                //
-                // The count is a correlated subselect on the same bundle query
-                // — no extra round trip — and is the only way to tell a bundle
-                // that fits under the cap from one the cap silently trimmed,
-                // since the capped load below can only ever hand back
-                // `$inheritedLimit` rows. It carries the same `allowedFor`
-                // constraint, so it counts what the pilot could have seen, not
-                // what the bundle holds.
-                'bundle' => fn (Relation $bq) => $bq->withTrashed()
-                    ->withCount(['subfleets' => fn (Builder $cq) => $cq->allowedFor($user)]),
-                'bundle.subfleets' => fn (Relation $sq) => $sq->allowedFor($user)
-                    ->with($nested)
-                    ->orderBy('subfleets.id')
-                    ->limit($inheritedLimit),
-                'subfleets' => fn (Relation $sq) => $sq->allowedFor($user)->with($nested),
-            ])
-            ->afterQuery(function (SupportCollection $results) use ($callerLoadsBundle, $inheritedLimit): SupportCollection {
-                // One hydrated Bundle backs every flight pointing at it, so a
-                // page of 100 flights on one over-capped bundle has to report
-                // that bundle once, not 100 times.
-                $seenBundles = [];
+    /**
+     * @param  list<int> $subfleetIds in ascending order
+     * @return list<int>
+     */
+    private function capInherited(int $bundleId, array $subfleetIds): array
+    {
+        // An absent, empty or zero setting means the default, not "show none":
+        // a config cache from before the key existed has no value at all, and
+        // `PHPVMS_INHERITED_SUBFLEET_LIMIT=` in .env reads back as ''.
+        $limit = max(1, (int) config('phpvms.subfleets.inherited_list_limit', 25) ?: 25);
 
-                foreach ($results as $flight) {
-                    // afterQuery also fires for pluck(), whose collection holds
-                    // scalars rather than models. The probe check keeps this
-                    // idempotent: a builder the scope was applied to twice runs
-                    // this twice, and a second pass reading an already-consumed
-                    // probe would take every pinned flight for an inheriting one
-                    // and blank it.
-                    if (!$flight instanceof self) {
-                        continue;
-                    }
+        // The trimmed rows are the highest ids — the subfleet an admin just
+        // added and is now hunting for. Silence makes that look like a
+        // permissions bug.
+        if (count($subfleetIds) > $limit) {
+            Log::debug(
+                'Flight list: bundle '.$bundleId.' has '.count($subfleetIds)
+                .' accessible subfleets, showing the first '.$limit
+                .' (phpvms.subfleets.inherited_list_limit)'
+            );
+        }
 
-                    if (!array_key_exists('has_live_pins', $flight->getAttributes())) {
-                        continue;
-                    }
-
-                    $inherits = !$flight->getAttribute('has_live_pins');
-                    $bundle = $flight->relationLoaded('bundle') ? $flight->getRelation('bundle') : null;
-
-                    // The probe is always this scope's own working state, and
-                    // so is the bundle unless the caller eager-loaded it
-                    // first. FlightResource leans on parent::toArray, which
-                    // serialises every loaded attribute and relation, so
-                    // leaving them on would change the API response shape.
-                    // Unsetting a bundle the caller asked for is worse: with
-                    // preventLazyLoading() on, their next read of it throws.
-                    unset($flight['has_live_pins']);
-
-                    if (!$callerLoadsBundle) {
-                        $flight->unsetRelation('bundle');
-                    }
-
-                    // The count rides the same bundle row and is this scope's
-                    // own working state, so it is stripped for the same reason
-                    // the probe is: a bundle the caller eager-loaded would
-                    // otherwise serialise it. Stripping it also makes a second
-                    // application of this scope read 0 and stay quiet, so the
-                    // once-per-bundle guarantee survives a doubled scope.
-                    if ($bundle !== null && !array_key_exists($bundle->getKey(), $seenBundles)) {
-                        $seenBundles[$bundle->getKey()] = true;
-
-                        $accessible = (int) $bundle->getAttribute('subfleets_count');
-                        unset($bundle['subfleets_count']);
-
-                        // The trimmed rows are the highest ids — the subfleet
-                        // an admin just added and is now hunting for. Silence
-                        // makes that look like a permissions bug.
-                        if ($accessible > $inheritedLimit) {
-                            Log::debug(
-                                'Flight list: bundle '.$bundle->getKey().' has '.$accessible
-                                .' accessible subfleets, showing the first '.$inheritedLimit
-                                .' (phpvms.subfleets.inherited_list_limit)'
-                            );
-                        }
-                    }
-
-                    if (!$inherits) {
-                        continue;
-                    }
-
-                    // Every flight in a bundle shares one hydrated Bundle, so
-                    // handing them its Subfleet and Fare instances verbatim
-                    // would let FareService::getReconciledFaresForFlight() —
-                    // which replaces `$subfleet->fares` and mutates the Fare
-                    // models in place — reconcile one flight's overrides into
-                    // its neighbours on the same page.
-                    $pivots = $flight->subfleets();
-
-                    $flight->setRelation('subfleets', $bundle?->subfleets->map(function (Subfleet $subfleet) use ($flight, $pivots): Subfleet {
-                        $copy = clone $subfleet;
-                        $copy->setRelation('fares', $subfleet->fares->map(fn (Fare $fare): Fare => clone $fare));
-
-                        // These arrive carrying the pivot of the bundle's row,
-                        // which SubfleetResource would serialise — publishing
-                        // bundle ids and dropping the `flight_id` every subfleet
-                        // row on this endpoint has always had. Restate it as the
-                        // pivot the relation being populated describes. No such
-                        // row exists in `fleet_assignments`; the pairing does, and
-                        // that is what a pivot on `$flight->subfleets` means.
-                        $copy->setRelation('pivot', $pivots->newExistingPivot([
-                            'flight_id'   => $flight->getKey(),
-                            'subfleet_id' => $subfleet->getKey(),
-                        ]));
-
-                        return $copy;
-                    }) ?? new Collection());
-                }
-
-                return $results;
-            });
+        return array_slice($subfleetIds, 0, $limit);
     }
 }

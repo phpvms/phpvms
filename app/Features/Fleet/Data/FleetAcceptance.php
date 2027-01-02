@@ -8,6 +8,7 @@ use App\Features\Fleet\Enums\FleetSource;
 use App\Models\Aircraft;
 use App\Models\Subfleet;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 
 /**
  * What a flight or bundle accepts, before any limit on the pilot or on the
@@ -67,6 +68,24 @@ final readonly class FleetAcceptance
 
         return isset($this->aircraft[$aircraft->id])
             || in_array($aircraft->subfleet_id, $this->subfleetIds, true);
+    }
+
+    /**
+     * The subfleet's loaded aircraft that are accepted, in a list of its own.
+     * The fallback returns them all, as the subfleet was chosen without a list.
+     *
+     * @param  int|null                  $bookedId an aircraft to keep although it is not accepted, because a bid holds it
+     * @return Collection<int, Aircraft>
+     */
+    public function aircraftOf(Subfleet $subfleet, ?int $bookedId = null): Collection
+    {
+        if ($this->isOpen() || in_array($subfleet->id, $this->subfleetIds, true)) {
+            return $subfleet->aircraft->values();
+        }
+
+        return $subfleet->aircraft
+            ->filter(fn (Aircraft $aircraft): bool => $aircraft->id === $bookedId || $this->accepts($aircraft))
+            ->values();
     }
 
     /**

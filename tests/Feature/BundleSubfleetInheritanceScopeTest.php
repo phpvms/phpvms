@@ -494,45 +494,6 @@ test('the truncation count never reaches a bundle the caller kept', function ():
     }
 });
 
-test('the per bundle cap orders inside its window function', function (): void {
-    $airline = Airline::factory()->create();
-    $rank = Rank::factory()->create(['name' => 'Line']);
-
-    $bundled = listableSubfleet($airline, 'Bundled', [$rank]);
-
-    $bundle = FlightBundle::factory()->create();
-    $bundle->subfleets()->attach($bundled->id);
-
-    $user = User::factory()->create(['rank_id' => $rank->id, 'airline_id' => $airline->id]);
-    $flight = Flight::factory()->create(['airline_id' => $airline->id, 'bundle_id' => $bundle->id]);
-
-    $seen = [];
-    DB::listen(function (QueryExecuted $query) use (&$seen): void {
-        // Quoting is the driver's business — "x", `x` and [x] all mean x.
-        $seen[] = str_replace(['"', '`', '[', ']'], '', $query->sql);
-    });
-
-    throughScope($flight, $user);
-
-    $windowed = array_values(array_filter(
-        $seen,
-        fn (string $sql): bool => str_contains($sql, 'fleet_assignments') && str_contains($sql, 'row_number()')
-    ));
-
-    // The per-bundle cap compiles the limit down to
-    // `row_number() over (partition by fleet_assignments.bundle_id order by subfleets.id)`.
-    // Drop that inner order and SQLite still hands back insertion order, so the
-    // cap test above keeps passing while MySQL and Postgres become free to
-    // return a different N of the bundle's subfleets every request. The
-    // guarantee is only observable in the SQL, so that is where it is asserted
-    // — and inside the window specifically, because the outer query keeps an
-    // `order by laravel_row` that survives the loss.
-    expect($windowed)->toHaveCount(1)
-        ->and($windowed[0])->toMatch(
-            '/row_number\(\)\s*over\s*\(\s*partition\s+by\s+fleet_assignments\.bundle_id\s+order\s+by\s+subfleets\.id\b/i'
-        );
-});
-
 test('the scope costs a fixed number of queries however many flights and bundles a page spans', function (): void {
     $airline = Airline::factory()->create();
     $rank = Rank::factory()->create(['name' => 'Line']);
@@ -578,16 +539,11 @@ test('the scope costs a fixed number of queries however many flights and bundles
     $small = $count($page(1, 2));
     $large = $count($page(6, 15));
 
-    // Seven statements: the flights (with the has-pins probe folded in), the
-    // bundles, the capped bundle subfleets, their aircraft, those aircraft's
-    // bids, the subfleets' fares, and the flights' own pins. The settings
-    // `Aircraft::allowedFor` reads come from the request's settings instances,
-    // which load each group once, before this point.
-    //
-    // The accessible-subfleet count that drives truncation logging is a
-    // correlated subselect on the bundles statement, not a statement of its
-    // own, so it is inside this number rather than added to it — dropping the
-    // `withCount` and re-running gives 7 as well.
+    // Seven statements: the flights, the lists of those flights and their
+    // bundles, the subfleets the pilot may fly, the subfleets shown, their
+    // aircraft, those aircraft's bids, and the subfleets' fares. Groups would
+    // add one. The settings `Aircraft::allowedFor` reads come from the request's
+    // settings instances, which load each group once, before this point.
     //
     // The constant is the whole point of the scope: it must not move with page
     // size or with how many distinct bundles the page touches.

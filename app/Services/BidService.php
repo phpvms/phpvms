@@ -106,12 +106,62 @@ class BidService extends Service
             ])
             ->get();
 
-        // The API has always sent this pivot here. No such row exists when the
-        // subfleet is not on the flight's own list; the pairing does.
-        return $subfleets->each(fn (Subfleet $subfleet) => $subfleet->setRelation('pivot', $flight->subfleets()->newExistingPivot([
-            'flight_id'   => $flight->id,
-            'subfleet_id' => $subfleet->id,
-        ])));
+        return $flight->pairSubfleets($subfleets);
+    }
+
+    /**
+     * Narrow the listed subfleets of each bid that is for a specific aircraft to
+     * that aircraft's subfleet. The booked aircraft is added when the flight list
+     * left it out, for the same reason and with the same exception as in
+     * bookedSubfleet().
+     *
+     * @param Collection<int, Bid> $bids with their aircraft and listed flight loaded
+     */
+    private function narrowToBookedSubfleet(Collection $bids): void
+    {
+        $locked = $bids->filter(fn (Bid $bid): bool => $bid->flight !== null && $bid->aircraft !== null);
+
+        foreach ($locked as $bid) {
+            $bid->flight->setRelation(
+                'subfleets',
+                $bid->flight->subfleets->where('id', $bid->aircraft->subfleet_id)->values(),
+            );
+        }
+
+        $leftOut = $locked->reject(
+            fn (Bid $bid): bool => $bid->flight->subfleets->first()?->aircraft->contains($bid->aircraft) ?? false
+        );
+        $accepted = app(FleetResolver::class)->forFlights($leftOut->pluck('flight'));
+        $leftOut = $leftOut->reject(fn (Bid $bid): bool => $accepted[$bid->flight->id]->isOpen());
+
+        $subfleets = Subfleet::query()
+            ->with([
+                'aircraft' => fn (Relation $aircraft) => $aircraft->whereKey($leftOut->pluck('aircraft_id')),
+                'aircraft.bid',
+                'fares',
+            ])
+            ->findMany($leftOut->pluck('aircraft.subfleet_id')->unique());
+
+        foreach ($leftOut as $bid) {
+            $subfleet = $subfleets->find($bid->aircraft->subfleet_id);
+
+            if ($subfleet === null) {
+                continue;
+            }
+
+            $booked = $subfleet->aircraft->where('id', $bid->aircraft_id)->values();
+            $listed = $bid->flight->subfleets->first();
+
+            if ($listed !== null) {
+                $listed->setRelation('aircraft', $listed->aircraft->merge($booked)->sortBy('id')->values());
+
+                continue;
+            }
+
+            $bid->flight->setRelation('subfleets', $bid->flight->pairSubfleets(
+                new EloquentCollection([$subfleet->copyWithAircraft($booked)])
+            ));
+        }
     }
 
     /**
@@ -143,8 +193,7 @@ class BidService extends Service
         $loadSubfleets = in_array('subfleets', $relations, true);
 
         if ($loadSubfleets) {
-            // Eager-load filtered subfleets + their fares + aircraft via the
-            // access-policy scope in a single query plan per relation.
+            // The scope also loads the subfleets' fares and aircraft.
             $with['flight'] = fn (Relation $q) => $q->withAccessibleSubfleets($user);
         }
 
@@ -169,22 +218,10 @@ class BidService extends Service
             ->get();
 
         if ($loadSubfleets) {
-            foreach ($bids as $bid) {
-                if ($bid->flight === null) {
-                    continue;
-                }
+            $this->narrowToBookedSubfleet($bids);
 
-                // If the bid is for a specific aircraft, narrow the subfleet list
-                // to that aircraft's subfleet only — preserves the historic UX of
-                // showing only the booked aircraft on the bid card.
-                if ($bid->aircraft !== null) {
-                    $bid->flight->setRelation(
-                        'subfleets',
-                        $bid->flight->subfleets->where('id', $bid->aircraft->subfleet_id)->values(),
-                    );
-                }
-
-                $this->fareSvc->getReconciledFaresForFlight($bid->flight);
+            foreach ($bids->pluck('flight')->filter() as $flight) {
+                $this->fareSvc->getReconciledFaresForFlight($flight);
             }
         }
 

@@ -113,10 +113,17 @@ final class FleetResolver
     {
         // Every owner leaves the other owners' columns null, so a null id must
         // never reach the query.
+        $flightIds = array_unique(array_filter($flightIds));
+        $bundleIds = array_unique(array_filter($bundleIds));
+
+        if ($flightIds === [] && $bundleIds === []) {
+            return collect();
+        }
+
         $entries = $this->entries()
             ->where(fn (Builder $owners): Builder => $owners
-                ->whereIn('fleet_assignments.flight_id', array_unique(array_filter($flightIds)))
-                ->orWhereIn('fleet_assignments.bundle_id', array_unique(array_filter($bundleIds))))
+                ->whereIn('fleet_assignments.flight_id', $flightIds)
+                ->orWhereIn('fleet_assignments.bundle_id', $bundleIds))
             ->get();
 
         $groupIds = $entries->pluck('group_id')->filter()->unique();

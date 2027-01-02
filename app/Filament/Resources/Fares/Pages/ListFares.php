@@ -67,11 +67,16 @@ class ListFares extends ListRecords
 
                     View::make('filament.fares.probe-results')
                         ->viewData(fn (Get $get): array => [
-                            'flight' => filled($get('flight_id'))
-                                ? Flight::with(['subfleets.fares', 'fares', 'airline'])->find($get('flight_id'))
-                                : null,
+                            'flight' => $this->probedFlight($get('flight_id')),
                         ]),
                 ]),
         ];
+    }
+
+    private function probedFlight(?string $id): ?Flight
+    {
+        $flight = filled($id) ? Flight::query()->with(['fares', 'airline'])->whereKey($id)->first() : null;
+
+        return $flight?->setRelation('subfleets', $flight->configuredSubfleets(['fares']));
     }
 }

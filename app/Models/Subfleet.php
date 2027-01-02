@@ -271,6 +271,22 @@ class Subfleet extends Model
     }
 
     /**
+     * A copy to list these aircraft of this subfleet on one flight, whose fares
+     * can be reconciled without changing another flight's. The aircraft are not
+     * copied: SubfleetResource converts each instance once per request.
+     *
+     * @param Collection<int, Aircraft> $aircraft
+     */
+    public function copyWithAircraft(Collection $aircraft): self
+    {
+        $copy = clone $this;
+
+        return $copy
+            ->setRelation('aircraft', $aircraft)
+            ->setRelation('fares', $this->fares->map(fn (Fare $fare): Fare => clone $fare));
+    }
+
+    /**
      * Restrict to subfleets the given user is allowed to operate, based on
      * rank and type-rating settings. See SubfleetAccessPolicy.
      */
