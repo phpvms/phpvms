@@ -220,6 +220,29 @@ it('rejects a manual submission but allows saving a draft', function (): void {
         ->and($draft->refresh()->state)->toBe(PirepState::DRAFT);
 });
 
+it('checks the aircraft of a draft when the API files it', function (): void {
+    $draft = app(SaveManualPirep::class)->create($this->pilot, manualInputOnFlight($this->unlisted), 'save');
+
+    assertNotOnFlight(filePirep($draft));
+
+    $draft->refresh();
+    expect($draft->state)->toBe(PirepState::DRAFT)
+        ->and($draft->aircraft_id)->toBe($this->unlisted->id)
+        ->and($draft->flight_time)->toBe(90);
+
+    $this->flight->subfleets()->attach($this->unlisted->subfleet_id);
+    filePirep($draft)->assertOk();
+
+    expect($draft->refresh()->state)->not->toBe(PirepState::DRAFT);
+});
+
+it('files a draft with any aircraft when the setting is off', function (): void {
+    $draft = app(SaveManualPirep::class)->create($this->pilot, manualInputOnFlight($this->unlisted), 'save');
+    updateSetting('operations.restrict_aircraft_to_flight', false);
+
+    filePirep($draft)->assertOk();
+});
+
 it('accepts an aircraft the pilot already holds a bid with', function (): void {
     Bid::factory()->create([
         'user_id'     => $this->pilot->id,

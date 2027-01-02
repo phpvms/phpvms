@@ -274,15 +274,15 @@ class PirepService extends Service
     }
 
     /**
-     * An update may change the aircraft, the flight or both. Check the pair the
-     * PIREP will have, and only when it differs from the one it has: a list that
-     * changed after prefile must not block the PIREP.
+     * A write may change the aircraft, the flight or both, so check the pair the
+     * PIREP will have. An unchanged pair is skipped, as a list that changed after
+     * prefile must not block the PIREP, unless $evenIfUnchanged.
      *
      * @param array<string, mixed> $attrs
      *
      * @throws AircraftNotOnFlight
      */
-    private function assertAircraftStaysOnFlight(Pirep $pirep, array $attrs): void
+    private function assertAircraftOnFlight(Pirep $pirep, array $attrs, bool $evenIfUnchanged = false): void
     {
         if (!setting('operations.restrict_aircraft_to_flight', false)) {
             return;
@@ -291,7 +291,9 @@ class PirepService extends Service
         $flightId = array_key_exists('flight_id', $attrs) ? $attrs['flight_id'] : $pirep->flight_id;
         $aircraftId = filled($attrs['aircraft_id'] ?? null) ? $attrs['aircraft_id'] : $pirep->aircraft_id;
 
-        if ((string) $flightId === (string) $pirep->flight_id && (string) $aircraftId === (string) $pirep->aircraft_id) {
+        if (!$evenIfUnchanged
+            && (string) $flightId === (string) $pirep->flight_id
+            && (string) $aircraftId === (string) $pirep->aircraft_id) {
             return;
         }
 
@@ -358,7 +360,7 @@ class PirepService extends Service
      */
     private function writeWithAircraftChange(Pirep $pirep, array $attrs, Closure $write): void
     {
-        $this->assertAircraftStaysOnFlight($pirep, $attrs);
+        $this->assertAircraftOnFlight($pirep, $attrs);
 
         $user = $pirep->user;
         $aircraft = filled($attrs['aircraft_id'] ?? null) && (string) $attrs['aircraft_id'] !== (string) $pirep->aircraft_id
@@ -520,7 +522,8 @@ class PirepService extends Service
 
         DB::transaction(function () use ($pirep, $attrs): void {
             // Check again under the lock: another request may have filed it meanwhile
-            $is_already_submitted = in_array($this->lockState($pirep), [
+            $state = $this->lockState($pirep);
+            $is_already_submitted = in_array($state, [
                 PirepState::PENDING,
                 PirepState::ACCEPTED,
                 PirepState::CANCELLED,
@@ -529,6 +532,11 @@ class PirepService extends Service
 
             if ($is_already_submitted) {
                 throw new PirepError($pirep, 'PIREP has already been submitted');
+            }
+
+            // A draft can be saved with any aircraft, so it has not passed the check
+            if ($state === PirepState::DRAFT) {
+                $this->assertAircraftOnFlight($pirep, $attrs, evenIfUnchanged: true);
             }
 
             $this->writeWithAircraftChange($pirep, $attrs, function () use ($pirep, $attrs): void {
