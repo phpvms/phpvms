@@ -67,9 +67,11 @@ class MonthlyFinances extends Notification
         foreach ($this->rows as $row) {
             $line = __('notifications.discord.monthly_finances_line', [
                 'airline' => $row['airline'],
-                'credits' => money($row['credits'], $row['currency'])->format(),
-                'debits'  => money($row['debits'], $row['currency'])->format(),
-                'net'     => money($row['net'], $row['currency'])->format(),
+                // Several currencies share a symbol, so the code is shown too.
+                'currency' => $row['currency'],
+                'credits'  => money($row['credits'], $row['currency'])->format(),
+                'debits'   => money($row['debits'], $row['currency'])->format(),
+                'net'      => money($row['net'], $row['currency'])->format(),
             ])."\n";
 
             // Keep one character free for the ellipsis.

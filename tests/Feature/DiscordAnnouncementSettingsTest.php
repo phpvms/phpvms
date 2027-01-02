@@ -107,6 +107,15 @@ it('names the tour and the pilot who completed it', function (): void {
         ->and(discordEmbedFields($message)['Legs'])->toBe('3');
 });
 
+it('shortens a tour name that does not fit the embed title', function (): void {
+    $tour = UserTour::factory()->completed()->create(['name' => str_repeat('a', 255)]);
+
+    $message = new Broadcast\TourCompleted($tour)->toDiscord(app(PublicBroadcast::class));
+    $message->validate();
+
+    expect(discordEmbed($message)['title'])->toEndWith('…');
+});
+
 it('does not post a tour whose pilot is gone', function (): void {
     Notification::fake();
     $tour = UserTour::factory()->completed()->create();
@@ -185,6 +194,19 @@ it('titles the finance report with the month', function (): void {
     ])->toDiscord(app(StaffBroadcast::class));
 
     expect(discordEmbed($message)['title'])->toContain('February 2026');
+});
+
+it('tells currencies that share a symbol apart', function (): void {
+    $row = ['airline' => 'Alpha', 'credits' => 100, 'debits' => 0, 'net' => 100];
+
+    $message = new MonthlyFinances('2026-02', [
+        [...$row, 'currency' => 'USD'],
+        [...$row, 'currency' => 'CAD'],
+    ])->toDiscord(app(StaffBroadcast::class));
+    $lines = explode("\n", (string) discordEmbed($message)['description']);
+
+    expect($lines[0])->toContain('USD')
+        ->and($lines[1])->toContain('CAD');
 });
 
 it('drops whole lines when the finance report is over the embed limit', function (): void {

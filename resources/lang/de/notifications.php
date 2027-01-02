@@ -45,7 +45,7 @@ return [
         'tour_completed'        => 'Tour :tour abgeschlossen',
         'tour_completed_by'     => 'Geflogen von :mention',
         'monthly_finances'      => 'Finanzen für :month',
-        'monthly_finances_line' => '**:airline**: Einnahmen :credits, Ausgaben :debits, Ergebnis **:net**',
+        'monthly_finances_line' => '**:airline** (:currency): Einnahmen :credits, Ausgaben :debits, Ergebnis **:net**',
 
         /*
          * Verbs completing "Flight <ident> ...", keyed by PirepPhase value.

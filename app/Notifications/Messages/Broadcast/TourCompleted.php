@@ -11,6 +11,7 @@ use App\Notifications\DiscordEmbedColor;
 use Arthurpar06\DiscordNotifier\Embeds\DiscordEmbed;
 use Arthurpar06\DiscordNotifier\Embeds\DiscordEmbedAuthor;
 use Arthurpar06\DiscordNotifier\Messages\DiscordMessage;
+use Illuminate\Support\Str;
 
 /**
  * Tell the public channel that a pilot completed a tour.
@@ -36,7 +37,8 @@ class TourCompleted extends Notification
 
         $embed = DiscordEmbed::make()
             ->color(DiscordEmbedColor::Success->resolve())
-            ->title(__('notifications.discord.tour_completed', ['tour' => $this->tour->name]))
+            // Str::limit appends its ellipsis after trimming, so leave room for it.
+            ->title(Str::limit(__('notifications.discord.tour_completed', ['tour' => $this->tour->name]), DiscordEmbed::MAX_TITLE - 1, '…'))
             ->description($discordId
                 ? __('notifications.discord.tour_completed_by', ['mention' => '<@'.$discordId.'>'])
                 : null)

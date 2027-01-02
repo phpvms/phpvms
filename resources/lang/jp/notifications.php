@@ -45,7 +45,7 @@ return [
         'tour_completed'        => 'ツアー :tour を完了しました',
         'tour_completed_by'     => ':mention さんが飛行',
         'monthly_finances'      => '財務レポート: :month',
-        'monthly_finances_line' => '**:airline**: 収入 :credits、支出 :debits、収支 **:net**',
+        'monthly_finances_line' => '**:airline** (:currency): 収入 :credits、支出 :debits、収支 **:net**',
 
         /*
          * Verbs completing "Flight <ident> ...", keyed by PirepPhase value.
