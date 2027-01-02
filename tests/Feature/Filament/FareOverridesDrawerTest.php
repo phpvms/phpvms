@@ -120,7 +120,16 @@ it('keeps subfleets with the same name and type apart', function (): void {
     faresOf($flight->fresh())->assertTableColumnStateSet('pivot.price', '$100.00 – $300.00', $this->fare);
 });
 
-it('starts from the fare itself when no subfleet of the flight has it', function (): void {
+it('shows what the flight charges for a subfleet without fares', function (): void {
+    $flight = flightWithSubfleets($this->fare, '100');
+    $flight->subfleets()->attach($empty = Subfleet::factory()->create());
+    $this->fares->setForFlight($flight, $this->fare, ['price' => '50%']);
+
+    faresOf($flight->fresh())->assertTableColumnStateSet('pivot.price', '$100.00 – $200.00 → $50.00 – $100.00', $this->fare);
+    expect($this->fares->getAllFares($flight->fresh(), $empty)[0]->price)->toBe(100.0);
+});
+
+it('starts from the fare itself when its only subfleet has no fares', function (): void {
     $flight = Flight::factory()->create();
     $flight->subfleets()->attach(Subfleet::factory()->create());
     $this->fares->setForFlight($flight, $this->fare, ['price' => '+10%']);

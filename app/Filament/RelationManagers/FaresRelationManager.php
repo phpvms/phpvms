@@ -11,7 +11,6 @@ use App\Models\FareOverridePivot;
 use App\Models\Flight;
 use App\Models\Subfleet;
 use App\Support\FareOverride;
-use App\Support\Money;
 use Filafly\Icons\Phosphor\Enums\Phosphor;
 use Filament\Actions\AttachAction;
 use Filament\Actions\BulkActionGroup;
@@ -180,7 +179,7 @@ class FaresRelationManager extends RelationManager
     {
         $unit = $field === 'capacity'
             ? __('filament.fare_override_seats')
-            : Money::currency()->getSymbol();
+            : FareOverrideType::Amount->getLabel();
 
         return Fieldset::make($label)
             ->columns(1)
@@ -199,7 +198,7 @@ class FaresRelationManager extends RelationManager
                         ->hiddenLabel()
                         ->options([
                             FareOverrideType::Amount->value  => $unit,
-                            FareOverrideType::Percent->value => '%',
+                            FareOverrideType::Percent->value => FareOverrideType::Percent->getLabel(),
                         ])
                         ->grouped()
                         ->required()

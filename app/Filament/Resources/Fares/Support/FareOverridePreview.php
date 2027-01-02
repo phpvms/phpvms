@@ -39,11 +39,14 @@ final readonly class FareOverridePreview
         $results = [];
         foreach ($owner->subfleets as $subfleet) {
             $subfleetFare = $subfleet->fares->firstWhere('id', $fare->id);
-            if ($subfleetFare === null) {
+
+            // Pricing uses the flight's own fares for a subfleet that has none,
+            // and leaves out a fare the subfleet's list does not have.
+            if ($subfleetFare === null && $subfleet->fares->isNotEmpty()) {
                 continue;
             }
 
-            $trace = FareTrace::resolve($subfleetFare, $subfleetFare->pivot, $pivot)[$field];
+            $trace = FareTrace::resolve($subfleetFare ?? $fare, $subfleetFare?->pivot, $pivot)[$field];
             $results[] = [
                 'label' => $subfleet->name.' ('.$subfleet->type.')',
                 'old'   => (float) ($trace['subfleet']['value'] ?? $trace['base']),
