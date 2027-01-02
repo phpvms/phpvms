@@ -7,6 +7,8 @@ use App\Features\Addons\Support\AddonAssetLinker;
 use App\Filament\Pages\Maintenance;
 use App\Models\Addon;
 use Database\Seeders\RolesPermissionsSeeder;
+use Filament\Notifications\Livewire\Notifications;
+use Filament\Notifications\NotificationMailbox;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\File;
 use Livewire\Livewire;
@@ -70,4 +72,24 @@ it('offers no storage link repair on managed hosting', function (): void {
         ->assertSee(__('filament.maintenance_clear_cache'))
         ->assertDontSee(__('filament.maintenance_fix_storage_links'))
         ->assertActionHidden('fixStorageLinks');
+});
+
+it('names a moved folder even when a later addon fails', function (): void {
+    File::ensureDirectoryExists($this->work.'/demo/public');
+    Addon::factory()->create(['name' => 'Demo', 'path' => $this->work.'/demo', 'enabled' => true]);
+    // A name with a slash is refused as a link name, after Demo has been linked.
+    Addon::factory()->create(['name' => 'bad/name', 'path' => $this->work.'/demo', 'enabled' => true]);
+    File::ensureDirectoryExists($this->work.'/storage/app/public/ext/demo');
+
+    Livewire::test(Maintenance::class)->callAction('fixStorageLinks');
+
+    app(NotificationMailbox::class)->flush();
+    $notifications = new Notifications();
+    $notifications->mount();
+    $notifications->pullNotifications();
+
+    $notification = $notifications->notifications->first();
+
+    expect($notification->getTitle())->toBe(__('filament.maintenance_storage_links_failed'))
+        ->and($notification->getBody())->toContain($this->work.'/storage/app/demo-old-');
 });

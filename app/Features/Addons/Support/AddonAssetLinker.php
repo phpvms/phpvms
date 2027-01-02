@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Features\Addons\Support;
 
+use Closure;
 use FilesystemIterator;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
@@ -45,9 +46,9 @@ class AddonAssetLinker
      * Symlink {addonPath}/public to {assetsBase}/{name}. Idempotent: replaces
      * an existing link, and removes it when the addon ships no public/.
      *
-     * @return string|null where a real folder that was in the way now is
+     * @param (Closure(string): mixed)|null $onMoved told where a real folder that was in the way now is
      */
-    public function link(string $name, string $addonPath): ?string
+    public function link(string $name, string $addonPath, ?Closure $onMoved = null): void
     {
         $source = realpath($addonPath.'/public');
         $target = $this->target($name);
@@ -59,14 +60,17 @@ class AddonAssetLinker
                 throw new RuntimeException('Failed to remove addon asset link: '.$target);
             }
 
-            return null;
+            return;
         }
 
-        $moved = null;
-
         // A copy or upload can turn the link into a folder with files in it.
-        if (is_dir($target) && !is_link($target)) {
+        // One look, not is_dir() and is_link(): another relink can swap the link in between.
+        if (@filetype($target) === 'dir') {
             $moved = self::moveAside($target);
+
+            if ($onMoved instanceof Closure) {
+                $onMoved($moved);
+            }
         } else {
             $this->unlink($name);
         }
@@ -79,8 +83,6 @@ class AddonAssetLinker
         if (!symlink(self::relativePath($base, $source), $target)) {
             throw new RuntimeException('Failed to create addon asset symlink: '.$target);
         }
-
-        return $moved;
     }
 
     /**
