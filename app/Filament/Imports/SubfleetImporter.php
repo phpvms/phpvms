@@ -13,6 +13,7 @@ use App\Services\FareService;
 use App\Services\FleetService;
 use App\Support\Utils;
 use Closure;
+use Filament\Actions\Imports\Exceptions\RowImportFailedException;
 use Filament\Actions\Imports\ImportColumn;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -80,6 +81,15 @@ class SubfleetImporter extends Importer
         }
 
         return parent::deleteExisting($choice);
+    }
+
+    protected function beforeSave(): void
+    {
+        $fins = $this->record->finsTakenIn($this->record->airline_id);
+
+        if ($fins->isNotEmpty()) {
+            throw new RowImportFailedException(__('aircraft.fins_taken', ['fins' => $fins->implode(', ')]));
+        }
     }
 
     protected function afterSave(): void

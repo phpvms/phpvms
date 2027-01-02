@@ -24,7 +24,9 @@ return [
     'hold_released' => 'Bloke kaldırıldı',
     // Shown when a unique value belongs to a soft-deleted aircraft
     'taken_by_deleted' => 'Silinmiş ":aircraft" uçağı tarafından zaten kullanılıyor. Onu geri yüklemek veya kalıcı olarak silmek için ":subfleet" filosunu açıp "Silinmiş kayıtlar" filtresini ayarlayın.',
-    'hold_label'       => [
+    // Shown when a subfleet moves to an airline that has one of its FINs
+    'fins_taken' => "Bu havayolunun şu FIN'lere sahip uçakları zaten var: :fins",
+    'hold_label' => [
         'bid'   => 'Rezervasyon: :flight (:pilot)',
         'ofp'   => 'Uçuş planı: :flight (:pilot)',
         'pirep' => 'PIREP: :flight (:pilot)',

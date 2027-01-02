@@ -10,6 +10,7 @@ use App\Models\Subfleet;
 use App\Support\ICAO;
 use App\Support\Units\Fuel;
 use App\Support\Units\Mass;
+use Filament\Actions\Imports\Exceptions\RowImportFailedException;
 use Filament\Actions\Imports\ImportColumn;
 use Illuminate\Validation\Rule;
 use Override;
@@ -111,12 +112,28 @@ class AircraftImporter extends Importer
 
     protected function beforeSave(): void
     {
+        $this->refuseTakenFin();
+
         if (!$this->record->hex_code) {
             $this->record->hex_code = ICAO::createHexCode($this->record->subfleet?->airline?->country);
         }
 
         if (!array_key_exists('state', $this->data) || $this->data['state'] === null) {
             $this->record->state = AircraftState::PARKED;
+        }
+    }
+
+    /** Not a column rule: a file without a FIN column can still move the aircraft to another airline. */
+    private function refuseTakenFin(): void
+    {
+        $taken = filled($this->record->fin) && Aircraft::query()
+            ->inFleetOf($this->record->subfleet?->airline_id)
+            ->where('fin', $this->record->fin)
+            ->whereKeyNot($this->record->id)
+            ->exists();
+
+        if ($taken) {
+            throw new RowImportFailedException(__('validation.unique', ['attribute' => 'FIN']));
         }
     }
 }

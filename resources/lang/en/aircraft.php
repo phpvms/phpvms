@@ -24,7 +24,9 @@ return [
     'hold_released' => 'Hold released',
     // Shown when a unique value belongs to a soft-deleted aircraft
     'taken_by_deleted' => 'Already used by the deleted aircraft ":aircraft". To restore or permanently delete it, open the subfleet ":subfleet" and set the "Deleted records" filter.',
-    'hold_label'       => [
+    // Shown when a subfleet moves to an airline that has one of its FINs
+    'fins_taken' => 'This airline already has aircraft with these FINs: :fins',
+    'hold_label' => [
         'bid'   => 'Bid: :flight (:pilot)',
         'ofp'   => 'Flight plan: :flight (:pilot)',
         'pirep' => 'PIREP: :flight (:pilot)',
