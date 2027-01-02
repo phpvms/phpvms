@@ -10,7 +10,7 @@ use Illuminate\Contracts\Console\Kernel;
 
 require dirname(__DIR__, 2).'/vendor/autoload.php';
 
-$payload = json_decode(base64_decode($_SERVER['argv'][1], true), true, flags: JSON_THROW_ON_ERROR);
+$payload = json_decode(base64_decode((string) stream_get_contents(STDIN), true), true, flags: JSON_THROW_ON_ERROR);
 $database = $payload['connection'];
 $environment = [
     'APP_ENV'          => 'testing',
@@ -37,7 +37,12 @@ $app->make(Kernel::class)->bootstrap();
 config(['phpvms.kvp_storage_path' => $payload['kvp']]);
 
 touch($payload['ready']);
+$deadline = microtime(true) + 30;
 while (!file_exists($payload['go'])) {
+    if (microtime(true) > $deadline) {
+        exit(1);
+    }
+
     usleep(1000);
 }
 

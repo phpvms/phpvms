@@ -46,14 +46,18 @@ function racePurchases(array $attempts): array
         ], JSON_THROW_ON_ERROR));
         $pipes = [];
         $process = proc_open(
-            [PHP_BINARY, base_path('tests/Support/purchase-race-worker.php'), $payload],
-            [1 => ['pipe', 'w'], 2 => ['pipe', 'w']],
+            [PHP_BINARY, base_path('tests/Support/purchase-race-worker.php')],
+            [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']],
             $pipes,
             base_path(),
         );
         if (!is_resource($process)) {
             throw new RuntimeException('Could not start concurrent purchase worker.');
         }
+
+        // Not as an argument: it holds the database password, and other users can list arguments
+        fwrite($pipes[0], $payload);
+        fclose($pipes[0]);
 
         $processes[] = ['process' => $process, 'pipes' => $pipes];
     }
@@ -74,6 +78,15 @@ function racePurchases(array $attempts): array
         }
 
         touch($directory.'/go');
+        $deadline = microtime(true) + 60;
+        while (array_any($processes, fn (array $worker): bool => proc_get_status($worker['process'])['running'])) {
+            if (microtime(true) > $deadline) {
+                throw new RuntimeException('Concurrent purchase workers did not finish.');
+            }
+
+            usleep(1000);
+        }
+
         foreach ($processes as $worker) {
             $stdout = stream_get_contents($worker['pipes'][1]);
             $stderr = stream_get_contents($worker['pipes'][2]);
@@ -94,6 +107,13 @@ function racePurchases(array $attempts): array
             array_keys($attempts),
         );
     } finally {
+        foreach ($processes as $worker) {
+            if (is_resource($worker['process'])) {
+                proc_terminate($worker['process']);
+                proc_close($worker['process']);
+            }
+        }
+
         foreach (glob($directory.'/*') ?: [] as $file) {
             unlink($file);
         }
