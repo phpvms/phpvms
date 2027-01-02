@@ -120,3 +120,19 @@ it('puts the airside balance in an element, as the title row hides bare text', f
 
     downloadsPage(pilotWith(124000))->assertSeeHtml('<span class="vms-downloads-balance">');
 });
+
+it('does not give a paid address to older themes', function (): void {
+    $file = pricedFile(80000, ['disk' => null, 'path' => 'https://files.example.com/livery.zip']);
+
+    expect($file->url)->toBe(route('frontend.downloads.download', $file->id))
+        ->and($file->is_external_file)->toBeFalse();
+});
+
+it('warns the owner that a bought link leaves the site', function (): void {
+    useTheme('seven');
+    $user = pilotWith(0);
+    $file = pricedFile(80000, ['disk' => null, 'path' => 'https://files.example.com/livery.zip']);
+    Purchase::factory()->create(['user_id' => $user->id, 'item_id' => $file->id]);
+
+    downloadsPage($user)->assertSeeHtml('data-external-redirect="https://files.example.com/livery.zip"');
+});

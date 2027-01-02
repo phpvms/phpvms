@@ -1112,7 +1112,7 @@ return [
         'free'           => 'Kostenlos',
         'keep_file'      => 'Leer lassen, um die aktuelle Datei zu behalten.',
         'link_warning'   => 'Wer diese Datei kauft, kann den Link weitergeben. Lade die Datei stattdessen hoch, um sie zu schützen.',
-        'move_failed'    => 'Die Datei konnte nicht in den privaten Speicher verschoben werden, daher wurde der Preis nicht gespeichert. Prüfe, ob die Datei noch existiert.',
+        'move_failed'    => 'Die Datei konnte nicht in den privaten Speicher verschoben werden, daher wurde der Preis nicht gespeichert. Prüfe, ob die Datei noch existiert und phpVMS sie verschieben darf.',
         'buyers'         => 'Käufer',
         'bought_at'      => 'Gekauft am',
         'paid'           => 'Bezahlt',

@@ -1112,7 +1112,7 @@ return [
         'free'           => 'Gratuito',
         'keep_file'      => 'Lascia vuoto per mantenere il file attuale.',
         'link_warning'   => 'Chi acquista questo file può condividere il link. Carica il file per proteggerlo.',
-        'move_failed'    => 'Non è stato possibile spostare il file nell’archivio privato, quindi il prezzo non è stato salvato. Controlla che il file esista ancora.',
+        'move_failed'    => 'Non è stato possibile spostare il file nell’archivio privato, quindi il prezzo non è stato salvato. Controlla che il file esista ancora e che phpVMS possa spostarlo.',
         'buyers'         => 'Acquirenti',
         'bought_at'      => 'Acquistato il',
         'paid'           => 'Pagato',

@@ -24,6 +24,9 @@ use Illuminate\Support\Facades\DB;
  */
 class PurchaseService extends Service
 {
+    /** Tries when another request holds the journals; each one starts over, so nothing is charged twice */
+    private const int ATTEMPTS = 5;
+
     private const string TAG = 'purchase';
 
     private const string TRANSACTION_GROUP = 'Purchases';
@@ -90,7 +93,7 @@ class PurchaseService extends Service
                     'journal_id'         => $journalId,
                     'airline_journal_id' => $airlineJournalId,
                 ]);
-            });
+            }, self::ATTEMPTS);
         } catch (UniqueConstraintViolationException) {
             return $this->purchaseQuery($user, $item)->firstOrFail();
         }
@@ -124,7 +127,7 @@ class PurchaseService extends Service
             }
 
             $current->delete();
-        });
+        }, self::ATTEMPTS);
     }
 
     public function owns(User $user, Model&Purchasable $item): bool

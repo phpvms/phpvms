@@ -357,9 +357,8 @@ The seven layout is essentially identical but now loads assets via
   - Custom themes: the downloads and airport pages get a `$purchases` variable
     (`App\Http\Data\DownloadListData`) with the pilot's balance and what they own.
     Buying is a POST of the `price` to `frontend.downloads.purchase`. An old copy of
-    `downloads/table.blade.php` still works but shows no buy button. Update it: it
-    prints the address of external files in `data-external-redirect`, which gives
-    paid ones away.
+    `downloads/table.blade.php` still works but shows no buy button. For a priced
+    file `$file->url` is the download route, never the real address.
 
 ### 3.11 Classic importer removed
 

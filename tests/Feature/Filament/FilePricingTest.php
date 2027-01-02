@@ -149,15 +149,51 @@ it('does not overwrite another private file when moving', function (): void {
         ->and(Storage::disk('local')->get($file->refresh()->path))->toBe('old');
 });
 
-it('leaves a file free when it cannot be moved', function (): void {
-    $file = airlineFile(['disk' => 'public']);
-    Storage::disk('public')->delete('files/old.zip');
+it('leaves a file free when its stored file is missing', function (string $disk): void {
+    $file = airlineFile(['disk' => $disk]);
+    Storage::disk($disk)->delete('files/old.zip');
 
     filesManager()
         ->callTableAction('edit', $file, ['price' => '800'])
         ->assertHasTableActionErrors(['price']);
 
-    expect($file->refresh()->only('disk', 'price'))->toBe(['disk' => 'public', 'price' => null]);
+    expect($file->refresh()->only('disk', 'price'))->toBe(['disk' => $disk, 'price' => null]);
+})->with(['public', 'local']);
+
+it('still renames a priced file whose stored file is missing', function (): void {
+    $file = airlineFile(['price' => 80000]);
+    Storage::disk('local')->delete('files/old.zip');
+
+    filesManager()->callTableAction('edit', $file, ['name' => 'Renamed'])->assertHasNoTableActionErrors();
+
+    expect($file->refresh()->name)->toBe('Renamed');
+});
+
+it('leaves a file free when the public copy cannot be removed', function (): void {
+    $file = airlineFile(['disk' => 'public']);
+    $real = Storage::disk('public');
+    $stuck = Mockery::mock($real)->makePartial();
+    $stuck->shouldReceive('delete')->andReturnFalse();
+    Storage::set('public', $stuck);
+
+    filesManager()
+        ->callTableAction('edit', $file, ['price' => '800'])
+        ->assertHasTableActionErrors(['price']);
+
+    expect($file->refresh()->only('disk', 'path', 'price'))->toBe(['disk' => 'public', 'path' => 'files/old.zip', 'price' => null])
+        ->and(Storage::disk('local')->allFiles())->toBe([]);
+});
+
+it('keeps files that share the same upload working', function (): void {
+    $file = airlineFile(['disk' => 'public']);
+    $twin = airlineFile(['disk' => null]);
+
+    filesManager()->callTableAction('edit', $file, ['price' => '800'])->assertHasNoTableActionErrors();
+
+    expect($twin->refresh()->only('disk', 'path', 'price'))->toBe([...$file->refresh()->only('disk', 'path'), 'price' => null]);
+
+    filesManager()->callTableAction('edit', $file, ['file' => zip()])->assertHasNoTableActionErrors();
+    Storage::disk('local')->assertExists($twin->path);
 });
 
 it('warns that a paid link can be shared', function (): void {

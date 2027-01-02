@@ -1112,7 +1112,7 @@ return [
         'free'           => 'Free',
         'keep_file'      => 'Leave empty to keep the current file.',
         'link_warning'   => 'Anyone who buys this file can share the link. Upload the file instead to protect it.',
-        'move_failed'    => 'The file could not be moved to private storage, so the price was not saved. Check that the file still exists.',
+        'move_failed'    => 'The file could not be moved to private storage, so the price was not saved. Check that the file still exists and that phpVMS may move it.',
         'buyers'         => 'Buyers',
         'bought_at'      => 'Bought on',
         'paid'           => 'Paid',

@@ -130,6 +130,11 @@ class File extends Model implements Purchasable
     {
         return Attribute::make(
             get: function (mixed $_, array $attrs) {
+                // Never the real address: only the download route checks who bought it
+                if ($this->isPriced()) {
+                    return route('frontend.downloads.download', [$this->id]);
+                }
+
                 if (Str::startsWith($this->path, 'http')) {
                     return $this->path;
                 }
@@ -156,7 +161,7 @@ class File extends Model implements Purchasable
     public function isExternalFile(): Attribute
     {
         return Attribute::make(
-            get: fn (mixed $value, array $attrs): bool => is_null($attrs['disk']) && !str_contains((string) $this->url, (string) config('app.url')),
+            get: fn (mixed $value, array $attrs): bool => !$this->isPriced() && is_null($attrs['disk']) && !str_contains((string) $this->url, (string) config('app.url')),
         );
     }
 

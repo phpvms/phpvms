@@ -1112,7 +1112,7 @@ return [
         'free'           => 'Ücretsiz',
         'keep_file'      => 'Mevcut dosyayı korumak için boş bırak.',
         'link_warning'   => 'Bu dosyayı satın alan herkes bağlantıyı paylaşabilir. Korumak için dosyayı yükle.',
-        'move_failed'    => 'Dosya özel depolamaya taşınamadı, bu yüzden fiyat kaydedilmedi. Dosyanın hâlâ var olduğunu kontrol et.',
+        'move_failed'    => 'Dosya özel depolamaya taşınamadı, bu yüzden fiyat kaydedilmedi. Dosyanın hâlâ var olduğunu ve phpVMS tarafından taşınabildiğini kontrol et.',
         'buyers'         => 'Satın alanlar',
         'bought_at'      => 'Satın alma tarihi',
         'paid'           => 'Ödenen',

@@ -13,7 +13,7 @@
           {{ $file->name }}
         @else
           <a href="{{route('frontend.downloads.download', [$file->id])}}" target="_blank"
-             @if($file->isExternalFile) data-external-redirect="{{ $file->url }}" @endif>{{ $file->name }}</a>
+             @if($file->isExternalFile || ($owned && str_starts_with((string) $file->path, 'http'))) data-external-redirect="{{ $file->path }}" @endif>{{ $file->name }}</a>
         @endif
 
         {{-- only show description is one is provided --}}

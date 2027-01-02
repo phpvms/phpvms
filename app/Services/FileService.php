@@ -8,6 +8,7 @@ use App\Contracts\Service;
 use App\Exceptions\FileTypeNotAllowed;
 use App\Models\File;
 use Exception;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Log;
@@ -61,7 +62,7 @@ class FileService extends Service
      *
      * @param array{name?: string, description?: string|null, price?: int|null, path?: string, disk?: string|null} $attrs
      *
-     * @throws RuntimeException When the file cannot be made private
+     * @throws RuntimeException When the file cannot be sold: it is missing or cannot be made private
      */
     public function update(File $file, array $attrs): File
     {
@@ -70,12 +71,16 @@ class FileService extends Service
         $replaced = isset($attrs['path']) && $attrs['path'] !== $oldPath;
 
         if (!$replaced && !empty($attrs['price'])) {
+            if ($attrs['price'] !== $file->price && !Str::startsWith($oldPath, 'http') && !Storage::disk($oldDisk)->exists($oldPath)) {
+                throw new RuntimeException('File '.$file->id.' cannot be sold, it is missing from storage');
+            }
+
             $this->makePrivate($file);
         }
 
         $file->update($attrs);
 
-        if ($replaced && $oldPath !== '' && !Str::startsWith($oldPath, 'http')) {
+        if ($replaced && $oldPath !== '' && !Str::startsWith($oldPath, 'http') && $this->sharing($oldDisk, $oldPath)->doesntExist()) {
             Storage::disk($oldDisk)->delete($oldPath);
         }
 
@@ -83,10 +88,10 @@ class FileService extends Service
     }
 
     /**
-     * Move an upload that the web server can reach to the private disk. Links and cloud
-     * files stay where they are.
+     * Move an upload that the web server can reach to the private disk, for every file
+     * that uses it. Links and cloud files stay where they are.
      *
-     * @throws RuntimeException When the file cannot be copied
+     * @throws RuntimeException When the file cannot be moved; nothing has changed then
      */
     public function makePrivate(File $file): void
     {
@@ -101,12 +106,21 @@ class FileService extends Service
         $newPath = $private->exists($path) ? 'files/'.$file->id.'/'.basename($path) : $path;
 
         $stream = Storage::disk($disk)->readStream($path);
-        if (!is_resource($stream) || !$private->writeStream($newPath, $stream)) {
+        $copied = is_resource($stream) && $private->writeStream($newPath, $stream);
+        if (is_resource($stream)) {
+            fclose($stream);
+        }
+
+        // The disks return false instead of throwing. A copy left in the web folder
+        // would still be open to anyone, so that counts as a failure too.
+        if (!$copied || !Storage::disk($disk)->delete($path)) {
+            $private->delete($newPath);
+
             throw new RuntimeException('Could not move file '.$file->id.' to private storage');
         }
 
-        $file->update(['disk' => 'local', 'path' => $newPath]);
-        Storage::disk($disk)->delete($path);
+        $this->sharing($disk, $path)->update(['disk' => 'local', 'path' => $newPath]);
+        $file->refresh();
     }
 
     /**
@@ -142,6 +156,20 @@ class FileService extends Service
         }
 
         $file->delete();
+    }
+
+    /**
+     * Every file that uses the same stored upload
+     *
+     * @return Builder<File>
+     */
+    private function sharing(string $disk, string $path): Builder
+    {
+        return File::query()
+            ->where('path', $path)
+            ->where(fn (Builder $query): Builder => $query
+                ->where('disk', $disk)
+                ->when($disk === config('filesystems.public_files'), fn (Builder $query): Builder => $query->orWhereNull('disk')));
     }
 
     /**
