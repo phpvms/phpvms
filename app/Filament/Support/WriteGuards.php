@@ -53,7 +53,7 @@ final class WriteGuards
     /**
      * On a relation manager the record being changed is the owner's; elsewhere it is the row.
      */
-    private static function mayWrite(Component $livewire, mixed $record = null): bool
+    public static function mayWrite(Component $livewire, mixed $record = null): bool
     {
         $subject = $livewire instanceof RelationManager ? $livewire->getOwnerRecord() : $record;
 

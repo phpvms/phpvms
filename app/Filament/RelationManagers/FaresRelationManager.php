@@ -2,19 +2,35 @@
 
 namespace App\Filament\RelationManagers;
 
+use App\Enums\FareOverrideType;
+use App\Filament\Actions\Drawer;
+use App\Filament\Resources\Fares\Support\FareOverridePreview;
+use App\Filament\Support\WriteGuards;
 use App\Models\Fare;
+use App\Models\FareOverridePivot;
 use App\Models\Flight;
+use App\Models\Subfleet;
+use App\Support\FareOverride;
+use App\Support\Money;
 use Filafly\Icons\Phosphor\Enums\Phosphor;
 use Filament\Actions\AttachAction;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DetachAction;
 use Filament\Actions\DetachBulkAction;
+use Filament\Actions\EditAction;
+use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\ToggleButtons;
 use Filament\Resources\RelationManagers\RelationManager;
+use Filament\Schemas\Components\Fieldset;
+use Filament\Schemas\Components\Flex;
+use Filament\Schemas\Components\Text;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
-use Filament\Tables\Columns\TextInputColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\Pivot;
+use Illuminate\Support\HtmlString;
 use Override;
 
 class FaresRelationManager extends RelationManager
@@ -39,64 +55,18 @@ class FaresRelationManager extends RelationManager
                     ->label(__('common.name'))
                     ->formatStateUsing(fn (Fare $record): string => $record->name.' ('.$record->code.')'),
 
-                TextInputColumn::make('pivot.capacity')
-                    ->rules(['nullable', 'max:'.$this->overrideLength()])
-                    ->placeholder(__('common.inherited'))
-                    ->label(__('common.capacity'))
-                    ->updateStateUsing(function (Fare $record, ?string $state): void {
-                        $record->pivot->update(['capacity' => $state]);
-                    }),
+                $this->overrideColumn('capacity', __('common.capacity')),
                 // The static price is only meaningful when auto pricing is off
                 // (auto pricing computes the price), so hide it by default when
-                // auto pricing is on — the inverse of the override columns below.
-                TextInputColumn::make('pivot.price')
-                    ->rules(['nullable', 'max:'.$this->overrideLength()])
-                    ->label(__('common.price'))
-                    ->placeholder(__('common.inherited'))
-                    ->toggleable(isToggledHiddenByDefault: (bool) setting('fares.auto_price', false))
-                    ->updateStateUsing(function (Fare $record, ?string $state): void {
-                        $record->pivot->update(['price' => $state]);
-                    }),
-                TextInputColumn::make('pivot.cost')
-                    ->rules(['nullable', 'max:'.$this->overrideLength()])
-                    ->label(__('common.cost'))
-                    ->placeholder(__('common.inherited'))
-                    ->updateStateUsing(function (Fare $record, ?string $state): void {
-                        $record->pivot->update(['cost' => $state]);
-                    }),
-                // Auto-price override columns. Toggleable and hidden by default
-                // unless auto pricing is enabled, to keep the table uncluttered
-                // when these values aren't in use.
-                TextInputColumn::make('pivot.base_price')
-                    ->rules(['nullable', 'numeric', 'min:0', 'max:999999.99'])
-                    // flight_fare has no auto-price columns.
-                    ->visible(fn (): bool => !$this->getOwnerRecord() instanceof Flight)
-                    ->label(__('filament.fare_base_price'))
-                    ->placeholder(__('common.inherited'))
-                    ->toggleable(isToggledHiddenByDefault: !(bool) setting('fares.auto_price', false))
-                    ->updateStateUsing(function (Fare $record, ?string $state): void {
-                        $record->pivot->update(['base_price' => filled($state) ? $state : null]);
-                    }),
-                TextInputColumn::make('pivot.per_nm')
-                    ->rules(['nullable', 'numeric', 'min:0', 'max:999999.9999'])
-                    // flight_fare has no auto-price columns.
-                    ->visible(fn (): bool => !$this->getOwnerRecord() instanceof Flight)
-                    ->label(__('filament.fare_per_nm'))
-                    ->placeholder(__('common.inherited'))
-                    ->toggleable(isToggledHiddenByDefault: !(bool) setting('fares.auto_price', false))
-                    ->updateStateUsing(function (Fare $record, ?string $state): void {
-                        $record->pivot->update(['per_nm' => filled($state) ? $state : null]);
-                    }),
-                TextInputColumn::make('pivot.multiplier')
-                    ->rules(['nullable', 'numeric', 'min:0', 'max:9999.9999'])
-                    // flight_fare has no auto-price columns.
-                    ->visible(fn (): bool => !$this->getOwnerRecord() instanceof Flight)
-                    ->label(__('filament.fare_multiplier'))
-                    ->placeholder(__('common.inherited'))
-                    ->toggleable(isToggledHiddenByDefault: !(bool) setting('fares.auto_price', false))
-                    ->updateStateUsing(function (Fare $record, ?string $state): void {
-                        $record->pivot->update(['multiplier' => filled($state) ? $state : null]);
-                    }),
+                // auto pricing is on — the inverse of the auto-price columns below.
+                $this->overrideColumn('price', __('common.price'))
+                    ->toggleable(isToggledHiddenByDefault: (bool) setting('fares.auto_price', false)),
+                $this->overrideColumn('cost', __('common.cost')),
+                // Toggleable and hidden by default unless auto pricing is enabled,
+                // to keep the table uncluttered when these values aren't in use.
+                $this->autoPriceColumn('base_price'),
+                $this->autoPriceColumn('per_nm'),
+                $this->autoPriceColumn('multiplier'),
             ])
             ->filters([
                 //
@@ -113,6 +83,7 @@ class FaresRelationManager extends RelationManager
                     ->preloadRecordSelect(),
             ])
             ->recordActions([
+                $this->editOverrideAction(),
                 DetachAction::make(),
             ])
             ->toolbarActions([
@@ -134,9 +105,151 @@ class FaresRelationManager extends RelationManager
         return trans_choice('pireps.fare', 2);
     }
 
-    /** price, cost and capacity are strings (they accept percentages). */
-    private function overrideLength(): int
+    private function overrideColumn(string $field, string $label): TextColumn
     {
-        return $this->getOwnerRecord() instanceof Flight ? 10 : 255;
+        return TextColumn::make('pivot.'.$field)
+            ->label($label)
+            ->state(function (Fare $record) use ($field): string {
+                $override = FareOverride::fromPivot($record->pivot, $field);
+                $preview = FareOverridePreview::make($record, $this->owner(), $field, $override);
+
+                return $override instanceof FareOverride ? $preview->change() : $preview->inherited();
+            })
+            ->color(fn (Fare $record): ?string => FareOverride::fromPivot($record->pivot, $field) instanceof FareOverride ? null : 'gray')
+            ->description(function (Fare $record) use ($field): ?string {
+                $override = FareOverride::fromPivot($record->pivot, $field);
+
+                return match ($override?->type) {
+                    null                      => __('common.inherited'),
+                    FareOverrideType::Percent => (string) $override,
+                    FareOverrideType::Amount  => null,
+                };
+            });
+    }
+
+    private function autoPriceColumn(string $field): TextColumn
+    {
+        return TextColumn::make('pivot.'.$field)
+            ->label(__('filament.fare_'.$field))
+            ->placeholder(__('common.inherited'))
+            // flight_fare has no auto-price columns.
+            ->visible(fn (): bool => !$this->getOwnerRecord() instanceof Flight)
+            ->toggleable(isToggledHiddenByDefault: !(bool) setting('fares.auto_price', false));
+    }
+
+    private function editOverrideAction(): EditAction
+    {
+        return Drawer::configure(
+            EditAction::make()
+                // The row belongs to the flight or subfleet, not to the fare.
+                ->authorize(fn (): bool => !$this->isReadOnly() && WriteGuards::mayWrite($this))
+                ->modalHeading(fn (Fare $record): string => __('filament.fare_override_heading', ['fare' => $record->name]))
+                ->modalDescription(__('filament.fare_override_hint'))
+                ->fillForm(fn (Fare $record): array => $this->formData($record->pivot))
+                ->using(function (Fare $record, array $data): Fare {
+                    $record->pivot->update($data);
+
+                    return $record;
+                }),
+            [
+                $this->overrideField('price', __('common.price')),
+                $this->overrideField('cost', __('common.cost')),
+                $this->overrideField('capacity', __('common.capacity')),
+                $this->autoPriceField('base_price', 999999.99),
+                $this->autoPriceField('per_nm', 999999.9999),
+                $this->autoPriceField('multiplier', 9999.9999),
+            ],
+        );
+    }
+
+    /** @return array<string, float|string|null> */
+    private function formData(Pivot $pivot): array
+    {
+        $data = $this->getOwnerRecord() instanceof Flight ? [] : $pivot->only(FareOverridePivot::AUTO_PRICE_COLUMNS);
+
+        foreach (FareOverride::FIELDS as $field) {
+            $override = FareOverride::fromPivot($pivot, $field);
+            $data[$field] = $override?->value;
+            $data[$field.'_type'] = ($override->type ?? FareOverrideType::Amount)->value;
+        }
+
+        return $data;
+    }
+
+    private function overrideField(string $field, string $label): Fieldset
+    {
+        $unit = $field === 'capacity'
+            ? __('filament.fare_override_seats')
+            : Money::currency()->getSymbol();
+
+        return Fieldset::make($label)
+            ->columns(1)
+            ->schema([
+                Flex::make([
+                    TextInput::make($field)
+                        ->label($label)
+                        ->hiddenLabel()
+                        ->placeholder(__('common.inherited'))
+                        ->numeric()
+                        ->minValue(0)
+                        ->maxValue(FareOverride::MAX)
+                        ->live(debounce: 300),
+                    ToggleButtons::make($field.'_type')
+                        ->label(__('filament.fare_override_type'))
+                        ->hiddenLabel()
+                        ->options([
+                            FareOverrideType::Amount->value  => $unit,
+                            FareOverrideType::Percent->value => '%',
+                        ])
+                        ->grouped()
+                        ->required()
+                        ->live()
+                        ->grow(false),
+                ]),
+                Text::make(fn (Get $get, Fare $record): HtmlString => $this->resultText($record, $field, $get($field), $get($field.'_type'))),
+            ]);
+    }
+
+    private function autoPriceField(string $field, float $max): TextInput
+    {
+        return TextInput::make($field)
+            ->label(__('filament.fare_'.$field))
+            ->placeholder(__('common.inherited'))
+            ->visible(fn (): bool => !$this->getOwnerRecord() instanceof Flight)
+            ->numeric()
+            ->minValue(0)
+            ->maxValue($max);
+    }
+
+    /** The live line under a field: "50% of the inherited value: $200 → $100". */
+    private function resultText(Fare $fare, string $field, mixed $value, mixed $type): HtmlString
+    {
+        $type = $type instanceof FareOverrideType ? $type : FareOverrideType::tryFrom((string) $type);
+
+        // A number still being typed, or one the save will refuse, has no result yet.
+        $isNumber = is_numeric($value) && $value >= 0 && $value <= FareOverride::MAX;
+        $override = $isNumber && $type instanceof FareOverrideType ? new FareOverride((float) $value, $type) : null;
+
+        $lines = FareOverridePreview::make($fare, $this->owner(), $field, $override)->lines($override instanceof FareOverride);
+
+        $intro = match ($override?->type) {
+            null                      => __('common.inherited'),
+            FareOverrideType::Percent => __('filament.fare_override_percent_of', ['percent' => (string) $override]),
+            FareOverrideType::Amount  => null,
+        };
+
+        if (count($lines) === 1) {
+            return new HtmlString(e($intro === null ? $lines[0] : $intro.': '.$lines[0]));
+        }
+
+        return new HtmlString(implode('<br>', array_map(e(...), $intro === null ? $lines : [$intro.':', ...$lines])));
+    }
+
+    private function owner(): Flight|Subfleet
+    {
+        /** @var Flight|Subfleet $owner */
+        $owner = $this->getOwnerRecord();
+
+        return $owner;
     }
 }
