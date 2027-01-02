@@ -336,14 +336,14 @@ class Aircraft extends Model
 
     /**
      * Restrict to aircraft the given user is allowed to operate. Optionally
-     * scope to a flight, which limits them to what it accepts and applies the
-     * departure-airport restriction.
+     * scope to a flight, which limits them to what it accepts, plus the booked
+     * aircraft if given, and applies the departure-airport restriction.
      * See SubfleetAccessPolicy.
      */
     #[Scope]
-    protected function allowedFor(Builder $query, User $user, ?Flight $flight = null): Builder
+    protected function allowedFor(Builder $query, User $user, ?Flight $flight = null, ?int $bookedId = null): Builder
     {
-        return new SubfleetAccessPolicy($user, $flight)->applyToAircraft($query);
+        return new SubfleetAccessPolicy($user, $flight)->applyToAircraft($query, $bookedId);
     }
 
     /**

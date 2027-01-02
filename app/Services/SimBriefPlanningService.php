@@ -7,6 +7,7 @@ namespace App\Services;
 use App\Enums\FareType;
 use App\Enums\FlightType;
 use App\Features\AircraftHolds\Exceptions\AircraftAlreadyHeld;
+use App\Features\Bids\Queries\EligibleAircraft;
 use App\Features\Flights\Queries\VisibleFlights;
 use App\Models\Aircraft;
 use App\Models\Fare;
@@ -26,7 +27,7 @@ final readonly class SimBriefPlanningService
     public const string MISSING_TYPE = 'simbrief.missing_type';
 
     public function __construct(
-        private BidService $bidService,
+        private EligibleAircraft $eligibleAircraft,
         private FareService $fareService,
         private SimBriefService $simBriefService,
     ) {}
@@ -47,7 +48,7 @@ final readonly class SimBriefPlanningService
             ]);
         }
 
-        $aircraft = $this->bidService->eligibleAircraftQuery($flight, $user)
+        $aircraft = $this->eligibleAircraft->forPlanning($flight, $user)
             ->whereKey($aircraftId)
             ->with(['subfleet.fares', 'sbaircraft', 'sbairframes'])
             ->first();

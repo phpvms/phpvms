@@ -4,9 +4,17 @@ declare(strict_types=1);
 
 require_once __DIR__.'/Support.php';
 
+use App\Enums\AircraftStatus;
+use App\Models\Aircraft;
+use App\Models\Airport;
+use App\Models\Bid;
+use App\Models\Flight;
 use App\Models\SimBriefAttempt;
+use App\Models\Subfleet;
+use App\Models\User;
 use App\Services\SimBriefPlanningService;
 use Igaster\LaravelTheme\Facades\Theme;
+use Illuminate\Validation\ValidationException;
 
 /**
  * 7.6: the OFP planning page under airside renders Blade with the SPA props.
@@ -90,4 +98,58 @@ it('renders the Go to briefing link to the briefing the completed attempt create
     $staticId = SimBriefAttempt::query()->where('user_id', $this->fixture['user']->id)->sole()->static_id;
 
     $response->assertSeeInOrder(['href="'.route('frontend.ofp.briefing', $staticId).'"', 'data-role="briefing"', __('airside.ofp.go_to_briefing')], false);
+});
+
+/**
+ * The flight's list drops the fixture's aircraft for another subfleet.
+ */
+function dropAircraftFromList(array $fixture): void
+{
+    $fixture['flight']->subfleets()->sync([Subfleet::factory()->create(['airline_id' => $fixture['subfleet']->airline_id])->id]);
+}
+
+it("plans the aircraft of the pilot's bid after the list drops it", function (): void {
+    ['user' => $user, 'flight' => $flight, 'aircraft' => $aircraft] = $this->fixture;
+    dropAircraftFromList($this->fixture);
+    $planning = app(SimBriefPlanningService::class);
+
+    // Another pilot's bid, and the pilot's own on another flight, do not count.
+    Bid::factory()->create(['user_id' => User::factory()->create()->id, 'flight_id' => $flight->id, 'aircraft_id' => $aircraft->id]);
+    Bid::factory()->create(['user_id' => $user->id, 'flight_id' => Flight::factory()->create()->id, 'aircraft_id' => $aircraft->id]);
+    expect(fn () => $planning->begin($user, $flight, $aircraft->id))->toThrow(ValidationException::class);
+
+    Bid::factory()->create(['user_id' => $user->id, 'flight_id' => $flight->id, 'aircraft_id' => $aircraft->id]);
+    expect($planning->begin($user, $flight)->aircraft_id)->toBe($aircraft->id);
+});
+
+it('still refuses the booked aircraft for any other reason', function (Closure $refuse): void {
+    ['user' => $user, 'flight' => $flight, 'aircraft' => $aircraft] = $this->fixture;
+    dropAircraftFromList($this->fixture);
+    Bid::factory()->create(['user_id' => $user->id, 'flight_id' => $flight->id, 'aircraft_id' => $aircraft->id]);
+    $refuse($aircraft);
+
+    expect(fn () => app(SimBriefPlanningService::class)->begin($user, $flight))->toThrow(ValidationException::class);
+})->with([
+    'its status'          => [fn (Aircraft $aircraft): bool => $aircraft->update(['status' => AircraftStatus::MAINTENANCE])],
+    'a deleted subfleet'  => [fn (Aircraft $aircraft): ?bool => $aircraft->subfleet->delete()],
+    "the pilot's rank"    => [fn () => updateSetting('operations.restrict_aircraft_to_rank', true)],
+    "the pilot's ratings" => [fn () => updateSetting('operations.restrict_aircraft_to_typerating', true)],
+    'another airport'     => [function (Aircraft $aircraft): void {
+        updateSetting('operations.only_aircraft_at_dpt_airport', true);
+        $aircraft->update(['airport_id' => Airport::factory()->create()->id]);
+    }],
+]);
+
+it('opens the seven SimBrief form for the booked aircraft after the list drops it', function (): void {
+    ['user' => $user, 'flight' => $flight, 'aircraft' => $aircraft] = $this->fixture;
+    updateSetting('general.theme', 'seven');
+    Theme::set('seven');
+    $user->update(['simbrief_username' => 'pilot']);
+    dropAircraftFromList($this->fixture);
+    Bid::factory()->create(['user_id' => $user->id, 'flight_id' => $flight->id, 'aircraft_id' => $aircraft->id]);
+
+    $this->actingAs($user)
+        ->get(route('frontend.simbrief.generate', ['flight_id' => $flight->id]))
+        ->assertOk()
+        ->assertViewIs('flights.simbrief_form');
 });

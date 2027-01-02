@@ -70,14 +70,19 @@ final readonly class SubfleetAccessPolicy
      * Aircraft query. The flight ones need a flight.
      *
      * @param  Builder<Aircraft> $query
+     * @param  int|null          $bookedId an aircraft to allow although the flight's list does not
      * @return Builder<Aircraft>
      */
-    public function applyToAircraft(Builder $query): Builder
+    public function applyToAircraft(Builder $query, ?int $bookedId = null): Builder
     {
         $query->whereHas('subfleet', fn (Builder $sub): Builder => $this->applyToSubfleets($sub));
 
         if ($this->flight instanceof Flight) {
-            app(FleetResolver::class)->forFlight($this->flight)->constrainAircraft($query);
+            $acceptance = app(FleetResolver::class)->forFlight($this->flight);
+
+            $query->where(fn (Builder $accepted): Builder => $accepted
+                ->where(fn (Builder $listed): Builder => $acceptance->constrainAircraft($listed))
+                ->when($bookedId !== null, fn (Builder $booked): Builder => $booked->orWhere($booked->qualifyColumn('id'), $bookedId)));
 
             if ($this->restrictToDepartureAirport) {
                 $query->where('aircraft.airport_id', $this->flight->dpt_airport_id);
