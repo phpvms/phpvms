@@ -133,7 +133,7 @@ it('records each emailed pilot without their address', function (): void {
 
     emailPilots([$broken, ...$pilots->all()]);
 
-    $activities = Activity::with('causer')->where('event', 'emailed')->orderBy('subject_id')->get();
+    $activities = Activity::with('causer')->where('event', 'emailed')->orderBy('id')->get();
 
     expect($activities->pluck('subject_id')->map(fn (string $id): int => (int) $id)->all())->toBe($pilots->modelKeys())
         ->and($activities[0]->subject_type)->toBe(User::class)

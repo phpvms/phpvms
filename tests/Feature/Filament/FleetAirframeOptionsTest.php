@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Filament\Resources\Subfleets\Pages\EditSubfleet;
 use App\Filament\Resources\Subfleets\Resources\Aircraft\Pages\EditAircraft;
+use App\Filament\Resources\Subfleets\Resources\Aircraft\Schemas\AircraftForm;
 use App\Models\Aircraft;
 use App\Models\SimBriefAircraft;
 use App\Models\SimBriefAirframe;
@@ -62,14 +63,42 @@ it('opens the aircraft ICAO list on the parent subfleet type', function (): void
     $page = Livewire::test(EditAircraft::class, [
         'record'       => $aircraft->getRouteKey(),
         'parentRecord' => $subfleet,
-    ])->mountAction('edit', ['recordKey' => $aircraft->getRouteKey()]);
+    ]);
 
-    $instance = $page->instance();
-    $options = selectOptions($instance->getSchema($instance->getMountedActionSchemaName()), 'icao');
+    $options = selectOptions($page->instance()->getSchema('form'), 'icao');
 
     expect($options)->toHaveKey('B738')
         ->and($options)->not->toHaveKey('A320');
 });
+
+it('opens the aircraft airframe list on the ICAO picked in the form, before it is saved', function (): void {
+    $aircraft = Aircraft::factory()->create(['icao' => 'B738']);
+
+    $page = Livewire::test(EditAircraft::class, [
+        'record'       => $aircraft->getRouteKey(),
+        'parentRecord' => $aircraft->subfleet,
+    ])->set('data.icao', 'A320');
+
+    $options = selectOptions($page->instance()->getSchema('form'), 'simbrief_type');
+
+    expect($options)->toHaveKey('a3')
+        ->and($options)->not->toHaveKey('a1');
+});
+
+it('drops the chosen airframe when the ICAO changes to another type', function (string $airframe, string $icao, string $expected): void {
+    $aircraft = Aircraft::factory()->create(['icao' => 'A320', 'simbrief_type' => $airframe]);
+
+    Livewire::test(EditAircraft::class, [
+        'record'       => $aircraft->getRouteKey(),
+        'parentRecord' => $aircraft->subfleet,
+    ])
+        ->set('data.icao', $icao)
+        ->assertSchemaStateSet(['simbrief_type' => $expected]);
+})->with([
+    'airframe of the old type'        => ['a3', 'B738', AircraftForm::USE_SUBFLEET],
+    'airframe of the new type'        => ['a1', 'B738', 'a1'],
+    'airframe SimBrief does not list' => ['custom_1', 'B738', 'custom_1'],
+]);
 
 it('falls back to a general list when the type matches no airframe', function (): void {
     $subfleet = Subfleet::factory()->create(['type' => 'ZZZZ']);
@@ -93,10 +122,10 @@ function aircraftIcaoSearch(string $search): array
     $instance = Livewire::test(EditAircraft::class, [
         'record'       => $aircraft->getRouteKey(),
         'parentRecord' => $aircraft->subfleet,
-    ])->mountAction('edit', ['recordKey' => $aircraft->getRouteKey()])->instance();
+    ])->instance();
 
     /** @var Select $select */
-    $select = $instance->getSchema($instance->getMountedActionSchemaName())->getComponent(
+    $select = $instance->getSchema('form')->getComponent(
         fn (Component $component): bool => $component instanceof Select && $component->getName() === 'icao',
     );
 

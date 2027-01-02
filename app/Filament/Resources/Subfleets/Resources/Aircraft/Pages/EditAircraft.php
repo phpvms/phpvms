@@ -2,15 +2,12 @@
 
 namespace App\Filament\Resources\Subfleets\Resources\Aircraft\Pages;
 
-use App\Features\Aircraft\Actions\AirframeWeights;
 use App\Features\AircraftHolds\Actions\ForceReleaseAircraft;
 use App\Filament\Actions\DuplicateAircraftAction;
-use App\Filament\Actions\EditDetailsAction;
 use App\Filament\Concerns\HasRelationManagerTabs;
 use App\Filament\Concerns\HasSaveBar;
 use App\Filament\Resources\Subfleets\Pages\EditSubfleet;
 use App\Filament\Resources\Subfleets\Resources\Aircraft\AircraftResource;
-use App\Filament\Resources\Subfleets\Resources\Aircraft\Schemas\AircraftForm;
 use App\Filament\Resources\Subfleets\SubfleetResource;
 use App\Models\Aircraft;
 use App\Models\File;
@@ -22,21 +19,14 @@ use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\ForceDeleteAction;
 use Filament\Actions\RestoreAction;
-use Filament\Forms\Components\Field;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
 use Filament\Schemas\Components\View;
-use Filament\Schemas\Schema;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\Arr;
 use Illuminate\Support\HtmlString;
 use Override;
 
-/**
- * Same identity → workspace split as the flight edit page: name, registration,
- * ICAO and status are read in the overview and edited only through the drawer
- * it opens, leaving the page form for placement, identifiers and weights.
- */
 class EditAircraft extends EditRecord
 {
     use HasRelationManagerTabs;
@@ -113,9 +103,8 @@ class EditAircraft extends EditRecord
         return [
             View::make('components.admin.overview')
                 ->viewData([
-                    'cards'      => $this->summaryCards(),
-                    'ariaLabel'  => __('filament.aircraft_information'),
-                    'editAction' => $this->editAction,
+                    'cards'     => $this->summaryCards(),
+                    'ariaLabel' => __('filament.aircraft_information'),
                 ]),
         ];
     }
@@ -183,40 +172,6 @@ class EditAircraft extends EditRecord
         }
 
         return __('aircraft.hold_note', ['pilot' => $record->heldFor->ident, 'until' => $until]);
-    }
-
-    /**
-     * The Edit trigger rendered inside the overview's last card.
-     *
-     * Only the identity keys are handed to the drawer. Filling it from the
-     * whole record would put the weights — Mass value objects — into Livewire's
-     * state, which it cannot serialise, and the drawer would 500 on open.
-     */
-    public function editAction(): Action
-    {
-        $identityFields = AircraftForm::identityFields();
-
-        $keys = array_map(
-            fn (Field $field): string => $field->getName(),
-            $identityFields,
-        );
-
-        return EditDetailsAction::make($identityFields)
-            ->modalHeading(__('filament.aircraft_information'))
-            ->mutateRecordDataUsing(fn (array $data): array => Arr::only($data, $keys))
-            // A new type puts its weights in the page form, unsaved, for the admin to check.
-            ->after(function (Aircraft $record): void {
-                if ($record->wasChanged('icao')) {
-                    $this->data = [...$this->data, ...app(AirframeWeights::class)->handle($record->icao)];
-                }
-            });
-    }
-
-    /** The identity fields live in the drawer, not the page form. */
-    #[Override]
-    public function form(Schema $schema): Schema
-    {
-        return AircraftForm::configure($schema, withIdentity: false);
     }
 
     #[Override]

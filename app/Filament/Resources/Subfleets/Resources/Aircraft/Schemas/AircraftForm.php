@@ -11,18 +11,19 @@ use App\Filament\Forms\Components\AirportSelect;
 use App\Filament\Resources\Subfleets\Schemas\SubfleetForm;
 use App\Models\Aircraft;
 use App\Models\SimBriefAircraft;
+use App\Models\SimBriefAirframe;
 use App\Models\Subfleet;
 use App\Support\ICAO;
 use App\Support\Units\Mass;
 use Closure;
 use Filafly\Icons\Phosphor\Enums\Phosphor;
 use Filament\Actions\Action;
-use Filament\Forms\Components\Field;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Resources\Pages\Page;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Illuminate\Database\Eloquent\Builder;
@@ -40,16 +41,57 @@ class AircraftForm
     /** Form-only value of the "Use subfleet" option; the column stores NULL. */
     public const string USE_SUBFLEET = '_subfleet';
 
-    public static function configure(Schema $schema, bool $withIdentity = true): Schema
+    public static function configure(Schema $schema): Schema
     {
         return $schema
             ->components([
                 Section::make(__('filament.aircraft_information'))
                     ->schema([
-                        // On the edit page these live in the overview's drawer
-                        // instead; the create page still needs them inline,
-                        // because there is no overview to edit yet.
-                        ...($withIdentity ? self::identityFields(fillsWeights: true) : []),
+                        self::nameField(),
+
+                        self::registrationField(),
+
+                        Select::make('icao')
+                            ->label('ICAO')
+                            ->searchable()
+                            ->native(false)
+                            // The opening list, before anything is typed: the type codes
+                            // of the subfleet this aircraft sits in. Filament hands
+                            // `options` to the JS regardless of the search callback, so
+                            // the two coexist.
+                            ->options(fn (?Aircraft $record, Page $livewire): array => self::icaoOptions(
+                                $record?->subfleet?->type ?: $livewire->getParentRecord()?->type,
+                            ))
+                            ->getSearchResultsUsing(fn (string $search): array => self::icaoSearchResults($search))
+                            ->getOptionLabelUsing(function (?string $value): ?string {
+                                if (blank($value)) {
+                                    return null;
+                                }
+
+                                $name = SimBriefAircraft::where('icao', $value)->value('name');
+
+                                return filled($name) ? $value.' - '.$name : $value;
+                            })
+                            ->live()
+                            ->afterStateUpdated(function (Get $get, Set $set, ?string $state): void {
+                                foreach (app(AirframeWeights::class)->handle($state) as $field => $weight) {
+                                    $set($field, $weight);
+                                }
+
+                                // An airframe of the old type would go to SimBrief with the new ICAO.
+                                // One SimBrief does not list is the admin's own, so it stays.
+                                $airframeTypes = SimBriefAirframe::where('airframe_id', $get('simbrief_type'))->pluck('icao');
+
+                                if (filled($state) && $airframeTypes->isNotEmpty() && !$airframeTypes->contains($state)) {
+                                    $set('simbrief_type', self::USE_SUBFLEET);
+                                }
+                            }),
+
+                        Select::make('status')
+                            ->label(__('common.status'))
+                            ->options(AircraftStatus::class)
+                            ->required()
+                            ->native(false),
 
                         AirportSelect::make('hub_id')
                             ->label(__('airports.home'))
@@ -108,9 +150,9 @@ class AircraftForm
 
                         SubfleetForm::simbriefTypeSelect()
                             ->rule('max:25')
-                            ->options(fn (?Aircraft $record, Page $livewire): array => [self::USE_SUBFLEET => __('aircraft.use_subfleet')]
+                            ->options(fn (Get $get, ?Aircraft $record, Page $livewire): array => [self::USE_SUBFLEET => __('aircraft.use_subfleet')]
                                 + SubfleetForm::airframeOptions(
-                                    $record?->icao ?: $record?->subfleet?->type ?: $livewire->getParentRecord()?->type,
+                                    $get('icao') ?: $record?->subfleet?->type ?: $livewire->getParentRecord()?->type,
                                 ))
                             ->getOptionLabelUsing(fn (?string $value): ?string => $value === self::USE_SUBFLEET
                                 ? __('aircraft.use_subfleet')
@@ -304,56 +346,5 @@ class AircraftForm
         return $types
             ->mapWithKeys(fn (SimBriefAircraft $type): array => [$type->icao => $type->icao.' - '.$type->name])
             ->all();
-    }
-
-    /**
-     * Name, registration, ICAO and status: read in the edit page's overview,
-     * edited in the drawer it opens.
-     *
-     * @param  bool              $fillsWeights whether the weight fields sit in the same form as the ICAO
-     * @return array<int, Field>
-     */
-    public static function identityFields(bool $fillsWeights = false): array
-    {
-        return [
-            self::nameField(),
-
-            self::registrationField(),
-
-            Select::make('icao')
-                ->label('ICAO')
-                ->searchable()
-                ->native(false)
-                // The opening list, before anything is typed: the type codes
-                // of the subfleet this aircraft sits in. Filament hands
-                // `options` to the JS regardless of the search callback, so
-                // the two coexist.
-                ->options(fn (?Aircraft $record, Page $livewire): array => self::icaoOptions(
-                    $record?->subfleet?->type ?: $livewire->getParentRecord()?->type,
-                ))
-                ->getSearchResultsUsing(fn (string $search): array => self::icaoSearchResults($search))
-                ->getOptionLabelUsing(function (?string $value): ?string {
-                    if (blank($value)) {
-                        return null;
-                    }
-
-                    $name = SimBriefAircraft::where('icao', $value)->value('name');
-
-                    return filled($name) ? $value.' - '.$name : $value;
-                })
-                ->when($fillsWeights, fn (Select $select): Select => $select
-                    ->live()
-                    ->afterStateUpdated(function (Set $set, ?string $state): void {
-                        foreach (app(AirframeWeights::class)->handle($state) as $field => $weight) {
-                            $set($field, $weight);
-                        }
-                    })),
-
-            Select::make('status')
-                ->label(__('common.status'))
-                ->options(AircraftStatus::class)
-                ->required()
-                ->native(false),
-        ];
     }
 }

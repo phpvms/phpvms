@@ -27,20 +27,13 @@ it('renders the icao airframe dropdown with the stored value resolved from the a
     ]);
     SimBriefAircraft::create(['icao' => 'B738', 'name' => 'B737-800']);
 
-    // The icao select is an identity field, so it lives in the overview's
-    // drawer rather than the page form. The drawer's modal body is rendered
-    // client-side, so read the resolved label off the mounted schema.
     $page = Livewire::test(EditAircraft::class, [
         'record'       => $aircraft->getRouteKey(),
         'parentRecord' => $aircraft->subfleet,
-    ])
-        ->mountAction('edit', ['recordKey' => $aircraft->getRouteKey()])
-        ->assertHasNoActionErrors();
-
-    $drawer = $page->instance();
+    ])->assertSuccessful();
 
     /** @var Select $icao */
-    $icao = $drawer->getSchema($drawer->getMountedActionSchemaName())
+    $icao = $page->instance()->getSchema('form')
         ->getComponent(fn (Component $component): bool => $component instanceof Select && $component->getName() === 'icao');
 
     expect($icao->getOptionLabel())->toBe('B738 - B737-800');
@@ -81,21 +74,15 @@ it('rejects a registration or fin already used, including by a deleted aircraft'
 
     expect($page->errors()->first('data.fin'))->toContain('deleted aircraft', 'Heavies');
 
-    $drawer = Livewire::test(EditAircraft::class, ['record' => $aircraft->getRouteKey(), 'parentRecord' => $subfleet])
-        ->mountAction('edit', ['recordKey' => $aircraft->getRouteKey()])
-        ->callMountedAction()
-        ->assertHasNoActionErrors()
-        ->mountAction('edit', ['recordKey' => $aircraft->getRouteKey()])
-        ->set('mountedActions.0.data.registration', 'N200')
-        ->call('callMountedAction')
-        ->assertHasActionErrors(['registration']);
-
-    expect($drawer->errors()->first('mountedActions.0.data.registration'))->toContain('deleted aircraft');
-
-    // Saving the page form must not trip over the record's own fin.
-    Livewire::test(EditAircraft::class, ['record' => $aircraft->getRouteKey(), 'parentRecord' => $subfleet])
+    // Saving must not trip over the record's own registration and fin.
+    $edit = Livewire::test(EditAircraft::class, ['record' => $aircraft->getRouteKey(), 'parentRecord' => $subfleet])
         ->call('save')
-        ->assertHasNoFormErrors();
+        ->assertHasNoFormErrors()
+        ->fillForm(['registration' => 'N200'])
+        ->call('save')
+        ->assertHasFormErrors(['registration' => 'unique']);
+
+    expect($edit->errors()->first('data.registration'))->toContain('deleted aircraft');
 });
 
 it('takes weights in the admin unit and stores them in the internal unit', function (): void {

@@ -123,14 +123,13 @@ it('skips a default airframe that belongs to another type', function (): void {
         ->assertSchemaStateSet(['dow' => 93175]);
 });
 
-it('puts the weights in the page form, unsaved, when the drawer changes the ICAO', function (): void {
+it('fills the weights on the edit page, unsaved, when the ICAO changes', function (): void {
     updateSetting('units.weight', 'lbs');
     airframe('B738', 'Default', 'B738', 91894);
     $aircraft = Aircraft::factory()->create(['icao' => 'A320', 'dow' => null]);
 
     Livewire::test(EditAircraft::class, ['record' => $aircraft->getRouteKey(), 'parentRecord' => $aircraft->subfleet])
-        ->callAction('edit', ['icao' => 'B738'], ['recordKey' => $aircraft->getRouteKey()])
-        ->assertHasNoActionErrors()
+        ->set('data.icao', 'B738')
         ->assertSchemaStateSet(['dow' => 91894.0, 'mlw' => 146300.0]);
 
     expect($aircraft->fresh()->getRawOriginal('dow'))->toBeNull();
