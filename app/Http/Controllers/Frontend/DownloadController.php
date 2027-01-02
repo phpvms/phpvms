@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Frontend;
 
 use App\Contracts\Controller;
-use App\Enums\PurchaseRefusal;
 use App\Exceptions\PurchaseRefused;
 use App\Features\Addons\AddonRegistry;
 use App\Http\Data\DownloadListData;
@@ -208,11 +207,7 @@ class DownloadController extends Controller
             $this->purchaseSvc->buy($user, $file, $price);
             Flash::success(__('downloads.bought'));
         } catch (PurchaseRefused $purchaseRefused) {
-            Flash::error(__(match ($purchaseRefused->reason) {
-                PurchaseRefusal::Unavailable         => 'downloads.unavailable',
-                PurchaseRefusal::PriceChanged        => 'downloads.price_changed',
-                PurchaseRefusal::InsufficientBalance => 'downloads.too_expensive',
-            }));
+            Flash::error($purchaseRefused->reason->getLabel());
         }
 
         return redirect()->back();
