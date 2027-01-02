@@ -138,3 +138,23 @@ it('uses a bounded number of queries for 1000 flights', function (): void {
             ->and(max(array_map(fn (array $query): int => count($query['bindings']), $queries)))->toBeLessThanOrEqual(999);
     }
 });
+
+it('builds the entries a chunk at a time', function (): void {
+    $peakBefore = null;
+
+    DB::connection()->beforeExecuting(function (string $query) use (&$peakBefore): void {
+        if (str_starts_with($query, 'insert')) {
+            $peakBefore = memory_get_peak_usage();
+
+            throw new RuntimeException('first insert');
+        }
+    });
+
+    memory_reset_peak_usage();
+    $start = memory_get_usage();
+
+    // 200,000 entries, which take over 100 MB when built up front.
+    expect(fn () => assignFleet(FleetOwner::Flight, range(1, 200), new FleetSelection(range(1, 1000)), FleetAssignMode::Add))
+        ->toThrow(RuntimeException::class, 'first insert')
+        ->and($peakBefore - $start)->toBeLessThan(5 * 1024 * 1024);
+});

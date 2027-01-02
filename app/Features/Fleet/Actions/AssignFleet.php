@@ -8,8 +8,10 @@ use App\Features\Fleet\Data\FleetSelection;
 use App\Features\Fleet\Enums\FleetAssignMode;
 use App\Features\Fleet\Enums\FleetOwner;
 use App\Models\FleetAssignment;
+use Generator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\LazyCollection;
 use InvalidArgumentException;
 
 /**
@@ -60,12 +62,17 @@ final class AssignFleet
      */
     private function add(FleetOwner $owner, array $ownerIds, array $targets): void
     {
+        // Lazy, because many flights times many targets do not fit in memory.
         foreach ($targets as $column => $ids) {
-            collect($ownerIds)
-                ->crossJoin($ids)
-                ->map(fn (array $pair): array => [$owner->value => $pair[0], $column => $pair[1]])
+            LazyCollection::make(function () use ($owner, $ownerIds, $column, $ids): Generator {
+                foreach ($ownerIds as $ownerId) {
+                    foreach ($ids as $id) {
+                        yield [$owner->value => $ownerId, $column => $id];
+                    }
+                }
+            })
                 ->chunk(self::CHUNK)
-                ->each(fn ($rows): int => FleetAssignment::query()->insertOrIgnore($rows->values()->all()));
+                ->each(fn (LazyCollection $rows): int => FleetAssignment::query()->insertOrIgnore($rows->values()->all()));
         }
     }
 
