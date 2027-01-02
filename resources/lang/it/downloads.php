@@ -6,7 +6,7 @@ return [
     'none'          => 'Non ci sono downloads!',
     'file_missing'  => 'Il file non esiste',
     'acars_client'  => 'Client ACARS',
-    'bought'        => ':name è tuo. Ora puoi scaricarlo.',
+    'bought'        => 'Il file è tuo. Ora puoi scaricarlo.',
     'not_owned'     => 'Acquista questo file prima di scaricarlo.',
     'price_changed' => 'Il prezzo è cambiato. Controlla il nuovo prezzo e riprova.',
     'too_expensive' => 'Non hai ancora abbastanza denaro per questo file.',

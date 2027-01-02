@@ -6,6 +6,9 @@
   <div class="row">
     <div class="row-sm-12">
       <h2>{{ trans_choice('common.download', 2) }}</h2>
+      @if($purchases->balance)
+        <p>{{ __('downloads.balance', ['balance' => $purchases->balance]) }}</p>
+      @endif
     </div>
   </div>
   @if(!$grouped_files || \count($grouped_files) === 0)

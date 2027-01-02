@@ -6,6 +6,7 @@ use App\Contracts\Controller;
 use App\Enums\PurchaseRefusal;
 use App\Exceptions\PurchaseRefused;
 use App\Features\Addons\AddonRegistry;
+use App\Http\Data\DownloadListData;
 use App\Models\Aircraft;
 use App\Models\Airline;
 use App\Models\Airport;
@@ -45,8 +46,11 @@ class DownloadController extends Controller
     /**
      * Show all of the available files
      */
-    public function index(): View
+    public function index(Request $request): View
     {
+        /** @var User $user */
+        $user = $request->user();
+
         $airlines = Airline::where('active', 1)->count();
         $files = File::orderBy('ref_model_type', 'asc')->get();
 
@@ -106,6 +110,7 @@ class DownloadController extends Controller
 
         return view('downloads.index', [
             'grouped_files' => $regrouped_files,
+            'purchases'     => DownloadListData::for($user, collect($regrouped_files)->flatten(1)),
         ]);
     }
 
@@ -201,7 +206,7 @@ class DownloadController extends Controller
 
         try {
             $this->purchaseSvc->buy($user, $file, $price);
-            Flash::success(__('downloads.bought', ['name' => e($file->name)]));
+            Flash::success(__('downloads.bought'));
         } catch (PurchaseRefused $purchaseRefused) {
             Flash::error(__(match ($purchaseRefused->reason) {
                 PurchaseRefusal::Unavailable         => 'downloads.unavailable',
