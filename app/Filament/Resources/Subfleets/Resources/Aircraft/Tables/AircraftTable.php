@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Subfleets\Resources\Aircraft\Tables;
 
 use App\Enums\AircraftStatus;
 use App\Filament\Actions\DuplicateAircraftAction;
+use App\Filament\Actions\FleetGroupActions;
 use App\Models\Aircraft;
 use App\Models\Airport;
 use App\Models\File;
@@ -118,6 +119,8 @@ class AircraftTable
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
+                    FleetGroupActions::add(),
+                    FleetGroupActions::remove(),
                     DeleteBulkAction::make(),
                     ForceDeleteBulkAction::make()->before(function (Collection $records): void {
                         /** @var Collection<int, Aircraft> $records */

@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Subfleets\Tables;
 
+use App\Filament\Actions\FleetGroupActions;
 use App\Models\Airport;
 use App\Models\File;
 use App\Models\Subfleet;
@@ -84,6 +85,8 @@ class SubfleetsTable
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
+                    FleetGroupActions::add(),
+                    FleetGroupActions::remove(),
                     DeleteBulkAction::make(),
                     ForceDeleteBulkAction::make()->before(function (Collection $records): void {
                         /** @var Collection<int, Subfleet> $records */

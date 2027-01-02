@@ -193,6 +193,7 @@ trait HasRelationManagerTabs
             'field_values',
             'fields'       => Phosphor::TextboxLight,
             'flights'      => Phosphor::AirplaneTakeoffLight,
+            'bundles'      => Phosphor::MapTrifoldLight,
             'pireps'       => Phosphor::ListChecksLight,
             'awards'       => Phosphor::StarLight,
             'users'        => Phosphor::UsersLight,
