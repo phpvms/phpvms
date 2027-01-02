@@ -24,11 +24,12 @@ final readonly class SuggestFleetGroups
     public function __construct(private StoredFleetLists $lists) {}
 
     /**
+     * @param  array<string, int>|null               $repeated part of repeatedLists(), to load fewer; all of it by default
      * @return Collection<int, FleetGroupSuggestion> most flights first
      */
-    public function handle(): Collection
+    public function handle(?array $repeated = null): Collection
     {
-        $counts = $this->repeatedLists();
+        $counts = $repeated ?? $this->repeatedLists();
 
         if ($counts === []) {
             return collect();
@@ -50,9 +51,9 @@ final readonly class SuggestFleetGroups
     }
 
     /**
-     * @return array<string, int> signature => number of flights
+     * @return array<string, int> signature => number of flights, most first
      */
-    private function repeatedLists(): array
+    public function repeatedLists(): array
     {
         $counts = [];
         $ofFlights = FleetAssignment::query()->whereIn('flight_id', Flight::query()->select('id'));

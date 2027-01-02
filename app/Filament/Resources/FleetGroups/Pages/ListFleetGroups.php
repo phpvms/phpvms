@@ -33,14 +33,15 @@ use Filament\Schemas\Components\Text;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Support\Enums\Width;
 use Filament\Support\Exceptions\Halt;
+use Illuminate\Contracts\Database\ConcurrencyErrorDetector;
+use Illuminate\Database\DeadlockException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Validation\Rule;
-use Illuminate\Validation\Rules\Unique;
 use Livewire\Attributes\Locked;
 use Override;
+use Throwable;
 
 class ListFleetGroups extends ListRecords
 {
@@ -87,7 +88,7 @@ class ListFleetGroups extends ListRecords
             ->modalSubmitActionLabel(__('filament.fleet_groups.find.submit'))
             ->modalSubmitAction(fn (Action $action): Action|false => $this->groupSuggestions === [] ? false : $action)
             ->fillForm(function (SuggestFleetGroups $suggest): array {
-                $this->scan($suggest->handle());
+                $this->scan($suggest);
 
                 return ['suggestions' => collect($this->groupSuggestions)
                     ->map(fn (array $suggestion, string $signature): array => [
@@ -110,6 +111,8 @@ class ListFleetGroups extends ListRecords
     {
         $suggestion = fn (Get $get): ?array => $this->groupSuggestions[$get('signature')] ?? null;
         $isNamed = fn (Get $get): bool => $get('selected') && ($suggestion($get)['groupId'] ?? null) === null;
+        // One rule for all rows, so that the names are loaded once.
+        $nameIsFree = FleetGroupForm::nameIsFree();
 
         return Repeater::make('suggestions')
             ->label(__('filament.fleet_groups.find.suggestions'))
@@ -150,11 +153,13 @@ class ListFleetGroups extends ListRecords
                     ->label(__('filament.fleet_groups.find.name'))
                     ->disabled(fn (Get $get): bool => ($suggestion($get)['groupId'] ?? null) !== null)
                     ->helperText(fn (Component $component): ?string => $component->isDisabled() ? __('filament.fleet_groups.find.existing') : null)
-                    ->required($isNamed)
+                    ->placeholder(__('filament.fleet_groups.find.name_hint'))
+                    // Not required(): its HTML attribute would stay after the
+                    // row is unticked, and the browser would refuse to submit.
+                    ->rule('required', $isNamed)
                     ->trim()
                     ->maxLength(255)
-                    ->rule(fn (): Unique => Rule::unique(FleetGroup::class, 'name'), $isNamed)
-                    ->rule(fn (): Closure => FleetGroupForm::nameIsFree(), $isNamed)
+                    ->rule(fn (): Closure => $nameIsFree, $isNamed)
                     ->rule(fn (Get $get): Closure => $this->nameIsNotRepeated($get('../../suggestions') ?? []), $isNamed),
             ]);
     }
@@ -175,17 +180,15 @@ class ListFleetGroups extends ListRecords
         };
     }
 
-    /**
-     * @param Collection<int, FleetGroupSuggestion> $found
-     */
-    private function scan(Collection $found): void
+    private function scan(SuggestFleetGroups $suggest): void
     {
-        $shown = $found->take(self::MAX_SUGGESTIONS);
+        $repeated = $suggest->repeatedLists();
+        $shown = $suggest->handle(array_slice($repeated, 0, self::MAX_SUGGESTIONS));
         $groupNames = FleetGroup::query()->whereKey($shown->pluck('existingGroupId')->filter())->pluck('name', 'id');
         $subfleets = $this->subfleetNames($shown->pluck('contents.subfleetIds')->flatten());
         $aircraft = $this->aircraftNames($shown->pluck('contents.aircraftIds')->flatten());
 
-        $this->hiddenSuggestions = $found->count() - $shown->count();
+        $this->hiddenSuggestions = count($repeated) - $shown->count();
         $this->groupSuggestions = $shown
             ->mapWithKeys(fn (FleetGroupSuggestion $suggestion): array => [$suggestion->signature => [
                 'contents' => [
@@ -193,7 +196,9 @@ class ListFleetGroups extends ListRecords
                     ...$aircraft->only($suggestion->contents->aircraftIds)->values(),
                 ],
                 'flights' => $suggestion->flightCount,
-                'name'    => $groupNames[$suggestion->existingGroupId] ?? $suggestion->suggestedName,
+                'name'    => $suggestion->existingGroupId === null
+                    ? $suggestion->suggestedName
+                    : $groupNames->get($suggestion->existingGroupId),
                 'groupId' => $suggestion->existingGroupId,
             ]])
             ->all();
@@ -259,6 +264,14 @@ class ListFleetGroups extends ListRecords
 
             // Keeps the window open to choose another name.
             throw new Halt();
+        } catch (Throwable $exception) {
+            if (!$exception instanceof DeadlockException && !app(ConcurrencyErrorDetector::class)->causedByConcurrencyError($exception)) {
+                throw $exception;
+            }
+
+            $this->notifyFailure(__('filament.fleet_groups.find.busy'));
+
+            throw new Halt($exception->getMessage(), $exception->getCode(), $exception);
         }
 
         // More flights than the scan found may match by now.

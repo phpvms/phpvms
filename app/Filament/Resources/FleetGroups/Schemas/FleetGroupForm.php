@@ -40,18 +40,21 @@ class FleetGroupForm
     }
 
     /**
+     * The rule loads the names on first use, so share it to check several.
+     *
      * @param FleetGroup|null $record the group being renamed, which may keep its name
      */
     public static function nameIsFree(?FleetGroup $record = null): Closure
     {
-        return function (string $attribute, mixed $value, Closure $fail) use ($record): void {
-            $taken = FleetGroup::query()
+        $taken = null;
+
+        return function (string $attribute, mixed $value, Closure $fail) use ($record, &$taken): void {
+            $taken ??= FleetGroup::query()
                 ->whereKeyNot($record?->getKey())
                 ->pluck('name')
-                ->map(FleetGroup::normalizeName(...))
-                ->contains(FleetGroup::normalizeName((string) $value));
+                ->map(FleetGroup::normalizeName(...));
 
-            if ($taken) {
+            if ($taken->contains(FleetGroup::normalizeName((string) $value))) {
                 $fail(__('validation.unique', ['attribute' => Str::lower(__('common.name'))]));
             }
         };

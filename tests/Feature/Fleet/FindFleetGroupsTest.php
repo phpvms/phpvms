@@ -17,6 +17,7 @@ use App\Models\Airport;
 use App\Models\FleetAssignment;
 use App\Models\FleetGroup;
 use App\Models\Flight;
+use App\Models\FlightBundle;
 use App\Models\Subfleet;
 use App\Models\User;
 use Database\Seeders\RolesPermissionsSeeder;
@@ -472,3 +473,130 @@ it('needs permission to edit both fleet groups and flights', function (array $pe
     'flights only' => [['view:flight', 'edit:flight'], false],
     'both'         => [['edit:fleet-group', 'view:flight', 'edit:flight'], true],
 ]);
+
+it('lets a row without a name be unticked after an error', function (): void {
+    $first = twoSubfleets();
+    $second = twoSubfleets();
+    flightsListing($first, 4);
+    flightsListing($second);
+
+    $page = tick(findGroups(), [$first->signature() => 'Regional', $second->signature() => null]);
+    $blank = collect($page->get('mountedActions.0.data.suggestions'))->search(fn (array $row): bool => $row['signature'] === $second->signature());
+
+    $page->callMountedAction()->assertHasFormErrors(["suggestions.{$blank}.name" => 'required']);
+
+    // The browser would refuse to submit an empty field that has this attribute.
+    preg_match_all('/<input[^>]*\.name"[^>]*>/', $page->getMountedActionModalHtml(), $inputs);
+    expect($inputs[0])->toHaveCount(2)
+        ->and(implode('', $inputs[0]))->not->toMatch('/\srequired[\s=>]/');
+
+    $page->set("mountedActions.0.data.suggestions.{$blank}.selected", false)
+        ->callMountedAction()
+        ->assertHasNoFormErrors();
+
+    expect(FleetGroup::query()->pluck('name')->all())->toBe(['Regional']);
+});
+
+it('asks to try again when the database stays busy', function (string $error, bool $busy): void {
+    $list = twoSubfleets();
+    flightsListing($list);
+    $page = tick(findGroups(), [$list->signature() => 'Regional']);
+    $before = storedFleet();
+
+    FleetGroup::created(fn (): never => throw new RuntimeException($error));
+
+    $busy
+        ? $page->callMountedAction()
+            ->assertNotified(__('filament.fleet_groups.find.busy'))
+            ->assertActionMounted('find_groups')
+        : expect(fn (): Testable => $page->callMountedAction())->toThrow(RuntimeException::class, $error);
+
+    expect(storedFleet())->toBe($before);
+})->with([
+    'deadlock'      => ['Deadlock found when trying to get lock', true],
+    'lock timeout'  => ['Lock wait timeout exceeded; try restarting transaction', true],
+    'anything else' => ['Disk full', false],
+]);
+
+it('looks up names only for the suggestions it shows', function (): void {
+    $lists = collect(range(1, 52))->map(fn (): FleetSelection => twoSubfleets());
+    $rows = Flight::factory()->count(52 * 3)->create()->chunk(3)->values();
+    $lists->each(fn (FleetSelection $list, int $i) => app(AssignFleet::class)
+        ->handle(FleetOwner::Flight, $rows[$i]->modelKeys(), $list, FleetAssignMode::Replace));
+    $loaded = [];
+    Subfleet::retrieved(function (Subfleet $subfleet) use (&$loaded): void {
+        $loaded[$subfleet->id] = true;
+    });
+
+    findGroups();
+
+    expect($loaded)->toHaveCount(100);
+});
+
+it('checks any number of names with the same queries', function (): void {
+    $lists = collect(range(1, 6))->map(fn (): FleetSelection => twoSubfleets());
+    $lists->each(fn (FleetSelection $list): Collection => flightsListing($list));
+
+    // One repeated name keeps the form from being applied.
+    $count = function (int $ticked) use ($lists): int {
+        $page = tick(findGroups(), $lists->take($ticked)->mapWithKeys(fn (FleetSelection $list): array => [$list->signature() => 'Same'])->all());
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        $page->callMountedAction()->assertHasFormErrors();
+        DB::disableQueryLog();
+
+        return collect(DB::getQueryLog())->filter(fn (array $query): bool => str_contains($query['query'], 'name') && str_contains($query['query'], 'fleet_groups'))->count();
+    };
+
+    expect($count(2))->toBe(1)
+        ->and($count(6))->toBe(1);
+});
+
+it('writes nothing for an admin without permission', function (): void {
+    $list = twoSubfleets();
+    flightsListing($list);
+    $this->seed(RolesPermissionsSeeder::class);
+    $user = User::factory()->create();
+    $user->givePermissionTo('view:dashboard', 'view:fleet-group', 'edit:fleet-group', 'edit:flight');
+    $this->actingAs($user->fresh());
+    Filament::setCurrentPanel('admin');
+    Filament::setServingStatus();
+
+    $open = tick(Livewire::test(ListFleetGroups::class)->mountAction('find_groups'), [$list->signature() => 'Regional']);
+    $before = storedFleet();
+
+    // Loses the permission with the window open, then tries from scratch.
+    $user->revokePermissionTo('edit:flight');
+    $this->actingAs($user->fresh());
+
+    $open->call('callMountedAction');
+    Livewire::test(ListFleetGroups::class)
+        ->call('mountAction', 'find_groups')
+        ->assertSet('mountedActions', [])
+        ->assertSet('groupSuggestions', [])
+        ->call('callMountedAction');
+
+    expect(storedFleet())->toBe($before);
+});
+
+it('falls back to the bundle before and after when every member is deleted', function (): void {
+    $list = twoSubfleets();
+    $flights = flightsListing($list);
+    $ofBundle = Aircraft::factory()->create();
+    Aircraft::factory()->create();
+    Aircraft::factory()->create(['subfleet_id' => $list->subfleetIds[0]]);
+    $bundle = FlightBundle::factory()->create();
+    $bundle->subfleets()->attach($ofBundle->subfleet_id);
+    $flights->each(fn (Flight $flight) => $flight->update(['bundle_id' => $bundle->id]));
+    Subfleet::query()->whereKey($list->subfleetIds)->get()->each->delete();
+
+    $user = User::factory()->create();
+    $accepted = fn (): array => $flights
+        ->map(fn (Flight $flight): array => Aircraft::query()->allowedFor($user, $flight->fresh())->pluck('id')->all())
+        ->all();
+
+    expect($accepted())->toBe([[$ofBundle->id], [$ofBundle->id], [$ofBundle->id]])
+        ->and(app(ApplyFleetGroupSuggestion::class)->handle($list, 'Regional', null))->toBe(3)
+        ->and(FleetGroup::query()->sole()->flights()->count())->toBe(3)
+        ->and($accepted())->toBe([[$ofBundle->id], [$ofBundle->id], [$ofBundle->id]]);
+});

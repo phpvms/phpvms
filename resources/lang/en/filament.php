@@ -503,6 +503,7 @@ return [
             'use'              => 'Use',
             'contents'         => 'Subfleets and aircraft',
             'name'             => 'Group name',
+            'name_hint'        => 'Needed if ticked',
             'submit'           => 'Apply',
             'empty'            => 'Nothing to suggest. A suggestion needs at least three flights that list exactly the same two or more subfleets or aircraft, and do not use a group yet.',
             'more'             => '{1} :count more suggestion is not shown. Use some of these, then open this window again.|[2,*] :count more suggestions are not shown. Use some of these, then open this window again.',
@@ -516,6 +517,7 @@ return [
             'changed'          => '{1} :count flight was edited or deleted in the meantime, so it was left alone.|[2,*] :count flights were edited or deleted in the meantime, so they were left alone.',
             'group_changed'    => 'A saved group was edited or deleted in the meantime, so nothing was changed. Open Find Groups again to see the current suggestions.',
             'name_taken'       => 'A fleet group with one of these names already exists, so nothing was changed. Choose another name.',
+            'busy'             => 'Someone else was changing the same flights or groups, so nothing was changed. Try again in a moment.',
         ],
     ],
     'fleet_list' => [
