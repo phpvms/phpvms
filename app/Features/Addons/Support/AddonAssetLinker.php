@@ -6,6 +6,7 @@ namespace App\Features\Addons\Support;
 
 use FilesystemIterator;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
 use RuntimeException;
@@ -43,8 +44,10 @@ class AddonAssetLinker
     /**
      * Symlink {addonPath}/public to {assetsBase}/{name}. Idempotent: replaces
      * an existing link, and removes it when the addon ships no public/.
+     *
+     * @return string|null where a real folder that was in the way now is
      */
-    public function link(string $name, string $addonPath): void
+    public function link(string $name, string $addonPath): ?string
     {
         $source = realpath($addonPath.'/public');
         $target = $this->target($name);
@@ -56,10 +59,17 @@ class AddonAssetLinker
                 throw new RuntimeException('Failed to remove addon asset link: '.$target);
             }
 
-            return;
+            return null;
         }
 
-        $this->unlink($name);
+        $moved = null;
+
+        // A copy or upload can turn the link into a folder with files in it.
+        if (is_dir($target) && !is_link($target)) {
+            $moved = self::moveAside($target);
+        } else {
+            $this->unlink($name);
+        }
 
         File::ensureDirectoryExists($this->assetsBase);
 
@@ -69,6 +79,27 @@ class AddonAssetLinker
         if (!symlink(self::relativePath($base, $source), $target)) {
             throw new RuntimeException('Failed to create addon asset symlink: '.$target);
         }
+
+        return $moved;
+    }
+
+    /**
+     * Rename a folder that is in the way of a link into storage/app, which the web cannot reach.
+     *
+     * @return string the new path
+     */
+    public static function moveAside(string $path): string
+    {
+        $to = storage_path('app/'.basename($path).'-old-'.date('Ymd-His'));
+
+        // No copy-and-delete when the rename fails (other disk): the files stay where they are.
+        if (!@rename($path, $to)) {
+            throw new RuntimeException(__('filament.maintenance_folder_move_failed', ['path' => $path, 'to' => $to]));
+        }
+
+        Log::warning('Moved a folder that was in the way of a link', ['from' => $path, 'to' => $to]);
+
+        return $to;
     }
 
     /**

@@ -8,7 +8,10 @@ use App\Features\Addons\Actions\RunAddonSetup;
 use App\Features\Addons\AddonRegistry;
 use App\Features\Addons\Support\OctaneReloader;
 use App\Features\Setup\Actions\DetectPendingWork;
+use App\Features\Setup\Steps\RelinkAddonAssets;
+use App\Features\Setup\Steps\StorageLink;
 use App\Features\Setup\Support\CoreSeeds;
+use App\Features\Setup\Support\StepContext;
 use App\Filament\Concerns\AuthorizesAccess;
 use App\Jobs\BackfillPirepsParentFlight;
 use App\Services\CronService;
@@ -93,6 +96,8 @@ class Maintenance extends Page
                         $this->actionRow($this->flushFailedJobs(), Phosphor::QueueLight, __('filament.maintenance_flush_failed_jobs'), __('filament.maintenance_flush_failed_jobs_description')),
                         $this->actionRow($this->optimizeApp(), Phosphor::WrenchLight, __('filament.maintenance_optimize_app'), __('filament.maintenance_optimize_app_description')),
                         $this->actionRow($this->clearCache(), Phosphor::TrashLight, __('filament.maintenance_clear_cache'), __('filament.maintenance_clear_cache_description')),
+                        $this->actionRow($this->fixStorageLinks(), Phosphor::LinkLight, __('filament.maintenance_fix_storage_links'), __('filament.maintenance_fix_storage_links_description'))
+                            ->hidden((bool) config('phpvms.managed')),
                         $this->actionRow($this->archivePirepFlights(), Phosphor::ArchiveLight, __('filament.maintenance_archive_pirep_flights'), __('filament.maintenance_backfill_description')),
                     ])->extraAttributes(['class' => 'maintenance-list']),
                 ]),
@@ -351,6 +356,39 @@ class Maintenance extends Page
                     ->title(__('filament.maintenance_app_optimized'))
                     ->success()
                     ->send();
+            });
+    }
+
+    public function fixStorageLinks(): Action
+    {
+        return Action::make('fixStorageLinks')
+            // A managed host looks after the links itself.
+            ->authorize(fn (): bool => static::canEdit() && !config('phpvms.managed'))
+            ->label(__('filament.maintenance_fix_button'))
+            ->action(function (): void {
+                $lines = [];
+                $ctx = new StepContext(false, function (string $line) use (&$lines): void {
+                    $lines[] = $line;
+                }, function (): void {});
+
+                $notification = Notification::make();
+
+                try {
+                    app(StorageLink::class)->run($ctx);
+                    app(RelinkAddonAssets::class)->run($ctx);
+                    $notification->title(__('filament.maintenance_storage_links_fixed'))->success();
+                } catch (Throwable $throwable) {
+                    Log::error('Fixing the storage links failed', ['exception' => $throwable]);
+                    $lines[] = $throwable->getMessage();
+                    $notification->title(__('filament.maintenance_storage_links_failed'))->danger();
+                }
+
+                // Kept open: it can name the folder that holds the admin's files.
+                if ($lines !== []) {
+                    $notification->body(implode('<br>', array_map(e(...), $lines)))->persistent();
+                }
+
+                $notification->send();
             });
     }
 
