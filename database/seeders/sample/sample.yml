@@ -630,7 +630,7 @@ flight_field_values:
     slug: cost-index
     value: 100
 
-flight_subfleet:
+fleet_assignments:
   - subfleet_id: 1
     flight_id: flightid_1
   - subfleet_id: 1

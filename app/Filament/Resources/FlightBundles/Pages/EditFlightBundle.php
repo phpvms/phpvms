@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace App\Filament\Resources\FlightBundles\Pages;
 
 use App\Enums\BundleType;
+use App\Features\Fleet\Queries\FleetResolver;
 use App\Features\Tour\Enums\TourStatus;
 use App\Features\Tour\Models\UserTour;
 use App\Filament\Actions\EditDetailsAction;
 use App\Filament\Concerns\AutosavesFields;
 use App\Filament\Forms\Components\AssetImagePicker;
 use App\Filament\Pages\RouteForge;
+use App\Filament\RelationManagers\FleetAssignmentsRelationManager;
 use App\Filament\Resources\FlightBundles\FlightBundleResource;
 use App\Filament\Resources\FlightBundles\Schemas\FlightBundleForm;
 use App\Models\Aircraft;
@@ -30,6 +32,7 @@ use Filament\Schemas\Schema;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Str;
+use Livewire\Attributes\On;
 use Override;
 
 /**
@@ -261,10 +264,7 @@ class EditFlightBundle extends EditRecord
 
         $flightsTotal = $record->flights()->count();
         $flightsEnabled = $record->flights()->where('enabled', true)->count();
-        $subfleetCount = $record->subfleets()->count();
-        $tailCount = Aircraft::query()
-            ->whereIn('subfleet_id', $record->subfleets()->select('subfleets.id'))
-            ->count();
+        $fleet = app(FleetResolver::class)->forBundle($record);
 
         $window = ($record->start_date === null && $record->end_date === null)
             ? __('filament.bundles.window_always')
@@ -289,8 +289,11 @@ class EditFlightBundle extends EditRecord
                 'icon'  => Phosphor::StackSimpleLight,
                 'tint'  => 'teal',
                 'label' => trans_choice('common.subfleet', 2),
-                'value' => number_format($subfleetCount),
-                'note'  => trans_choice('filament.bundles.tail_count', $tailCount),
+                // Without a list, what each flight accepts depends on its airline.
+                'value' => $fleet->isOpen() ? __('filament.fleet_list.any') : number_format(count($fleet->shownSubfleetIds())),
+                'note'  => $fleet->isOpen()
+                    ? __('filament.fleet_list.empty')
+                    : trans_choice('filament.bundles.tail_count', $fleet->constrainAircraft(Aircraft::query())->count()),
             ],
             [
                 'icon'  => Phosphor::CalendarDotLight,
@@ -303,6 +306,10 @@ class EditFlightBundle extends EditRecord
             ],
         ];
     }
+
+    /** Renders the summary cards again. */
+    #[On(FleetAssignmentsRelationManager::UPDATED)]
+    public function fleetListUpdated(): void {}
 
     /** The window is open-ended on either side; a dash marks the open end. */
     private function formatWindowDate(?Carbon $date): string

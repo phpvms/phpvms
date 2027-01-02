@@ -8,6 +8,7 @@ use App\Support\Utils;
 use Filament\Actions\Exports\Exporter;
 use Filament\Actions\Exports\Models\Export;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Number;
 use Override;
 
@@ -18,7 +19,15 @@ class FlightExporter extends Exporter
     #[Override]
     public static function modifyQuery(Builder $query): Builder
     {
-        return $query->with(['fares', 'subfleets.fares', 'subfleets.ranks', 'field_values']);
+        return $query->with([
+            'fares',
+            'subfleets.fares',
+            'subfleets.ranks',
+            // The import refuses an aircraft of a deleted subfleet.
+            'assignedAircraft' => fn (Relation $aircraft) => $aircraft->has('subfleet'),
+            'fleetGroups',
+            'field_values',
+        ]);
     }
 
     public static function getColumns(): array
@@ -63,6 +72,10 @@ class FlightExporter extends Exporter
             ExportColumn::make('owner_id'),
             ExportColumn::make('subfleets')
                 ->formatStateUsing(fn (Flight $record): string => self::getSubfleets($record)),
+            ExportColumn::make('aircraft')
+                ->state(fn (Flight $record): string => Utils::nameListToString($record->assignedAircraft->sortBy('id')->pluck('registration'))),
+            ExportColumn::make('fleet_groups')
+                ->state(fn (Flight $record): string => Utils::nameListToString($record->fleetGroups->sortBy('id')->pluck('name'))),
             ExportColumn::make('fares')
                 ->formatStateUsing(fn (Flight $record): string => self::getFares($record)),
             ExportColumn::make('fields')

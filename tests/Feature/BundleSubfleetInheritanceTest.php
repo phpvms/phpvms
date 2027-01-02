@@ -18,8 +18,8 @@ use Illuminate\Support\Facades\DB;
  * lives in that query and nowhere else, so nothing may reimplement it locally.
  *
  * The three rungs, in order, decided by configuration BEFORE access filtering:
- *   1. the flight's own live `flight_subfleet` pins
- *   2. else its bundle's live `bundle_subfleet` defaults
+ *   1. the flight's own live subfleets
+ *   2. else its bundle's live subfleets
  *   3. else the fallback (airline-scoped when `operations.only_company_aircraft`)
  *
  * Note the Flight factory shares one "Default" bundle across a test run, so
@@ -230,13 +230,13 @@ test('deleting a bundle cascades its subfleet assignments away', function (): vo
     $bundle = FlightBundle::factory()->create();
     $bundle->subfleets()->attach($bundled->id);
 
-    expect(DB::table('bundle_subfleet')->where('bundle_id', $bundle->id)->count())->toBe(1);
+    expect(DB::table('fleet_assignments')->where('bundle_id', $bundle->id)->count())->toBe(1);
 
     // `flights.bundle_id` is restrictOnDelete, so a hard delete is only ever
     // reachable for a bundle with no flights left.
     $bundle->forceDelete();
 
-    expect(DB::table('bundle_subfleet')->where('bundle_id', $bundle->id)->count())->toBe(0)
+    expect(DB::table('fleet_assignments')->where('bundle_id', $bundle->id)->count())->toBe(0)
         ->and(Subfleet::find($bundled->id))->not->toBeNull();
 });
 
@@ -281,7 +281,7 @@ test('a soft deleted bundle still confers its subfleet defaults', function (): v
     $bundle->delete();
 
     expect($bundle->fresh()->trashed())->toBeTrue()
-        ->and(DB::table('bundle_subfleet')->where('bundle_id', $bundle->id)->count())->toBe(1)
+        ->and(DB::table('fleet_assignments')->where('bundle_id', $bundle->id)->count())->toBe(1)
         ->and($flight->accessibleSubfleetsFor($user)->pluck('id')->all())->toBe([$bundled->id]);
 });
 

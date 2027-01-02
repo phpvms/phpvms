@@ -8,6 +8,7 @@ use App\Contracts\Model;
 use App\Enums\BundleType;
 use App\Observers\BundleObserver;
 use App\Traits\HasAssets;
+use App\Traits\HasFleetAssignments;
 use Database\Factories\FlightBundleFactory;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Attributes\Scope;
@@ -41,6 +42,8 @@ use Spatie\Activitylog\Traits\LogsActivity;
  * @property Carbon|null $deleted_at
  * @property-read Collection<int, Flight> $flights
  * @property-read Collection<int, Subfleet> $subfleets
+ * @property-read Collection<int, Aircraft> $assignedAircraft
+ * @property-read Collection<int, FleetGroup> $fleetGroups
  * @property-read User|null $creator
  * @property-read bool $has_dates
  * @property-read string|null $image_url
@@ -55,6 +58,7 @@ class FlightBundle extends Model
     /** @use HasFactory<FlightBundleFactory> */
     use HasFactory;
 
+    use HasFleetAssignments;
     use LogsActivity;
     use SoftDeletes;
 
@@ -94,13 +98,51 @@ class FlightBundle extends Model
     }
 
     /**
-     * Default subfleets for this bundle's flights. A flight inherits these only
-     * when it has no `flight_subfleet` pins of its own — see
+     * Default subfleets for this bundle's flights, without those of its groups.
+     * A flight inherits these only when its own list has no live entry — see
      * Flight::accessibleSubfleetsFor().
+     *
+     * @return BelongsToMany<Subfleet, $this>
      */
     public function subfleets(): BelongsToMany
     {
-        return $this->belongsToMany(Subfleet::class, 'bundle_subfleet', 'bundle_id', 'subfleet_id');
+        return $this->onlyItsOwnPairs(
+            $this->belongsToMany(Subfleet::class, 'fleet_assignments', 'bundle_id', 'subfleet_id')
+        );
+    }
+
+    /**
+     * Individual aircraft on this bundle's list, without those of its subfleets.
+     *
+     * @return BelongsToMany<Aircraft, $this>
+     */
+    public function assignedAircraft(): BelongsToMany
+    {
+        return $this->onlyItsOwnPairs(
+            $this->belongsToMany(Aircraft::class, 'fleet_assignments', 'bundle_id', 'aircraft_id')
+        );
+    }
+
+    /**
+     * Groups on this bundle's list.
+     *
+     * @return BelongsToMany<FleetGroup, $this>
+     */
+    public function fleetGroups(): BelongsToMany
+    {
+        return $this->onlyItsOwnPairs(
+            $this->belongsToMany(FleetGroup::class, 'fleet_assignments', 'bundle_id', 'group_id')
+        );
+    }
+
+    /**
+     * Every entry on this bundle's list, whatever its kind.
+     *
+     * @return HasMany<FleetAssignment, $this>
+     */
+    public function fleetAssignments(): HasMany
+    {
+        return $this->hasMany(FleetAssignment::class, 'bundle_id');
     }
 
     public function creator(): BelongsTo

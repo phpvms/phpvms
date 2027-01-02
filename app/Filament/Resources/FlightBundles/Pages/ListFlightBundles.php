@@ -46,7 +46,7 @@ class ListFlightBundles extends ListRecords
 
                         return $data;
                     }),
-                FlightBundleForm::fields(static::$forTours),
+                FlightBundleForm::fields(static::$forTours, withFleet: true),
             ),
         ];
     }

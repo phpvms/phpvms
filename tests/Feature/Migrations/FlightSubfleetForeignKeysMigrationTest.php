@@ -14,9 +14,14 @@ use Illuminate\Support\Facades\Schema;
  * the constraint is real on the test connection and its behaviour is directly
  * observable here. Tests that need to exercise up() against pre-existing bad
  * data call down() first to get back to the unconstrained shape.
+ *
+ * `fleet_assignments` has since replaced the table, so each test first rolls
+ * that migration back.
  */
 
 beforeEach(function (): void {
+    (require database_path('migrations/2027_01_02_100000_create_fleet_assignments.php'))->down();
+
     $this->migration = require database_path('migrations/2026_07_25_020000_add_flight_subfleet_foreign_keys.php');
 });
 

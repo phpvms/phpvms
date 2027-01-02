@@ -3,11 +3,11 @@
 namespace App\Filament\Resources\FlightBundles\Resources\Flight;
 
 use App\Filament\RelationManagers\FaresRelationManager;
+use App\Filament\RelationManagers\FleetAssignmentsRelationManager;
 use App\Filament\Resources\FlightBundles\FlightBundleResource;
 use App\Filament\Resources\FlightBundles\Resources\Flight\Pages\CreateFlight;
 use App\Filament\Resources\FlightBundles\Resources\Flight\Pages\EditFlight;
 use App\Filament\Resources\FlightBundles\Resources\Flight\RelationManagers\FieldValuesRelationManager;
-use App\Filament\Resources\FlightBundles\Resources\Flight\RelationManagers\SubfleetsRelationManager;
 use App\Filament\Resources\FlightBundles\Resources\Flight\Schemas\FlightForm;
 use App\Filament\Resources\FlightBundles\Resources\Flight\Tables\FlightsTable;
 use App\Models\Flight;
@@ -57,7 +57,7 @@ class FlightResource extends Resource
     public static function getRelations(): array
     {
         return [
-            SubfleetsRelationManager::class,
+            FleetAssignmentsRelationManager::class,
             FieldValuesRelationManager::class,
             FaresRelationManager::class,
         ];

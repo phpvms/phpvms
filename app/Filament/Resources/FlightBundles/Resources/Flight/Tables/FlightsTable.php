@@ -2,12 +2,12 @@
 
 namespace App\Filament\Resources\FlightBundles\Resources\Flight\Tables;
 
+use App\Filament\Actions\FlightFleetActions;
 use App\Filament\Resources\FlightBundles\Resources\Flight\Schemas\FlightForm;
 use App\Jobs\RecomputeBundleVisibility;
 use App\Models\Airport;
 use App\Models\Flight;
 use App\Models\FlightBundle;
-use App\Models\Subfleet;
 use Filafly\Icons\Phosphor\Enums\Phosphor;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\BulkAction;
@@ -174,41 +174,9 @@ class FlightsTable
                         })
                         ->deselectRecordsAfterCompletion(),
 
-                    BulkAction::make('attach_subfleets')
-                        ->authorize('update', Flight::class)
-                        ->label(__('filament.flights.bulk_actions.attach_subfleets'))
-                        ->icon(Phosphor::LinkLight)
-                        ->schema([
-                            Select::make('subfleet_ids')
-                                ->label(__('filament.flights.bulk_actions.subfleets_field'))
-                                ->multiple()
-                                ->options(fn (): array => self::subfleetSelectOptions())
-                                ->searchable()
-                                ->required(),
-                        ])
-                        ->action(function (Collection $records, array $data): void {
-                            self::bulkSyncSubfleets($records, $data['subfleet_ids'], attach: true);
-                        })
-                        ->deselectRecordsAfterCompletion(),
-
-                    BulkAction::make('detach_subfleets')
-                        ->authorize('update', Flight::class)
-                        ->label(__('filament.flights.bulk_actions.detach_subfleets'))
-                        ->icon(Phosphor::LinkBreakLight)
-                        ->color('danger')
-                        ->requiresConfirmation()
-                        ->schema([
-                            Select::make('subfleet_ids')
-                                ->label(__('filament.flights.bulk_actions.subfleets_field'))
-                                ->multiple()
-                                ->options(fn (): array => self::subfleetSelectOptions())
-                                ->searchable()
-                                ->required(),
-                        ])
-                        ->action(function (Collection $records, array $data): void {
-                            self::bulkSyncSubfleets($records, $data['subfleet_ids'], attach: false);
-                        })
-                        ->deselectRecordsAfterCompletion(),
+                    FlightFleetActions::assign(),
+                    FlightFleetActions::remove(),
+                    FlightFleetActions::replace(),
 
                     DeleteBulkAction::make()
                         ->modalDescription(fn (Collection $records): ?string => FlightForm::deleteWarning($records->modelKeys())),
@@ -316,58 +284,5 @@ class FlightsTable
             ]))
             ->success()
             ->send();
-    }
-
-    /**
-     * Attach or detach the given subfleet ids on every selected flight via the
-     * `flight_subfleet` pivot. Attach uses `syncWithoutDetaching` to stay
-     * idempotent; detach is a straight `detach`.
-     *
-     * @param Collection<int, Flight> $records
-     * @param array<int, int|string>  $subfleetIds
-     */
-    protected static function bulkSyncSubfleets(Collection $records, array $subfleetIds, bool $attach): void
-    {
-        if ($subfleetIds === []) {
-            return;
-        }
-
-        $ids = collect($subfleetIds)->map(fn (int|string $id): int => (int) $id)->all();
-
-        $records->each(function (Flight $flight) use ($ids, $attach): void {
-            if ($attach) {
-                $flight->subfleets()->syncWithoutDetaching($ids);
-            } else {
-                $flight->subfleets()->detach($ids);
-            }
-        });
-
-        Notification::make()
-            ->title(__($attach
-                ? 'filament.flights.notifications.attached'
-                : 'filament.flights.notifications.detached', [
-                    'count'     => $records->count(),
-                    'subfleets' => count($ids),
-                ]))
-            ->success()
-            ->send();
-    }
-
-    /**
-     * Build the {id => "Airline - Name"} option list used by the attach/detach
-     * subfleet bulk actions. Eager-loads `airline` to avoid N+1.
-     *
-     * @return array<int, string>
-     */
-    protected static function subfleetSelectOptions(): array
-    {
-        return Subfleet::query()
-            ->with('airline:id,name')
-            ->orderBy('name')
-            ->get()
-            ->mapWithKeys(fn (Subfleet $subfleet): array => [
-                $subfleet->id => trim(($subfleet->airline?->name ? $subfleet->airline->name.' - ' : '').$subfleet->name),
-            ])
-            ->all();
     }
 }

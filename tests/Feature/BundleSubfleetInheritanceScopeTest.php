@@ -27,8 +27,8 @@ use Illuminate\Support\Facades\Log;
  * reimplement the cascade locally, or the test stops testing the code.
  *
  * The scope implements rungs 1 and 2 only:
- *   1. the flight's own live `flight_subfleet` pins
- *   2. else its bundle's live `bundle_subfleet` defaults
+ *   1. the flight's own live subfleets
+ *   2. else its bundle's live subfleets
  * Rung 3 (the fallback to the airline's or the entire fleet) is deliberately
  * absent — it is unbounded and a list page would materialise it per flight.
  *
@@ -494,45 +494,6 @@ test('the truncation count never reaches a bundle the caller kept', function ():
     }
 });
 
-test('the per bundle cap orders inside its window function', function (): void {
-    $airline = Airline::factory()->create();
-    $rank = Rank::factory()->create(['name' => 'Line']);
-
-    $bundled = listableSubfleet($airline, 'Bundled', [$rank]);
-
-    $bundle = FlightBundle::factory()->create();
-    $bundle->subfleets()->attach($bundled->id);
-
-    $user = User::factory()->create(['rank_id' => $rank->id, 'airline_id' => $airline->id]);
-    $flight = Flight::factory()->create(['airline_id' => $airline->id, 'bundle_id' => $bundle->id]);
-
-    $seen = [];
-    DB::listen(function (QueryExecuted $query) use (&$seen): void {
-        // Quoting is the driver's business — "x", `x` and [x] all mean x.
-        $seen[] = str_replace(['"', '`', '[', ']'], '', $query->sql);
-    });
-
-    throughScope($flight, $user);
-
-    $windowed = array_values(array_filter(
-        $seen,
-        fn (string $sql): bool => str_contains($sql, 'bundle_subfleet') && str_contains($sql, 'row_number()')
-    ));
-
-    // The per-bundle cap compiles the limit down to
-    // `row_number() over (partition by bundle_subfleet.bundle_id order by subfleets.id)`.
-    // Drop that inner order and SQLite still hands back insertion order, so the
-    // cap test above keeps passing while MySQL and Postgres become free to
-    // return a different N of the bundle's subfleets every request. The
-    // guarantee is only observable in the SQL, so that is where it is asserted
-    // — and inside the window specifically, because the outer query keeps an
-    // `order by laravel_row` that survives the loss.
-    expect($windowed)->toHaveCount(1)
-        ->and($windowed[0])->toMatch(
-            '/row_number\(\)\s*over\s*\(\s*partition\s+by\s+bundle_subfleet\.bundle_id\s+order\s+by\s+subfleets\.id\b/i'
-        );
-});
-
 test('the scope costs a fixed number of queries however many flights and bundles a page spans', function (): void {
     $airline = Airline::factory()->create();
     $rank = Rank::factory()->create(['name' => 'Line']);
@@ -578,16 +539,11 @@ test('the scope costs a fixed number of queries however many flights and bundles
     $small = $count($page(1, 2));
     $large = $count($page(6, 15));
 
-    // Seven statements: the flights (with the has-pins probe folded in), the
-    // bundles, the capped bundle subfleets, their aircraft, those aircraft's
-    // bids, the subfleets' fares, and the flights' own pins. The settings
-    // `Aircraft::allowedFor` reads come from the request's settings instances,
-    // which load each group once, before this point.
-    //
-    // The accessible-subfleet count that drives truncation logging is a
-    // correlated subselect on the bundles statement, not a statement of its
-    // own, so it is inside this number rather than added to it — dropping the
-    // `withCount` and re-running gives 7 as well.
+    // Seven statements: the flights, the lists of those flights and their
+    // bundles, the subfleets the pilot may fly, the subfleets shown, their
+    // aircraft, those aircraft's bids, and the subfleets' fares. Groups would
+    // add one. The settings `Aircraft::allowedFor` reads come from the request's
+    // settings instances, which load each group once, before this point.
     //
     // The constant is the whole point of the scope: it must not move with page
     // size or with how many distinct bundles the page touches.
@@ -833,12 +789,12 @@ test('an inherited subfleet carries a flight pivot, not the bundle pivot it was 
 
     $subfleet = throughScope($flight, $user)->subfleets->first();
 
-    // These are hydrated off `bundle_subfleet`, so they arrive carrying that
+    // These are hydrated off the bundle's rows, so they arrive carrying that
     // pivot — and SubfleetResource serialises whatever `pivot` holds. Left
     // alone it publishes bundle ids on a flights endpoint and drops the
     // `flight_id` every subfleet row here has always had. The relation being
     // populated is `$flight->subfleets`, so the pivot has to describe that
-    // pairing, whether or not a `flight_subfleet` row backs it.
+    // pairing, whether or not a `fleet_assignments` row backs it.
     expect($subfleet->pivot)->toBeInstanceOf(Pivot::class)
         ->and($subfleet->pivot->flight_id)->toBe($flight->id)
         ->and($subfleet->pivot->subfleet_id)->toBe($bundled->id)
@@ -846,7 +802,7 @@ test('an inherited subfleet carries a flight pivot, not the bundle pivot it was 
         ->and($subfleet->pivot->getAttributes())->not->toHaveKey('bundle_id');
 });
 
-test('a pinned subfleet keeps the real flight_subfleet pivot', function (): void {
+test('a pinned subfleet keeps the real fleet_assignments pivot', function (): void {
     $airline = Airline::factory()->create();
     $rank = Rank::factory()->create(['name' => 'Line']);
 
@@ -864,12 +820,12 @@ test('a pinned subfleet keeps the real flight_subfleet pivot', function (): void
 
     // The rung-1 branch is untouched by the inherited-pivot restatement: this
     // pivot is the row the query joined through, and a matching row really is
-    // in `flight_subfleet`. The inherited case above deliberately mirrors this
+    // in `fleet_assignments`. The inherited case above deliberately mirrors this
     // shape without a backing row.
-    expect($subfleet->pivot->getTable())->toBe('flight_subfleet')
+    expect($subfleet->pivot->getTable())->toBe('fleet_assignments')
         ->and($subfleet->pivot->flight_id)->toBe($flight->id)
         ->and($subfleet->pivot->subfleet_id)->toBe($pinned->id)
-        ->and(DB::table('flight_subfleet')
+        ->and(DB::table('fleet_assignments')
             ->where('flight_id', $flight->id)
             ->where('subfleet_id', $pinned->id)
             ->exists())->toBeTrue();

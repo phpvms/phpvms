@@ -6,6 +6,8 @@ use App\Contracts\Controller;
 use App\Enums\AircraftState;
 use App\Enums\AircraftStatus;
 use App\Exceptions\AssetNotFound;
+use App\Features\Fleet\Data\FleetAcceptance;
+use App\Features\Fleet\Queries\FleetResolver;
 use App\Http\Requests\SearchFlightsRequest;
 use App\Http\Resources\FlightResource;
 use App\Http\Resources\NavdataResource;
@@ -171,11 +173,12 @@ class FlightController extends Controller
 
     /**
      * Set each flight's `subfleets` relation to exactly the authenticated
-     * user's bid subfleet(s) on that flight, resolved in a single batched
-     * query. Loads `bid.aircraft.subfleet` with its aircraft + fares — the
-     * same eager set the legacy accessible-fleet path loads, so serialization
-     * (SubfleetResource reads `->aircraft`) does not lazy-load. No fleet
-     * expansion is performed; a flight with no bid gets an empty collection.
+     * user's bid subfleet on that flight. Loads `bid.aircraft.subfleet` with its
+     * aircraft + fares — the same eager set the legacy accessible-fleet path
+     * loads, so serialization (SubfleetResource reads `->aircraft`) does not
+     * lazy-load. No fleet expansion is performed; a flight with no bid gets an
+     * empty collection. When the flight's list does not accept the whole
+     * subfleet, only the aircraft it accepts and the booked one are listed.
      * A bid with no aircraft (released after a hold ended) gets the flight's
      * eligible subfleets instead, so the pilot can pick again, listing only the
      * aircraft available to them (all of them while blocking is off).
@@ -190,24 +193,40 @@ class FlightController extends Controller
             return;
         }
 
-        $bidsByFlight = Bid::whereIn('flight_id', $flights->pluck('id'))
+        // A pilot has one bid per flight at most.
+        $bids = Bid::whereIn('flight_id', $flights->pluck('id'))
             ->where('user_id', $user->id)
             ->with('aircraft.subfleet.aircraft', 'aircraft.subfleet.fares')
             ->get()
-            ->groupBy('flight_id');
+            ->keyBy('flight_id');
+
+        $accepted = app(FleetResolver::class)->forFlights($flights->whereIn('id', $bids->keys()));
 
         foreach ($flights as $flight) {
-            $bids = $bidsByFlight->get($flight->id) ?? collect();
+            $bid = $bids->get($flight->id);
 
-            $subfleets = $bids->isNotEmpty() && $bids->every(fn (Bid $bid): bool => $bid->aircraft === null)
-                ? $flight->accessibleSubfleetsFor($user, [
+            $flight->setRelation('subfleets', match (true) {
+                $bid === null           => new EloquentCollection(),
+                $bid->aircraft === null => $flight->accessibleSubfleetsFor($user, [
                     'aircraft' => fn (HasMany $aircraft): HasMany => $this->onlyAircraftAvailableTo($aircraft, $user),
                     'fares',
-                ])
-                : $bids->pluck('aircraft.subfleet')->filter()->unique('id')->values();
-
-            $flight->setRelation('subfleets', new EloquentCollection($subfleets->all()));
+                ], $accepted[$flight->id]),
+                default => $this->bookedSubfleet($bid->aircraft, $accepted[$flight->id]),
+            });
         }
+    }
+
+    /**
+     * @return EloquentCollection<int, Subfleet>
+     */
+    private function bookedSubfleet(Aircraft $aircraft, FleetAcceptance $acceptance): EloquentCollection
+    {
+        // Bids on the same subfleet share its instance, so each flight gets a copy.
+        $subfleet = $aircraft->subfleet;
+
+        return new EloquentCollection($subfleet === null ? [] : [
+            $subfleet->copyWithAircraft($acceptance->aircraftOf($subfleet, $aircraft->id)),
+        ]);
     }
 
     /**
@@ -273,10 +292,6 @@ class FlightController extends Controller
             ->allowedFor($user, $flight)
             ->where('state', AircraftState::PARKED)
             ->where('status', AircraftStatus::ACTIVE)
-            ->when(
-                $flight->subfleets()->exists(),
-                fn (Builder $q) => $q->whereIn('subfleet_id', $flight->subfleets()->pluck('subfleets.id')),
-            )
             ->withCount([
                 'bid',
                 'simbriefs' => fn (Builder $q) => $q->whereNull('pirep_id'),

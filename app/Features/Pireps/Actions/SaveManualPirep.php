@@ -6,6 +6,7 @@ namespace App\Features\Pireps\Actions;
 
 use App\Enums\PirepFieldSource;
 use App\Enums\PirepState;
+use App\Exceptions\AircraftNotOnFlight;
 use App\Models\Aircraft;
 use App\Models\Pirep;
 use App\Models\PirepFare;
@@ -71,6 +72,9 @@ final readonly class SaveManualPirep
 
         if ($submit === 'submit') {
             $this->assertMayFile($user, $pirep);
+        } elseif ($submit !== 'save') {
+            // Any other mode leaves the PIREP pending, not a draft
+            $this->assertAircraftOnFlight($pirep, [], evenIfUnchanged: true);
         }
 
         // Any special fields
@@ -124,7 +128,8 @@ final readonly class SaveManualPirep
      *
      * @param array<string, mixed> $input
      *
-     * @throws PirepFilingDenied when a submitted PIREP breaks a filing rule
+     * @throws PirepFilingDenied when a submitted PIREP breaks a filing rule, or a
+     *                           PIREP that is not a draft is moved off the flight's list
      * @throws Exception
      */
     public function update(Pirep $pirep, array $input, string $submit): string
@@ -139,6 +144,12 @@ final readonly class SaveManualPirep
         // Fix the fuel
         $input['block_fuel'] = Fuel::make((float) $input['block_fuel'], setting('units.fuel'));
         $input['fuel_used'] = Fuel::make((float) $input['fuel_used'], setting('units.fuel'));
+
+        // A draft may hold any aircraft until it is filed. Any other PIREP has to
+        // pass the list to change its aircraft or flight, before anything is saved.
+        if ($pirep->state !== PirepState::DRAFT && !in_array($submit, ['delete', 'cancel'], true)) {
+            $this->assertAircraftOnFlight($pirep, $input);
+        }
 
         $pirep->update(PirepLevelNormalizer::normalize($input));
         $this->finances->retakePrices($pirep);
@@ -196,6 +207,15 @@ final readonly class SaveManualPirep
             throw new PirepFilingDenied(__('pireps.aircraft_not_found'));
         }
 
+        // Only a new PIREP or a draft is still to pass the list: the others did,
+        // and update() checks their changes
+        if ((!$pirep->exists || $pirep->state === PirepState::DRAFT)
+            && !$this->pireps->mayFlyAircraftOn($pirep->flight_id, $user, $aircraft)) {
+            Log::info('Aircraft '.$pirep->aircraft_id.' not allowed on flight '.$pirep->flight_id);
+
+            throw new PirepFilingDenied(__('pireps.aircraft_not_on_flight'));
+        }
+
         if (setting('operations.only_aircraft_at_dpt_airport')
             && $aircraft->airport_id !== $pirep->dpt_airport_id
         ) {
@@ -211,6 +231,22 @@ final readonly class SaveManualPirep
             Log::info('Duplicate PIREP found');
 
             throw new PirepFilingDenied(__('pireps.already_filed'));
+        }
+    }
+
+    /**
+     * PirepService's check, worded as a filing rule so the web shows it.
+     *
+     * @param array<string, mixed> $attrs
+     *
+     * @throws PirepFilingDenied
+     */
+    private function assertAircraftOnFlight(Pirep $pirep, array $attrs, bool $evenIfUnchanged = false): void
+    {
+        try {
+            $this->pireps->assertAircraftOnFlight($pirep, $attrs, $evenIfUnchanged);
+        } catch (AircraftNotOnFlight $aircraftNotOnFlight) {
+            throw new PirepFilingDenied($aircraftNotOnFlight->getMessage(), previous: $aircraftNotOnFlight);
         }
     }
 

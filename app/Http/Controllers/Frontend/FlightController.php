@@ -11,6 +11,8 @@ use App\Features\Bids\Actions\LoadDispatch;
 use App\Features\Bids\Actions\PlaceBid;
 use App\Features\Bids\Actions\RemoveBid;
 use App\Features\Bids\Queries\EligibleAircraft;
+use App\Features\Fleet\Queries\FleetResolver;
+use App\Features\Fleet\Queries\ListedSubfleets;
 use App\Features\Flights\Queries\VisibleFlights;
 use App\Features\Hooks\Exceptions\DeniedByHook;
 use App\Hooks\Slots\SlotBidDrawerActions;
@@ -58,6 +60,8 @@ class FlightController extends Controller
         private readonly LoadDispatch $loadDispatch,
         private readonly PlaceBid $placeBid,
         private readonly RemoveBid $removeBid,
+        private readonly FleetResolver $fleetResolver,
+        private readonly ListedSubfleets $listedSubfleets,
     ) {}
 
     private function acarsEnabled(): bool
@@ -131,13 +135,13 @@ class FlightController extends Controller
                 'alt_airport',
                 'arr_airport',
                 'dpt_airport',
-                'subfleets.airline',
                 'simbrief' => function (Relation $q) use ($user): void {
                     $q->where('user_id', $user->id);
                 },
             ])
             ->orderBy('route_code')->orderBy('route_leg')
             ->paginate(paginate_limit($request->integer('limit') ?: null));
+        $this->listedSubfleets->load($flights->items());
 
         $saved_flights = [];
         $bids = Bid::with('flight')->where('user_id', Auth::id())->get();
@@ -270,6 +274,8 @@ class FlightController extends Controller
             $saved_flights[$bid->flight_id] = $bid->id;
         }
 
+        $this->listedSubfleets->load($flights);
+
         $viewData = [
             'user'          => $user,
             'airlines'      => Airline::selectList(addBlank: true),
@@ -323,8 +329,7 @@ class FlightController extends Controller
             'alt_airport' => fn (Relation $query) => $query->withTrashed(),
             'arr_airport' => fn (Relation $query) => $query->withTrashed(),
             'dpt_airport' => fn (Relation $query) => $query->withTrashed(),
-            'subfleets.airline',
-            'simbrief' => function (Relation $query) use ($user): void {
+            'simbrief'    => function (Relation $query) use ($user): void {
                 $query->where('user_id', $user->id);
             },
         ];
@@ -338,9 +343,10 @@ class FlightController extends Controller
             return redirect(route('frontend.dashboard.index'));
         }
 
+        $accepted = $this->fleetResolver->forFlight($flight);
         $flight->setRelation(
             'subfleets',
-            $flight->accessibleSubfleetsFor($user, ['airline']),
+            $flight->accessibleSubfleetsFor($user, ['airline'], $accepted),
         );
 
         $map_features = $this->geoSvc->flightGeoJson($flight);
@@ -352,10 +358,12 @@ class FlightController extends Controller
         $policy = FlightDispatchPolicyData::fromSettings($pilotAtLimit);
 
         $bladeData = [
-            'flight'       => $flight,
-            'map_features' => $map_features,
-            'bid'          => $bid,
-            'acars_plugin' => $this->acarsEnabled(),
+            'flight'        => $flight,
+            'registrations' => $accepted->partialRegistrations(),
+            'any_subfleet'  => $accepted->isOpen(),
+            'map_features'  => $map_features,
+            'bid'           => $bid,
+            'acars_plugin'  => $this->acarsEnabled(),
         ];
 
         return response()->themed(

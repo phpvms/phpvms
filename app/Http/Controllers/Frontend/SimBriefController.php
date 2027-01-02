@@ -10,6 +10,7 @@ use App\Enums\FlightType;
 use App\Exceptions\AssetNotFound;
 use App\Features\Addons\AddonRegistry;
 use App\Features\AircraftHolds\Exceptions\AircraftAlreadyHeld;
+use App\Features\Bids\Queries\EligibleAircraft;
 use App\Features\Flights\Actions\BuildFlightBriefing;
 use App\Hooks\Slots\SlotBriefingActions;
 use App\Http\Data\EligibleSubfleetData;
@@ -117,13 +118,10 @@ class SimBriefController
 
         // No aircraft selected, show selection form
         if (!$aircraft_id) {
-            $subfleet_ids = $flight->accessibleSubfleetsFor($user)->pluck('id');
-
             $aircraft = Aircraft::query()
                 ->allowedFor($user, $flight)
                 ->where('state', AircraftState::PARKED)
                 ->where('status', AircraftStatus::ACTIVE)
-                ->whereIn('subfleet_id', $subfleet_ids)
                 ->with(['sbaircraft', 'sbairframes'])
                 ->orderBy('icao')
                 ->orderBy('registration')
@@ -145,7 +143,7 @@ class SimBriefController
             return redirect(route('frontend.simbrief.briefing', [$simbrief->id]));
         }
 
-        if (!$this->bidService->eligibleAircraftQuery($flight, $user)->whereKey($aircraft_id)->exists()) {
+        if (!app(EligibleAircraft::class)->forPlanning($flight, $user)->whereKey($aircraft_id)->exists()) {
             flash()->error(__('bids.aircraft_ineligible'));
 
             return redirect(route('frontend.flights.index'));

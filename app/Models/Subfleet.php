@@ -10,6 +10,7 @@ use App\Observers\SubfleetObserver;
 use App\Support\SubfleetAccessPolicy;
 use App\Traits\ExpensableTrait;
 use App\Traits\FilesTrait;
+use App\Traits\HasFleetAssignments;
 use Database\Factories\SubfleetFactory;
 use Deprecated;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
@@ -64,6 +65,8 @@ use Spatie\Activitylog\Traits\LogsActivity;
  * @property-read int|null $fares_count
  * @property-read Collection<int, File> $files
  * @property-read int|null $files_count
+ * @property-read Collection<int, FleetGroup> $fleetGroups
+ * @property-read int|null $fleet_groups_count
  * @property-read Collection<int, Flight> $flights
  * @property-read int|null $flights_count
  * @property-read Airport|null $home
@@ -109,6 +112,7 @@ class Subfleet extends Model
     /** @use HasFactory<SubfleetFactory> */
     use HasFactory;
 
+    use HasFleetAssignments;
     use LogsActivity;
     use SoftDeletes;
     use Sortable;
@@ -230,17 +234,40 @@ class Subfleet extends Model
         );
     }
 
+    /**
+     * Flights that list this subfleet themselves, not through a group.
+     *
+     * @return BelongsToMany<Flight, $this>
+     */
     public function flights(): BelongsToMany
     {
-        return $this->belongsToMany(Flight::class, 'flight_subfleet');
+        return $this->onlyItsOwnPairs(
+            $this->belongsToMany(Flight::class, 'fleet_assignments', 'subfleet_id', 'flight_id')
+        );
     }
 
     /**
      * Bundles that offer this subfleet as a default to their flights.
+     *
+     * @return BelongsToMany<FlightBundle, $this>
      */
     public function bundles(): BelongsToMany
     {
-        return $this->belongsToMany(FlightBundle::class, 'bundle_subfleet', 'subfleet_id', 'bundle_id');
+        return $this->onlyItsOwnPairs(
+            $this->belongsToMany(FlightBundle::class, 'fleet_assignments', 'subfleet_id', 'bundle_id')
+        );
+    }
+
+    /**
+     * Groups that contain this subfleet.
+     *
+     * @return BelongsToMany<FleetGroup, $this>
+     */
+    public function fleetGroups(): BelongsToMany
+    {
+        return $this->onlyItsOwnPairs(
+            $this->belongsToMany(FleetGroup::class, 'fleet_assignments', 'subfleet_id', 'owner_group_id')
+        );
     }
 
     /** @return BelongsToMany<Rank, $this> */
@@ -258,6 +285,22 @@ class Subfleet extends Model
             'subfleet_id',
             'typerating_id'
         );
+    }
+
+    /**
+     * A copy to list these aircraft of this subfleet on one flight, whose fares
+     * can be reconciled without changing another flight's. The aircraft are not
+     * copied: SubfleetResource converts each instance once per request.
+     *
+     * @param Collection<int, Aircraft> $aircraft
+     */
+    public function copyWithAircraft(Collection $aircraft): self
+    {
+        $copy = clone $this;
+
+        return $copy
+            ->setRelation('aircraft', $aircraft)
+            ->setRelation('fares', $this->fares->map(fn (Fare $fare): Fare => clone $fare));
     }
 
     /**

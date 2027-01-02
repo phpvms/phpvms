@@ -6,6 +6,7 @@ use App\Features\Aircraft\Actions\AirframeWeights;
 use App\Features\AircraftHolds\Actions\ForceReleaseAircraft;
 use App\Filament\Actions\DuplicateAircraftAction;
 use App\Filament\Actions\EditDetailsAction;
+use App\Filament\Actions\FleetDeleteWarning;
 use App\Filament\Concerns\HasRelationManagerTabs;
 use App\Filament\Concerns\HasSaveBar;
 use App\Filament\Resources\Subfleets\Pages\EditSubfleet;
@@ -227,7 +228,7 @@ class EditAircraft extends EditRecord
 
     protected function saveBarDeleteAction(): ?Action
     {
-        return DeleteAction::make()->icon(Phosphor::TrashLight);
+        return DeleteAction::make()->icon(Phosphor::TrashLight)->schema(FleetDeleteWarning::forRecord(...));
     }
 
     private function getAircraftRecord(): Aircraft
@@ -242,7 +243,7 @@ class EditAircraft extends EditRecord
     protected function getHeaderActions(): array
     {
         return [
-            ForceDeleteAction::make()->icon(Phosphor::TrashSimpleLight)->before(function (Aircraft $record): void {
+            ForceDeleteAction::make()->icon(Phosphor::TrashSimpleLight)->schema(FleetDeleteWarning::forRecord(...))->before(function (Aircraft $record): void {
                 $record->files()->each(function (File $file): void {
                     app(FileService::class)->removeFile($file);
                 });

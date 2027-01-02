@@ -18,6 +18,8 @@ final class OperationsSettings extends Settings
 
     public bool $restrict_aircraft_to_typerating = false;
 
+    public bool $restrict_aircraft_to_flight = false;
+
     public bool $only_aircraft_at_dpt_airport = false;
 
     public bool $only_company_aircraft = false;

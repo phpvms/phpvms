@@ -129,6 +129,7 @@ return [
     'not_at_departure'          => 'You are currently not at the departure airport!',
     'aircraft_not_allowed'      => 'You are not allowed to fly this aircraft!',
     'aircraft_not_found'        => "The aircraft for the PIREP hasn't been found",
+    'aircraft_not_on_flight'    => 'This aircraft is not allowed on this flight',
     'aircraft_not_at_departure' => 'This aircraft is not positioned at the departure airport!',
     'already_filed'             => 'This PIREP has already been filed.',
     'manual_disabled'           => 'Manual PIREP filing is disabled.',

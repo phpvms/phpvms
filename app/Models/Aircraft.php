@@ -12,6 +12,7 @@ use App\Observers\AircraftObserver;
 use App\Support\SubfleetAccessPolicy;
 use App\Traits\ExpensableTrait;
 use App\Traits\FilesTrait;
+use App\Traits\HasFleetAssignments;
 use Carbon\Carbon;
 use Database\Factories\AircraftFactory;
 use Deprecated;
@@ -23,6 +24,7 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model as EloquentModel;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
@@ -74,6 +76,8 @@ use Znck\Eloquent\Traits\BelongsToThrough;
  * @property-read int|null $expenses_count
  * @property-read Collection<int, File> $files
  * @property-read int|null $files_count
+ * @property-read Collection<int, FleetGroup> $fleetGroups
+ * @property-read int|null $fleet_groups_count
  * @property-read EloquentModel|null $heldBy
  * @property-read User|null $heldFor
  * @property-read Airport|null $home
@@ -134,6 +138,7 @@ class Aircraft extends Model
     /** @use HasFactory<AircraftFactory> */
     use HasFactory;
 
+    use HasFleetAssignments;
     use LogsActivity;
     use SoftDeletes;
     use Sortable;
@@ -312,6 +317,18 @@ class Aircraft extends Model
         return $this->hasMany(SimBrief::class, 'aircraft_id');
     }
 
+    /**
+     * Groups that contain this aircraft itself, not through its subfleet.
+     *
+     * @return BelongsToMany<FleetGroup, $this>
+     */
+    public function fleetGroups(): BelongsToMany
+    {
+        return $this->onlyItsOwnPairs(
+            $this->belongsToMany(FleetGroup::class, 'fleet_assignments', 'aircraft_id', 'owner_group_id')
+        );
+    }
+
     public function subfleet(): BelongsTo
     {
         return $this->belongsTo(Subfleet::class, 'subfleet_id');
@@ -319,13 +336,14 @@ class Aircraft extends Model
 
     /**
      * Restrict to aircraft the given user is allowed to operate. Optionally
-     * scope to a flight context to apply departure-airport restriction.
+     * scope to a flight, which limits them to what it accepts, plus the booked
+     * aircraft if given, and applies the departure-airport restriction.
      * See SubfleetAccessPolicy.
      */
     #[Scope]
-    protected function allowedFor(Builder $query, User $user, ?Flight $flight = null): Builder
+    protected function allowedFor(Builder $query, User $user, ?Flight $flight = null, ?int $bookedId = null): Builder
     {
-        return new SubfleetAccessPolicy($user, $flight)->applyToAircraft($query);
+        return new SubfleetAccessPolicy($user, $flight)->applyToAircraft($query, $bookedId);
     }
 
     /**

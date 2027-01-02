@@ -3,11 +3,13 @@
 namespace App\Filament\Resources\Subfleets\Pages;
 
 use App\Filament\Actions\EditDetailsAction;
+use App\Filament\Actions\FleetDeleteWarning;
 use App\Filament\Concerns\HasRelationManagerTabs;
 use App\Filament\Concerns\HasSaveBar;
 use App\Filament\Resources\Subfleets\Schemas\SubfleetForm;
 use App\Filament\Resources\Subfleets\SubfleetResource;
 use App\Models\File;
+use App\Models\Flight;
 use App\Models\Subfleet;
 use App\Services\FileService;
 use Filafly\Icons\Phosphor\Enums\Phosphor;
@@ -62,7 +64,7 @@ class EditSubfleet extends EditRecord
             ])),
             'figures' => array_filter([
                 ['value' => number_format($record->allAircraft()->count()), 'label' => __('common.aircraft')],
-                ['value' => number_format($record->flights()->count()), 'label' => trans_choice('common.flight', 2)],
+                ['value' => number_format($this->flightCount($record)), 'label' => trans_choice('common.flight', 2)],
                 $record->max_range_nm ? ['value' => number_format($record->max_range_nm), 'label' => __('common.nautical_miles_short')] : null,
             ]),
         ]);
@@ -145,9 +147,15 @@ class EditSubfleet extends EditRecord
                 'tint'  => 'violet',
                 'label' => __('common.aircraft'),
                 'value' => number_format($aircraft),
-                'note'  => number_format($record->flights()->count()).' '.trans_choice('common.flight', 2),
+                'note'  => number_format($this->flightCount($record)).' '.trans_choice('common.flight', 2),
             ],
         ];
+    }
+
+    /** Flights whose list accepts the subfleet or some of its aircraft, themselves or through their bundle or a group. */
+    private function flightCount(Subfleet $record): int
+    {
+        return Flight::query()->withSubfleet($record->id)->count();
     }
 
     /** The Edit trigger rendered inside the overview's last card. */
@@ -173,14 +181,14 @@ class EditSubfleet extends EditRecord
 
     protected function saveBarDeleteAction(): ?Action
     {
-        return DeleteAction::make()->icon(Phosphor::TrashLight);
+        return DeleteAction::make()->icon(Phosphor::TrashLight)->schema(FleetDeleteWarning::forRecord(...));
     }
 
     #[Override]
     protected function getHeaderActions(): array
     {
         return [
-            ForceDeleteAction::make()->icon(Phosphor::TrashSimpleLight)->before(function (Subfleet $record): void {
+            ForceDeleteAction::make()->icon(Phosphor::TrashSimpleLight)->schema(FleetDeleteWarning::forRecord(...))->before(function (Subfleet $record): void {
                 $record->files()->each(function (File $file): void {
                     app(FileService::class)->removeFile($file);
                 });

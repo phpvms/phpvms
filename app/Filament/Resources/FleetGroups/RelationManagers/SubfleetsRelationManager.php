@@ -1,17 +1,20 @@
 <?php
 
-namespace App\Filament\Resources\FlightBundles\Resources\Flight\RelationManagers;
+declare(strict_types=1);
 
+namespace App\Filament\Resources\FleetGroups\RelationManagers;
+
+use App\Filament\Actions\FleetGroupActions;
 use App\Models\Subfleet;
 use Filament\Actions\AttachAction;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DetachAction;
 use Filament\Actions\DetachBulkAction;
 use Filament\Resources\RelationManagers\RelationManager;
-use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Override;
 
@@ -19,51 +22,51 @@ class SubfleetsRelationManager extends RelationManager
 {
     protected static string $relationship = 'subfleets';
 
-    #[Override]
-    public function form(Schema $schema): Schema
-    {
-        return $schema
-            ->components([
-                //
-            ]);
-    }
-
     public function table(Table $table): Table
     {
         return $table
-            // Filament's guess (`flights`) happens to be right today; naming it
-            // pins the attach modal against a rename on Subfleet.
-            ->inverseRelationship('flights')
+            ->inverseRelationship('fleetGroups')
             ->recordTitleAttribute('name')
+            ->modifyQueryUsing(fn (Builder $query): Builder => $query->with('airline'))
             ->columns([
                 TextColumn::make('airline.name')
                     ->label(__('common.airline')),
 
                 TextColumn::make('type')
-                    ->label(__('common.type')),
+                    ->label(__('common.type'))
+                    ->searchable(),
 
                 TextColumn::make('name')
-                    ->label(__('common.name')),
-            ])
-            ->filters([
-                //
+                    ->label(__('common.name'))
+                    ->searchable(),
             ])
             ->headerActions([
                 AttachAction::make()
                     ->multiple()
                     ->preloadRecordSelect()
+                    ->recordSelectSearchColumns(['type', 'name'])
                     // recordTitle() reads the airline off every option.
                     ->recordSelectOptionsQuery(fn (Builder $query): Builder => $query->with('airline'))
-                    ->recordTitle(fn (Subfleet $record): string => trim(($record->airline->name ?? '').' - '.$record->name, ' -')),
+                    ->recordTitle(fn (Subfleet $record): string => implode(' - ', array_filter([$record->airline?->name, $record->type, $record->name]))),
             ])
             ->recordActions([
-                DetachAction::make(),
+                DetachAction::make()
+                    ->modalDescription(fn (Subfleet $record): ?string => $this->emptyWarning(new Collection([$record]))),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
-                    DetachBulkAction::make(),
+                    DetachBulkAction::make()
+                        ->modalDescription(fn (Collection $records): ?string => $this->emptyWarning($records)),
                 ]),
             ]);
+    }
+
+    /**
+     * @param Collection<int, Subfleet> $records
+     */
+    private function emptyWarning(Collection $records): ?string
+    {
+        return FleetGroupActions::emptyWarning([$this->getOwnerRecord()->getKey()], FleetGroupActions::selection($records));
     }
 
     #[Override]
@@ -75,8 +78,6 @@ class SubfleetsRelationManager extends RelationManager
     #[Override]
     public static function getTitle(Model $ownerRecord, string $pageClass): string
     {
-        return str(trans_choice('common.subfleet', 1))
-            ->plural()
-            ->toString();
+        return trans_choice('common.subfleet', 2);
     }
 }

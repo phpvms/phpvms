@@ -738,6 +738,7 @@
   > .fi-tabs {
   position: relative;
   z-index: 3;
+  padding-bottom: 0;
 }
 
 /* The 34px height and the 10px strip inset sit on the strip itself, not on
@@ -745,6 +746,20 @@
 .fi-sc-tabs:not(.fi-contained) > .fi-tabs {
   @apply mx-0 h-8.5 flex-none w-full items-end gap-1 border-b-0 p-0;
   padding-inline: 10px;
+  /* Room for the underline, as in .fi-tabs. The banner strip has none. */
+  padding-bottom: 1px;
+}
+
+/* Underline tabs on the sheet. The banner rules below outweigh these. */
+.fi-sc-tabs:not(.fi-contained)
+  > .fi-tabs
+  .fi-tabs-item:not(.fi-active):is(:hover, :focus-visible)
+  .fi-tabs-item-label {
+  color: var(--ink);
+}
+
+.fi-sc-tabs:not(.fi-contained) > .fi-tabs .fi-tabs-item:focus-visible {
+  border-bottom-color: var(--ink);
 }
 
 /* <x-admin.banner-tabs>: the same strip for custom pages that cannot use
@@ -766,7 +781,15 @@
   scroll-padding-inline: 10px;
 }
 
-.fi-page-content > .fi-sc:first-child .fi-sc-tabs:not(.fi-contained) .fi-tabs-item,
+/* Only strips on the banner, matched like the lift above. One further down the
+ * page, below summary cards, sits on the sheet and keeps the underline skin. */
+.fi-page-content
+  > .fi-sc:first-child
+  > .fi-grid-col:first-child
+  > .fi-sc-component:first-child
+  > .fi-sc-tabs:not(.fi-contained)
+  > .fi-tabs
+  .fi-tabs-item,
 .banner-tab {
   @apply relative inline-flex h-[30px] items-center gap-1.5 whitespace-nowrap rounded-t-[7px] rounded-b-none px-3.5 py-0 text-[14px] leading-[1.45] font-medium;
   margin-bottom: 0;
@@ -779,10 +802,20 @@
  * active), which would override the tab's own colour; take it from the tab. */
 .fi-page-content
   > .fi-sc:first-child
-  .fi-sc-tabs:not(.fi-contained)
+  > .fi-grid-col:first-child
+  > .fi-sc-component:first-child
+  > .fi-sc-tabs:not(.fi-contained)
+  > .fi-tabs
   .fi-tabs-item
   .fi-tabs-item-label,
-.fi-page-content > .fi-sc:first-child .fi-sc-tabs:not(.fi-contained) .fi-tabs-item > .fi-icon {
+.fi-page-content
+  > .fi-sc:first-child
+  > .fi-grid-col:first-child
+  > .fi-sc-component:first-child
+  > .fi-sc-tabs:not(.fi-contained)
+  > .fi-tabs
+  .fi-tabs-item
+  > .fi-icon {
   color: inherit;
 }
 
@@ -790,13 +823,25 @@
   @apply size-3.5;
 }
 
-.fi-page-content > .fi-sc:first-child .fi-sc-tabs:not(.fi-contained) .fi-tabs-item:hover,
+.fi-page-content
+  > .fi-sc:first-child
+  > .fi-grid-col:first-child
+  > .fi-sc-component:first-child
+  > .fi-sc-tabs:not(.fi-contained)
+  > .fi-tabs
+  .fi-tabs-item:hover,
 .banner-tab:hover {
   background-color: rgb(255 255 255 / 0.13);
   color: #fff;
 }
 
-.fi-page-content > .fi-sc:first-child .fi-sc-tabs:not(.fi-contained) .fi-tabs-item.fi-active,
+.fi-page-content
+  > .fi-sc:first-child
+  > .fi-grid-col:first-child
+  > .fi-sc-component:first-child
+  > .fi-sc-tabs:not(.fi-contained)
+  > .fi-tabs
+  .fi-tabs-item.fi-active,
 .banner-tab[aria-selected="true"] {
   @apply h-[34px] font-semibold;
   z-index: 1;
@@ -806,9 +851,18 @@
 
 .fi-page-content
   > .fi-sc:first-child
-  .fi-sc-tabs:not(.fi-contained)
+  > .fi-grid-col:first-child
+  > .fi-sc-component:first-child
+  > .fi-sc-tabs:not(.fi-contained)
+  > .fi-tabs
   .fi-tabs-item.fi-active::before,
-.fi-page-content > .fi-sc:first-child .fi-sc-tabs:not(.fi-contained) .fi-tabs-item.fi-active::after,
+.fi-page-content
+  > .fi-sc:first-child
+  > .fi-grid-col:first-child
+  > .fi-sc-component:first-child
+  > .fi-sc-tabs:not(.fi-contained)
+  > .fi-tabs
+  .fi-tabs-item.fi-active::after,
 .banner-tab[aria-selected="true"]::before,
 .banner-tab[aria-selected="true"]::after {
   content: "";
@@ -821,14 +875,23 @@
 
 .fi-page-content
   > .fi-sc:first-child
-  .fi-sc-tabs:not(.fi-contained)
+  > .fi-grid-col:first-child
+  > .fi-sc-component:first-child
+  > .fi-sc-tabs:not(.fi-contained)
+  > .fi-tabs
   .fi-tabs-item.fi-active::before,
 .banner-tab[aria-selected="true"]::before {
   left: -8px;
   background: radial-gradient(circle at 0 0, transparent 7.5px, var(--surface) 8px);
 }
 
-.fi-page-content > .fi-sc:first-child .fi-sc-tabs:not(.fi-contained) .fi-tabs-item.fi-active::after,
+.fi-page-content
+  > .fi-sc:first-child
+  > .fi-grid-col:first-child
+  > .fi-sc-component:first-child
+  > .fi-sc-tabs:not(.fi-contained)
+  > .fi-tabs
+  .fi-tabs-item.fi-active::after,
 .banner-tab[aria-selected="true"]::after {
   right: -8px;
   background: radial-gradient(circle at 100% 0, transparent 7.5px, var(--surface) 8px);
@@ -836,7 +899,14 @@
 
 /* Counts: translucent white on the fill (>=4.8:1 on the lightest stop; the
  * mockup's .72 gives 3.9), accent on the active tab. */
-.fi-page-content > .fi-sc:first-child .fi-sc-tabs:not(.fi-contained) .fi-tabs-item .fi-badge,
+.fi-page-content
+  > .fi-sc:first-child
+  > .fi-grid-col:first-child
+  > .fi-sc-component:first-child
+  > .fi-sc-tabs:not(.fi-contained)
+  > .fi-tabs
+  .fi-tabs-item
+  .fi-badge,
 .banner-tab em {
   @apply border-transparent bg-transparent p-0 font-mono text-[12px] leading-[1.45] font-normal tracking-normal;
   color: rgb(255 255 255 / 0.85);
@@ -848,7 +918,10 @@
 
 .fi-page-content
   > .fi-sc:first-child
-  .fi-sc-tabs:not(.fi-contained)
+  > .fi-grid-col:first-child
+  > .fi-sc-component:first-child
+  > .fi-sc-tabs:not(.fi-contained)
+  > .fi-tabs
   .fi-tabs-item
   .fi-badge::before {
   display: none;
@@ -856,7 +929,10 @@
 
 .fi-page-content
   > .fi-sc:first-child
-  .fi-sc-tabs:not(.fi-contained)
+  > .fi-grid-col:first-child
+  > .fi-sc-component:first-child
+  > .fi-sc-tabs:not(.fi-contained)
+  > .fi-tabs
   .fi-tabs-item.fi-active
   .fi-badge,
 .banner-tab[aria-selected="true"] em {
@@ -4155,6 +4231,12 @@ html[data-density="comfortable"] .fi-page-content {
  * not a property row: undo the key/value grid and hairline above. */
 .fi-page-content .ident-preview .fi-in-entry {
   @apply block min-h-0 border-b-0;
+}
+
+/* In a repeater table the column heading is the label, and the key column would
+ * squeeze the value out. Below @xl the table is stacked and the labels show. */
+.fi-page-content .fi-fo-table-repeater .fi-in-entry {
+  @apply @xl:block @xl:min-h-0 @xl:border-b-0;
 }
 
 /* The package owns GridStack. phpVMS adds only the explicit edit-state grid. */

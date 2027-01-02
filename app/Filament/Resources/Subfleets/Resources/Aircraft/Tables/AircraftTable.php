@@ -4,6 +4,8 @@ namespace App\Filament\Resources\Subfleets\Resources\Aircraft\Tables;
 
 use App\Enums\AircraftStatus;
 use App\Filament\Actions\DuplicateAircraftAction;
+use App\Filament\Actions\FleetDeleteWarning;
+use App\Filament\Actions\FleetGroupActions;
 use App\Models\Aircraft;
 use App\Models\Airport;
 use App\Models\File;
@@ -107,8 +109,8 @@ class AircraftTable
                 ActionGroup::make([
                     EditAction::make(),
                     DuplicateAircraftAction::make(),
-                    DeleteAction::make(),
-                    ForceDeleteAction::make()->before(function (Aircraft $record): void {
+                    DeleteAction::make()->schema(FleetDeleteWarning::forRecord(...)),
+                    ForceDeleteAction::make()->schema(FleetDeleteWarning::forRecord(...))->before(function (Aircraft $record): void {
                         $record->files()->each(function (File $file): void {
                             app(FileService::class)->removeFile($file);
                         });
@@ -118,8 +120,10 @@ class AircraftTable
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
-                    DeleteBulkAction::make(),
-                    ForceDeleteBulkAction::make()->before(function (Collection $records): void {
+                    FleetGroupActions::add(),
+                    FleetGroupActions::remove(),
+                    DeleteBulkAction::make()->schema(FleetDeleteWarning::forRecords(...)),
+                    ForceDeleteBulkAction::make()->schema(FleetDeleteWarning::forRecords(...))->before(function (Collection $records): void {
                         /** @var Collection<int, Aircraft> $records */
                         $records->each(fn (Aircraft $record) => $record->files()->each(function (File $file): void {
                             app(FileService::class)->removeFile($file);

@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\FlightBundles;
 
 use App\Enums\NavigationGroup;
+use App\Filament\RelationManagers\FleetAssignmentsRelationManager;
 use App\Filament\Resources\FlightBundles\Pages\CreateFlightBundle;
 use App\Filament\Resources\FlightBundles\Pages\EditFlightBundle;
 use App\Filament\Resources\FlightBundles\Pages\ListFlightBundles;
@@ -51,6 +52,7 @@ class FlightBundleResource extends Resource
     {
         return [
             FlightsRelationManager::class,
+            FleetAssignmentsRelationManager::class,
         ];
     }
 

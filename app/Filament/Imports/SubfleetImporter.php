@@ -15,6 +15,7 @@ use App\Support\Utils;
 use Closure;
 use Filament\Actions\Imports\Exceptions\RowImportFailedException;
 use Filament\Actions\Imports\ImportColumn;
+use Filament\Forms\Components\Field;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Override;
@@ -76,11 +77,19 @@ class SubfleetImporter extends Importer
     #[Override]
     public static function deleteExisting(mixed $choice): ?Closure
     {
-        foreach (['bundle_subfleet', 'flight_subfleet', 'subfleet_rank', 'typerating_subfleet'] as $pivot) {
+        DB::table('fleet_assignments')->whereNotNull('subfleet_id')->delete();
+
+        foreach (['subfleet_rank', 'typerating_subfleet'] as $pivot) {
             DB::table($pivot)->delete();
         }
 
         return parent::deleteExisting($choice);
+    }
+
+    #[Override]
+    protected static function deleteField(): Field
+    {
+        return parent::deleteField()->helperText(__('filament.import_delete_clears_subfleets'));
     }
 
     protected function beforeSave(): void
