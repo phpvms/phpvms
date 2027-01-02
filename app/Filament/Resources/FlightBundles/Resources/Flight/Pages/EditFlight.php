@@ -2,13 +2,16 @@
 
 namespace App\Filament\Resources\FlightBundles\Resources\Flight\Pages;
 
+use App\Features\Fleet\Queries\FleetResolver;
 use App\Filament\Actions\EditDetailsAction;
 use App\Filament\Concerns\HasRelationManagerTabs;
 use App\Filament\Concerns\HasSaveBar;
+use App\Filament\RelationManagers\FleetAssignmentsRelationManager;
 use App\Filament\Resources\FlightBundles\FlightBundleResource;
 use App\Filament\Resources\FlightBundles\Resources\Flight\FlightResource;
 use App\Filament\Resources\FlightBundles\Resources\Flight\Schemas\FlightForm;
 use App\Models\Flight;
+use App\Models\Subfleet;
 use App\Support\Days;
 use Carbon\Carbon;
 use Carbon\CarbonInterface;
@@ -26,6 +29,7 @@ use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Arr;
 use Illuminate\Support\HtmlString;
+use Livewire\Attributes\On;
 use Override;
 
 class EditFlight extends EditRecord
@@ -76,6 +80,7 @@ class EditFlight extends EditRecord
         /** @var Flight $record */
         $record = $this->getRecord();
         [$statusLabel, $statusColor] = FlightForm::flightStatusBadge($record);
+        $subfleets = app(FleetResolver::class)->forFlight($record)->constrainSubfleets(Subfleet::query())->count();
 
         return view('filament.shared.hero-subheading', [
             'meta' => implode(' · ', array_filter([
@@ -90,10 +95,14 @@ class EditFlight extends EditRecord
                 ['value' => Carbon::createFromTime((int) ($record->flight_time / 60), $record->flight_time % 60, 0)->format('H:i'), 'label' => __('flights.flight_time')],
                 ['value' => (int) round($record->distance?->toUnit('nmi') ?? 0), 'label' => __('common.nautical_miles_short')],
                 $record->level ? ['value' => 'FL'.(int) ($record->level / 100), 'label' => __('flights.level')] : null,
-                ['value' => $record->subfleets()->count(), 'label' => trans_choice('common.subfleet', $record->subfleets()->count())],
+                ['value' => $subfleets, 'label' => trans_choice('common.subfleet', $subfleets)],
             ])),
         ]);
     }
+
+    /** Renders the figures and the tab badge again. */
+    #[On(FleetAssignmentsRelationManager::UPDATED)]
+    public function fleetListUpdated(): void {}
 
     /**
      * How often the flight runs, for the descriptor line under the ident.

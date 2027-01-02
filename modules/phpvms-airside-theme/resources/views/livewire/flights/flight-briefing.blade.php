@@ -53,7 +53,7 @@
                 __('airside.flights.cruise') => $flight->cruiseLevel === null ? '—' : 'FL'.$flight->cruiseLevel,
                 trans_choice('common.subfleet', 1) => $detail['subfleet'] ?? '—',
                 __('airside.flights.alternate') => $alternate?->anchor ?? __('airside.flights.none'),
-            ]" />
+            ]" :notes="[trans_choice('common.subfleet', 1) => $detail['registrations']]" />
         </div>
 
         {{-- The rail sticks only while it is alone: a sticky column with addon cards would pin them out of reach. --}}

@@ -60,6 +60,28 @@ final readonly class FleetAcceptance
             && !in_array($subfleetId, $this->subfleetIds, true);
     }
 
+    /**
+     * The registrations accepted of each partial subfleet, by subfleet id. Runs
+     * a query when there are any.
+     *
+     * @return array<int, list<string>>
+     */
+    public function partialRegistrations(): array
+    {
+        if ($this->aircraft === []) {
+            return [];
+        }
+
+        return Aircraft::query()
+            ->whereIntegerInRaw('id', array_keys($this->aircraft))
+            ->orderBy('registration')
+            ->get(['id', 'subfleet_id', 'registration'])
+            ->filter(fn (Aircraft $aircraft): bool => $this->isPartial($aircraft->subfleet_id))
+            ->groupBy('subfleet_id')
+            ->map(fn (Collection $aircraft): array => $aircraft->pluck('registration')->all())
+            ->all();
+    }
+
     public function accepts(Aircraft $aircraft): bool
     {
         if ($this->isOpen()) {

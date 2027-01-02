@@ -5,12 +5,17 @@ declare(strict_types=1);
 use App\Filament\Resources\FlightBundles\Pages\EditFlightBundle;
 use App\Filament\Resources\FlightBundles\RelationManagers\FlightsRelationManager;
 use App\Jobs\RecomputeBundleVisibility;
+use App\Models\Aircraft;
+use App\Models\FleetAssignment;
+use App\Models\FleetGroup;
 use App\Models\Flight;
 use App\Models\FlightBundle;
 use App\Models\Subfleet;
 use Database\Seeders\RolesPermissionsSeeder;
 use Filament\Actions\Testing\TestAction;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Queue;
+use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 
 beforeEach(function (): void {
@@ -114,56 +119,113 @@ it('bulk-moves selected flights to another bundle and recomputes both bundles', 
     Queue::assertPushedTimes(RecomputeBundleVisibility::class, 2);
 });
 
-it('bulk-attaches subfleets to selected flights idempotently', function (): void {
+/**
+ * @return array{0: FlightBundle, 1: Collection<int, Flight>}
+ */
+function bundleWithFlights(int $count): array
+{
     $bundle = FlightBundle::factory()->create();
-    $flights = Flight::factory()->count(2)->create(['bundle_id' => $bundle->id]);
-    $subfleets = Subfleet::factory()->count(2)->create();
 
-    // Pre-attach one subfleet to one flight to verify idempotency.
-    $flights->first()->subfleets()->attach($subfleets->first()->id);
+    return [$bundle, Flight::factory()->count($count)->create(['bundle_id' => $bundle->id])];
+}
 
-    Livewire::test(FlightsRelationManager::class, [
+/**
+ * @param iterable<Flight> $flights
+ */
+function bulkFlights(FlightBundle $bundle, iterable $flights): Testable
+{
+    return Livewire::test(FlightsRelationManager::class, [
         'ownerRecord' => $bundle,
         'pageClass'   => EditFlightBundle::class,
-    ])
-        ->selectTableRecords($flights->pluck('id')->all())
-        ->callAction(TestAction::make('attach_subfleets')->table()->bulk(), [
-            'subfleet_ids' => $subfleets->pluck('id')->all(),
+    ])->selectTableRecords(collect($flights)->pluck('id')->all());
+}
+
+it('bulk assigns, removes and replaces a mix on flights', function (): void {
+    [$bundle, $flights] = bundleWithFlights(3);
+    [$first, $second] = Subfleet::factory()->count(2)->create();
+    $aircraft = Aircraft::factory()->create();
+    $group = FleetGroup::factory()->create();
+    $selected = $flights->take(2);
+    $flights->each(fn (Flight $flight) => $flight->subfleets()->attach($first));
+
+    $list = fn (Flight $flight): array => [
+        $flight->fleetGroups()->pluck('fleet_groups.id')->all(),
+        $flight->subfleets()->orderBy('subfleets.id')->pluck('subfleets.id')->all(),
+        $flight->assignedAircraft()->pluck('aircraft.id')->all(),
+    ];
+
+    bulkFlights($bundle, $selected)
+        ->callAction(TestAction::make('assign_fleet')->table()->bulk(), [
+            'group_ids'    => [$group->id],
+            'subfleet_ids' => [$first->id, $second->id],
+            'aircraft_ids' => [$aircraft->id],
         ])
         ->assertHasNoErrors()
-        ->assertNotified();
+        ->assertNotified('Fleet added to 2 flights.');
+    expect($selected->map($list)->unique()->all())->toBe([[[$group->id], [$first->id, $second->id], [$aircraft->id]]]);
 
-    $flights->each(function (Flight $flight) use ($subfleets): void {
-        $attached = $flight->fresh()->subfleets->pluck('id')->all();
-        expect($attached)->toContain(...$subfleets->pluck('id')->all());
-    });
+    bulkFlights($bundle, $selected)
+        ->callAction(TestAction::make('remove_fleet')->table()->bulk(), [
+            'group_ids'    => [$group->id],
+            'subfleet_ids' => [$first->id],
+        ])
+        ->assertHasNoErrors()
+        ->assertNotified('Fleet removed from 2 flights.');
+    expect($selected->map($list)->unique()->all())->toBe([[[], [$second->id], [$aircraft->id]]]);
+
+    bulkFlights($bundle, $selected)
+        ->callAction(TestAction::make('replace_fleet')->table()->bulk(), ['group_ids' => [$group->id]])
+        ->assertHasNoErrors()
+        ->assertNotified('Fleet replaced on 2 flights.');
+    expect($selected->map($list)->unique()->all())->toBe([[[$group->id], [], []]]);
+
+    expect($list($flights->last()))->toBe([[], [$first->id], []])
+        ->and(FleetGroup::count())->toBe(1);
 });
 
-it('bulk-detaches subfleets from selected flights', function (): void {
-    $bundle = FlightBundle::factory()->create();
-    $flights = Flight::factory()->count(2)->create(['bundle_id' => $bundle->id]);
-    $subfleets = Subfleet::factory()->count(2)->create();
+it('needs something to assign or remove', function (string $action): void {
+    [$bundle, $flights] = bundleWithFlights(1);
 
-    $flights->each(function (Flight $flight) use ($subfleets): void {
-        $flight->subfleets()->attach($subfleets->pluck('id')->all());
-    });
+    bulkFlights($bundle, $flights)
+        ->callAction(TestAction::make($action)->table()->bulk(), [])
+        ->assertHasActionErrors(['group_ids']);
+})->with(['assign_fleet', 'remove_fleet']);
 
-    Livewire::test(FlightsRelationManager::class, [
-        'ownerRecord' => $bundle,
-        'pageClass'   => EditFlightBundle::class,
-    ])
-        ->selectTableRecords($flights->pluck('id')->all())
-        ->callAction(TestAction::make('detach_subfleets')->table()->bulk(), [
-            'subfleet_ids' => [$subfleets->first()->id],
-        ])
-        ->assertHasNoErrors()
-        ->assertNotified();
+it('warns that replacing with nothing makes flights inherit from their bundle', function (): void {
+    [$bundle, $flights] = bundleWithFlights(2);
+    $subfleet = Subfleet::factory()->create();
+    $flights->each(fn (Flight $flight) => $flight->subfleets()->attach($subfleet));
+    $warning = '2 flights will then use the fleet of their bundle';
 
-    $flights->each(function (Flight $flight) use ($subfleets): void {
-        $attached = $flight->fresh()->subfleets->pluck('id')->all();
-        expect($attached)->not->toContain($subfleets->first()->id);
-        expect($attached)->toContain($subfleets->last()->id);
-    });
+    bulkFlights($bundle, $flights)
+        ->mountAction(TestAction::make('replace_fleet')->table()->bulk())
+        ->assertMountedActionModalSee($warning)
+        // A group with nothing in it leaves them just as open.
+        ->set('mountedActions.0.data.group_ids', [FleetGroup::factory()->create()->id])
+        ->assertMountedActionModalSee($warning)
+        ->set('mountedActions.0.data.subfleet_ids', [$subfleet->id])
+        ->assertMountedActionModalDontSee($warning)
+        ->set('mountedActions.0.data', ['group_ids' => [], 'subfleet_ids' => [], 'aircraft_ids' => []])
+        ->callMountedAction()
+        ->assertHasNoErrors();
+
+    expect(FleetAssignment::query()->whereNotNull('flight_id')->count())->toBe(0);
+});
+
+it('warns when a bulk removal empties the list of some flights', function (): void {
+    [$bundle, $flights] = bundleWithFlights(3);
+    [$first, $second] = Subfleet::factory()->count(2)->create();
+    $flights[0]->subfleets()->attach($first);
+    $flights[1]->subfleets()->attach([$first->id, $second->id]);
+
+    // The third has no list, so nothing changes for it.
+    bulkFlights($bundle, $flights)
+        ->mountAction(TestAction::make('remove_fleet')->table()->bulk())
+        ->assertMountedActionModalDontSee('will then use the fleet')
+        ->set('mountedActions.0.data.subfleet_ids', [$first->id])
+        ->assertMountedActionModalSee('1 flight will then use the fleet of its bundle')
+        ->set('mountedActions.0.data.subfleet_ids', [$first->id, $second->id])
+        ->assertMountedActionModalSee('2 flights will then use the fleet of their bundle');
 });
 
 it('toggles a flight enabled from the table and dispatches visibility recompute', function (): void {

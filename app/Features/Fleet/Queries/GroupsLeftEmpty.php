@@ -27,9 +27,7 @@ final class GroupsLeftEmpty
         return FleetGroup::query()
             ->whereKey($groupIds)
             ->whereIn('id', FleetAssignment::query()->whereNotNull('group_id')->select('group_id'))
-            ->where(fn (Builder $live): Builder => $live
-                ->has('subfleets')
-                ->orWhereHas('aircraft', fn (Builder $aircraft): Builder => $aircraft->has('subfleet')))
+            ->live()
             ->whereDoesntHave('subfleets', fn (Builder $subfleets): Builder => $subfleets
                 ->whereIntegerNotInRaw(new Subfleet()->getQualifiedKeyName(), $removed->subfleetIds))
             ->whereDoesntHave('aircraft', fn (Builder $aircraft): Builder => $aircraft

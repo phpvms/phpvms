@@ -7,6 +7,7 @@ namespace App\Models;
 use App\Contracts\Model;
 use App\Traits\HasFleetAssignments;
 use Database\Factories\FleetGroupFactory;
+use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -36,6 +37,7 @@ use Spatie\Activitylog\Traits\LogsActivity;
  * @property-read int|null $subfleets_count
  *
  * @method static FleetGroupFactory          factory($count = null, $state = [])
+ * @method static Builder<static>|FleetGroup live()
  * @method static Builder<static>|FleetGroup newModelQuery()
  * @method static Builder<static>|FleetGroup newQuery()
  * @method static Builder<static>|FleetGroup query()
@@ -72,6 +74,21 @@ class FleetGroup extends Model
     public function isInUse(): bool
     {
         return $this->exists && FleetAssignment::query()->where('group_id', $this->id)->exists();
+    }
+
+    /**
+     * Groups with a member that is not deleted. An aircraft also needs a live
+     * subfleet.
+     *
+     * @param  Builder<self> $query
+     * @return Builder<self>
+     */
+    #[Scope]
+    protected function live(Builder $query): Builder
+    {
+        return $query->where(fn (Builder $live): Builder => $live
+            ->has('subfleets')
+            ->orHas('aircraft.subfleet'));
     }
 
     /**

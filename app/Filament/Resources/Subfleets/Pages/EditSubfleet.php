@@ -8,6 +8,7 @@ use App\Filament\Concerns\HasSaveBar;
 use App\Filament\Resources\Subfleets\Schemas\SubfleetForm;
 use App\Filament\Resources\Subfleets\SubfleetResource;
 use App\Models\File;
+use App\Models\Flight;
 use App\Models\Subfleet;
 use App\Services\FileService;
 use Filafly\Icons\Phosphor\Enums\Phosphor;
@@ -62,7 +63,7 @@ class EditSubfleet extends EditRecord
             ])),
             'figures' => array_filter([
                 ['value' => number_format($record->allAircraft()->count()), 'label' => __('common.aircraft')],
-                ['value' => number_format($record->flights()->count()), 'label' => trans_choice('common.flight', 2)],
+                ['value' => number_format($this->flightCount($record)), 'label' => trans_choice('common.flight', 2)],
                 $record->max_range_nm ? ['value' => number_format($record->max_range_nm), 'label' => __('common.nautical_miles_short')] : null,
             ]),
         ]);
@@ -145,9 +146,15 @@ class EditSubfleet extends EditRecord
                 'tint'  => 'violet',
                 'label' => __('common.aircraft'),
                 'value' => number_format($aircraft),
-                'note'  => number_format($record->flights()->count()).' '.trans_choice('common.flight', 2),
+                'note'  => number_format($this->flightCount($record)).' '.trans_choice('common.flight', 2),
             ],
         ];
+    }
+
+    /** Flights whose list accepts the subfleet or some of its aircraft, themselves or through their bundle or a group. */
+    private function flightCount(Subfleet $record): int
+    {
+        return Flight::query()->withSubfleet($record->id)->count();
     }
 
     /** The Edit trigger rendered inside the overview's last card. */

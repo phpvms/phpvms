@@ -67,9 +67,10 @@
                                         @php
                                             $arr = [];
                                             foreach ($flight->subfleets as $sf) {
-                                                $tps = explode('-', $sf->type);
-                                                $type = last($tps);
-                                                $arr[] = "{$sf->type}";
+                                                // Only some of its aircraft can fly this flight.
+                                                $arr[] = isset($registrations[$sf->id])
+                                                    ? $sf->type . ' (' . implode(', ', $registrations[$sf->id]) . ')'
+                                                    : $sf->type;
                                             }
                                         @endphp
                                         {{ implode(', ', $arr) }}

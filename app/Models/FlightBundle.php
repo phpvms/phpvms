@@ -135,6 +135,16 @@ class FlightBundle extends Model
         );
     }
 
+    /**
+     * Every entry on this bundle's list, whatever its kind.
+     *
+     * @return HasMany<FleetAssignment, $this>
+     */
+    public function fleetAssignments(): HasMany
+    {
+        return $this->hasMany(FleetAssignment::class, 'bundle_id');
+    }
+
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');

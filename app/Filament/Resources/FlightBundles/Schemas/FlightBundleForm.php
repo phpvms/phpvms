@@ -3,7 +3,11 @@
 namespace App\Filament\Resources\FlightBundles\Schemas;
 
 use App\Enums\BundleType;
+use App\Features\Fleet\Actions\AssignFleet;
+use App\Features\Fleet\Enums\FleetAssignMode;
+use App\Features\Fleet\Enums\FleetOwner;
 use App\Filament\Forms\Components\AssetImagePicker;
+use App\Filament\Forms\Components\FleetPicker;
 use App\Models\Asset;
 use App\Models\FlightBundle;
 use Filafly\Icons\Phosphor\Enums\Phosphor;
@@ -14,6 +18,7 @@ use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Component;
+use Filament\Schemas\Components\Fieldset;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Text;
 use Filament\Schemas\Components\Utilities\Get;
@@ -26,7 +31,7 @@ class FlightBundleForm
         return $schema
             ->components([
                 Section::make(__('filament.bundles.sections.details'))
-                    ->schema(self::fields($forTours))
+                    ->schema(self::fields($forTours, withFleet: true))
                     ->aside()
                     ->description(__('filament.bundles.sections.details_description'))
                     ->columnSpanFull()
@@ -43,9 +48,12 @@ class FlightBundleForm
      * new bundle is born a tour and an existing one cannot be saved out of the
      * scope it is being edited in.
      *
+     * `$withFleet` adds the fleet to the create forms. An existing bundle's fleet
+     * has its own table on the edit page.
+     *
      * @return array<int, Component>
      */
-    public static function fields(bool $forTours = false): array
+    public static function fields(bool $forTours = false, bool $withFleet = false): array
     {
         return [
             TextInput::make('name')
@@ -89,7 +97,7 @@ class FlightBundleForm
                 ->label(__('common.end_date'))
                 ->helperText(__('filament.bundles.fields.end_date_helper')),
 
-            self::subfleets(),
+            ...($withFleet ? [self::fleet()] : []),
 
             AssetImagePicker::make(
                 Asset::SLOT_BUNDLE,
@@ -164,13 +172,26 @@ class FlightBundleForm
         };
     }
 
-    public static function subfleets(): Select
+    /** Each picker saves itself once the new bundle has an id. */
+    private static function fleet(): Fieldset
     {
-        return Select::make('subfleets')
-            ->label(trans_choice('common.subfleet', 2))
-            ->relationship('subfleets', 'name')
-            ->multiple()
-            ->searchable()
-            ->preload();
+        $fields = array_map(
+            fn (Select $field): Select => $field
+                ->dehydrated(false)
+                ->saveRelationshipsUsing(fn (Select $component, FlightBundle $record, ?array $state) => app(AssignFleet::class)->handle(
+                    FleetOwner::Bundle,
+                    [$record->id],
+                    FleetPicker::selection([$component->getName() => $state ?? []]),
+                    FleetAssignMode::Add,
+                )),
+            FleetPicker::fields(),
+        );
+
+        return Fieldset::make(__('filament.fleet_list.title'))
+            ->columns(1)
+            ->schema([
+                Text::make(__('filament.fleet_list.create_hint')),
+                ...$fields,
+            ]);
     }
 }

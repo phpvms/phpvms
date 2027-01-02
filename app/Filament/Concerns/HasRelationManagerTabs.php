@@ -188,8 +188,9 @@ trait HasRelationManagerTabs
         return match ($relationship) {
             'ranks'       => Phosphor::MedalLight,
             'typeratings' => Phosphor::CertificateLight,
-            'aircraft'    => Phosphor::AirplaneTiltLight,
-            'subfleets'   => Phosphor::StackLight,
+            'aircraft',
+            'fleetAssignments' => Phosphor::AirplaneTiltLight,
+            'subfleets'        => Phosphor::StackLight,
             'field_values',
             'fields'       => Phosphor::TextboxLight,
             'flights'      => Phosphor::AirplaneTakeoffLight,

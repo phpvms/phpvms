@@ -32,7 +32,7 @@ use Livewire\Component;
  * pilot's own OFP. It re-renders when the assignment drawer closes, so the rail
  * follows a bid or aircraft chosen from the page.
  *
- * @property-read array{flight: FlightDetailData, policy: FlightDispatchPolicyData, model: Flight, bid: ?Bid, subfleet: ?string} $detail
+ * @property-read array{flight: FlightDetailData, policy: FlightDispatchPolicyData, model: Flight, bid: ?Bid, subfleet: ?string, registrations: list<string>} $detail
  * @property-read array{subfleets: Collection<int, EligibleSubfleetData>}|null $dispatchPayload
  * @property-read string $ofpPlanningUrl
  * @property-read FlightBriefingData                                                            $briefing
@@ -56,7 +56,7 @@ class FlightBriefing extends Component
     }
 
     /**
-     * @return array{flight: FlightDetailData, policy: FlightDispatchPolicyData, model: Flight, bid: ?Bid, subfleet: ?string}
+     * @return array{flight: FlightDetailData, policy: FlightDispatchPolicyData, model: Flight, bid: ?Bid, subfleet: ?string, registrations: list<string>}
      */
     #[Computed]
     public function detail(): array

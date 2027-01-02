@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Contracts\Model;
+use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Attributes\WithoutTimestamps;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use InvalidArgumentException;
 use Override;
 
@@ -21,7 +23,11 @@ use Override;
  * @property int|null    $subfleet_id
  * @property int|null    $aircraft_id
  * @property int|null    $group_id
+ * @property-read Aircraft|null $aircraft
+ * @property-read FleetGroup|null $group
+ * @property-read Subfleet|null $subfleet
  *
+ * @method static Builder<static>|FleetAssignment live()
  * @method static Builder<static>|FleetAssignment newModelQuery()
  * @method static Builder<static>|FleetAssignment newQuery()
  * @method static Builder<static>|FleetAssignment query()
@@ -60,5 +66,39 @@ class FleetAssignment extends Model
                 throw new InvalidArgumentException('A fleet group cannot contain a group.');
             }
         });
+    }
+
+    /** @return BelongsTo<Subfleet, $this> */
+    public function subfleet(): BelongsTo
+    {
+        return $this->belongsTo(Subfleet::class);
+    }
+
+    /** @return BelongsTo<Aircraft, $this> */
+    public function aircraft(): BelongsTo
+    {
+        return $this->belongsTo(Aircraft::class);
+    }
+
+    /** @return BelongsTo<FleetGroup, $this> */
+    public function group(): BelongsTo
+    {
+        return $this->belongsTo(FleetGroup::class);
+    }
+
+    /**
+     * Entries that count, as FleetResolver sees them: the target is not
+     * deleted, an aircraft's subfleet neither, and a group has a live member.
+     *
+     * @param  Builder<self> $query
+     * @return Builder<self>
+     */
+    #[Scope]
+    protected function live(Builder $query): Builder
+    {
+        return $query->where(fn (Builder $live): Builder => $live
+            ->has('subfleet')
+            ->orHas('aircraft.subfleet')
+            ->orWhereHas('group', fn (Builder $group): Builder => $group->live()));
     }
 }

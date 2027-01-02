@@ -1,8 +1,9 @@
-@props(['timeline', 'flight', 'facts', 'reports' => null])
+@props(['timeline', 'flight', 'facts', 'notes' => [], 'reports' => null])
 
 {{--
   The timeline card of a flight briefing (flight page and OFP briefing). Props: timeline (a list of
   BriefingTimelineItemData), flight (FlightDetailData), facts (label => value, shown under the departure),
+  notes (label => lines of small text shown under that fact),
   reports (ICAO => [METAR, TAF] from an OFP; null shows the live weather instead).
 --}}
 @php
@@ -80,6 +81,9 @@
                                     <div class="min-w-0">
                                         <dt class="text-xs font-semibold text-dark-500 dark:text-dark-400">{{ $label }}</dt>
                                         <dd @class(['m-0 mt-0.5 text-[14.5px] font-bold tabular-nums', 'truncate' => $reports === null, 'wrap-break-word' => $reports !== null])>{{ $value }}</dd>
+                                        @foreach ($notes[$label] ?? [] as $note)
+                                            <dd class="m-0 mt-0.5 text-xs font-medium wrap-break-word text-dark-500 tabular-nums dark:text-dark-400">{{ $note }}</dd>
+                                        @endforeach
                                     </div>
                                 @endforeach
                             </dl>
