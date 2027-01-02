@@ -5,6 +5,7 @@ declare(strict_types=1);
 require_once __DIR__.'/../Airside/Flights/Support.php';
 
 use App\Features\Fleet\Queries\FleetResolver;
+use App\Features\Flights\Queries\FlightDetail;
 use App\Models\Aircraft;
 use App\Models\Bid;
 use App\Models\FleetGroup;
@@ -75,6 +76,44 @@ it('names every partial subfleet beside its registrations on the airside page', 
     $this->get(route('frontend.flights.show', $flight->id))
         ->assertOk()
         ->assertSeeInOrder(['Partial fleet', 'N-PART1', $second->subfleet->name.': N-SECOND']);
+});
+
+it('names the subfleets accepted in full beside a partial one on the airside page', function (): void {
+    $flight = displayFlight($this->bundle);
+    $flight->subfleets()->attach([$this->whole->id, Subfleet::factory()->create(['name' => 'Another fleet'])->id]);
+    $flight->assignedAircraft()->attach($this->{'N-PART1'});
+
+    $detail = app(FlightDetail::class)->handle($this->pilot, $flight->id);
+    $shown = [$detail['subfleet'], ...$detail['registrations']];
+
+    // Whichever subfleet comes first is the page's main value.
+    expect($shown)->toHaveCount(3)
+        ->and(implode(' ', $shown))->toContain('Whole fleet')->toContain('Another fleet')->toContain('Partial fleet')->toContain('N-PART1')
+        ->and($shown)->not->toContain('');
+
+    $this->get(route('frontend.flights.show', $flight->id))
+        ->assertOk()
+        ->assertSeeInOrder($shown)
+        ->assertDontSee('N-WHOLE');
+});
+
+it('names only the first subfleet on the airside page when none is partial', function (): void {
+    $flight = displayFlight($this->bundle);
+    $flight->subfleets()->attach([$this->whole->id, $this->partial->id]);
+
+    expect(app(FlightDetail::class)->handle($this->pilot, $flight->id)['registrations'])->toBe([]);
+});
+
+it('does not name a partial subfleet the pilot may not fly', function (): void {
+    updateSetting('operations.restrict_aircraft_to_rank', true);
+    $this->pilot->rank->subfleets()->sync([$this->whole->id]);
+    $flight = displayFlight($this->bundle);
+    $flight->subfleets()->attach($this->whole);
+    $flight->assignedAircraft()->attach($this->{'N-PART1'});
+
+    $detail = app(FlightDetail::class)->handle($this->pilot, $flight->id);
+
+    expect($detail['subfleet'])->toBe('Whole fleet')->and($detail['registrations'])->toBe([]);
 });
 
 it('shows no registration when every aircraft of a subfleet is listed', function (string $theme): void {

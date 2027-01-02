@@ -18,7 +18,8 @@ use Illuminate\Database\Eloquent\Relations\Relation;
  * policy, built as `FlightController::show()` builds them (soft-deleted
  * airlines and airports included), with the model, the pilot's bid on it, the
  * name of the first subfleet the pilot may fly it with, and the registrations
- * accepted of each subfleet that is accepted only in part.
+ * accepted of each subfleet that is accepted only in part. Once there are any,
+ * they come with the names of all the other subfleets.
  */
 final readonly class FlightDetail
 {
@@ -40,7 +41,7 @@ final readonly class FlightDetail
         $accepted = $this->fleets->forFlight($flight);
         $flight->setRelation('subfleets', $flight->accessibleSubfleetsFor($user, ['airline'], $accepted));
         $first = $flight->subfleets->first();
-        $registrations = $accepted->partialRegistrations();
+        $registrations = array_intersect_key($accepted->partialRegistrations(), $flight->subfleets->getDictionary());
 
         $bid = Bid::query()->with('aircraft.subfleet')->where(['user_id' => $user->id, 'flight_id' => $flight->id])->first();
         $pilotAtLimit = !(bool) setting('bids.allow_multiple_bids', false)
@@ -60,9 +61,13 @@ final readonly class FlightDetail
             'bid'      => $bid,
             'subfleet' => $first?->name,
             // The page names the first subfleet only, so the others name themselves.
-            'registrations' => $flight->subfleets
-                ->filter(fn (Subfleet $subfleet): bool => isset($registrations[$subfleet->id]))
-                ->map(fn (Subfleet $subfleet): string => ($subfleet->is($first) ? '' : $subfleet->name.': ').implode(', ', $registrations[$subfleet->id]))
+            // Registrations alone would read as all the flight accepts.
+            'registrations' => $registrations === [] ? [] : $flight->subfleets
+                ->map(fn (Subfleet $subfleet): string => implode(': ', array_filter([
+                    $subfleet->is($first) ? '' : $subfleet->name,
+                    implode(', ', $registrations[$subfleet->id] ?? []),
+                ])))
+                ->filter()
                 ->values()
                 ->all(),
         ];
