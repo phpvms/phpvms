@@ -310,6 +310,30 @@ it('finishes the rollback of a fresh install when a later table cannot be droppe
         ->once();
 });
 
+it('finishes the rollback of a fresh install when the migration records cannot be purged', function (): void {
+    $zip = buildAddonZip($this->work.'/demo.zip', 'acme/demo', '1.0.0', failingMigration: true, createdTables: ['demo_things']);
+    fakeRegistry('acme/demo', '1.0.0', $zip, $this->secret);
+    Log::spy();
+    $failed = false;
+    DB::connection()->beforeExecuting(function (string $query) use (&$failed): void {
+        if (!$failed && preg_match('/^delete from .*migrations/i', $query) === 1) {
+            $failed = true;
+
+            throw new RuntimeException('purge failed');
+        }
+    });
+
+    runInstall('acme/demo', '1.0.0', true, $this->user->id);
+
+    expect(Schema::hasTable('demo_things'))->toBeFalse()
+        ->and(Addon::where('registry_id', 'acme/demo')->exists())->toBeFalse()
+        ->and(File::isDirectory($this->installed.'/acme-demo'))->toBeFalse()
+        ->and(InstallProgress::get('acme/demo')['message'])->toContain('boom');
+    Log::shouldHaveReceived('error')
+        ->withArgs(fn (string $message, array $context = []): bool => in_array('2026_01_01_000000_a_create', $context['migrations'] ?? [], true))
+        ->once();
+});
+
 it('restores the previous version when an update migration fails', function (): void {
     // Install v1 cleanly.
     $v1 = buildAddonZip($this->work.'/demo-v1.zip', 'acme/demo', '1.0.0');

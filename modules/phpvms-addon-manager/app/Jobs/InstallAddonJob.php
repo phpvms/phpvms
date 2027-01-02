@@ -343,7 +343,7 @@ class InstallAddonJob implements ShouldQueue
      * records, delete the row, then remove the files. Bounding the drop to new
      * tables enforces the design's safety premise — a fresh install's tables did
      * not exist before — so a manifest naming a core table can never drop it.
-     * Once a table is dropped, one that cannot be is logged and the rollback
+     * Once a table is dropped, what cannot be removed is logged and the rollback
      * finishes.
      *
      * @param list<string> $newTables declared tables that did not exist before migrations
@@ -362,7 +362,16 @@ class InstallAddonJob implements ShouldQueue
             ]), report: false);
         }
 
-        app(PurgeAddonMigrationRecords::class)->handle($addon);
+        $purge = app(PurgeAddonMigrationRecords::class);
+
+        try {
+            $purge->handle($addon);
+        } catch (Throwable $throwable) {
+            rescue(fn () => Log::error(sprintf('InstallAddonJob: the migration records of "%s" could not be purged after its failed install; delete them by hand before installing it again.', $addon->getName()), [
+                'migrations' => $purge->migrationNames($addon),
+                'exception'  => $throwable,
+            ]), report: false);
+        }
 
         // removeTables:false — we already dropped exactly the new tables above;
         // delete() only removes the row + asset links here.
