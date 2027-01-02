@@ -23,8 +23,10 @@ use App\Models\User;
 use Database\Seeders\RolesPermissionsSeeder;
 use Filament\Facades\Filament;
 use Filament\Notifications\Notification;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Exceptions;
 use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
@@ -516,6 +518,42 @@ it('asks to try again when the database stays busy', function (string $error, bo
     'deadlock'      => ['Deadlock found when trying to get lock', true],
     'lock timeout'  => ['Lock wait timeout exceeded; try restarting transaction', true],
     'anything else' => ['Disk full', false],
+]);
+
+it('handles the original database error, whose code is a string', function (string $code, string $message): void {
+    $list = twoSubfleets();
+    flightsListing($list);
+    $page = tick(findGroups(), [$list->signature() => 'Regional']);
+    $before = storedFleet();
+
+    // The test's own transaction makes Laravel wrap these errors. On a real
+    // site the transaction is the outermost one and rethrows them as they are.
+    $cause = new class($message, $code) extends PDOException
+    {
+        public function __construct(string $message, string $code)
+        {
+            parent::__construct($message);
+            $this->code = $code;
+        }
+    };
+    $error = new QueryException('testing', 'select 1', [], $cause);
+    expect($error->getCode())->toBe($code);
+
+    $database = Mockery::mock(DB::getFacadeRoot());
+    $database->shouldReceive('transaction')->once()->andThrow($error);
+    DB::swap($database);
+    Exceptions::fake();
+
+    $page->callMountedAction()
+        ->assertNotified(__('filament.fleet_groups.find.busy'))
+        ->assertActionMounted('find_groups');
+
+    Exceptions::assertReported(fn (QueryException $reported): bool => $reported === $error);
+    expect(storedFleet())->toBe($before);
+})->with([
+    'MySQL deadlock'     => ['40001', 'Deadlock found when trying to get lock; try restarting transaction'],
+    'MySQL lock timeout' => ['HY000', 'Lock wait timeout exceeded; try restarting transaction'],
+    'SQLite locked'      => ['HY000', 'database is locked'],
 ]);
 
 it('looks up names only for the suggestions it shows', function (): void {

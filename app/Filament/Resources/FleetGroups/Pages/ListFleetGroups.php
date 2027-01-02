@@ -269,9 +269,12 @@ class ListFleetGroups extends ListRecords
                 throw $exception;
             }
 
+            report($exception);
             $this->notifyFailure(__('filament.fleet_groups.find.busy'));
 
-            throw new Halt($exception->getMessage(), $exception->getCode(), $exception);
+            // Spelled out, because Rector fills a bare Halt with getCode(),
+            // which is a string on a database error and not accepted here.
+            throw new Halt('', 0, $exception);
         }
 
         // More flights than the scan found may match by now.
