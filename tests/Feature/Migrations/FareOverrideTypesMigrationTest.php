@@ -81,6 +81,22 @@ it('finishes a run that was cut short', function (): void {
         ->and($row->cost_type)->toBe('percent');
 });
 
+it('finishes a run that stopped while converting, and leaves no index behind', function (): void {
+    $fareId = ($this->addRow)(['price' => '50%']);
+    Schema::table('flight_fare', function (Blueprint $table): void {
+        $table->string('price_type', 10)->default('amount');
+        $table->decimal('price_new', 12, 4)->nullable();
+        $table->index('price', 'flight_fare_price_split');
+    });
+
+    $this->migration->up();
+
+    $row = DB::table('flight_fare')->where('fare_id', $fareId)->first();
+    expect((float) $row->price)->toBe(50.0)
+        ->and($row->price_type)->toBe('percent')
+        ->and(Schema::hasIndex('flight_fare', 'flight_fare_price_split'))->toBeFalse();
+});
+
 it('rolls back to text', function (): void {
     $fareId = ($this->addRow)(['price' => '+10%', 'cost' => '12.50', 'capacity' => null]);
 

@@ -54,7 +54,10 @@ return new class() extends Migration
                 Schema::table($table, fn (Blueprint $blueprint) => $blueprint->decimal($new, 12, 4)->nullable());
             }
 
-            // By distinct value: flight_fare can hold a row per flight and fare.
+            // By distinct value, with an index to find its rows: flight_fare can
+            // hold a row per flight and fare.
+            $this->addIndex($table, $field);
+
             foreach (DB::table($table)->whereNotNull($field)->distinct()->pluck($field) as $text) {
                 [$value, $type] = $this->parse((string) $text);
 
@@ -67,6 +70,8 @@ return new class() extends Migration
                 }
             }
 
+            // SQLite refuses to drop an indexed column.
+            $this->dropIndex($table, $field);
             Schema::table($table, fn (Blueprint $blueprint) => $blueprint->dropColumn($field));
         }
 
@@ -83,6 +88,8 @@ return new class() extends Migration
                     Schema::table($table, fn (Blueprint $blueprint) => $blueprint->string($old)->nullable());
                 }
 
+                $this->addIndex($table, $field);
+
                 foreach (DB::table($table)->whereNotNull($field)->select([$field, $field.'_type'])->distinct()->get() as $row) {
                     $text = rtrim(rtrim(number_format((float) $row->{$field}, 4, '.', ''), '0'), '.');
 
@@ -92,6 +99,7 @@ return new class() extends Migration
                         ->update([$old => $row->{$field.'_type'} === 'percent' ? $text.'%' : $text]);
                 }
 
+                $this->dropIndex($table, $field);
                 Schema::table($table, fn (Blueprint $blueprint) => $blueprint->dropColumn($field));
                 Schema::table($table, fn (Blueprint $blueprint) => $blueprint->renameColumn($old, $field));
             }
@@ -101,6 +109,25 @@ return new class() extends Migration
 
         if (Schema::hasColumn($table, $field.'_type')) {
             Schema::table($table, fn (Blueprint $blueprint) => $blueprint->dropColumn($field.'_type'));
+        }
+    }
+
+    /** Only for the length of the run; subfleet_fare is too small to need one. */
+    private function addIndex(string $table, string $field): void
+    {
+        $index = $table.'_'.$field.'_split';
+
+        if ($table === 'flight_fare' && !Schema::hasIndex($table, $index)) {
+            Schema::table($table, fn (Blueprint $blueprint) => $blueprint->index($field, $index));
+        }
+    }
+
+    private function dropIndex(string $table, string $field): void
+    {
+        $index = $table.'_'.$field.'_split';
+
+        if (Schema::hasIndex($table, $index)) {
+            Schema::table($table, fn (Blueprint $blueprint) => $blueprint->dropIndex($index));
         }
     }
 
