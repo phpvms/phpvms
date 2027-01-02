@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+<html lang="<?= e(str_replace('_', '-', $locale ?? app()->getLocale())) ?>">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
-  <title>{{ $title }}</title>
+  <title><?= e($title) ?></title>
   <style>
     :root { color-scheme: light dark; --bg: #f8fafc; --fg: #0f172a; --muted: #475569; --card: #fff; --line: #e2e8f0; --accent: #2563eb; }
     @media (prefers-color-scheme: dark) {
@@ -24,14 +24,14 @@
 <body>
   <main>
     <p class="brand">phpvms</p>
-    <h1>{{ $title }}</h1>
-    <p>{{ $message }}</p>
-    @isset($link)
-      <p><a href="{{ $link['url'] }}">{{ $link['text'] }}</a></p>
-    @endisset
-    @isset($detail)
-      <pre>{{ $detail }}</pre>
-    @endisset
+    <h1><?= e($title) ?></h1>
+    <p><?= e($message) ?></p>
+    <?php if (isset($link)) { ?>
+      <p><a href="<?= e($link['url']) ?>"><?= e($link['text']) ?></a></p>
+    <?php } ?>
+    <?php if (isset($detail)) { ?>
+      <pre><?= e($detail) ?></pre>
+    <?php } ?>
   </main>
 </body>
 </html>
