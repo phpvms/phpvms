@@ -66,17 +66,21 @@ beforeEach(function (): void {
         return $dir;
     };
 
-    // Makes every statement matching the pattern fail, until it is set to null.
-    $this->failOn = null;
-    DB::connection()->beforeExecuting(function (string $query): void {
-        if ($this->failOn !== null && preg_match($this->failOn, $query) === 1) {
-            throw new RuntimeException('statement failed');
-        }
-    });
+    // Makes the next statement matching the pattern fail, once.
+    $this->failOnce = function (string $pattern): void {
+        $failed = false;
+
+        DB::connection()->beforeExecuting(function (string $query) use ($pattern, &$failed): void {
+            if (!$failed && preg_match($pattern, $query) === 1) {
+                $failed = true;
+
+                throw new RuntimeException('statement failed');
+            }
+        });
+    };
 });
 
 afterEach(function (): void {
-    $this->failOn = null;
     File::deleteDirectory($this->root);
     Schema::dropIfExists('own_widgets');
     Schema::dropIfExists('own_widget_tags');
@@ -131,7 +135,7 @@ it('puts the files back and keeps the addon when dropping the tables fails', fun
 
 it('puts the files back when the first table cannot be dropped', function (): void {
     $dir = ($this->installFixture)();
-    $this->failOn = '/^drop table .*own_widget_tags/i';
+    ($this->failOnce)('/^drop table .*own_widget_tags/i');
 
     expect(fn () => app(AddonRegistry::class)->delete('Ownership', true))->toThrow(RuntimeException::class, 'statement failed');
 
@@ -149,7 +153,7 @@ it('finishes the uninstall and logs the leftover tables when a later table canno
         $table->id();
     });
     Log::spy();
-    $this->failOn = '/^drop table .*own_widget_tags/i';
+    ($this->failOnce)('/^drop table .*own_widget_tags/i');
 
     expect(app(AddonRegistry::class)->delete('Ownership', true))->toBe(AddonDeleteOutcome::Removed);
 
@@ -170,7 +174,7 @@ it('finishes the uninstall and logs the leftover tables when a later table canno
 it('finishes the uninstall when the migration records cannot be purged after the tables are dropped', function (): void {
     $dir = ($this->installFixture)();
     Log::spy();
-    $this->failOn = '/^delete from .*migrations/i';
+    ($this->failOnce)('/^delete from .*migrations/i');
 
     expect(app(AddonRegistry::class)->delete('Ownership', true))->toBe(AddonDeleteOutcome::Removed);
 
@@ -186,7 +190,7 @@ it('puts the files back when the migration records cannot be purged and no table
     $dir = ($this->installFixture)();
     Schema::drop('own_widgets');
     Schema::drop('own_widget_tags');
-    $this->failOn = '/^delete from .*migrations/i';
+    ($this->failOnce)('/^delete from .*migrations/i');
 
     expect(fn () => app(AddonRegistry::class)->delete('Ownership', true))->toThrow(RuntimeException::class, 'statement failed');
 
