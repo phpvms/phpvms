@@ -2,6 +2,7 @@
 
 namespace App\Filament\RelationManagers;
 
+use App\Livewire\Filament\FileBuyers;
 use App\Models\File;
 use App\Services\FileService;
 use App\Support\Money;
@@ -16,6 +17,7 @@ use Filament\Actions\EditAction;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\TextInput;
 use Filament\Resources\RelationManagers\RelationManager;
+use Filament\Schemas\Components\Livewire;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
@@ -89,6 +91,10 @@ class FilesRelationManager extends RelationManager
                     ->formatStateUsing(fn (int $state): string => (string) new Money($state))
                     ->placeholder(__('filament.files.free')),
 
+                TextColumn::make('purchases_count')
+                    ->counts('purchases')
+                    ->label(__('filament.files.buyers')),
+
                 TextColumn::make('download_count')
                     ->label(trans_choice('common.download', 1)),
             ])
@@ -111,6 +117,16 @@ class FilesRelationManager extends RelationManager
                         ])
                         ->using($this->updateFile(...)),
 
+                    Action::make('buyers')
+                        ->icon(Phosphor::UsersLight)
+                        ->label(__('filament.files.buyers'))
+                        ->authorize(fn (File $record): bool => $this->getEditAuthorizationResponse($record)->allowed())
+                        ->visible(fn (File $record): bool => (int) $record->getAttribute('purchases_count') > 0)
+                        ->slideOver()
+                        ->schema(fn (File $record): array => [Livewire::make(FileBuyers::class, ['file' => $record])])
+                        ->modalSubmitAction(false)
+                        ->modalCancelActionLabel(__('common.close')),
+
                     Action::make('download')
                         ->icon(Phosphor::LinkLight)
                         ->label(__('common.link_to_file'))
@@ -123,23 +139,27 @@ class FilesRelationManager extends RelationManager
                         ->url(fn (File $record): string => $record->path, shouldOpenInNewTab: true)
                         ->hidden(fn (File $record): bool => $record->disk && !str_contains((string) $record->path, 'http') && Storage::disk($record->disk)->exists($record->path)),
 
-                    DeleteAction::make()->before(function (File $record): void {
-                        if ($record->disk && !str_contains((string) $record->path, 'http') && Storage::disk($record->disk)->exists($record->path)) {
-                            Storage::disk($record->disk)->delete($record->path);
-                        }
-                    }),
+                    DeleteAction::make()
+                        ->modalDescription(fn (File $record): ?string => $this->boughtWarning((int) $record->getAttribute('purchases_count')))
+                        ->before(function (File $record): void {
+                            if ($record->disk && !str_contains((string) $record->path, 'http') && Storage::disk($record->disk)->exists($record->path)) {
+                                Storage::disk($record->disk)->delete($record->path);
+                            }
+                        }),
                 ]),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
-                    DeleteBulkAction::make()->before(function (Collection $records): void {
-                        /** @var Collection<int, File> $records */
-                        $records->each(function (File $record): void {
-                            if ($record->disk && !str_contains((string) $record->path, 'http') && Storage::disk($record->disk)->exists($record->path)) {
-                                Storage::disk($record->disk)->delete($record->path);
-                            }
-                        });
-                    }),
+                    DeleteBulkAction::make()
+                        ->modalDescription(fn (Collection $records): ?string => $this->boughtWarning((int) $records->loadCount('purchases')->sum('purchases_count')))
+                        ->before(function (Collection $records): void {
+                            /** @var Collection<int, File> $records */
+                            $records->each(function (File $record): void {
+                                if ($record->disk && !str_contains((string) $record->path, 'http') && Storage::disk($record->disk)->exists($record->path)) {
+                                    Storage::disk($record->disk)->delete($record->path);
+                                }
+                            });
+                        }),
                 ]),
             ])
             ->emptyStateActions([
@@ -206,6 +226,11 @@ class FilesRelationManager extends RelationManager
                 'mountedActions.'.array_key_last($livewire->mountedActions).'.data.price' => __('filament.files.move_failed'),
             ]);
         }
+    }
+
+    private function boughtWarning(int $buyers): ?string
+    {
+        return $buyers > 0 ? trans_choice('filament.files.delete_bought', $buyers) : null;
     }
 
     private function isLink(File $file): bool
