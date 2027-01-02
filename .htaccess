@@ -16,7 +16,7 @@ RedirectMatch 403 ^/config/.*?$
 RedirectMatch 403 ^/modules/.*?$
 RedirectMatch 403 ^/node_modules/.*?$
 RedirectMatch 403 ^/resources/.*?$
-RedirectMatch 403 ^/storage/.*?$
+RedirectMatch 403 ^/storage/(app/|framework/|logs/|debugbar/|oauth-)
 RedirectMatch 403 ^/tests/.*?$
 #RedirectMatch 403 ^/vendor/.*?$
 RedirectMatch 403 ^/.bowerrc$
