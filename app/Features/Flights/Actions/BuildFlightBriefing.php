@@ -28,8 +28,10 @@ use Illuminate\Database\Eloquent\Relations\Relation;
  * Departure is at offset 0. Fixes carry their OFP elapsed time, and the arrival
  * the OFP's time enroute; without an OFP the rows after departure have none.
  *
- * Only the pilot's own OFP is used (the OFP briefing page passes the one it shows). The alternate comes from the flight, and
- * from the OFP when the flight has none.
+ * Only the pilot's own OFP is used (the OFP briefing page passes the one it
+ * shows). The alternate comes from the flight, and from the OFP when the flight
+ * has none. For a passed OFP it is the other way round, because the pilot can
+ * change the alternate while planning.
  */
 final readonly class BuildFlightBriefing
 {
@@ -43,6 +45,7 @@ final readonly class BuildFlightBriefing
             'alt_airport' => fn (Relation $query) => $query->withTrashed(),
         ]);
 
+        $preferOfpAlternate = $briefing instanceof SimBrief;
         $briefing ??= $this->simBrief->existingBriefingFor($user, $flight);
         $ofp = $briefing?->ofp;
 
@@ -57,7 +60,7 @@ final readonly class BuildFlightBriefing
             ),
         ];
 
-        $alternate = $this->alternate($flight, $ofp);
+        $alternate = $this->alternate($flight, $ofp, $preferOfpAlternate);
         if ($alternate instanceof BriefingTimelineItemData) {
             $items[] = $alternate;
         }
@@ -100,13 +103,13 @@ final readonly class BuildFlightBriefing
         )];
     }
 
-    private function alternate(Flight $flight, ?SimBriefOfp $ofp): ?BriefingTimelineItemData
+    private function alternate(Flight $flight, ?SimBriefOfp $ofp, bool $preferOfp): ?BriefingTimelineItemData
     {
-        if (filled($flight->alt_airport_id)) {
+        $alternate = $ofp?->alternate[0] ?? null;
+        if (filled($flight->alt_airport_id) && (!$preferOfp || $alternate === null)) {
             return $this->station($flight->alt_airport, $flight->alt_icao, BriefingStationRole::Alternate);
         }
 
-        $alternate = $ofp?->alternate[0] ?? null;
         if ($alternate === null) {
             return null;
         }

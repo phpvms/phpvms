@@ -1,5 +1,4 @@
 @extends('app')
-@inject('shell', 'App\Features\Shell\ShellData')
 
 @section('title', __('airside.ofp.briefing_title'))
 

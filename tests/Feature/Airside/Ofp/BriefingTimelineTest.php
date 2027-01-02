@@ -27,3 +27,23 @@ it("shows the OFP's own reports under each airport, and the network links by the
         ->assertSeeInOrder(['DEPARTURE METAR FROM THE OFP', 'DEPARTURE TAF FROM THE OFP', 'ARRIVAL METAR FROM THE OFP'])
         ->assertSee('VATSIM');
 });
+
+it("shows the OFP's alternate, not the flight's", function (): void {
+    $this->withoutVite();
+    Storage::fake();
+    $fixture = airsideOfpFixture();
+    $fixture['flight']->update(['alt_airport_id' => $fixture['departure']->id]);
+
+    $ofp = json_decode((string) file_get_contents(base_path('tests/data/simbrief/briefing.json')), true);
+    $ofp['alternate'] = [array_merge($ofp['alternate'][0] ?? $ofp['alternate'], [
+        'icao_code' => 'ZZZZ',
+        'metar'     => 'ALTERNATE METAR FROM THE OFP',
+    ])];
+    Storage::put('ofp.json', (string) json_encode($ofp));
+    $briefing = airsideBriefing($fixture, ['ofp_json_path' => 'ofp.json']);
+
+    $this->actingAs($fixture['user'])
+        ->get(route('frontend.ofp.briefing', $briefing->id))
+        ->assertOk()
+        ->assertSee('ALTERNATE METAR FROM THE OFP');
+});
