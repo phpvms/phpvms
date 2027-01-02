@@ -1246,6 +1246,7 @@ return [
         'unknown_airline'        => 'Unknown airline ":icao".',
         'airlines_need_hub'      => 'Only a hub can have airlines; set hub to 1 or empty the airlines column.',
         'not_a_number'           => ':column must be a number, got ":value".',
+        'rate_needs_flight'      => 'Only a per-flight expense can have a charged_per other than "flight".',
     ],
     'import_delete_existing'   => 'Delete Existing Data',
     'import_delete_none'       => 'None',

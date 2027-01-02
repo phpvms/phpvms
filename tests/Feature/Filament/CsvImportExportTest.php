@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use App\Enums\ExpenseType;
+use App\Enums\ExpenseUnit;
 use App\Filament\Exports\AircraftExporter;
 use App\Filament\Exports\AirportExporter;
 use App\Filament\Exports\ExpenseExporter;
@@ -61,7 +63,7 @@ it('imports its own export back to the same data', function (string $model, stri
     'aircraft'  => [Aircraft::class, AircraftExporter::class, AircraftImporter::class, []],
     'airports'  => [Airport::class, AirportExporter::class, AirportImporter::class, ['id' => 'KORD', 'icao' => 'KORD', 'country' => 'us']],
     'blank hub' => [Airport::class, AirportExporter::class, AirportImporter::class, ['id' => 'KORD', 'icao' => 'KORD', 'hub' => false, 'country' => null]],
-    'expenses'  => [Expense::class, ExpenseExporter::class, ExpenseImporter::class, ['flight_type' => ['J', 'F'], 'multiplier' => true]],
+    'expenses'  => [Expense::class, ExpenseExporter::class, ExpenseImporter::class, ['flight_type' => ['J', 'F'], 'multiplier' => true, 'charged_per' => 'tonne']],
     'fares'     => [Fare::class, FareExporter::class, FareImporter::class, []],
     'off fare'  => [Fare::class, FareExporter::class, FareImporter::class, ['active' => false]],
     'flights'   => [Flight::class, FlightExporter::class, FlightImporter::class, []],
@@ -166,4 +168,56 @@ it('refuses a flight type and a country it does not know', function (): void {
     expect(importCsv(FlightImporter::class, flightsCsv('ZZZ,1,KAUS,KJFK,0,'))['errors'])->toHaveCount(1)
         ->and(importCsv(AirportImporter::class, $airport)['errors'][0])->toContain('Unknown country "Atlantis"')
         ->and(Flight::count())->toBe(0);
+});
+
+/**
+ * Import one expense called "Fee" and return the errors
+ */
+function importExpenseCsv(string $header, string $row): array
+{
+    $file = tempnam(sys_get_temp_dir(), 'expenses');
+    file_put_contents($file, $header."\n".$row."\n");
+
+    return importCsv(ExpenseImporter::class, $file)['errors'];
+}
+
+it('imports a blank or missing expense unit as flat', function (string $header, string $row): void {
+    expect(importExpenseCsv($header, $row))->toBe([])
+        ->and(Expense::where('name', 'Fee')->firstOrFail()->charged_per)->toBe(ExpenseUnit::FLIGHT);
+})->with([
+    'blank'   => ['name,amount,type,charged_per', 'Fee,6.5,F,'],
+    'missing' => ['name,amount,type', 'Fee,6.5,F'],
+]);
+
+it('refuses an expense unit it does not know', function (): void {
+    expect(importExpenseCsv('name,amount,type,charged_per', 'Fee,6.5,F,mile'))->toHaveCount(1)
+        ->and(Expense::count())->toBe(0);
+});
+
+it('refuses a rate on a new daily expense', function (): void {
+    $errors = importExpenseCsv('name,amount,type,charged_per', 'Fee,6.5,D,tonne');
+
+    expect($errors)->toHaveCount(1)
+        ->and($errors[0])->toContain('Only a per-flight expense')
+        ->and(Expense::count())->toBe(0);
+});
+
+it('refuses to make an expense with a rate daily without changing its unit', function (): void {
+    $expense = Expense::factory()->create(['name' => 'Fee', 'charged_per' => ExpenseUnit::TONNE]);
+
+    $errors = importExpenseCsv('name,amount,type', 'Fee,6.5,D');
+
+    expect($errors)->toHaveCount(1)
+        ->and($errors[0])->toContain('Only a per-flight expense')
+        ->and($expense->refresh()->type)->toBe(ExpenseType::FLIGHT)
+        ->and($expense->charged_per)->toBe(ExpenseUnit::TONNE);
+});
+
+it('keeps the unit of an expense through an export and import', function (): void {
+    $expense = Expense::factory()->create(['charged_per' => ExpenseUnit::PASSENGER]);
+    $file = exportCsv(ExpenseExporter::class, Expense::all());
+    $expense->delete();
+
+    expect(importCsv(ExpenseImporter::class, $file)['errors'])->toBe([])
+        ->and(Expense::sole()->charged_per)->toBe(ExpenseUnit::PASSENGER);
 });

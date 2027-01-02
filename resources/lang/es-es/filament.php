@@ -1246,6 +1246,7 @@ return [
         'unknown_airline'        => 'Aerolínea desconocida ":icao".',
         'airlines_need_hub'      => 'Solo un hub puede tener aerolíneas; pon hub en 1 o vacía la columna airlines.',
         'not_a_number'           => ':column debe ser un número; se ha recibido ":value".',
+        'rate_needs_flight'      => 'Solo un gasto por vuelo puede tener un charged_per distinto de "flight".',
     ],
     'import_delete_existing'   => 'Eliminar datos existentes',
     'import_delete_none'       => 'Ninguno',
