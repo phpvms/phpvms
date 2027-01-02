@@ -23,7 +23,7 @@ return new class() extends Migration
             $table->string('item_id', 36);
             $table->string('item_name');
             $table->unsignedBigInteger('amount');
-            $table->char('currency', 5);
+            $table->string('currency', 5);
             $table->unsignedInteger('journal_id');
             $table->unsignedInteger('airline_journal_id')->nullable();
             $table->timestamps();
