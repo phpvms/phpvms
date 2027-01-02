@@ -332,9 +332,9 @@ class ViewPirep extends ViewRecord
             }
         }
 
-        // Per-tonne expenses are charged on it
-        if (isset($prices['mtow'])) {
-            $fields[] = $field('mtow', __('aircraft.weights.mtow'))->minValue(0)->suffix('t');
+        // Per-tonne expenses are charged on it. Blank means the aircraft's current one.
+        if (array_key_exists('mtow', $prices)) {
+            $fields[] = $field('mtow', __('aircraft.weights.mtow'))->required(false)->minValue(0)->suffix('t');
         }
 
         foreach (['expenses', 'airport_expenses'] as $list) {

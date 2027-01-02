@@ -498,20 +498,23 @@ class PirepFinanceService extends Service
 
         if ($unit !== ExpenseUnit::FLIGHT) {
             [$quantity, $suffix] = match ($unit) {
-                ExpenseUnit::TONNE     => [$mtow ?: $this->getMtow($pirep), 't'],
+                ExpenseUnit::TONNE     => [$mtow ?? $this->getMtow($pirep), 't'],
                 ExpenseUnit::PASSENGER => [$this->getFaresForPirep($pirep)->where('type', FareType::PASSENGER)->sum('count'), 'pax'],
                 ExpenseUnit::MINUTE    => [$pirep->flight_time, 'min'],
             };
 
-            if ($quantity === null || $quantity <= 0) {
+            // Whole kilograms, so the sum in the memo is the sum that is charged
+            $quantity = round($quantity ?? 0, 3);
+
+            if ($quantity <= 0) {
                 Log::info('Finance: PIREP: '.$pirep->id.', nothing to charge per '.$unit->value.' for "'.$memo.'", skipping');
 
                 return null;
             }
 
-            // Enough decimals for the sum to match the amount: whole kilograms, and a multiplied rate
+            // A multiplied rate can have more than two decimals
             $rate = preg_replace('/(\.\d{2}\d*?)0+$/', '$1', number_format($amount, 4, '.', ''));
-            $memo .= sprintf(': %s %s × %s', round($quantity, 3), $suffix, $rate);
+            $memo .= sprintf(': %s %s × %s', $quantity, $suffix, $rate);
             $amount *= $quantity;
         }
 

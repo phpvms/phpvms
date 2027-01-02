@@ -1859,3 +1859,47 @@ test('the tables only show a unit for a flight expense', function (): void {
             ->assertTableColumnStateSet('charged_per', null, $monthly);
     }
 });
+
+test('an mtow saved as zero charges nothing', function (): void {
+    $this->seed(RolesPermissionsSeeder::class);
+    $this->actingAs(createAdminUser());
+    $pirep = pirepWithRate(ExpenseUnit::TONNE);
+
+    Livewire::test(ViewPirep::class, ['record' => $pirep->id])
+        ->mountAction('editPrices')
+        ->set('mountedActions.0.data.mtow', 0)
+        ->callMountedAction()
+        ->assertHasNoFormErrors();
+
+    expect(rateRow($pirep))->toBeNull();
+});
+
+test('staff can enter an mtow the aircraft did not have, or leave it blank', function (?int $mtow, ?int $cents): void {
+    $this->seed(RolesPermissionsSeeder::class);
+    $this->actingAs(createAdminUser());
+    $pirep = pirepWithRate(ExpenseUnit::TONNE);
+    $pirep->aircraft->update(['mtow' => null]);
+    $pirep = fileAgain($pirep);
+
+    Livewire::test(ViewPirep::class, ['record' => $pirep->id])
+        ->mountAction('editPrices')
+        ->assertFormFieldVisible('mtow')
+        ->set('mountedActions.0.data.mtow', $mtow)
+        ->callMountedAction()
+        ->assertHasNoFormErrors();
+
+    $row = rateRow($pirep);
+
+    expect($row === null ? null : (int) $row['debit'])->toBe($cents);
+})->with(['entered' => [70, 45500], 'blank' => [null, null]]);
+
+test('a weight is charged by the whole kilogram its memo shows', function (): void {
+    $pirep = pirepWithRate(ExpenseUnit::TONNE, ['amount' => 100]);
+    $pirep->aircraft->update(['mtow' => 174200]);
+
+    $row = rateRow(fileAgain($pirep));
+
+    // 174,200 lbs is 79.01579 t
+    expect((int) $row['debit'])->toBe(790160)
+        ->and($row['memo'])->toEndWith('79.016 t × 100.00');
+});
