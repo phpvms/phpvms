@@ -8,6 +8,7 @@ use App\Models\Airline;
 use App\Models\File;
 use App\Models\Purchase;
 use App\Models\User;
+use App\Services\FileService;
 use Database\Seeders\RolesPermissionsSeeder;
 use Filament\Facades\Filament;
 use Illuminate\Http\UploadedFile;
@@ -225,4 +226,29 @@ it('hides editing from staff who cannot change the airline', function (): void {
     $this->actingAs(User::factory()->create());
 
     filesManager()->assertTableActionHidden('edit', $file);
+});
+
+it('deletes a shared upload only with the last file that uses it', function (bool $bulk): void {
+    $file = airlineFile();
+    $twin = airlineFile(['price' => 80000]);
+    $delete = fn (File $record): Testable => $bulk
+        ? filesManager()->callTableBulkAction('delete', [$record])
+        : filesManager()->callTableAction('delete', $record);
+
+    $delete($file);
+    expect(File::pluck('id')->all())->toBe([$twin->id]);
+    Storage::disk('local')->assertExists('files/old.zip');
+
+    $delete($twin);
+    expect(File::count())->toBe(0);
+    Storage::disk('local')->assertMissing('files/old.zip');
+})->with(['one by one' => false, 'in bulk' => true]);
+
+it('keeps a shared upload when the owner of the other file is removed', function (): void {
+    $file = airlineFile();
+    airlineFile();
+
+    app(FileService::class)->removeFile($file);
+
+    Storage::disk('local')->assertExists('files/old.zip');
 });

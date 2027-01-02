@@ -154,19 +154,21 @@ class FileService extends Service
     }
 
     /**
-     * Remove a file, if it exists on disk
+     * Remove a file, and its upload unless another file still uses it
      *
      *
      * @throws Exception
      */
     public function removeFile(File $file): void
     {
-        if (!Str::startsWith($file->path, 'http')) {
-            Storage::disk($this->diskOf($file))
-                ->delete($file->path);
-        }
+        $disk = $this->diskOf($file);
+        $path = (string) $file->path;
 
         $file->delete();
+
+        if ($path !== '' && !Str::startsWith($path, 'http') && $this->sharing($disk, $path)->doesntExist()) {
+            Storage::disk($disk)->delete($path);
+        }
     }
 
     /**

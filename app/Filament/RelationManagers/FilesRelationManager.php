@@ -141,10 +141,10 @@ class FilesRelationManager extends RelationManager
 
                     DeleteAction::make()
                         ->modalDescription(fn (File $record): ?string => $this->boughtWarning((int) $record->getAttribute('purchases_count')))
-                        ->before(function (File $record): void {
-                            if ($record->disk && !str_contains((string) $record->path, 'http') && Storage::disk($record->disk)->exists($record->path)) {
-                                Storage::disk($record->disk)->delete($record->path);
-                            }
+                        ->using(function (File $record): bool {
+                            app(FileService::class)->removeFile($record);
+
+                            return true;
                         }),
                 ]),
             ])
@@ -152,12 +152,10 @@ class FilesRelationManager extends RelationManager
                 BulkActionGroup::make([
                     DeleteBulkAction::make()
                         ->modalDescription(fn (Collection $records): ?string => $this->boughtWarning((int) $records->loadCount('purchases')->sum('purchases_count')))
-                        ->before(function (Collection $records): void {
+                        ->using(function (Collection $records): void {
                             /** @var Collection<int, File> $records */
                             $records->each(function (File $record): void {
-                                if ($record->disk && !str_contains((string) $record->path, 'http') && Storage::disk($record->disk)->exists($record->path)) {
-                                    Storage::disk($record->disk)->delete($record->path);
-                                }
+                                app(FileService::class)->removeFile($record);
                             });
                         }),
                 ]),
