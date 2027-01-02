@@ -23,7 +23,7 @@ class AddonsRelink extends Command
             return self::SUCCESS;
         }
 
-        $registry->relinkAssets();
+        $registry->relinkAssets(fn (string $path) => $this->warn(__('filament.maintenance_folder_moved', ['path' => $path])));
 
         $this->info('Addon asset links rebuilt.');
 

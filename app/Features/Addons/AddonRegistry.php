@@ -500,13 +500,15 @@ class AddonRegistry
 
     /**
      * Rebuild public asset symlinks for every enabled addon.
+     *
+     * @param (Closure(string): mixed)|null $onMoved {@see AddonAssetLinker::link()}
      */
-    public function relinkAssets(): void
+    public function relinkAssets(?Closure $onMoved = null): void
     {
         $this->assetLinker->removeLegacyLinks();
 
         foreach ($this->enabled() as $addon) {
-            $this->linkAssets($addon);
+            $this->linkAssets($addon, $onMoved);
         }
     }
 
@@ -1067,9 +1069,9 @@ class AddonRegistry
      * Link an addon's public assets to the assets base ({@see AddonAssetLinker}). A theme's assets are
      * served from the same link.
      */
-    private function linkAssets(Addon $addon): void
+    private function linkAssets(Addon $addon, ?Closure $onMoved = null): void
     {
-        $this->assetLinker->link($addon->getName(), $addon->getPath());
+        $this->assetLinker->link($addon->getName(), $addon->getPath(), $onMoved);
     }
 
     /**

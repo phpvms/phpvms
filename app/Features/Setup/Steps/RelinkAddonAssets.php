@@ -30,6 +30,6 @@ final readonly class RelinkAddonAssets implements Step
 
     public function run(StepContext $ctx): void
     {
-        $this->registry->relinkAssets();
+        $this->registry->relinkAssets(fn (string $path) => ($ctx->log)(__('filament.maintenance_folder_moved', ['path' => $path])));
     }
 }
