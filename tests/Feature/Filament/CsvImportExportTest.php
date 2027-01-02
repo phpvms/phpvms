@@ -311,6 +311,69 @@ it('fails the row before saving when nothing in its list resolves', function (st
     'blank subfleets' => ['subfleets,aircraft', '0;,N404'],
 ]);
 
+dataset('empty groups', [
+    'no members'      => [fn (): FleetGroup => FleetGroup::factory()->create(['name' => 'Hollow'])],
+    'deleted members' => [function (): FleetGroup {
+        $group = FleetGroup::factory()->create(['name' => 'Hollow']);
+        $group->subfleets()->attach($subfleet = Subfleet::factory()->create());
+        $group->aircraft()->attach($aircraft = Aircraft::factory()->create());
+        $subfleet->delete();
+        $aircraft->delete();
+
+        return $group;
+    }],
+]);
+
+it('fails a row that names something unknown beside an empty group', function (FleetGroup $group): void {
+    ['result' => $result] = importFleet('aircraft,fleet_groups', 'N404,Hollow');
+
+    expect($result['success'])->toBe([])
+        ->and($result['errors'][0])->toContain('N404')
+        ->and(Flight::count())->toBe(0);
+})->with('empty groups');
+
+it('imports a row that lists only an empty group and says the flight is open', function (FleetGroup $group): void {
+    Log::spy();
+    $notice = 'Some flights list only empty fleet groups';
+    ['result' => $result, 'body' => $body] = importFleet('fleet_groups', 'Hollow');
+
+    $flight = Flight::query()->sole();
+    expect($result['errors'])->toBe([])
+        ->and($flight->fleetGroups()->pluck('fleet_groups.id')->all())->toBe([$group->id])
+        ->and($body)->toContain($notice, 'Hollow')
+        ->and($body)->not->toContain('not found');
+    Log::shouldHaveReceived('warning')->withArgs(fn (string $message): bool => str_contains($message, $flight->ident)
+        && str_contains($message, 'Hollow'))->once();
+
+    // A flight that already lists something usable is not open.
+    $flight->subfleets()->attach(Subfleet::factory()->create());
+    expect(importFleet('fleet_groups', 'Hollow')['body'])->not->toContain($notice);
+})->with('empty groups');
+
+it('matches a registration whatever its case, and an exact one first', function (): void {
+    $mixed = Aircraft::factory()->create(['registration' => 'd-AbCd']);
+    $upper = Aircraft::factory()->create(['registration' => 'N1']);
+    $lower = Aircraft::factory()->create(['registration' => 'n1']);
+
+    foreach (['D-ABCD' => [$mixed->id], 'N1' => [$upper->id], 'n1' => [$lower->id], 'N1;n1' => [$upper->id, $lower->id]] as $cell => $ids) {
+        DB::table('fleet_assignments')->delete();
+        expect(importFleet('aircraft', $cell)['result']['errors'])->toBe([])
+            ->and(Flight::query()->sole()->assignedAircraft()->pluck('aircraft.id')->sort()->values()->all())->toBe($ids);
+    }
+})->skip(fn (): bool => in_array(DB::getDriverName(), ['mysql', 'mariadb'], true), 'N1 and n1 are the same registration there.');
+
+it('exports a flight that lists an aircraft without a registration', function (): void {
+    $flight = Flight::factory()->create();
+    $flight->assignedAircraft()->attach([
+        Aircraft::factory()->create(['registration' => null])->id,
+        Aircraft::factory()->create(['registration' => 'N1'])->id,
+    ]);
+
+    $lines = array_map(fn (string $line): array => str_getcsv($line, escape: ''), file(exportCsv(FlightExporter::class, [$flight]), FILE_IGNORE_NEW_LINES));
+
+    expect(array_combine($lines[0], $lines[1])['aircraft'])->toBe('N1');
+});
+
 it('imports a row whose subfleet resolves although its aircraft does not', function (): void {
     expect(importFleet('subfleets,aircraft', 'A320,N404')['result']['errors'])->toBe([])
         ->and(Flight::query()->sole()->subfleets()->pluck('type')->all())->toBe(['A320']);

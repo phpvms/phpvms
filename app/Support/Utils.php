@@ -133,13 +133,14 @@ class Utils
     }
 
     /**
-     * The cell that parseNameList() reads back.
+     * The cell that parseNameList() reads back. Blank names are left out.
      *
-     * @param iterable<string> $names
+     * @param iterable<string|null> $names
      */
     public static function nameListToString(iterable $names): string
     {
         return collect($names)
+            ->filter(fn (?string $name): bool => filled($name))
             ->map(fn (string $name): string => strpbrk($name, ';"') === false
                 ? $name
                 : '"'.str_replace('"', '""', $name).'"')

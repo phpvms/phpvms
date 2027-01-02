@@ -1289,6 +1289,7 @@ return [
     'import_delete_clears_aircraft'  => "This also takes every aircraft off the lists of flights, bundles and fleet groups, even if the file has it again. Flights that listed only those aircraft will use their bundle's fleet instead, or their airline's or the whole fleet if the bundle has none.",
     'import_delete_clears_subfleets' => "This also takes every subfleet off the lists of flights, bundles and fleet groups, even if the file has it again. Flights that listed only those subfleets will use their bundle's fleet instead, or their airline's or the whole fleet if the bundle has none.",
     'import_fleet_skipped'           => 'Some flights were imported without aircraft or fleet groups that were not found. The application log names the flights.',
+    'import_fleet_empty_groups'      => "Some flights list only empty fleet groups, so they are open to their bundle's fleet, or their airline's or the whole fleet if the bundle has none. The application log names the flights.",
     'import_fleet_skipped_more'      => 'and :count more',
     'import_nothing_imported'        => 'Nothing was deleted or imported. Wrong rows: :count.',
     'import_unfinished'              => 'The import did not finish. Nothing was deleted or imported.',
