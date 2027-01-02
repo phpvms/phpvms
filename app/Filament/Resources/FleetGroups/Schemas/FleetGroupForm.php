@@ -39,7 +39,10 @@ class FleetGroupForm
             ]);
     }
 
-    private static function nameIsFree(?FleetGroup $record): Closure
+    /**
+     * @param FleetGroup|null $record the group being renamed, which may keep its name
+     */
+    public static function nameIsFree(?FleetGroup $record = null): Closure
     {
         return function (string $attribute, mixed $value, Closure $fail) use ($record): void {
             $taken = FleetGroup::query()

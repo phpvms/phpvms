@@ -24,4 +24,32 @@ final readonly class FleetSelection
     {
         return $this->subfleetIds === [] && $this->aircraftIds === [] && $this->groupIds === [];
     }
+
+    /**
+     * Equal for two selections of the same things, whatever their order, such
+     * as `s1,s2|a3`.
+     */
+    public function signature(): string
+    {
+        $parts = [];
+
+        foreach (['s' => $this->subfleetIds, 'a' => $this->aircraftIds, 'g' => $this->groupIds] as $prefix => $ids) {
+            $ids = array_unique(array_map(intval(...), $ids));
+            sort($ids);
+            $parts[] = implode(',', array_map(fn (int $id): string => $prefix.$id, $ids));
+        }
+
+        return implode('|', array_filter($parts));
+    }
+
+    public static function fromSignature(string $signature): self
+    {
+        $ids = ['s' => [], 'a' => [], 'g' => []];
+
+        foreach (preg_split('/[,|]/', $signature, flags: PREG_SPLIT_NO_EMPTY) ?: [] as $entry) {
+            $ids[$entry[0]][] = (int) substr($entry, 1);
+        }
+
+        return new self($ids['s'], $ids['a'], $ids['g']);
+    }
 }
