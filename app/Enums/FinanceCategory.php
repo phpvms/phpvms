@@ -21,6 +21,7 @@ enum FinanceCategory: string implements HasIcon, HasLabel
     case Ancillary = 'ancillary';
     case Fuel = 'fuel';
     case PilotPay = 'pilot_pay';
+    case PilotPurchases = 'pilot_purchases';
     case GroundHandling = 'ground_handling';
     case AirportFees = 'airport_fees';
     case Fleet = 'fleet';
@@ -39,6 +40,7 @@ enum FinanceCategory: string implements HasIcon, HasLabel
             self::Ancillary      => 'phosphor-shopping-bag-light',
             self::Fuel           => 'phosphor-gas-pump-light',
             self::PilotPay       => 'phosphor-identification-badge-light',
+            self::PilotPurchases => 'phosphor-shopping-cart-light',
             self::GroundHandling => 'phosphor-truck-light',
             self::AirportFees    => 'phosphor-buildings-light',
             self::Fleet          => 'phosphor-airplane-light',
@@ -59,6 +61,7 @@ enum FinanceCategory: string implements HasIcon, HasLabel
             self::Ancillary      => ['additional-sales'],
             self::Fuel           => ['fuel'],
             self::PilotPay       => ['pilot_pay'],
+            self::PilotPurchases => ['purchase'],
             self::GroundHandling => ['ground_handling'],
             self::AirportFees    => ['airport'],
             self::Fleet          => ['subfleet', 'aircraft'],

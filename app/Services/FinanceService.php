@@ -11,6 +11,7 @@ use App\Models\Airline;
 use App\Models\Expense;
 use App\Models\Journal;
 use App\Models\JournalTransaction;
+use App\Models\Purchase;
 use App\Models\User;
 use App\Support\Dates;
 use App\Support\Money;
@@ -229,7 +230,7 @@ class FinanceService extends Service
     }
 
     /**
-     * Change the currencies on the journals and transactions to the current currency value
+     * Change the currencies on the journals, transactions and purchases to the current currency value
      *
      * Only rows still on another currency are written: rewriting every
      * transaction row (hundreds of thousands on a busy VA) takes seconds and
@@ -247,5 +248,6 @@ class FinanceService extends Service
 
         Journal::query()->where('currency', '!=', $currency)->update($update);
         JournalTransaction::query()->where('currency', '!=', $currency)->update($update);
+        Purchase::query()->where('currency', '!=', $currency)->update($update);
     }
 }

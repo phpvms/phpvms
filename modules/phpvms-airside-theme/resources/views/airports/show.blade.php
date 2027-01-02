@@ -46,7 +46,10 @@
 
         @if (count($airport->files) > 0 && Auth::check())
             <x-ts-card :header="trans_choice('common.download', 2)">
-                <x-vms::ui.file-list :files="$airport->files" />
+                @if ($purchases?->balance)
+                    <p class="m-0 pb-2 text-[13px]">{{ __('downloads.balance', ['balance' => $purchases->balance]) }}</p>
+                @endif
+                <x-vms::ui.file-list :files="$airport->files" :purchases="$purchases" />
             </x-ts-card>
         @endif
 

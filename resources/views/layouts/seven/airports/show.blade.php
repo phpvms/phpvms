@@ -56,6 +56,9 @@
                         {{ trans_choice('common.download', 2) }}
                     </div>
                     <div class="card-body">
+                        @if ($purchases?->balance)
+                            <p>{{ __('downloads.balance', ['balance' => $purchases->balance]) }}</p>
+                        @endif
                         @include('downloads.table', ['files' => $airport->files])
                     </div>
                 </div>

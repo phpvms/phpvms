@@ -3,11 +3,14 @@
 namespace App\Models;
 
 use App\Contracts\Model;
+use App\Contracts\Purchasable;
 use App\Traits\HasNanoIds;
 use Database\Factories\FileFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
+use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -21,6 +24,7 @@ use Override;
  * @property string|null $path
  * @property bool        $public
  * @property int         $download_count
+ * @property int|null    $price
  * @property string|null $ref_model_type
  * @property string|null $ref_model_id
  * @property Carbon|null $created_at
@@ -29,6 +33,7 @@ use Override;
  * @property-read string $filename
  * @property-read bool $is_external_file
  * @property-read mixed $url
+ * @property-read \Illuminate\Database\Eloquent\Model|null $owner
  *
  * @method static FileFactory          factory($count = null, $state = [])
  * @method static Builder<static>|File newModelQuery()
@@ -48,7 +53,7 @@ use Override;
  *
  * @mixin \Eloquent
  */
-class File extends Model
+class File extends Model implements Purchasable
 {
     /** @use HasFactory<FileFactory> */
     use HasFactory;
@@ -64,6 +69,7 @@ class File extends Model
         'disk',
         'path',
         'public',
+        'price',
         'ref_model_type',
         'ref_model_id',
     ];
@@ -124,6 +130,11 @@ class File extends Model
     {
         return Attribute::make(
             get: function (mixed $_, array $attrs) {
+                // Never the real address: only the download route checks who bought it
+                if ($this->isPriced()) {
+                    return route('frontend.downloads.download', [$this->id]);
+                }
+
                 if (Str::startsWith($this->path, 'http')) {
                     return $this->path;
                 }
@@ -150,7 +161,53 @@ class File extends Model
     public function isExternalFile(): Attribute
     {
         return Attribute::make(
-            get: fn (mixed $value, array $attrs): bool => is_null($attrs['disk']) && !str_contains((string) $this->url, (string) config('app.url')),
+            get: fn (mixed $value, array $attrs): bool => !$this->isPriced() && is_null($attrs['disk']) && !str_contains((string) $this->url, (string) config('app.url')),
+        );
+    }
+
+    /**
+     * The airline, airport, subfleet or aircraft the file belongs to
+     */
+    public function owner(): MorphTo
+    {
+        return $this->morphTo('owner', 'ref_model_type', 'ref_model_id');
+    }
+
+    public function purchases(): MorphMany
+    {
+        return $this->morphMany(Purchase::class, 'item');
+    }
+
+    public function isPriced(): bool
+    {
+        return $this->price !== null;
+    }
+
+    public function purchasePrice(): ?int
+    {
+        return $this->price;
+    }
+
+    public function purchaseName(): string
+    {
+        return $this->name;
+    }
+
+    /**
+     * A file whose owner is deleted is off the downloads page, so it is not for sale
+     */
+    public function isPurchasable(): bool
+    {
+        return $this->isPriced() && $this->owner !== null;
+    }
+
+    /**
+     * Free is always stored as null
+     */
+    protected function price(): Attribute
+    {
+        return Attribute::make(
+            set: fn (int|string|null $value): ?int => (int) $value ?: null,
         );
     }
 
@@ -159,6 +216,7 @@ class File extends Model
     {
         return [
             'public' => 'boolean',
+            'price'  => 'integer',
         ];
     }
 }

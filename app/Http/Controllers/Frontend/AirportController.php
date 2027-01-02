@@ -3,7 +3,9 @@
 namespace App\Http\Controllers\Frontend;
 
 use App\Contracts\Controller;
+use App\Http\Data\DownloadListData;
 use App\Models\Flight;
+use App\Models\User;
 use App\Services\AirportService;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\RedirectResponse;
@@ -46,10 +48,13 @@ class AirportController extends Controller
             ->visible()
             ->get();
 
+        $user = $request->user();
+
         return view('airports.show', [
             'airport'          => $airport,
             'inbound_flights'  => $inbound_flights,
             'outbound_flights' => $outbound_flights,
+            'purchases'        => $user instanceof User ? DownloadListData::for($user, $airport->files) : null,
         ]);
     }
 }

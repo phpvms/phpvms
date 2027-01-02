@@ -347,6 +347,18 @@ The seven layout is essentially identical but now loads assets via
 - Files-tab uploads that a browser or web server may run (HTML, SVG, XML, PHP and
   other scripts) move to private storage and are only served as a download; direct
   `/storage/files/…` links to them stop working. Logos are not affected.
+- A file can have a price. A pilot pays it once from their balance, to their
+  airline, and can download the file from then on. Files stay free until you set a
+  price in the Files tab, where you can also see the buyers and refund them.
+  - Setting a price on an old upload moves it to private storage, so direct
+    `/storage/files/…` links to it stop working.
+  - phpVMS cannot protect a link to another site, or a file in a public S3/R2 bucket:
+    whoever has the address can share it.
+  - Custom themes: the downloads and airport pages get a `$purchases` variable
+    (`App\Http\Data\DownloadListData`) with the pilot's balance and what they own.
+    Buying is a POST of the `price` to `frontend.downloads.purchase`. An old copy of
+    `downloads/table.blade.php` still works but shows no buy button. For a priced
+    file `$file->url` is the download route, never the real address.
 
 ### 3.11 Classic importer removed
 
