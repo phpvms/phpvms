@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Features\Setup\Steps;
 
+use App\Features\Addons\Actions\RunInFreshProcess;
 use App\Features\Setup\Contracts\Step;
 use App\Features\Setup\Enums\SetupStep;
 use App\Features\Setup\Support\SetupCache;
@@ -80,6 +81,17 @@ final class Optimize implements Step
 
     private function call(string $command): void
     {
+        // Their own process: in this one they add 20 MB, too much for a 128M limit.
+        if (in_array($command, ['route:cache', 'view:cache'], true)) {
+            try {
+                app(RunInFreshProcess::class)->handle([$command]);
+            } catch (RuntimeException $runtimeException) {
+                throw new RuntimeException($command.' failed: '.$runtimeException->getMessage(), 0, $runtimeException);
+            }
+
+            return;
+        }
+
         if (Artisan::call($command) !== 0) {
             throw new RuntimeException($command.' failed: '.trim(Artisan::output()));
         }

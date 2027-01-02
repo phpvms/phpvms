@@ -32,6 +32,7 @@ class PhpvmsUpdate extends Command
         // Before the first question to the database, which a new SQLite site cannot answer yet.
         if (!$this->option('check')) {
             app(CreateSqliteFile::class)->handle();
+            $this->raiseMemoryLimit();
         }
 
         $pending = $this->detect($detect, (int) $this->option('db-timeout'));
@@ -80,6 +81,19 @@ class PhpvmsUpdate extends Command
         $this->components->info('The database is current.');
 
         return self::SUCCESS;
+    }
+
+    /**
+     * Shared hosts often allow 128M, which an update can outgrow.
+     */
+    private function raiseMemoryLimit(): void
+    {
+        $limit = ini_parse_quantity(ini_get('memory_limit'));
+
+        if ($limit > 0 && $limit < ini_parse_quantity('256M')) {
+            // A host's max_memory_limit makes this warn, which would end the update.
+            @ini_set('memory_limit', '256M');
+        }
     }
 
     /**
