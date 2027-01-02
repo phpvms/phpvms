@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Enums\AircraftStatus;
 use App\Filament\Resources\Subfleets\Pages\CreateSubfleet;
 use App\Filament\Resources\Subfleets\Pages\EditSubfleet;
 use App\Filament\Resources\Subfleets\Resources\Aircraft\Pages\CreateAircraft;
@@ -13,11 +14,11 @@ use Database\Seeders\RolesPermissionsSeeder;
 use Livewire\Livewire;
 
 /**
- * The subfleet's and aircraft's identity is read in the edit page's overview
- * and edited in its drawer, so those fields are dropped from the edit form —
- * but the create pages have no overview and still need them inline. Losing
- * them from both is silent: the form just renders without them and creation
- * fails on a NOT NULL column.
+ * The subfleet's identity is read in the edit page's overview and edited in its
+ * drawer, so those fields are dropped from the edit form — but the create page
+ * has no overview and still needs them inline. Losing them from both is silent:
+ * the form just renders without them and creation fails on a NOT NULL column.
+ * The aircraft's identity is inline on both pages.
  */
 beforeEach(function (): void {
     $this->seed(RolesPermissionsSeeder::class);
@@ -71,56 +72,28 @@ it('keeps the aircraft identity fields on the create form', function (): void {
     }
 });
 
-it('drops the aircraft identity fields from the edit form', function (): void {
-    $aircraft = Aircraft::factory()->create();
-
-    $component = Livewire::test(EditAircraft::class, [
-        'record'       => $aircraft->getRouteKey(),
-        'parentRecord' => $aircraft->subfleet,
-    ])->assertSuccessful();
-
-    foreach (['name', 'registration', 'icao', 'status'] as $field) {
-        $component->assertFormFieldDoesNotExist($field);
-    }
-
-    $component->assertSee($aircraft->registration);
-});
-
-/**
- * Filling the drawer from the whole record would push the weights — Mass value
- * objects — into Livewire state, which throws on mount.
- */
-it('opens the aircraft identity drawer without serialising the whole record', function (): void {
-    $aircraft = Aircraft::factory()->create();
-
-    Livewire::test(EditAircraft::class, [
-        'record'       => $aircraft->getRouteKey(),
-        'parentRecord' => $aircraft->subfleet,
-    ])
-        ->mountAction('edit', ['recordKey' => $aircraft->getRouteKey()])
-        ->assertHasNoActionErrors()
-        ->assertActionDataSet([
-            'registration' => $aircraft->registration,
-            'name'         => $aircraft->name,
-        ]);
-});
-
 /**
  * The ICAO picker is backed by the SimBrief airframes table, which never holds
  * types SimBrief does not list, so a typed code has to be accepted on its own.
  */
-it('edits the aircraft icao in the identity drawer to a type simbrief does not list', function (): void {
+it('edits the aircraft identity in the page form, with an icao simbrief does not list', function (): void {
     $aircraft = Aircraft::factory()->create(['icao' => 'B738']);
 
     Livewire::test(EditAircraft::class, [
         'record'       => $aircraft->getRouteKey(),
         'parentRecord' => $aircraft->subfleet,
     ])
-        ->mountAction('edit', ['recordKey' => $aircraft->getRouteKey()])
-        ->assertActionDataSet(['icao' => 'B738'])
-        ->set('mountedActions.0.data.icao', 'C172')
-        ->call('callMountedAction')
-        ->assertHasNoActionErrors();
+        ->assertActionDoesNotExist('edit')
+        ->assertSchemaStateSet(['name' => $aircraft->name, 'registration' => $aircraft->registration, 'icao' => 'B738'])
+        ->fillForm(['name' => 'Renamed', 'registration' => 'N1NEW', 'icao' => 'C172', 'status' => AircraftStatus::STORED])
+        ->call('save')
+        ->assertHasNoFormErrors()
+        // The heading follows the save without a reload.
+        ->assertSeeInOrder(['N1NEW', 'C172']);
 
-    expect($aircraft->fresh()->icao)->toBe('C172');
+    expect($aircraft->fresh())
+        ->name->toBe('Renamed')
+        ->registration->toBe('N1NEW')
+        ->icao->toBe('C172')
+        ->status->toBe(AircraftStatus::STORED);
 });

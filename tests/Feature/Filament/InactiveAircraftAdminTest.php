@@ -39,8 +39,9 @@ it('lists, opens and reactivates a maintenance aircraft in the admin', function 
         'record'       => $this->maintenance->getRouteKey(),
         'parentRecord' => $this->subfleet,
     ])
-        ->callAction('edit', ['status' => AircraftStatus::ACTIVE->value])
-        ->assertHasNoActionErrors();
+        ->fillForm(['status' => AircraftStatus::ACTIVE])
+        ->call('save')
+        ->assertHasNoFormErrors();
 
     expect($this->maintenance->refresh()->status)->toBe(AircraftStatus::ACTIVE);
 });
