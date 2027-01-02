@@ -74,7 +74,6 @@ return [
         'selected_subfleet'        => 'Subfrota selecionada',
         'eligible_aircraft_count'  => ':count aeronaves elegíveis disponíveis no momento',
         'loading_aircraft'         => 'Carregando aeronaves elegíveis',
-        'aircraft_unavailable'     => 'Aeronave indisponível',
         'aircraft_load_failed'     => 'Não foi possível carregar as aeronaves elegíveis. Escolha outra subfrota ou tente novamente.',
         'try_again'                => 'Tentar novamente',
         'no_eligible_aircraft'     => 'Nenhuma aeronave elegível',

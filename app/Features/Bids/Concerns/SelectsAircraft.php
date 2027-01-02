@@ -9,6 +9,7 @@ use App\Exceptions\BidExistsForFlight;
 use App\Exceptions\UserBidLimit;
 use App\Features\Bids\Actions\PlaceBid;
 use App\Features\Bids\Queries\EligibleAircraft;
+use App\Features\Bids\Queries\EligibleAircraftOptions;
 use App\Features\Flights\Queries\VisibleFlights;
 use App\Features\Hooks\Exceptions\DeniedByHook;
 use App\Http\Data\EligibleAircraftData;
@@ -17,10 +18,10 @@ use App\Http\Data\FlightDispatchPolicyData;
 use App\Models\Aircraft;
 use App\Models\Flight;
 use App\Models\User;
-use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Computed;
+use Livewire\Attributes\Renderless;
 
 /**
  * The subfleet, aircraft and place-bid flow behind `x-vms::bids.aircraft-selection`,
@@ -30,7 +31,7 @@ use Livewire\Attributes\Computed;
  * made now. The bid is only ever placed through `PlaceBid`, so the placing-bid
  * hook, eligibility and the bid limits apply everywhere.
  *
- * @property-read list<EligibleAircraftData>|null $aircraftList
+ * @property-read ?EligibleAircraftData $selectedAircraft
  */
 trait SelectsAircraft
 {
@@ -90,7 +91,7 @@ trait SelectsAircraft
         $this->aircraftId = null;
         $this->editingSubfleet = false;
         $this->editingAircraft = true;
-        unset($this->aircraftList);
+        unset($this->selectedAircraft);
     }
 
     public function editSubfleet(): void
@@ -102,52 +103,55 @@ trait SelectsAircraft
     {
         $this->aircraftId = $aircraftId;
         $this->editingAircraft = false;
+        unset($this->selectedAircraft);
     }
 
     public function editAircraft(): void
     {
         $this->editingAircraft = true;
-        unset($this->aircraftList);
+        unset($this->selectedAircraft);
     }
 
     /**
-     * Run the aircraft list again after it failed to load.
-     */
-    public function retryAircraft(): void
-    {
-        unset($this->aircraftList);
-    }
-
-    /**
-     * Eligible aircraft for the chosen subfleet; null when they could not be loaded.
+     * One page of the eligible aircraft in the chosen subfleet, for the aircraft
+     * select; null when they could not be loaded. Renderless: searching must not
+     * render the whole component again.
      *
-     * @return list<EligibleAircraftData>|null
+     * @return array{options: array<int, array{value: string|int, label: string}>, hasMore: bool}|null
      */
-    #[Computed]
-    public function aircraftList(): ?array
+    #[Renderless]
+    public function aircraftPage(string $search, int $page): ?array
     {
-        $flightId = $this->selectionFlightId();
+        $flight = $this->selectionFlight();
 
-        if ($flightId === null || $this->subfleetId === null) {
-            return [];
-        }
-
-        try {
-            $user = $this->pilot();
-            $flight = app(VisibleFlights::class)->for($user)->findOrFail($flightId);
-
-            if (!$flight->configuredSubfleets(['airline'])->contains('id', $this->subfleetId)) {
-                return null;
-            }
-
-            return app(EligibleAircraft::class)->for($flight, $user, $this->subfleetId)
-                ->get()
-                ->map(fn (Aircraft $aircraft): EligibleAircraftData => EligibleAircraftData::fromModel($aircraft))
-                ->values()
-                ->all();
-        } catch (ModelNotFoundException) {
+        if (!$flight instanceof Flight || $this->subfleetId === null) {
             return null;
         }
+
+        return app(EligibleAircraftOptions::class)->page($flight, $this->pilot(), $this->subfleetId, $search, $page);
+    }
+
+    /**
+     * The chosen aircraft, while it is still eligible in the chosen subfleet.
+     */
+    #[Computed]
+    public function selectedAircraft(): ?EligibleAircraftData
+    {
+        if ($this->aircraftId === null || $this->subfleetId === null) {
+            return null;
+        }
+
+        $flight = $this->selectionFlight();
+
+        if (!$flight instanceof Flight) {
+            return null;
+        }
+
+        $aircraft = app(EligibleAircraft::class)->for($flight, $this->pilot(), $this->subfleetId)
+            ->whereKey($this->aircraftId)
+            ->first();
+
+        return $aircraft instanceof Aircraft ? EligibleAircraftData::fromModel($aircraft) : null;
     }
 
     /**
@@ -220,6 +224,13 @@ trait SelectsAircraft
         return true;
     }
 
+    private function selectionFlight(): ?Flight
+    {
+        $flightId = $this->selectionFlightId();
+
+        return $flightId === null ? null : app(VisibleFlights::class)->for($this->pilot())->find($flightId);
+    }
+
     /**
      * An aircraft the server no longer accepts: refetch the lists and clear the choice.
      */
@@ -231,7 +242,7 @@ trait SelectsAircraft
         $this->editingSubfleet = true;
         $this->editingAircraft = true;
         $this->refreshSelection();
-        unset($this->aircraftList);
+        unset($this->selectedAircraft);
     }
 
     private function fail(string $type, string $message): void

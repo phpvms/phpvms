@@ -87,7 +87,7 @@ class FlightBriefing extends Component
 
         $this->reset(['subfleetId', 'aircraftId', 'editingSubfleet', 'editingAircraft']);
         $this->refreshSelection();
-        unset($this->detail, $this->aircraftList);
+        unset($this->detail, $this->selectedAircraft);
     }
 
     /**

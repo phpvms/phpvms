@@ -74,7 +74,6 @@ return [
         'selected_subfleet'        => '選択中の機体種',
         'eligible_aircraft_count'  => '現在利用可能な対象機体: :count機',
         'loading_aircraft'         => '利用可能な対象機体を読み込み中',
-        'aircraft_unavailable'     => '機体を利用できません',
         'aircraft_load_failed'     => '対象機体を読み込めませんでした。別の機体種を選ぶか、もう一度お試しください。',
         'try_again'                => '再試行',
         'no_eligible_aircraft'     => '対象機体がありません',

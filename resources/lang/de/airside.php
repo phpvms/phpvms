@@ -74,7 +74,6 @@ return [
         'selected_subfleet'        => 'Ausgewählte Teilflotte',
         'eligible_aircraft_count'  => ':count zulässige Flugzeuge derzeit verfügbar',
         'loading_aircraft'         => 'Aktuell zulässige Flugzeuge werden geladen',
-        'aircraft_unavailable'     => 'Flugzeug nicht verfügbar',
         'aircraft_load_failed'     => 'Zulässige Flugzeuge konnten nicht geladen werden. Wähle eine andere Teilflotte oder versuche es erneut.',
         'try_again'                => 'Erneut versuchen',
         'no_eligible_aircraft'     => 'Keine zulässigen Flugzeuge',

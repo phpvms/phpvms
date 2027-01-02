@@ -1,6 +1,6 @@
 @props([
     'subfleets',
-    'aircraft' => [],
+    'selectedAircraft' => null,
     'subfleetId' => null,
     'aircraftId' => null,
     'editingSubfleet' => true,
@@ -10,17 +10,17 @@
 ])
 
 {{--
-  Aircraft assignment for a bid: pick a subfleet, then an aircraft, each from a
-  searchable x-vms::ui.select-menu; a choice collapses to a card with Edit. Props: subfleets (EligibleSubfleetData
-  collection), aircraft (list of EligibleAircraftData for the chosen subfleet; null when they failed to load),
+  Aircraft assignment for a bid: pick a subfleet from a searchable x-vms::ui.select-menu, then an aircraft from an
+  x-vms::ui.infinite-select, which searches on the server; a choice collapses to a card with Edit. Props: subfleets
+  (EligibleSubfleetData collection), selectedAircraft (EligibleAircraftData of aircraftId, null while none is chosen),
   subfleetId, aircraftId, editingSubfleet, editingAircraft, required (aircraft required by policy), heading (false
   when the surrounding UI already titles the step: the legend stays for screen readers only).
-  It calls the enclosing Livewire component's selectSubfleet, editSubfleet, selectAircraft, editAircraft and
-  retryAircraft (see App\Features\Bids\Livewire\AssignmentDrawer).
+  It calls the enclosing Livewire component's selectSubfleet, editSubfleet, aircraftPage, selectAircraft and
+  editAircraft (see App\Features\Bids\Concerns\SelectsAircraft).
 --}}
 @php
     $chosenSubfleet = $subfleetId === null ? null : $subfleets->firstWhere('id', $subfleetId);
-    $chosenAircraft = collect($aircraft ?? [])->firstWhere('id', $aircraftId);
+    $chosenAircraft = $aircraftId === null ? null : $selectedAircraft;
     $line = fn (array $parts): string => implode(' · ', array_filter($parts));
 @endphp
 
@@ -66,18 +66,12 @@
         </x-ts-card>
     @endif
 
-    @if ($subfleetId !== null)
-        <div wire:loading wire:target="selectSubfleet,editAircraft,retryAircraft">
+    @if ($chosenSubfleet)
+        <div wire:loading wire:target="selectSubfleet,editAircraft">
             <div class="inline-flex min-w-0 items-center" role="status" aria-live="polite" aria-label="{{ __('airside.bids.loading_aircraft') }}"><x-ts-spinner sm :text="__('airside.bids.loading_aircraft')" /></div>
         </div>
 
-        @if ($aircraft === null)
-            <div class="grid gap-1.5 rounded-md px-3 py-2.5 text-[13px]" role="alert">
-                <strong>{{ __('airside.bids.aircraft_unavailable') }}</strong>
-                <span>{{ __('airside.bids.aircraft_load_failed') }}</span>
-                <div><x-ts-button type="button" xs light wire:click="retryAircraft">{{ __('airside.bids.try_again') }}</x-ts-button></div>
-            </div>
-        @elseif ($aircraft === [])
+        @if ($chosenSubfleet->eligibleAircraftCount === 0)
             <div class="grid gap-1 rounded-md px-3 py-2.5 text-[13px]" role="status">
                 <strong>{{ __('airside.bids.no_eligible_aircraft') }}</strong>
                 @if ($required)
@@ -94,19 +88,18 @@
                         <x-ts-button type="button" xs light wire:click="selectAircraft({{ $chosenAircraft->id }})">{{ __('common.cancel') }}</x-ts-button>
                     @endif
                 </div>
-                <x-vms::ui.select-menu
-                    wire:key="aircraft-select-{{ $subfleetId }}"
-                    :placeholder="__('airside.bids.select_eligible_aircraft')"
-                    :search-placeholder="__('airside.bids.search_aircraft')"
-                    :empty-text="__('airside.bids.no_aircraft_matches')"
-                    :items="array_map(fn ($item) => [
-                        'value' => $item->id,
-                        'title' => $item->registration,
-                        'sub' => $item->icaoType.' · '.$item->subfleetName,
-                        'meta' => $item->airport?->icao ?? __('airside.bids.airport_unavailable'),
-                    ], $aircraft)"
-                    x-on:select="$wire.selectAircraft($event.detail.value)"
-                />
+                <div wire:key="aircraft-select-{{ $subfleetId }}">
+                    <x-vms::ui.infinite-select
+                        name="aircraft"
+                        :id="'aircraft-select-'.\Illuminate\Support\Str::random(6)"
+                        method="aircraftPage"
+                        :placeholder="__('airside.bids.select_eligible_aircraft')"
+                        :aria-label="__('airside.bids.search_aircraft')"
+                        :empty-text="__('airside.bids.no_aircraft_matches')"
+                        :error-text="__('airside.bids.aircraft_load_failed')"
+                        x-on:change="$event.target.value && $wire.selectAircraft(Number($event.target.value))"
+                    />
+                </div>
             </div>
         @else
             <x-vms::bids.aircraft-card :label="__('airside.bids.selected_aircraft')" :aircraft="$chosenAircraft">

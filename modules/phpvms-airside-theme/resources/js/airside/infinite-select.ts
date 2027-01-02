@@ -2,19 +2,23 @@ import { createInfiniteSelect } from "@phpvms/infinite-select";
 import type { InfiniteSelectHandle, InfiniteSelectOption, InfiniteSelectPage } from "@phpvms/infinite-select";
 
 /**
- * A select that pages its options from a paginated JSON endpoint as the user
- * scrolls and searches, for `<x-vms::ui.infinite-select>`. The real `<select>`
- * stays in the form, so a plain POST carries the chosen value.
+ * A select that pages its options from the server as the user scrolls and
+ * searches, for `<x-vms::ui.infinite-select>`. The real `<select>` stays in the
+ * form, so a plain POST carries the chosen value.
  *
- * The endpoint returns a Laravel paginated resource: `data[]` plus `meta`.
+ * The pages come from `getPage` (a Livewire method, null when it failed) or
+ * from `url`, a JSON endpoint that returns a Laravel paginated resource:
+ * `data[]` plus `meta`. Only `url` takes `params`.
  */
 export interface InfiniteSelectConfig {
-  url: string;
+  getPage?(search: string, page: number): Promise<InfiniteSelectPage | null>;
+  url?: string;
   params?: Record<string, string | number | boolean | null | undefined>;
-  valueField: string;
-  labelField: string;
+  valueField?: string;
+  labelField?: string;
   perPage?: number;
   placeholder?: string;
+  emptyText?: string;
   initial?: InfiniteSelectOption | null;
   errorText: string;
 }
@@ -72,7 +76,7 @@ export function infiniteSelect(config: InfiniteSelectConfig) {
   let params: Params = { ...config.params };
 
   const fetchPage = async (query: Params): Promise<InfiniteSelectPage> => {
-    const url = new URL(config.url, window.location.origin);
+    const url = new URL(config.url ?? "", window.location.origin);
 
     for (const [key, value] of Object.entries({ ...params, ...query })) {
       // The API rejects an empty `search`.
@@ -87,7 +91,21 @@ export function infiniteSelect(config: InfiniteSelectConfig) {
       throw new Error(`Request failed with ${response.status}`);
     }
 
-    return toPage(await response.json(), config.valueField, config.labelField);
+    return toPage(await response.json(), config.valueField ?? "id", config.labelField ?? "name");
+  };
+
+  const loadPage = async (search: string, page: number): Promise<InfiniteSelectPage> => {
+    if (!config.getPage) {
+      return fetchPage({ search, page, ...(config.perPage ? { limit: config.perPage } : {}) });
+    }
+
+    const result = await config.getPage(search, page);
+
+    if (!result) {
+      throw new Error("The options could not be loaded");
+    }
+
+    return result;
   };
 
   return {
@@ -102,17 +120,14 @@ export function infiniteSelect(config: InfiniteSelectConfig) {
     mount(this: Magics & State, initial: InfiniteSelectOption | null) {
       this.select = createInfiniteSelect(this.$refs.select, {
         placeholder: config.placeholder,
+        emptyText: config.emptyText,
         initial,
         onChange: () => {},
         onError: () => {
           this.error = config.errorText;
         },
         getPage: async (search, page) => {
-          const result = await fetchPage({
-            search,
-            page,
-            ...(config.perPage ? { limit: config.perPage } : {}),
-          });
+          const result = await loadPage(search, page);
           this.error = "";
 
           return result;

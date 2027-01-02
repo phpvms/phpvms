@@ -5,7 +5,6 @@
     $policy = $payload['policy'] ?? null;
     $flight = $payload['flight'] ?? null;
     $subfleets = $payload['subfleets'] ?? collect();
-    $aircraft = $state === 'selecting' && $subfleetId !== null ? $this->aircraftList : [];
 @endphp
 
 <x-vms::ui.drawer name="assignment" :title="__('airside.bids.flight_bid')" event="assignment-drawer" subject="flightId" wire:model="open">
@@ -90,7 +89,7 @@
 
                     <x-vms::bids.aircraft-selection
                         :subfleets="$subfleets"
-                        :aircraft="$aircraft"
+                        :selected-aircraft="$this->selectedAircraft"
                         :subfleet-id="$subfleetId"
                         :aircraft-id="$aircraftId"
                         :editing-subfleet="$editingSubfleet"

@@ -10,6 +10,7 @@ use App\Features\Bids\Livewire\AssignmentDrawer;
 use App\Features\Hooks\Facades\Hooks;
 use App\Hooks\Gates\GatePlacingBid;
 use App\Models\Aircraft;
+use App\Models\Airport;
 use App\Models\Bid;
 use App\Models\Flight;
 use App\Models\Subfleet;
@@ -44,7 +45,7 @@ it('loads the eligible aircraft for the chosen subfleet and keeps the choice', f
         ->call('selectSubfleet', $this->fixture['subfleet']->id)
         ->assertSet('subfleetId', $this->fixture['subfleet']->id);
 
-    expect(collect($component->instance()->aircraftList)->pluck('id')->all())->toBe([$this->fixture['aircraft']->id]);
+    expect(array_column($component->instance()->aircraftPage('', 1)['options'], 'value'))->toBe([$this->fixture['aircraft']->id]);
 
     $component->call('selectAircraft', $this->fixture['aircraft']->id)
         ->assertSet('aircraftId', $this->fixture['aircraft']->id);
@@ -57,7 +58,88 @@ it('loads no aircraft for a subfleet with none eligible', function (): void {
     $component = openDrawer($this->fixture['flight']->id)->call('selectSubfleet', $empty->id);
 
     expect($component->instance()->dispatchPayload['subfleets']->firstWhere('id', $empty->id)->eligibleAircraftCount)->toBe(0)
-        ->and($component->instance()->aircraftList)->toBe([]);
+        ->and($component->instance()->aircraftPage('', 1))->toBe(['options' => [], 'hasMore' => false]);
+
+    $component->assertSee(__('airside.bids.no_eligible_aircraft'));
+});
+
+it('pages the aircraft 50 at a time', function (): void {
+    Aircraft::factory()->count(50)->create([
+        'subfleet_id' => $this->fixture['subfleet']->id,
+        'airport_id'  => $this->fixture['departure']->id,
+    ]);
+
+    $drawer = openDrawer($this->fixture['flight']->id)
+        ->call('selectSubfleet', $this->fixture['subfleet']->id)
+        ->instance();
+    $first = $drawer->aircraftPage('', 1);
+    $second = $drawer->aircraftPage('', 2);
+
+    expect($first['options'])->toHaveCount(50)
+        ->and($first['hasMore'])->toBeTrue()
+        ->and($second['options'])->toHaveCount(1)
+        ->and($second['hasMore'])->toBeFalse()
+        ->and(array_unique(array_column([...$first['options'], ...$second['options']], 'value')))->toHaveCount(51);
+});
+
+it('searches the aircraft by registration, ICAO type and airport', function (string $search, array $found): void {
+    // A catalog airport's id is not its ICAO.
+    $zurich = Airport::factory()->create(['id' => 'cat-1', 'icao' => 'LSZH']);
+    $geneva = Airport::factory()->create(['id' => 'cat-2', 'icao' => 'LSGG']);
+    $this->fixture['aircraft']->update(['registration' => 'ZZ-AAA', 'icao' => 'A320', 'airport_id' => $geneva->id]);
+    Aircraft::factory()->create([
+        'subfleet_id'  => $this->fixture['subfleet']->id,
+        'registration' => 'HB-JCA',
+        'icao'         => 'BCS3',
+        'airport_id'   => $zurich->id,
+    ]);
+
+    $page = openDrawer($this->fixture['flight']->id)
+        ->call('selectSubfleet', $this->fixture['subfleet']->id)
+        ->instance()
+        ->aircraftPage($search, 1);
+
+    expect(array_column($page['options'], 'label'))->toBe($found);
+})->with([
+    'registration'       => ['b-jc', ['HB-JCA · BCS3 · LSZH']],
+    'type'               => ['bcs', ['HB-JCA · BCS3 · LSZH']],
+    'airport'            => [' lszh ', ['HB-JCA · BCS3 · LSZH']],
+    'nothing'            => ['QQQQ', []],
+    'a literal wildcard' => ['%', []],
+]);
+
+it('never finds an aircraft the pilot may not take', function (): void {
+    $this->fixture['aircraft']->update(['registration' => 'ZZ-AAA', 'status' => AircraftStatus::STORED]);
+    Aircraft::factory()->create(['registration' => 'ZZ-BBB']);
+
+    $page = openDrawer($this->fixture['flight']->id)
+        ->call('selectSubfleet', $this->fixture['subfleet']->id)
+        ->instance()
+        ->aircraftPage('ZZ-', 1);
+
+    expect($page['options'])->toBe([]);
+});
+
+it('returns no page when the flight is gone or no subfleet is chosen', function (): void {
+    $component = openDrawer($this->fixture['flight']->id);
+
+    expect($component->instance()->aircraftPage('', 1))->toBeNull();
+
+    $component->call('selectSubfleet', $this->fixture['subfleet']->id);
+    $this->fixture['flight']->update(['visible' => false]);
+
+    expect($component->instance()->aircraftPage('', 1))->toBeNull();
+});
+
+it('shows the chosen aircraft when it is not on the first page', function (): void {
+    Aircraft::factory()->count(50)->create(['subfleet_id' => $this->fixture['subfleet']->id, 'icao' => 'A320']);
+    $this->fixture['aircraft']->update(['registration' => 'ZZ-LAST', 'icao' => 'ZZZZ']);
+
+    openDrawer($this->fixture['flight']->id)
+        ->call('selectSubfleet', $this->fixture['subfleet']->id)
+        ->assertDontSee('ZZ-LAST')
+        ->call('selectAircraft', $this->fixture['aircraft']->id)
+        ->assertSee('ZZ-LAST');
 });
 
 it('places a flight-only bid and switches to the overview in place', function (): void {
