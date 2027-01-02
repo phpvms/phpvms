@@ -152,7 +152,7 @@ class PirepsTable
                     ->dateTimeTooltip()
                     ->sortable(),
             ])
-            ->paginated([25])
+            ->paginated([25, 50, 100])
             ->defaultPaginationPageOption(25)
             // The review queue is worked in order; the other tabs show the newest
             ->defaultSort('submitted_at', fn (HasTable $livewire): string => $livewire instanceof ListPireps && $livewire->activeTab === 'needs_review' ? 'asc' : 'desc')
