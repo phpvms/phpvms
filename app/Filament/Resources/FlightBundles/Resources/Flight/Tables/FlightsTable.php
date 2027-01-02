@@ -320,7 +320,7 @@ class FlightsTable
 
     /**
      * Attach or detach the given subfleet ids on every selected flight via the
-     * `flight_subfleet` pivot. Attach uses `syncWithoutDetaching` to stay
+     * `subfleets` relation. Attach uses `syncWithoutDetaching` to stay
      * idempotent; detach is a straight `detach`.
      *
      * @param Collection<int, Flight> $records

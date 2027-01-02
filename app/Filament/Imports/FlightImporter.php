@@ -267,7 +267,9 @@ class FlightImporter extends Importer
 
         // Neither delete fires model events, so FlightObserver never sees them.
         if ($choice === 'all') {
-            foreach (['flight_subfleet', 'flights', 'flight_field_values'] as $table) {
+            DB::table('fleet_assignments')->whereNotNull('flight_id')->delete();
+
+            foreach (['flights', 'flight_field_values'] as $table) {
                 DB::table($table)->delete();
             }
         } else {

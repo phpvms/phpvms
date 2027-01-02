@@ -75,7 +75,9 @@ class SubfleetImporter extends Importer
     #[Override]
     public static function deleteExisting(mixed $choice): ?Closure
     {
-        foreach (['bundle_subfleet', 'flight_subfleet', 'subfleet_rank', 'typerating_subfleet'] as $pivot) {
+        DB::table('fleet_assignments')->whereNotNull('subfleet_id')->delete();
+
+        foreach (['subfleet_rank', 'typerating_subfleet'] as $pivot) {
             DB::table($pivot)->delete();
         }
 

@@ -8,6 +8,7 @@ use App\Enums\FlightType;
 use App\Observers\FlightObserver;
 use App\Support\Days;
 use App\Traits\HasAirportCodes;
+use App\Traits\HasFleetAssignments;
 use App\Traits\HasNanoIds;
 use BackedEnum;
 use Closure;
@@ -85,6 +86,8 @@ use UnitEnum;
  * @property-read Airline|null $airline
  * @property-read Airport|null $alt_airport
  * @property-read Airport|null $arr_airport
+ * @property-read Collection<int, Aircraft> $assignedAircraft
+ * @property-read int|null $assigned_aircraft_count
  * @property-read string $atc
  * @property-read Airport|null $dpt_airport
  * @property-read Event|null $event
@@ -92,6 +95,10 @@ use UnitEnum;
  * @property-read int|null $fares_count
  * @property-read Collection<int, FlightFieldValue> $field_values
  * @property-read int|null $field_values_count
+ * @property-read Collection<int, FleetAssignment> $fleetAssignments
+ * @property-read int|null $fleet_assignments_count
+ * @property-read Collection<int, FleetGroup> $fleetGroups
+ * @property-read int|null $fleet_groups_count
  * @property-read string $ident
  * @property-read \Illuminate\Database\Eloquent\Model|\Eloquent|null $owner
  * @property-read SimBrief|null $simbrief
@@ -166,6 +173,7 @@ class Flight extends Model
     /** @use HasFactory<FlightFactory> */
     use HasFactory;
 
+    use HasFleetAssignments;
     use HasNanoIds;
     use LogsActivity;
     use SoftDeletes;
@@ -564,9 +572,50 @@ class Flight extends Model
         return $this->belongsTo(SimBrief::class, 'id', 'flight_id');
     }
 
+    /**
+     * Subfleets on this flight's list, without those of its groups.
+     *
+     * @return BelongsToMany<Subfleet, $this>
+     */
     public function subfleets(): BelongsToMany
     {
-        return $this->belongsToMany(Subfleet::class, 'flight_subfleet');
+        return $this->onlyItsOwnPairs(
+            $this->belongsToMany(Subfleet::class, 'fleet_assignments', 'flight_id', 'subfleet_id')
+        );
+    }
+
+    /**
+     * Individual aircraft on this flight's list, without those of its subfleets.
+     *
+     * @return BelongsToMany<Aircraft, $this>
+     */
+    public function assignedAircraft(): BelongsToMany
+    {
+        return $this->onlyItsOwnPairs(
+            $this->belongsToMany(Aircraft::class, 'fleet_assignments', 'flight_id', 'aircraft_id')
+        );
+    }
+
+    /**
+     * Groups on this flight's list.
+     *
+     * @return BelongsToMany<FleetGroup, $this>
+     */
+    public function fleetGroups(): BelongsToMany
+    {
+        return $this->onlyItsOwnPairs(
+            $this->belongsToMany(FleetGroup::class, 'fleet_assignments', 'flight_id', 'group_id')
+        );
+    }
+
+    /**
+     * Every entry on this flight's list, whatever its kind.
+     *
+     * @return HasMany<FleetAssignment, $this>
+     */
+    public function fleetAssignments(): HasMany
+    {
+        return $this->hasMany(FleetAssignment::class, 'flight_id');
     }
 
     /**
@@ -575,8 +624,8 @@ class Flight extends Model
      * Ordering rule: eligibility first, access second. Which rung applies is
      * decided by configuration alone, before any user filtering:
      *
-     *   1. the flight's own `flight_subfleet` pins, if it has any LIVE ones;
-     *   2. otherwise its bundle's `bundle_subfleet` defaults, if any are LIVE;
+     *   1. the flight's own subfleets, if it has any LIVE ones;
+     *   2. otherwise its bundle's subfleets, if any are LIVE;
      *   3. otherwise the fallback — airline subfleets when
      *      `operations.only_company_aircraft` is on, all subfleets otherwise.
      *
@@ -649,20 +698,27 @@ class Flight extends Model
         // SubfleetObserver) while the outer SoftDeletes scope hides it from the
         // result. Counting those dead rows as configuration would suppress the
         // rung below and leave the flight resolving to nothing for every pilot.
+        //
+        // Flights, bundles and groups share the table and leave each other's
+        // owner column null, and `where()` turns a null value into `is null`.
+        // The whereNotNull() keeps a flight without a bundle, or one not saved
+        // yet, from matching every row of the other kinds.
         $hasLivePins = function (QueryBuilder $sub): void {
             $sub->select(DB::raw(1))
-                ->from('flight_subfleet')
-                ->join('subfleets as pinned_subfleets', 'pinned_subfleets.id', '=', 'flight_subfleet.subfleet_id')
+                ->from('fleet_assignments')
+                ->join('subfleets as pinned_subfleets', 'pinned_subfleets.id', '=', 'fleet_assignments.subfleet_id')
                 ->whereNull('pinned_subfleets.deleted_at')
-                ->where('flight_subfleet.flight_id', $this->id);
+                ->whereNotNull('fleet_assignments.flight_id')
+                ->where('fleet_assignments.flight_id', $this->id);
         };
 
         $hasLiveBundleDefaults = function (QueryBuilder $sub): void {
             $sub->select(DB::raw(1))
-                ->from('bundle_subfleet')
-                ->join('subfleets as bundled_subfleets', 'bundled_subfleets.id', '=', 'bundle_subfleet.subfleet_id')
+                ->from('fleet_assignments')
+                ->join('subfleets as bundled_subfleets', 'bundled_subfleets.id', '=', 'fleet_assignments.subfleet_id')
                 ->whereNull('bundled_subfleets.deleted_at')
-                ->where('bundle_subfleet.bundle_id', $this->bundle_id);
+                ->whereNotNull('fleet_assignments.bundle_id')
+                ->where('fleet_assignments.bundle_id', $this->bundle_id);
         };
 
         // Nested rather than three flat OR branches so each "is this rung
@@ -678,9 +734,10 @@ class Flight extends Model
                 // withTrashed() would need the join back.
                 $query->whereExists(function (QueryBuilder $sub): void {
                     $sub->select(DB::raw(1))
-                        ->from('flight_subfleet')
-                        ->whereColumn('flight_subfleet.subfleet_id', 'subfleets.id')
-                        ->where('flight_subfleet.flight_id', $this->id);
+                        ->from('fleet_assignments')
+                        ->whereColumn('fleet_assignments.subfleet_id', 'subfleets.id')
+                        ->whereNotNull('fleet_assignments.flight_id')
+                        ->where('fleet_assignments.flight_id', $this->id);
                 });
 
                 $query->orWhere(function (Builder $unpinned) use ($hasLivePins, $hasLiveBundleDefaults): void {
@@ -689,9 +746,10 @@ class Flight extends Model
                             // Rung 2 — the bundle's defaults.
                             $inner->whereExists(function (QueryBuilder $sub): void {
                                 $sub->select(DB::raw(1))
-                                    ->from('bundle_subfleet')
-                                    ->whereColumn('bundle_subfleet.subfleet_id', 'subfleets.id')
-                                    ->where('bundle_subfleet.bundle_id', $this->bundle_id);
+                                    ->from('fleet_assignments')
+                                    ->whereColumn('fleet_assignments.subfleet_id', 'subfleets.id')
+                                    ->whereNotNull('fleet_assignments.bundle_id')
+                                    ->where('fleet_assignments.bundle_id', $this->bundle_id);
                             });
 
                             // Rung 3 — fallback, when the bundle configures
@@ -1067,12 +1125,12 @@ class Flight extends Model
                         $copy = clone $subfleet;
                         $copy->setRelation('fares', $subfleet->fares->map(fn (Fare $fare): Fare => clone $fare));
 
-                        // These arrive carrying their `bundle_subfleet` pivot,
+                        // These arrive carrying the pivot of the bundle's row,
                         // which SubfleetResource would serialise — publishing
                         // bundle ids and dropping the `flight_id` every subfleet
                         // row on this endpoint has always had. Restate it as the
                         // pivot the relation being populated describes. No such
-                        // row exists in `flight_subfleet`; the pairing does, and
+                        // row exists in `fleet_assignments`; the pairing does, and
                         // that is what a pivot on `$flight->subfleets` means.
                         $copy->setRelation('pivot', $pivots->newExistingPivot([
                             'flight_id'   => $flight->getKey(),

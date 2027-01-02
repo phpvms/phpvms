@@ -34,7 +34,7 @@ use Illuminate\Support\Str;
  *           per-flight LogsActivity entries are emitted (replaces the prior
  *           `Flight::withoutEvents(...)` wrapper) and the HasNanoIds
  *           creating-hook stays suppressed (we generate ids explicitly above).
- *        d. Persist `flight_subfleet` pivot rows in one bulk insert.
+ *        d. Persist `fleet_assignments` rows in one bulk insert.
  *        e. When fareMultiplier is set, persist `flight_fare` pivot rows in
  *           one bulk insert with `price` set to the verbatim multiplier
  *           string.
@@ -100,7 +100,7 @@ final readonly class RouteForgeService
 
             $subfleetPivotRows = $this->buildSubfleetPivotRows($flightAttrs, $input->subfleetIds);
             if ($subfleetPivotRows !== []) {
-                DB::table('flight_subfleet')->insert($subfleetPivotRows);
+                DB::table('fleet_assignments')->insert($subfleetPivotRows);
             }
 
             $farePivotRows = $this->buildFarePivotRows($flightAttrs, $input);
@@ -222,7 +222,7 @@ final readonly class RouteForgeService
 
     /**
      * Build the cartesian product of flight ids × subfleet ids for the
-     * `flight_subfleet` pivot table.
+     * `fleet_assignments` table. Ids are deduped: a pair can only exist once.
      *
      * @param  list<array<string, mixed>>                       $flightAttrs
      * @param  list<int>                                        $subfleetIds
@@ -236,7 +236,7 @@ final readonly class RouteForgeService
 
         $rows = [];
         foreach ($flightAttrs as $attrs) {
-            foreach ($subfleetIds as $subfleetId) {
+            foreach (array_unique($subfleetIds) as $subfleetId) {
                 $rows[] = [
                     'flight_id'   => (string) $attrs['id'],
                     'subfleet_id' => $subfleetId,

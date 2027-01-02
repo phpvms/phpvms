@@ -47,8 +47,8 @@ it('imports its own export back to the same data', function (string $model, stri
 
     $file = exportCsv($exporter, $model::all());
     $before = file_get_contents($file);
-    foreach (['flight_fare', 'flight_subfleet', 'flight_field_values', 'subfleet_fare', 'subfleet_rank', 'typerating_subfleet', $table] as $wipe) {
-        if ($wipe === $table || $model === Flight::class && str_starts_with($wipe, 'flight_') || $model === Subfleet::class && str_contains($wipe, 'subfleet_')) {
+    foreach (['flight_fare', 'fleet_assignments', 'flight_field_values', 'subfleet_fare', 'subfleet_rank', 'typerating_subfleet', $table] as $wipe) {
+        if ($wipe === $table || $wipe === 'fleet_assignments' || $model === Flight::class && str_starts_with($wipe, 'flight_') || $model === Subfleet::class && str_contains($wipe, 'subfleet_')) {
             DB::table($wipe)->delete();
         }
     }

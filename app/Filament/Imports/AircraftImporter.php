@@ -10,7 +10,9 @@ use App\Models\Subfleet;
 use App\Support\ICAO;
 use App\Support\Units\Fuel;
 use App\Support\Units\Mass;
+use Closure;
 use Filament\Actions\Imports\ImportColumn;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Override;
 
@@ -93,6 +95,14 @@ class AircraftImporter extends Importer
                 ->numeric()
                 ->rules(['required', 'integer', Rule::enum(AircraftState::class)]),
         ];
+    }
+
+    #[Override]
+    public static function deleteExisting(mixed $choice): ?Closure
+    {
+        DB::table('fleet_assignments')->whereNotNull('aircraft_id')->delete();
+
+        return parent::deleteExisting($choice);
     }
 
     #[Override]

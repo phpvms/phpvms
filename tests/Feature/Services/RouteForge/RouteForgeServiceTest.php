@@ -36,6 +36,7 @@ function makeCommitInput(
     array $rows,
     ?FlightBundle $existing = null,
     ?string $fareMultiplier = null,
+    ?array $subfleetIds = null,
 ): CommitInput {
     $bundle = $existing instanceof FlightBundle
         ? new FlightBundle([
@@ -58,7 +59,7 @@ function makeCommitInput(
         airline: $airline,
         selectedSubfleets: new Collection([$subfleet->loadMissing(['aircraft', 'fares'])]),
         event: null,
-        subfleetIds: [$subfleet->id],
+        subfleetIds: $subfleetIds ?? [$subfleet->id],
         fareMultiplier: $fareMultiplier,
         flightType: null,
         airlineStats: [
@@ -342,10 +343,23 @@ it('bulk-inserts the batch inside a bounded query count (≤5 INSERTs for 100 ro
 
     expect($result->createdCount)->toBe(100)
         // 5 INSERTs: 1 flight_bundles, 1 flights (multi-row), 1
-        // flight_subfleet (multi-row), 0 flight_fare (no multiplier),
+        // fleet_assignments (multi-row), 0 flight_fare (no multiplier),
         // 1 activity_log. Budget is ≤5 to allow headroom for cases
         // where Spatie emits an extra row.
         ->and(count($insertQueries))->toBeLessThanOrEqual(5);
+});
+
+it('attaches a subfleet once when it was picked twice', function (): void {
+    $airline = Airline::factory()->create();
+    $subfleet = Subfleet::factory()->create(['airline_id' => $airline->id]);
+    $from = Airport::factory()->create();
+    $to = Airport::factory()->create();
+
+    $input = makeCommitInput($airline, $subfleet, [svcRow(100, $airline, $from->id, $to->id)], subfleetIds: [$subfleet->id, $subfleet->id]);
+
+    $result = svc()->commit($input);
+
+    expect(Flight::query()->findOrFail($result->flightIds[0])->subfleets()->pluck('subfleets.id')->all())->toBe([$subfleet->id]);
 });
 
 /**

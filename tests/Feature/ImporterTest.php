@@ -586,13 +586,12 @@ test('subfleet importer delete previous clears every pivot', function (): void {
 
     // The pivots the stale subfleets sat on are cleared outright -- nothing in
     // the import re-attaches a flight or a bundle.
-    expect(DB::table('flight_subfleet')->count())->toEqual(0)
-        ->and(DB::table('bundle_subfleet')->count())->toEqual(0);
+    expect(DB::table('fleet_assignments')->count())->toEqual(0);
 
     // The invariant the foreign keys exist to hold: no pivot row may name a
     // subfleet that is not there. Ranks and type ratings are excluded from the
     // emptiness check above because the importer legitimately re-attaches them.
-    foreach (['flight_subfleet', 'bundle_subfleet', 'subfleet_rank', 'typerating_subfleet'] as $pivot) {
+    foreach (['fleet_assignments', 'subfleet_rank', 'typerating_subfleet'] as $pivot) {
         expect(
             DB::table($pivot)->whereNotIn('subfleet_id', DB::table('subfleets')->select('id'))->count()
         )->toEqual(0, $pivot.' kept a row naming a subfleet that no longer exists');
@@ -600,17 +599,41 @@ test('subfleet importer delete previous clears every pivot', function (): void {
 
     // Clearing the parent without its children would leave pivot rows naming a
     // subfleet that no longer exists -- exactly what the foreign keys forbid.
-    $orphaned_pins = DB::table('flight_subfleet')
+    $orphaned = DB::table('fleet_assignments')
         ->whereNotIn('subfleet_id', DB::table('subfleets')->select('id'))
         ->count();
 
-    $orphaned_defaults = DB::table('bundle_subfleet')
-        ->whereNotIn('subfleet_id', DB::table('subfleets')->select('id'))
-        ->count();
-
-    expect($orphaned_pins)->toEqual(0)
-        ->and($orphaned_defaults)->toEqual(0);
+    expect($orphaned)->toEqual(0);
 });
+
+test('deleting existing rows clears only the assignments of what is deleted', function (string $importer, mixed $choice, string $column, array $left): void {
+    $subfleet = Subfleet::factory()->create();
+    $aircraft = Aircraft::factory()->create(['subfleet_id' => $subfleet->id]);
+
+    foreach ([Flight::factory()->create(), FlightBundle::factory()->create()] as $owner) {
+        $owner->subfleets()->attach($subfleet);
+        $owner->assignedAircraft()->attach($aircraft);
+    }
+
+    // Counted just before the parent table is emptied, so a cascade cannot do
+    // the importer's work for it: an install may run with foreign keys off.
+    $before = null;
+    $parent = app($importer::getModel())->getTable();
+    DB::connection()->beforeExecuting(function (string $sql) use (&$before, $parent, $column): void {
+        if (preg_match('/^delete from .?'.$parent.'\b/', $sql) === 1) {
+            $before = DB::table('fleet_assignments')->whereNotNull($column)->count();
+        }
+    });
+
+    $importer::deleteExisting($choice);
+
+    expect($before)->toBe(0)
+        ->and(DB::table('fleet_assignments')->whereNotNull($left[0])->whereNotNull($left[1])->count())->toBe(1);
+})->with([
+    'flights'   => [FlightImporter::class, 'all', 'flight_id', ['bundle_id', 'aircraft_id']],
+    'subfleets' => [SubfleetImporter::class, true, 'subfleet_id', ['flight_id', 'aircraft_id']],
+    'aircraft'  => [AircraftImporter::class, true, 'aircraft_id', ['flight_id', 'subfleet_id']],
+]);
 
 test('subfleet exporter round-trips type ratings', function (): void {
     Fare::factory()->create(['code' => 'Y']);

@@ -27,8 +27,8 @@ use Illuminate\Support\Facades\Log;
  * reimplement the cascade locally, or the test stops testing the code.
  *
  * The scope implements rungs 1 and 2 only:
- *   1. the flight's own live `flight_subfleet` pins
- *   2. else its bundle's live `bundle_subfleet` defaults
+ *   1. the flight's own live subfleets
+ *   2. else its bundle's live subfleets
  * Rung 3 (the fallback to the airline's or the entire fleet) is deliberately
  * absent — it is unbounded and a list page would materialise it per flight.
  *
@@ -516,11 +516,11 @@ test('the per bundle cap orders inside its window function', function (): void {
 
     $windowed = array_values(array_filter(
         $seen,
-        fn (string $sql): bool => str_contains($sql, 'bundle_subfleet') && str_contains($sql, 'row_number()')
+        fn (string $sql): bool => str_contains($sql, 'fleet_assignments') && str_contains($sql, 'row_number()')
     ));
 
     // The per-bundle cap compiles the limit down to
-    // `row_number() over (partition by bundle_subfleet.bundle_id order by subfleets.id)`.
+    // `row_number() over (partition by fleet_assignments.bundle_id order by subfleets.id)`.
     // Drop that inner order and SQLite still hands back insertion order, so the
     // cap test above keeps passing while MySQL and Postgres become free to
     // return a different N of the bundle's subfleets every request. The
@@ -529,7 +529,7 @@ test('the per bundle cap orders inside its window function', function (): void {
     // `order by laravel_row` that survives the loss.
     expect($windowed)->toHaveCount(1)
         ->and($windowed[0])->toMatch(
-            '/row_number\(\)\s*over\s*\(\s*partition\s+by\s+bundle_subfleet\.bundle_id\s+order\s+by\s+subfleets\.id\b/i'
+            '/row_number\(\)\s*over\s*\(\s*partition\s+by\s+fleet_assignments\.bundle_id\s+order\s+by\s+subfleets\.id\b/i'
         );
 });
 
@@ -833,12 +833,12 @@ test('an inherited subfleet carries a flight pivot, not the bundle pivot it was 
 
     $subfleet = throughScope($flight, $user)->subfleets->first();
 
-    // These are hydrated off `bundle_subfleet`, so they arrive carrying that
+    // These are hydrated off the bundle's rows, so they arrive carrying that
     // pivot — and SubfleetResource serialises whatever `pivot` holds. Left
     // alone it publishes bundle ids on a flights endpoint and drops the
     // `flight_id` every subfleet row here has always had. The relation being
     // populated is `$flight->subfleets`, so the pivot has to describe that
-    // pairing, whether or not a `flight_subfleet` row backs it.
+    // pairing, whether or not a `fleet_assignments` row backs it.
     expect($subfleet->pivot)->toBeInstanceOf(Pivot::class)
         ->and($subfleet->pivot->flight_id)->toBe($flight->id)
         ->and($subfleet->pivot->subfleet_id)->toBe($bundled->id)
@@ -846,7 +846,7 @@ test('an inherited subfleet carries a flight pivot, not the bundle pivot it was 
         ->and($subfleet->pivot->getAttributes())->not->toHaveKey('bundle_id');
 });
 
-test('a pinned subfleet keeps the real flight_subfleet pivot', function (): void {
+test('a pinned subfleet keeps the real fleet_assignments pivot', function (): void {
     $airline = Airline::factory()->create();
     $rank = Rank::factory()->create(['name' => 'Line']);
 
@@ -864,12 +864,12 @@ test('a pinned subfleet keeps the real flight_subfleet pivot', function (): void
 
     // The rung-1 branch is untouched by the inherited-pivot restatement: this
     // pivot is the row the query joined through, and a matching row really is
-    // in `flight_subfleet`. The inherited case above deliberately mirrors this
+    // in `fleet_assignments`. The inherited case above deliberately mirrors this
     // shape without a backing row.
-    expect($subfleet->pivot->getTable())->toBe('flight_subfleet')
+    expect($subfleet->pivot->getTable())->toBe('fleet_assignments')
         ->and($subfleet->pivot->flight_id)->toBe($flight->id)
         ->and($subfleet->pivot->subfleet_id)->toBe($pinned->id)
-        ->and(DB::table('flight_subfleet')
+        ->and(DB::table('fleet_assignments')
             ->where('flight_id', $flight->id)
             ->where('subfleet_id', $pinned->id)
             ->exists())->toBeTrue();
