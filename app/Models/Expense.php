@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Contracts\Model;
 use App\Enums\ExpenseType;
+use App\Enums\ExpenseUnit;
 use App\Enums\FlightType;
 use Database\Factories\ExpenseFactory;
 use Illuminate\Database\Eloquent\Attributes\Scope;
@@ -22,6 +23,7 @@ use Override;
  * @property string                           $name
  * @property float                            $amount
  * @property ExpenseType                      $type
+ * @property ExpenseUnit|null                 $charged_per
  * @property Collection<int, FlightType>|null $flight_type
  * @property int|null                         $charge_to_user
  * @property int|null                         $multiplier
@@ -45,6 +47,7 @@ use Override;
  * @method static Builder<static>|Expense whereActive($value)
  * @method static Builder<static>|Expense whereAirlineId($value)
  * @method static Builder<static>|Expense whereAmount($value)
+ * @method static Builder<static>|Expense whereChargedPer($value)
  * @method static Builder<static>|Expense whereChargeToUser($value)
  * @method static Builder<static>|Expense whereCreatedAt($value)
  * @method static Builder<static>|Expense whereFlightType($value)
@@ -70,6 +73,7 @@ class Expense extends Model
         'name',
         'amount',
         'type',
+        'charged_per',
         'flight_type',
         'multiplier',
         'charge_to_user',
@@ -98,6 +102,7 @@ class Expense extends Model
             'amount'      => 'float',
             'flight_type' => AsEnumCollection::of(FlightType::class),
             'type'        => ExpenseType::class,
+            'charged_per' => ExpenseUnit::class,
         ];
     }
 

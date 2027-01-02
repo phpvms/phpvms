@@ -1,11 +1,13 @@
 <?php
 
 use App\Enums\ExpenseType;
+use App\Enums\ExpenseUnit;
 use App\Enums\FareType;
 use App\Enums\FlightType;
 use App\Enums\PirepPhase;
 use App\Enums\PirepSource;
 use App\Enums\PirepState;
+use App\Events\Expenses as ExpensesEvent;
 use App\Features\Finance\PirepFinanceLine;
 use App\Features\Hooks\Facades\Hooks;
 use App\Features\Pireps\Actions\SaveManualPirep;
@@ -14,6 +16,7 @@ use App\Filament\Resources\Pireps\Pages\EditPirep;
 use App\Filament\Resources\Pireps\Pages\ViewPirep;
 use App\Hooks\Filters\FilterPirepExpenses;
 use App\Hooks\Filters\FilterPirepIncome;
+use App\Models\Aircraft;
 use App\Models\Airline;
 use App\Models\Airport;
 use App\Models\Expense;
@@ -22,6 +25,7 @@ use App\Models\Flight;
 use App\Models\Journal;
 use App\Models\JournalTransaction;
 use App\Models\Pirep;
+use App\Models\PirepArchive;
 use App\Models\PirepFare;
 use App\Models\Rank;
 use App\Models\Subfleet;
@@ -38,10 +42,13 @@ use App\Services\PirepArchiveService;
 use App\Services\PirepService;
 use App\Support\Math;
 use App\Support\Money;
+use App\Support\Units\Mass;
 use Carbon\Carbon;
 use Database\Seeders\RolesPermissionsSeeder;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Livewire\Livewire;
 
 beforeEach(function (): void {
@@ -1598,4 +1605,152 @@ test('a pilot edit of a pending pirep takes the prices again when the arrival ai
     $edit(['flight_id' => Flight::factory()->create(['pilot_pay' => 1000])->id]);
 
     expect(financeRows($pirep)->where('tags', 'pilot_pay')->max('credit'))->toEqual(100000);
+});
+
+/**
+ * A PIREP filed with one expense of 6.50 per $unit: 78 t, 12 passengers, 120 minutes
+ */
+function pirepWithRate(ExpenseUnit $unit, array $attributes = []): Pirep
+{
+    [, $pirep] = createFullPirep();
+    $pirep->aircraft->update(['mtow' => Mass::make(78000, 'kg')]);
+    PirepFare::create(['pirep_id' => $pirep->id, 'code' => 'Y', 'count' => 12, 'price' => 0, 'cost' => 0, 'type' => FareType::PASSENGER]);
+    PirepFare::create(['pirep_id' => $pirep->id, 'code' => 'C', 'count' => 500, 'price' => 0, 'cost' => 0, 'type' => FareType::CARGO]);
+    Expense::factory()->create(['name' => 'Rate', 'amount' => 6.5, 'charged_per' => $unit, ...$attributes]);
+
+    return fileAgain($pirep);
+}
+
+/**
+ * Store today's prices for the PIREP, as filing it does
+ */
+function fileAgain(Pirep $pirep): Pirep
+{
+    $pirep->update(['state' => PirepState::PENDING]);
+    app(PirepArchiveService::class)->save($pirep->fresh());
+
+    return $pirep->fresh();
+}
+
+/**
+ * The posted row of that expense
+ */
+function rateRow(Pirep $pirep): ?array
+{
+    return financeRows($pirep)->first(fn (array $row): bool => str_contains((string) $row['memo'], 'Rate'));
+}
+
+test('an expense is charged per its unit', function (ExpenseUnit $unit, int $cents, string $memo): void {
+    $row = rateRow(pirepWithRate($unit));
+
+    expect((int) $row['debit'])->toBe($cents)
+        ->and($row['memo'])->toBe($memo);
+})->with([
+    'flat'      => [ExpenseUnit::FLIGHT, 650, 'Expense: Rate'],
+    'tonne'     => [ExpenseUnit::TONNE, 50700, 'Expense: Rate: 78 t × 6.50'],
+    'passenger' => [ExpenseUnit::PASSENGER, 7800, 'Expense: Rate: 12 pax × 6.50'],
+    'minute'    => [ExpenseUnit::MINUTE, 78000, 'Expense: Rate: 120 min × 6.50'],
+]);
+
+test('a rate works on an airport, a subfleet and an aircraft', function (string $model): void {
+    [, $pirep] = createFullPirep();
+    $pirep->aircraft->update(['mtow' => Mass::make(78000, 'kg')]);
+    Expense::factory()->create([
+        'name'           => 'Rate',
+        'amount'         => 6.5,
+        'charged_per'    => ExpenseUnit::TONNE,
+        'ref_model_type' => $model,
+        'ref_model_id'   => match ($model) {
+            Airport::class  => $pirep->arr_airport_id,
+            Subfleet::class => $pirep->aircraft->subfleet_id,
+            default         => $pirep->aircraft_id,
+        },
+    ]);
+
+    $row = rateRow(fileAgain($pirep));
+
+    expect((int) $row['debit'])->toBe(50700)
+        ->and($row['memo'])->toEndWith(': 78 t × 6.50');
+})->with([Airport::class, Subfleet::class, Aircraft::class]);
+
+test('the subfleet multiplier applies to a rate', function (): void {
+    $pirep = pirepWithRate(ExpenseUnit::TONNE, ['multiplier' => true]);
+    $pirep->aircraft->subfleet->update(['ground_handling_multiplier' => 150]);
+
+    $row = rateRow(fileAgain($pirep));
+
+    expect((int) $row['debit'])->toBe(76050)
+        ->and($row['memo'])->toEndWith('78 t × 9.75');
+});
+
+test('a rate with nothing to count posts no row', function (ExpenseUnit $unit): void {
+    $pirep = pirepWithRate($unit);
+    $pirep->aircraft->update(['mtow' => null]);
+    $pirep->update(['flight_time' => 0]);
+    PirepFare::where(['pirep_id' => $pirep->id, 'code' => 'Y'])->delete();
+
+    expect(rateRow(fileAgain($pirep)))->toBeNull();
+})->with([ExpenseUnit::TONNE, ExpenseUnit::PASSENGER, ExpenseUnit::MINUTE]);
+
+test('a missing mtow can be added and recalculated', function (): void {
+    $pirep = pirepWithRate(ExpenseUnit::TONNE);
+    $pirep->aircraft->update(['mtow' => null]);
+    $pirep = fileAgain($pirep);
+
+    expect(rateRow($pirep))->toBeNull();
+
+    $pirep->aircraft->update(['mtow' => Mass::make(78000, 'kg')]);
+
+    expect((int) rateRow($pirep)['debit'])->toBe(50700);
+});
+
+test('a corrected flight time is charged at the filed rate', function (): void {
+    $pirep = pirepWithRate(ExpenseUnit::MINUTE);
+    Expense::where('name', 'Rate')->firstOrFail()->update(['amount' => 99, 'charged_per' => ExpenseUnit::TONNE]);
+    $pirep->update(['flight_time' => 60]);
+
+    $row = rateRow($pirep);
+
+    expect((int) $row['debit'])->toBe(39000)
+        ->and($row['memo'])->toEndWith('60 min × 6.50');
+});
+
+test('a new aircraft is charged on its own mtow', function (): void {
+    $pirep = pirepWithRate(ExpenseUnit::TONNE);
+    $other = Aircraft::where('subfleet_id', $pirep->aircraft->subfleet_id)->whereKeyNot($pirep->aircraft_id)->firstOrFail();
+    $other->update(['mtow' => Mass::make(10000, 'kg')]);
+
+    $pirep->update(['aircraft_id' => $other->id]);
+    app(PirepFinanceService::class)->retakePrices($pirep);
+
+    expect((int) rateRow($pirep)['debit'])->toBe(6500);
+});
+
+test('prices stored before rates stay flat', function (): void {
+    $pirep = pirepWithRate(ExpenseUnit::FLIGHT);
+    $archive = PirepArchive::findOrFail($pirep->id);
+    $prices = $archive->finances;
+    unset($prices['mtow']);
+    foreach (['expenses', 'airport_expenses'] as $list) {
+        $prices[$list] = array_map(fn (array $expense): array => Arr::except($expense, 'charged_per'), $prices[$list]);
+    }
+    $archive->update(['finances' => $prices]);
+
+    $row = rateRow($pirep);
+
+    expect((int) $row['debit'])->toBe(650)
+        ->and($row['memo'])->toBe('Expense: Rate');
+});
+
+test('an addon expense can use a rate', function (): void {
+    [, $pirep] = createFullPirep();
+    Event::listen(ExpensesEvent::class, fn (): array => [
+        new Expense(['name' => 'Addon', 'amount' => 2, 'charged_per' => ExpenseUnit::MINUTE]),
+        new Expense(['name' => 'Plain', 'amount' => 2]),
+    ]);
+
+    $rows = financeRows($pirep);
+
+    expect((int) $rows->firstWhere('memo', 'Expense: Addon: 120 min × 2.00')['debit'])->toBe(24000)
+        ->and((int) $rows->firstWhere('memo', 'Expense: Plain')['debit'])->toBe(200);
 });

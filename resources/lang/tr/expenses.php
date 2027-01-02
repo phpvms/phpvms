@@ -9,4 +9,11 @@ return [
         'daily'   => 'Günlük',
         'monthly' => 'Aylık',
     ],
+    'charged_per' => 'Ücret birimi',
+    'unit'        => [
+        'flight'    => 'Uçuş (sabit)',
+        'tonne'     => 'MTOW tonu',
+        'passenger' => 'Yolcu',
+        'minute'    => 'Uçuş dakikası',
+    ],
 ];
