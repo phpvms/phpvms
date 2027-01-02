@@ -27,6 +27,8 @@ class FleetGroupForm
                             ->label(__('common.name'))
                             ->required()
                             ->trim()
+                            // As the model stores it, for the index check below.
+                            ->mutateStateForValidationUsing(fn (?string $state): string => Str::squish((string) $state))
                             ->maxLength(255)
                             // The index's own idea of equal, such as ignoring accents on MySQL.
                             ->unique(ignoreRecord: true)

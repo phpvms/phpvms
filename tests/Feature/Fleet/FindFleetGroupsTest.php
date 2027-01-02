@@ -396,7 +396,7 @@ it('shows the fifty suggestions with the most flights', function (): void {
 });
 
 it('checks the names of ticked rows only', function (): void {
-    FleetGroup::factory()->create(['name' => 'Taken']);
+    FleetGroup::factory()->create(['name' => 'Taken name']);
     $first = twoSubfleets();
     $second = twoSubfleets();
     $third = twoSubfleets();
@@ -413,18 +413,18 @@ it('checks the names of ticked rows only', function (): void {
     };
 
     $submit([$first->signature() => '']);
-    $submit([$first->signature() => ' tAKEN ']);
-    $submit([$first->signature() => 'Regional', $second->signature() => 'rEGIONAL ']);
+    $submit([$first->signature() => ' tAKEN  name ']);
+    $submit([$first->signature() => 'Regional jets', $second->signature() => 'rEGIONAL  jets ']);
     expect(storedFleet())->toBe($before);
 
     // An unticked row may have any name.
-    $page = tick(findGroups(), [$first->signature() => 'Regional']);
+    $page = tick(findGroups(), [$first->signature() => 'Regional  jets']);
     $unticked = collect($page->get('mountedActions.0.data.suggestions'))->search(fn (array $row): bool => $row['signature'] === $second->signature());
-    $page->set("mountedActions.0.data.suggestions.{$unticked}.name", 'Regional')
+    $page->set("mountedActions.0.data.suggestions.{$unticked}.name", 'Regional jets')
         ->callMountedAction()
         ->assertHasNoFormErrors();
 
-    expect(FleetGroup::query()->orderBy('name')->pluck('name')->all())->toBe(['Regional', 'Taken']);
+    expect(FleetGroup::query()->orderBy('name')->pluck('name')->all())->toBe(['Regional jets', 'Taken name']);
 });
 
 it('ignores what the browser changes besides ticks and names', function (): void {

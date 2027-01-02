@@ -244,7 +244,7 @@ it('adds the aircraft and groups of a row to the list a flight already has', fun
     $group = FleetGroup::factory()->create(['name' => 'Long Haul']);
 
     // Case and spaces do not matter, and a blank cell takes nothing away.
-    expect(importFleet('aircraft,fleet_groups', 'n123ab , long haul')['result']['errors'])->toBe([]);
+    expect(importFleet('aircraft,fleet_groups', 'n123ab , long  haul')['result']['errors'])->toBe([]);
     expect(importFleet('aircraft,fleet_groups', ',')['result']['errors'])->toBe([]);
 
     expect($flight->subfleets()->count())->toBe(1)

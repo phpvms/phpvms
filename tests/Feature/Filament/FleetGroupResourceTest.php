@@ -27,6 +27,7 @@ use Filament\Facades\Filament;
 use Filament\Notifications\Livewire\Notifications;
 use Filament\Notifications\NotificationMailbox;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 
@@ -95,17 +96,18 @@ it('rejects a name that differs only by case or spaces', function (string $exist
         ->call('save')
         ->assertHasFormErrors(['name']);
 
-    // A group does not clash with itself, and its name is stored trimmed.
+    // A group does not clash with itself, and its name is stored without extra spaces.
     Livewire::test(EditFleetGroup::class, ['record' => $group->id])
         ->fillForm(['name' => $name])
         ->call('save')
         ->assertHasNoFormErrors();
 
-    expect($group->fresh()->name)->toBe(trim($name));
+    expect($group->fresh()->name)->toBe(Str::squish($name));
 })->with([
     'same'     => ['Commuter', 'Commuter'],
     'case'     => ['Commuter', 'cOMMUTER'],
     'spaces'   => ['Commuter', '  Commuter '],
+    'inside'   => ['Regional Fleet X', "Regional  fleet \u{A0} X"],
     'accented' => ['Été', 'éTÉ'],
 ]);
 
