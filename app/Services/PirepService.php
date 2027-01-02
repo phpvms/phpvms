@@ -385,7 +385,7 @@ class PirepService extends Service
 
         // Copy some fields over from Flight/SimBrief if we have it
         if ($pirep->flight) {
-            $pirep->planned_distance = $pirep->flight->simbrief?->ofp?->general->air_distance ?? $pirep->flight->distance;
+            $pirep->planned_distance = $pirep->flight->simbrief()->where('user_id', $pirep->user_id)->first()?->ofp?->general->air_distance ?? $pirep->flight->distance;
             $pirep->planned_flight_time = $pirep->flight->flight_time;
         }
 
