@@ -1365,6 +1365,22 @@ return [
         'ranks'                      => 'Ranks',
         'type_ratings'               => 'Type ratings',
     ],
+    'email_pilots' => [
+        'action'          => 'Email',
+        'action_selected' => 'Email selected',
+        'heading_one'     => 'Email :name',
+        'heading'         => 'Email :count pilot|Email :count pilots',
+        'description'     => 'Each pilot gets their own email and cannot see who else received it.',
+        'subject'         => 'Subject',
+        'body'            => 'Message',
+        'opted_out'       => 'Also send to :count pilot who did not opt in to emails|Also send to :count pilots who did not opt in to emails',
+        'opted_out_hint'  => 'They are skipped otherwise. Use this for administrative messages only.',
+        'send'            => 'Send',
+        'sent'            => ':count email is on its way|:count emails are on their way',
+        'skipped'         => ':count pilot was skipped.|:count pilots were skipped.',
+        'failed'          => ':count email could not be sent.|:count emails could not be sent.',
+        'none_sent'       => 'No email was sent',
+    ],
     'permission_groups' => [
         'resource' => [
             'activity'           => 'Activities',
@@ -1414,6 +1430,7 @@ return [
         'custom' => [
             'Developers' => 'Developers',
             'Backups'    => 'Backups',
+            'Pilots'     => 'Pilots',
         ],
     ],
     'permission_names' => [
@@ -1423,6 +1440,7 @@ return [
         'create-backup'   => 'Create Backup',
         'download-backup' => 'Download Backup',
         'delete-backup'   => 'Delete Backup',
+        'email-pilots'    => 'Email Pilots',
     ],
     'abilities' => [
         'view'   => 'View',

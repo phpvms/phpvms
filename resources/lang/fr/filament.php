@@ -1365,6 +1365,22 @@ return [
         'ranks'                      => 'Grades',
         'type_ratings'               => 'Qualifications de type',
     ],
+    'email_pilots' => [
+        'action'          => 'Envoyer un e-mail',
+        'action_selected' => 'Envoyer un e-mail à la sélection',
+        'heading_one'     => 'Envoyer un e-mail à :name',
+        'heading'         => 'Envoyer un e-mail à :count pilote|Envoyer un e-mail à :count pilotes',
+        'description'     => 'Chaque pilote reçoit son propre e-mail et ne voit pas les autres destinataires.',
+        'subject'         => 'Sujet',
+        'body'            => 'Message',
+        'opted_out'       => 'Envoyer aussi à :count pilote qui n’a pas accepté les e-mails|Envoyer aussi à :count pilotes qui n’ont pas accepté les e-mails',
+        'opted_out_hint'  => 'Sinon, ils sont ignorés. À réserver aux messages administratifs.',
+        'send'            => 'Envoyer',
+        'sent'            => ':count e-mail en cours d’envoi|:count e-mails en cours d’envoi',
+        'skipped'         => ':count pilote ignoré.|:count pilotes ignorés.',
+        'failed'          => ':count e-mail n’a pas pu être envoyé.|:count e-mails n’ont pas pu être envoyés.',
+        'none_sent'       => 'Aucun e-mail envoyé',
+    ],
     'permission_groups' => [
         'resource' => [
             'activity'           => 'Activités',
@@ -1414,6 +1430,7 @@ return [
         'custom' => [
             'Developers' => 'Développeurs',
             'Backups'    => 'Sauvegardes',
+            'Pilots'     => 'Pilotes',
         ],
     ],
     'permission_names' => [
@@ -1423,6 +1440,7 @@ return [
         'create-backup'   => 'Créer une sauvegarde',
         'download-backup' => 'Télécharger une sauvegarde',
         'delete-backup'   => 'Supprimer une sauvegarde',
+        'email-pilots'    => 'Envoyer des e-mails aux pilotes',
     ],
     'abilities' => [
         'view'   => 'Voir',

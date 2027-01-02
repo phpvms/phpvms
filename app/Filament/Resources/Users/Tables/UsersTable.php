@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Users\Tables;
 
 use App\Enums\UserState;
+use App\Filament\Resources\Users\Actions\EmailPilotsAction;
 use App\Models\Airport;
 use App\Models\User;
 use Filament\Actions\ActionGroup;
@@ -104,6 +105,7 @@ class UsersTable
             ->recordActions([
                 ActionGroup::make([
                     EditAction::make(),
+                    EmailPilotsAction::make(),
                     DeleteAction::make(),
                     ForceDeleteAction::make(),
                     RestoreAction::make(),
@@ -111,6 +113,7 @@ class UsersTable
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
+                    EmailPilotsAction::bulk(),
                     DeleteBulkAction::make()->authorizeIndividualRecords('delete'),
                     ForceDeleteBulkAction::make()->authorizeIndividualRecords('forceDelete'),
                     RestoreBulkAction::make()->authorizeIndividualRecords('restore'),

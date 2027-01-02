@@ -1365,6 +1365,22 @@ return [
         'ranks'                      => 'Gradi',
         'type_ratings'               => 'Type rating',
     ],
+    'email_pilots' => [
+        'action'          => 'Invia e-mail',
+        'action_selected' => 'Invia e-mail ai selezionati',
+        'heading_one'     => 'Invia e-mail a :name',
+        'heading'         => 'Invia e-mail a :count pilota|Invia e-mail a :count piloti',
+        'description'     => 'Ogni pilota riceve la propria e-mail e non vede gli altri destinatari.',
+        'subject'         => 'Oggetto',
+        'body'            => 'Messaggio',
+        'opted_out'       => 'Invia anche a :count pilota che non ha accettato le e-mail|Invia anche a :count piloti che non hanno accettato le e-mail',
+        'opted_out_hint'  => 'Altrimenti vengono ignorati. Da usare solo per messaggi amministrativi.',
+        'send'            => 'Invia',
+        'sent'            => ':count e-mail in arrivo|:count e-mail in arrivo',
+        'skipped'         => ':count pilota ignorato.|:count piloti ignorati.',
+        'failed'          => ':count e-mail non inviata.|:count e-mail non inviate.',
+        'none_sent'       => 'Nessuna e-mail inviata',
+    ],
     'permission_groups' => [
         'resource' => [
             'activity'           => 'Attività',
@@ -1414,6 +1430,7 @@ return [
         'custom' => [
             'Developers' => 'Sviluppatori',
             'Backups'    => 'Backup',
+            'Pilots'     => 'Piloti',
         ],
     ],
     'permission_names' => [
@@ -1423,6 +1440,7 @@ return [
         'create-backup'   => 'Crea backup',
         'download-backup' => 'Scarica backup',
         'delete-backup'   => 'Elimina backup',
+        'email-pilots'    => 'Inviare e-mail ai piloti',
     ],
     'abilities' => [
         'view'   => 'Visualizza',

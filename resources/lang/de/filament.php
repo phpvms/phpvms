@@ -1365,6 +1365,22 @@ return [
         'ranks'                      => 'Ränge',
         'type_ratings'               => 'Type Ratings',
     ],
+    'email_pilots' => [
+        'action'          => 'E-Mail senden',
+        'action_selected' => 'Auswahl per E-Mail anschreiben',
+        'heading_one'     => 'E-Mail an :name',
+        'heading'         => 'E-Mail an :count Piloten|E-Mail an :count Piloten',
+        'description'     => 'Jeder Pilot erhält eine eigene E-Mail und sieht die anderen Empfänger nicht.',
+        'subject'         => 'Betreff',
+        'body'            => 'Nachricht',
+        'opted_out'       => 'Auch an :count Piloten senden, der keine E-Mails abonniert hat|Auch an :count Piloten senden, die keine E-Mails abonniert haben',
+        'opted_out_hint'  => 'Sonst werden sie übersprungen. Nur für administrative Nachrichten verwenden.',
+        'send'            => 'Senden',
+        'sent'            => ':count E-Mail ist unterwegs|:count E-Mails sind unterwegs',
+        'skipped'         => ':count Pilot wurde übersprungen.|:count Piloten wurden übersprungen.',
+        'failed'          => ':count E-Mail konnte nicht gesendet werden.|:count E-Mails konnten nicht gesendet werden.',
+        'none_sent'       => 'Keine E-Mail gesendet',
+    ],
     'permission_groups' => [
         'resource' => [
             'activity'           => 'Aktivitäten',
@@ -1414,6 +1430,7 @@ return [
         'custom' => [
             'Developers' => 'Entwickler',
             'Backups'    => 'Backups',
+            'Pilots'     => 'Piloten',
         ],
     ],
     'permission_names' => [
@@ -1423,6 +1440,7 @@ return [
         'create-backup'   => 'Backup erstellen',
         'download-backup' => 'Backup herunterladen',
         'delete-backup'   => 'Backup löschen',
+        'email-pilots'    => 'Piloten E-Mails senden',
     ],
     'abilities' => [
         'view'   => 'Ansehen',

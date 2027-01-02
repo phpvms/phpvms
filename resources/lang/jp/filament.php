@@ -1365,6 +1365,22 @@ return [
         'ranks'                      => 'ランク',
         'type_ratings'               => '型式限定',
     ],
+    'email_pilots' => [
+        'action'          => 'メールを送信',
+        'action_selected' => '選択したパイロットにメールを送信',
+        'heading_one'     => ':name にメールを送信',
+        'heading'         => ':count人のパイロットにメールを送信',
+        'description'     => '各パイロットに個別のメールが届き、他の受信者は表示されません。',
+        'subject'         => '件名',
+        'body'            => '本文',
+        'opted_out'       => 'メールの受信を許可していない:count人のパイロットにも送信する',
+        'opted_out_hint'  => 'チェックしない場合は送信されません。管理上の連絡にのみ使用してください。',
+        'send'            => '送信',
+        'sent'            => ':count件のメールを送信しています',
+        'skipped'         => ':count人のパイロットをスキップしました。',
+        'failed'          => ':count件のメールを送信できませんでした。',
+        'none_sent'       => 'メールは送信されませんでした',
+    ],
     'permission_groups' => [
         'resource' => [
             'activity'           => 'アクティビティ',
@@ -1414,6 +1430,7 @@ return [
         'custom' => [
             'Developers' => '開発者',
             'Backups'    => 'バックアップ',
+            'Pilots'     => 'パイロット',
         ],
     ],
     'permission_names' => [
@@ -1423,6 +1440,7 @@ return [
         'create-backup'   => 'バックアップの作成',
         'download-backup' => 'バックアップのダウンロード',
         'delete-backup'   => 'バックアップの削除',
+        'email-pilots'    => 'パイロットへのメール送信',
     ],
     'abilities' => [
         'view'   => '表示',

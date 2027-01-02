@@ -1365,6 +1365,22 @@ return [
         'ranks'                      => 'Rütbeler',
         'type_ratings'               => 'Tip yetkileri',
     ],
+    'email_pilots' => [
+        'action'          => 'E-posta gönder',
+        'action_selected' => 'Seçilenlere e-posta gönder',
+        'heading_one'     => 'E-posta gönder: :name',
+        'heading'         => ':count pilota e-posta gönder',
+        'description'     => 'Her pilot kendi e-postasını alır ve diğer alıcıları göremez.',
+        'subject'         => 'Konu',
+        'body'            => 'Mesaj',
+        'opted_out'       => 'E-posta almayı kabul etmeyen :count pilota da gönder',
+        'opted_out_hint'  => 'Aksi halde atlanırlar. Yalnızca idari mesajlar için kullanın.',
+        'send'            => 'Gönder',
+        'sent'            => ':count e-posta yolda',
+        'skipped'         => ':count pilot atlandı.',
+        'failed'          => ':count e-posta gönderilemedi.',
+        'none_sent'       => 'E-posta gönderilmedi',
+    ],
     'permission_groups' => [
         'resource' => [
             'activity'           => 'Etkinlikler',
@@ -1414,6 +1430,7 @@ return [
         'custom' => [
             'Developers' => 'Geliştiriciler',
             'Backups'    => 'Yedekler',
+            'Pilots'     => 'Pilotlar',
         ],
     ],
     'permission_names' => [
@@ -1423,6 +1440,7 @@ return [
         'create-backup'   => 'Yedek Oluştur',
         'download-backup' => 'Yedek İndir',
         'delete-backup'   => 'Yedek Sil',
+        'email-pilots'    => 'Pilotlara E-posta Gönder',
     ],
     'abilities' => [
         'view'   => 'Görüntüle',
