@@ -27,6 +27,8 @@ use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Relations\Relation;
+use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Validation\Rules\Unique;
 
@@ -229,7 +231,7 @@ class AircraftForm
         return function (mixed $state, ?Aircraft $record, object $livewire) use ($column, $withinAirline): ?string {
             $aircraft = Aircraft::onlyTrashed()
                 ->when($withinAirline, fn (Builder $query): Builder => $query->inFleetOf(self::subfleetOf($record, $livewire)?->airline_id))
-                ->with('subfleet')
+                ->with(['subfleet' => fn (Relation $query): Relation => $query->withoutGlobalScope(SoftDeletingScope::class)])
                 ->firstWhere($column, $state);
 
             return $aircraft === null ? null : __('aircraft.taken_by_deleted', [

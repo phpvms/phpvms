@@ -81,6 +81,20 @@ it('blames a deleted aircraft only when it belongs to the airline', function ():
     expect($page->errors()->first('data.fin'))->not->toContain('deleted aircraft');
 });
 
+it('names the subfleet of the deleted aircraft when that is deleted too', function (): void {
+    $this->sibling->update(['name' => 'Retired']);
+    Aircraft::factory()->create(['subfleet_id' => $this->sibling->id, 'registration' => 'N100', 'fin' => 'F1'])->delete();
+    $this->sibling->delete();
+
+    $page = Livewire::test(CreateAircraft::class, ['parentRecord' => $this->subfleet])
+        ->fillForm(['name' => 'New', 'registration' => 'N100', 'status' => 'A', 'fin' => 'F1'])
+        ->call('create')
+        ->assertHasFormErrors(['registration' => 'unique', 'fin' => 'unique']);
+
+    expect($page->errors()->first('data.fin'))->toContain('deleted aircraft', 'Retired')
+        ->and($page->errors()->first('data.registration'))->toContain('deleted aircraft', 'Retired');
+});
+
 it('generates a fin the airline does not use, whatever other airlines use', function (): void {
     $take = fn (Subfleet $subfleet, array $fins) => collect($fins)->chunk(1000)->each(
         fn ($chunk) => DB::table('aircraft')->insert($chunk->map(fn (int $fin): array => [
