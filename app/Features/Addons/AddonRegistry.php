@@ -334,6 +334,7 @@ class AddonRegistry
      * failure is logged with what is left behind, so the caller does not restore
      * the addon over partly dropped data. The migration records are purged even
      * then: kept, they would make a reinstall skip creating the dropped tables.
+     * A log that cannot be written is ignored for the same reason.
      *
      * @param list<string> $tables    the addon's owned tables, read before its files moved
      * @param string       $addonPath where the addon's files are now
@@ -359,24 +360,27 @@ class AddonRegistry
             } catch (AddonTablesPartlyDroppedException $exception) {
                 $dropped = $exception->dropped;
 
-                Log::error(sprintf('AddonRegistry: the data of the "%s" addon was only partly removed; drop the remaining tables by hand.', $addon->getName()), [
+                rescue(fn () => Log::error(sprintf('AddonRegistry: the data of the "%s" addon was only partly removed; drop the remaining tables by hand.', $addon->getName()), [
                     'dropped'     => $exception->dropped,
                     'not_dropped' => $exception->notDropped,
                     'exception'   => $exception,
-                ]);
+                ]), report: false);
             }
 
+            $purge = app(PurgeAddonMigrationRecords::class);
+
             try {
-                app(PurgeAddonMigrationRecords::class)->handle($addon, $addonPath);
+                $purge->handle($addon, $addonPath);
             } catch (Throwable $throwable) {
                 if ($dropped === []) {
                     throw $throwable;
                 }
 
-                Log::error(sprintf('AddonRegistry: the migration records of the "%s" addon could not be purged after its tables were dropped; a reinstall will not recreate them until the records are deleted.', $addon->getName()), [
-                    'dropped'   => $dropped,
-                    'exception' => $throwable,
-                ]);
+                rescue(fn () => Log::error(sprintf('AddonRegistry: the migration records of the "%s" addon could not be purged after its tables were dropped; a reinstall will not recreate them until the records are deleted.', $addon->getName()), [
+                    'dropped'    => $dropped,
+                    'migrations' => $purge->migrationNames($addon, $addonPath),
+                    'exception'  => $throwable,
+                ]), report: false);
             }
 
             return;

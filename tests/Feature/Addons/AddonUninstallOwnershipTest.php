@@ -182,9 +182,25 @@ it('finishes the uninstall when the migration records cannot be purged after the
         ->and(is_dir($dir))->toBeFalse()
         ->and(Addon::query()->where('name', 'Ownership')->exists())->toBeFalse();
     Log::shouldHaveReceived('error')
-        ->withArgs(fn (string $message): bool => str_contains($message, 'migration records') && str_contains($message, 'Ownership'))
+        ->withArgs(fn (string $message, array $context): bool => str_contains($message, 'migration records') && str_contains($message, 'Ownership')
+            && $context['migrations'] === ['2026_01_01_000000_create_own_tables'])
         ->once();
 });
+
+it('does not put the files back when logging a failure after a dropped table fails too', function (string $failingStatement): void {
+    $dir = ($this->installFixture)();
+    Log::spy();
+    Log::shouldReceive('error')->andThrow(new RuntimeException('disk full'));
+    ($this->failOnce)($failingStatement);
+
+    expect(app(AddonRegistry::class)->delete('Ownership', true))->toBe(AddonDeleteOutcome::Removed);
+
+    expect(is_dir($dir))->toBeFalse()
+        ->and(Addon::query()->where('name', 'Ownership')->exists())->toBeFalse();
+})->with([
+    'a later table' => '/^drop table .*own_widgets/i',
+    'the purge'     => '/^delete from .*migrations/i',
+]);
 
 it('puts the files back when the migration records cannot be purged and no table was dropped', function (): void {
     $dir = ($this->installFixture)();
