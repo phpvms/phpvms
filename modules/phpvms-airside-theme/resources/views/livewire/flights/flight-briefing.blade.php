@@ -1,6 +1,5 @@
 {{-- The flight briefing: head, route map, timeline and the "Before you fly" rail. State comes from App\Features\Flights\Livewire\FlightBriefing. --}}
 @php
-    use App\Enums\BriefingItemKind;
     use App\Enums\BriefingStationRole;
 
     $detail = $this->detail;
@@ -12,19 +11,7 @@
     $ofp = $briefing->ofp;
     $action = $summary->primaryAction;
 
-    // Items at the same offset from departure stack in one entry; items without an offset follow in list order.
-    $stacks = \Modules\PhpvmsAirsideTheme\Support\TimelineStack::stack($briefing->timeline, fn ($item) => $item->offsetMinutes);
     $alternate = collect($briefing->timeline)->first(fn ($item) => $item->role === BriefingStationRole::Alternate);
-
-    $clock = function (?\Carbon\CarbonImmutable $at): ?string {
-        if ($at === null) {
-            return null;
-        }
-        $at = $at->utc();
-
-        return ($at->isSameDay(now('UTC')) ? __('airside.flights.today') : $at->format('j M')).' '.$at->format('H:i').'Z';
-    };
-    $level = fn (int $ft): string => $ft >= 18000 ? 'FL'.str_pad((string) intdiv($ft, 100), 3, '0', STR_PAD_LEFT) : number_format($ft).' ft';
 
     $hasBid = $action === 'overview';
     $canPlanOfp = $policy->simbriefEnabled && (! $policy->simbriefRequiresBid || $hasBid);
@@ -47,156 +34,26 @@
 @endphp
 
 <div class="grid gap-4">
-    <header class="vms-briefing-head grid gap-3.5 px-1 pt-1.5">
-        <div class="flex flex-wrap items-center justify-between gap-4">
-            <x-vms::flights.ident
-                size="lg"
-                :callsign="$summary->callsign"
-                :dpt="$summary->dpt"
-                :arr="$summary->arr"
-                :airline="$summary->airline?->name"
-                :logo="$summary->airline?->logo"
-            />
-            <x-vms::page.actions hook="flight-show" :record="$flight" />
-        </div>
-        <div class="flex flex-wrap gap-1.5">
-            @if ($summary->type)
-                <x-ts-badge color="secondary" light round class="vms-flight-pill">{{ $summary->type }}</x-ts-badge>
-            @endif
-            @if ($summary->distanceNm !== null)
-                <x-ts-badge color="secondary" light round class="vms-flight-pill tabular-nums">{{ number_format($summary->distanceNm) }} nm</x-ts-badge>
-            @endif
-            @if ($summary->blockTime)
-                <x-ts-badge color="secondary" light round class="vms-flight-pill tabular-nums">{{ __('airside.flights.block_of', ['time' => $summary->blockTime]) }}</x-ts-badge>
-            @endif
-            @if ($flight->cruiseLevel !== null)
-                <x-ts-badge color="secondary" light round class="vms-flight-pill font-mono">FL{{ $flight->cruiseLevel }}</x-ts-badge>
-            @endif
-            @if ($summary->routeCode)
-                <x-ts-badge color="secondary" light round class="vms-flight-pill">{{ $summary->routeCode }}</x-ts-badge>
-            @endif
-            @if ($ofp)
-                <x-ts-badge color="primary" light round class="vms-flight-pill vms-flight-pill--bid gap-1.5"><x-ts-icon name="phosphor.file-text.light" class="size-3.5" />{{ __('ui.ofp_ready') }}</x-ts-badge>
-            @endif
-        </div>
-    </header>
+    <x-vms::flights.briefing-head :flight="$flight" hook="flight-show" :record="$flight">
+        @if ($ofp)
+            <x-ts-badge color="primary" light round class="vms-flight-pill vms-flight-pill--bid gap-1.5"><x-ts-icon name="phosphor.file-text.light" class="size-3.5" />{{ __('ui.ofp_ready') }}</x-ts-badge>
+        @endif
+    </x-vms::flights.briefing-head>
 
     <div class="grid items-start gap-4 min-[1100px]:grid-cols-[minmax(0,1fr)_22.5rem]">
         {{-- grid-cols-1: the map canvas keeps a pixel width, which would hold an auto track open. --}}
         <div class="grid min-w-0 grid-cols-1 gap-4">
-            <section class="vms-briefing-map rounded-(--vms-radius-lg) border border-gray-200 bg-white p-3.5 dark:border-dark-700 dark:bg-dark-800" aria-label="{{ __('flights.route') }}">
-                <x-vms::flights.route-map :flight="$flight" :fixes="$briefing->plannedFixes" :overlay="false" />
-            </section>
+            <x-vms::flights.briefing-map :flight="$flight" :fixes="$briefing->plannedFixes" />
 
             <x-render-hook :hook="new \App\Hooks\Slots\SlotFlightCards(\App\Hooks\Slots\SlotFlightCards::ROW, $flight, $bid, auth()->user())" />
 
-            <section class="vms-briefing-timeline rounded-(--vms-radius-lg) border border-gray-200 bg-white py-2 pr-4 pl-2 sm:pr-7 sm:pl-4.5 dark:border-dark-700 dark:bg-dark-800" aria-label="{{ __('airside.flights.timeline') }}">
-                <x-vms::timeline>
-                    @foreach ($stacks as $stackIndex => $stack)
-                        @php
-                            // The first item of a stack sets the entry's time, node and density.
-                            $lead = $stack[0];
-                            $leadKind = $lead->kind;
-                            $leadIsStation = $leadKind === BriefingItemKind::Station;
-                            [$time, $caption, $offset] = match (true) {
-                                $leadIsStation && $lead->role === BriefingStationRole::Departure => [$flight->scheduledDeparture, __('airside.flights.departs'), null],
-                                $leadIsStation && $lead->role === BriefingStationRole::Arrival => [$flight->scheduledArrival, __('airside.flights.arrives'), null],
-                                $leadIsStation && $lead->role === BriefingStationRole::Alternate => [null, __('airside.flights.alternate_caption'), null],
-                                $leadKind === BriefingItemKind::Route => [$summary->blockTime, __('airside.flights.block_caption'), null],
-                                default => [null, null, $lead->offsetMinutes],
-                            };
-                            $node = match (true) {
-                                $leadKind === BriefingItemKind::Phase => 'phase',
-                                $leadKind === BriefingItemKind::Fix => 'fix',
-                                $leadIsStation && $lead->role === BriefingStationRole::Alternate => 'alt',
-                                $leadKind === BriefingItemKind::Route => 'hidden',
-                                default => null,
-                            };
-                        @endphp
-                        <x-vms::timeline.entry
-                            wire:key="timeline-{{ $stackIndex }}"
-                            :offset="$offset"
-                            :time="$time"
-                            :caption="$caption"
-                            :node="$node"
-                            :compact="$leadKind === BriefingItemKind::Fix || $leadKind === BriefingItemKind::Phase"
-                        >
-                            @foreach ($stack as $itemIndex => $item)
-                                @php
-                                    $kind = $item->kind;
-                                    $isStation = $kind === BriefingItemKind::Station;
-                                    $isAlternate = $isStation && $item->role === BriefingStationRole::Alternate;
-                                @endphp
-                                @if ($isStation)
-                                    <h2 class="m-0 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                                        @if ($isAlternate && ! $item->anchor)
-                                            <span class="text-sm font-semibold">{{ $item->title }}</span>
-                                        @else
-                                            <b class="text-3xl leading-none font-extrabold tracking-tight">{{ $item->anchor ?? '—' }}</b>
-                                            <span class="text-sm font-semibold text-dark-600 dark:text-dark-300">{{ $item->title }}</span>
-                                        @endif
-                                        @if ($isAlternate)
-                                            <x-ts-badge color="secondary" light round class="vms-flight-pill self-center">{{ $item->role->getLabel() }}</x-ts-badge>
-                                        @endif
-                                    </h2>
-
-                                    @if ($isStation && $item->role === BriefingStationRole::Departure)
-                                        <dl class="vms-briefing-facts m-0 grid grid-cols-3 gap-3.5 sm:grid-cols-5">
-                                            @foreach ([
-                                                __('common.distance') => $summary->distanceNm === null ? '—' : number_format($summary->distanceNm).' nm',
-                                                __('pireps.block') => $summary->blockTime ?? '—',
-                                                __('airside.flights.cruise') => $flight->cruiseLevel === null ? '—' : 'FL'.$flight->cruiseLevel,
-                                                trans_choice('common.subfleet', 1) => $detail['subfleet'] ?? '—',
-                                                __('airside.flights.alternate') => $alternate?->anchor ?? __('airside.flights.none'),
-                                            ] as $label => $value)
-                                                <div class="min-w-0">
-                                                    <dt class="text-xs font-semibold text-dark-500 dark:text-dark-400">{{ $label }}</dt>
-                                                    <dd class="m-0 mt-0.5 truncate text-[14.5px] font-bold tabular-nums">{{ $value }}</dd>
-                                                </div>
-                                            @endforeach
-                                        </dl>
-                                    @endif
-
-                                    @if ($item->anchor)
-                                        <livewire:flights::airport-weather lazy :key="'briefing-weather-'.$stackIndex.'-'.$itemIndex.'-'.$item->anchor" :icao="$item->anchor" />
-                                    @endif
-                                @elseif ($kind === BriefingItemKind::Route)
-                                    <div class="vms-briefing-route flex flex-wrap items-center gap-x-0.5 gap-y-1" aria-label="{{ __('airside.flights.filed_route', ['route' => $item->title]) }}">
-                                        @foreach (preg_split('/\s+/', trim($item->title)) ?: [] as $token)
-                                            <x-ts-badge color="secondary" light round class="vms-flight-pill font-mono">{{ $token }}</x-ts-badge>
-                                        @endforeach
-                                    </div>
-                                @elseif ($kind === BriefingItemKind::Notice)
-                                    <x-vms::briefing.notice :item="$item" :time="$item->at ? $clock($item->at) : null" />
-                                @else
-                                    <div class="flex flex-wrap items-center gap-2.5 text-[13px] text-dark-600 dark:text-dark-300">
-                                        @if ($kind === BriefingItemKind::Fix)
-                                            <x-ts-badge color="secondary" light round class="vms-flight-pill font-mono">{{ $item->title }}</x-ts-badge>
-                                            @if ($item->viaAirway)
-                                                <span class="font-mono text-[11.5px] text-dark-500 dark:text-dark-400">{{ $item->viaAirway }}</span>
-                                            @endif
-                                            @if ($item->detail)
-                                                <span>{{ $item->detail }}</span>
-                                            @endif
-                                        @else
-                                            <b class="text-dark-900 dark:text-dark-50">{{ $item->title }}</b>
-                                        @endif
-                                        @if ($item->altitudeFt !== null)
-                                            <span class="ml-auto font-mono text-xs font-semibold tabular-nums">{{ $level($item->altitudeFt) }}</span>
-                                        @endif
-                                    </div>
-                                @endif
-                            @endforeach
-                        </x-vms::timeline.entry>
-                    @endforeach
-
-                    @unless ($alternate)
-                        <x-vms::timeline.entry :caption="__('airside.flights.alternate_caption')" node="alt">
-                            <p class="m-0 text-[13.5px] text-dark-500 dark:text-dark-400">{{ __('airside.flights.no_alternate') }}</p>
-                        </x-vms::timeline.entry>
-                    @endunless
-                </x-vms::timeline>
-            </section>
+            <x-vms::flights.briefing-timeline :timeline="$briefing->timeline" :flight="$flight" :facts="[
+                __('common.distance') => $summary->distanceNm === null ? '—' : number_format($summary->distanceNm).' nm',
+                __('pireps.block') => $summary->blockTime ?? '—',
+                __('airside.flights.cruise') => $flight->cruiseLevel === null ? '—' : 'FL'.$flight->cruiseLevel,
+                trans_choice('common.subfleet', 1) => $detail['subfleet'] ?? '—',
+                __('airside.flights.alternate') => $alternate?->anchor ?? __('airside.flights.none'),
+            ]" />
         </div>
 
         {{-- The rail sticks only while it is alone: a sticky column with addon cards would pin them out of reach. --}}

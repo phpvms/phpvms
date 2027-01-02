@@ -1,105 +1,68 @@
 @extends('app')
-@inject('shell', 'App\Features\Shell\ShellData')
 
 @section('title', __('airside.ofp.briefing_title'))
 
 @php
     $flight = $briefing->flight;
-    $globeData = [
-        'map' => $shell->map(),
-        'departure' => $flight->departure,
-        'arrival' => $flight->arrival,
-        'plannedFixes' => $briefing->plannedFixes,
-    ];
-    $jsonFlags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR;
-    $weather = [
-        __('airside.ofp.departure_metar') => $briefing->weather['departureMetar'] ?? '',
-        __('airside.ofp.departure_taf') => $briefing->weather['departureTaf'] ?? '',
-        __('airside.ofp.arrival_metar') => $briefing->weather['arrivalMetar'] ?? '',
-        __('airside.ofp.arrival_taf') => $briefing->weather['arrivalTaf'] ?? '',
-    ];
+    $summary = $flight->summary;
+    $alternate = collect($flightBriefing->timeline)->first(fn ($item) => $item->role === \App\Enums\BriefingStationRole::Alternate);
+    // Code-like text (ATC plan, text OFP) shares one size with the timeline's METAR and TAF boxes.
+    $code = 'm-0 rounded-lg bg-gray-100 p-3 font-mono text-[13px] whitespace-pre-wrap wrap-anywhere dark:bg-dark-900/60';
 @endphp
 
 @section('content')
-<x-vms::page name="simbrief-briefing" :label="__('airside.ofp.briefing_title')" :record="$briefing">
-    <header class="flex flex-wrap items-center justify-between gap-4 pb-4">
-        <x-vms::flights.ident
-            size="lg"
-            :callsign="$flight->summary->callsign"
-            :dpt="$flight->summary->dpt"
-            :arr="$flight->summary->arr"
-            :airline="$flight->summary->airline?->name"
-            :logo="$flight->summary->airline?->logo"
-            :aircraft="$briefing->aircraft->registration.' · '.$briefing->aircraft->icaoType"
-        />
-        <x-vms::page.actions hook="simbrief-briefing" :record="$briefing">
-            <x-ts-badge color="slate" light class="uppercase">{{ __('airside.ofp.completed_briefing') }}</x-ts-badge>
-        </x-vms::page.actions>
-    </header>
+<x-vms::page name="simbrief-briefing" :label="__('airside.ofp.briefing_title')" :record="$briefing" class="grid-cols-1">
+    <x-ts-link :href="route('frontend.flights.show', $summary->id)" :text="__('airside.ofp.back_to_briefing', ['callsign' => $summary->callsign])" icon="phosphor.arrow-left.light" sm navigate class="w-fit" wire:navigate />
 
-    <x-ts-card :header="__('flights.route')">
-        <div data-airside-island="briefing-globe" class="min-w-0">
-            <script type="application/json">{!! json_encode($globeData, $jsonFlags) !!}</script>
-            <div data-role="map" class="h-[280px] overflow-hidden rounded-md"></div>
-            <div data-role="empty" hidden class="grid min-h-[180px] place-items-center rounded-md p-6 text-center" role="status">
-                {{ __('airside.flights.map_unavailable') }}
+    <div class="grid grid-cols-1 gap-4">
+        <x-vms::flights.briefing-head :flight="$flight" hook="simbrief-briefing" :record="$briefing">
+            <x-ts-badge color="slate" light round class="vms-flight-pill">{{ __('airside.ofp.completed_briefing') }}</x-ts-badge>
+        </x-vms::flights.briefing-head>
+
+        <div class="grid grid-cols-1 items-start gap-4 min-[1100px]:grid-cols-[minmax(0,1fr)_22.5rem]">
+            <div class="grid min-w-0 grid-cols-1 gap-4">
+                <x-vms::flights.briefing-map :flight="$flight" :fixes="$flightBriefing->plannedFixes" />
+
+                <x-vms::flights.briefing-timeline :timeline="$flightBriefing->timeline" :flight="$flight" :reports="$reports" :facts="[
+                    __('common.aircraft') => $briefing->aircraft->registration.' · '.$briefing->aircraft->icaoType,
+                    trans_choice('common.subfleet', 1) => $briefing->aircraft->subfleetName,
+                    __('airside.flights.scheduled_departure') => $flight->scheduledDeparture ?? __('airside.flights.not_scheduled'),
+                    __('airside.flights.scheduled_arrival') => $flight->scheduledArrival ?? __('airside.flights.not_scheduled'),
+                    __('common.distance') => $summary->distanceNm === null ? '—' : number_format($summary->distanceNm).' nm',
+                    __('pireps.block') => $summary->blockTime ?? '—',
+                    __('airside.flights.cruise') => $flight->cruiseLevel === null ? '—' : 'FL'.$flight->cruiseLevel,
+                    __('airside.flights.alternate') => $alternate?->anchor ?? __('airside.flights.none'),
+                ]" />
+
+                <x-ts-card scope="airside.widget" :header="__('airside.ofp.atc_plan')">
+                    @if ($briefing->atcPlan)
+                        <pre class="{{ $code }}">{{ $briefing->atcPlan }}</pre>
+                    @else
+                        <p class="m-0 text-sm">{{ __('airside.ofp.no_atc_plan') }}</p>
+                    @endif
+                </x-ts-card>
+            </div>
+
+            <div class="min-w-0 min-[1100px]:sticky min-[1100px]:top-5">
+                <livewire:ofp::briefing-actions :briefing-id="$briefing->id" />
             </div>
         </div>
-    </x-ts-card>
-
-    <div class="grid items-start gap-4 lg:grid-cols-[minmax(0,1.45fr)_minmax(18rem,0.75fr)]">
-        <x-ts-card :header="__('airside.ofp.operational_summary')">
-            <div class="grid gap-3">
-                <dl class="grid gap-3 sm:grid-cols-2">
-                    <div class="rounded-md p-3">
-                        <dt>{{ trans_choice('common.flight', 1) }}</dt>
-                        <dd class="mt-1 font-mono text-sm">{{ $flight->summary->callsign }}</dd>
-                    </div>
-                    <div class="rounded-md p-3">
-                        <dt>{{ __('common.aircraft') }}</dt>
-                        <dd class="mt-1 font-mono text-sm">{{ $briefing->aircraft->registration }}</dd>
-                    </div>
-                    <div class="rounded-md p-3">
-                        <dt>{{ __('airside.flights.scheduled_departure') }}</dt>
-                        <dd class="mt-1 font-mono text-sm">{{ $flight->scheduledDeparture ?? __('airside.flights.not_scheduled') }}</dd>
-                    </div>
-                    <div class="rounded-md p-3">
-                        <dt>{{ __('airside.flights.scheduled_arrival') }}</dt>
-                        <dd class="mt-1 font-mono text-sm">{{ $flight->scheduledArrival ?? __('airside.flights.not_scheduled') }}</dd>
-                    </div>
-                </dl>
-
-                <p>{{ __('airside.ofp.atc_plan') }}</p>
-                <pre>{{ $briefing->atcPlan ?: __('airside.ofp.no_atc_plan') }}</pre>
-
-                <p>{{ __('flights.weather') }}</p>
-                <dl class="grid gap-3 sm:grid-cols-2">
-                    @foreach ($weather as $label => $text)
-                        <div class="rounded-md p-3">
-                            <dt>{{ $label }}</dt>
-                            <dd class="mt-1 font-mono text-xs">{{ $text ?: __('airside.ofp.not_available') }}</dd>
-                        </div>
-                    @endforeach
-                </dl>
-            </div>
-        </x-ts-card>
-
-        <livewire:ofp::briefing-actions :briefing-id="$briefing->id" />
     </div>
 
-    <x-ts-card :header="__('airside.ofp.text_ofp')">
+    <x-ts-card scope="airside.widget" :header="__('airside.ofp.text_ofp')">
         <div class="grid gap-3">
             @if (count($briefing->textSections))
-                <x-ts-tab selected="section-0">
+                <x-ts-tab selected="section-0" scroll-on-mobile shadowless paddingless>
                     @foreach ($briefing->textSections as $index => $section)
                         <x-ts-tab.items tab="section-{{ $index }}" :title="$section['title']">
                             {{-- Sanitised server-side by App\Support\SimBriefPlanHtml (allowlisted tags and attributes, script subtrees dropped, non-http URLs stripped). --}}
-                            <pre>{!! $section['html'] !!}</pre>
+                            {{-- Fixed-width columns: scroll sideways instead of wrapping. --}}
+                            <pre class="m-0 overflow-x-auto pt-4 font-mono text-[13px]">{!! $section['html'] !!}</pre>
                         </x-ts-tab.items>
                     @endforeach
                 </x-ts-tab>
             @else
-                <pre>{{ __('airside.ofp.no_text_ofp') }}</pre>
+                <p class="m-0 text-sm">{{ __('airside.ofp.no_text_ofp') }}</p>
             @endif
 
             @if (count($briefing->images))
@@ -117,5 +80,5 @@
 @endsection
 
 @section('scripts')
-    @airsideVite('resources/js/islands/briefing-globe.ts')
+    @airsideVite(['resources/js/islands/route-map.ts'])
 @endsection

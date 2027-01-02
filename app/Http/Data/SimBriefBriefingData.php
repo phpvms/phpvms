@@ -79,6 +79,28 @@ final class SimBriefBriefingData extends Data
     }
 
     /**
+     * The OFP's own METAR and TAF, by airport ICAO, for the alternates and both ends of the flight.
+     *
+     * @return array<string, array{string, string}>
+     */
+    public static function reports(?SimBriefOfp $ofp): array
+    {
+        if (!$ofp instanceof SimBriefOfp) {
+            return [];
+        }
+
+        $reports = [];
+        foreach ($ofp->alternate as $alternate) {
+            $reports[$alternate->icao_code] = [$alternate->metar, $alternate->taf];
+        }
+
+        $reports[$ofp->origin->icao_code] = [$ofp->weather->orig_metar, $ofp->weather->orig_taf];
+        $reports[$ofp->destination->icao_code] = [$ofp->weather->dest_metar, $ofp->weather->dest_taf];
+
+        return $reports;
+    }
+
+    /**
      * Planned route fixes for the briefing map, straight from the live OFP's
      * navlog — no `buildNavlog()`/archive dependency, so per-fix altitude is
      * always present here (map-api spec, "Planned fixes carry altitude").
