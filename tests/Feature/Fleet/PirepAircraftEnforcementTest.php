@@ -259,6 +259,15 @@ it('accepts an aircraft the pilot already holds a bid with', function (): void {
     prefiledPirep(['aircraft_id' => $this->unlisted->id]);
 });
 
+it('rejects an aircraft of a deleted subfleet on a flight without a list', function (): void {
+    updateSetting('operations.only_company_aircraft', false);
+    $this->flight->subfleets()->detach();
+    $this->unlisted->subfleet->delete();
+
+    assertNotOnFlight(prefileOnFlight(['aircraft_id' => $this->unlisted->id]));
+    prefiledPirep();
+});
+
 it('ignores PIREPs without a flight', function (): void {
     $pirep = prefiledPirep(['flight_id' => null]);
 

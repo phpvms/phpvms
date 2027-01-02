@@ -101,7 +101,7 @@ final readonly class FleetAcceptance
     public function accepts(Aircraft $aircraft): bool
     {
         if ($this->isOpen()) {
-            return $this->airlineId === null || $aircraft->subfleet?->airline_id === $this->airlineId;
+            return $aircraft->subfleet !== null && $this->acceptsWhole($aircraft->subfleet);
         }
 
         return isset($this->aircraft[$aircraft->id])
@@ -110,20 +110,26 @@ final readonly class FleetAcceptance
 
     /**
      * The subfleet's loaded aircraft that are accepted, in a list of its own.
-     * The fallback returns them all, as the subfleet was chosen without a list.
      *
      * @param  int|null                  $bookedId an aircraft to keep although it is not accepted, because a bid holds it
      * @return Collection<int, Aircraft>
      */
     public function aircraftOf(Subfleet $subfleet, ?int $bookedId = null): Collection
     {
-        if ($this->isOpen() || in_array($subfleet->id, $this->subfleetIds, true)) {
+        if ($this->acceptsWhole($subfleet)) {
             return $subfleet->aircraft->values();
         }
 
         return $subfleet->aircraft
-            ->filter(fn (Aircraft $aircraft): bool => $aircraft->id === $bookedId || $this->accepts($aircraft))
+            ->filter(fn (Aircraft $aircraft): bool => $aircraft->id === $bookedId || isset($this->aircraft[$aircraft->id]))
             ->values();
+    }
+
+    private function acceptsWhole(Subfleet $subfleet): bool
+    {
+        return $this->isOpen()
+            ? $this->airlineId === null || $subfleet->airline_id === $this->airlineId
+            : in_array($subfleet->id, $this->subfleetIds, true);
     }
 
     /**
@@ -133,9 +139,9 @@ final readonly class FleetAcceptance
     public function constrainAircraft(Builder $query): Builder
     {
         if ($this->isOpen()) {
-            return $this->airlineId === null
-                ? $query
-                : $query->whereHas('subfleet', fn (Builder $subfleet): Builder => $subfleet->where('airline_id', $this->airlineId));
+            // Of a live subfleet, like the aircraft of a list.
+            return $query->whereHas('subfleet', fn (Builder $subfleet): Builder => $subfleet
+                ->when($this->airlineId !== null, fn (Builder $owned): Builder => $owned->where('airline_id', $this->airlineId)));
         }
 
         return $query->where(fn (Builder $accepted): Builder => $accepted
