@@ -146,7 +146,8 @@ it('places a flight-only bid and switches to the overview in place', function ()
     openDrawer($this->fixture['flight']->id)
         ->call('submit')
         ->assertSet('state', 'overview')
-        ->assertSet('failureMessage', null);
+        ->assertSet('failureMessage', null)
+        ->assertDispatched('bids-updated', count: 1);
 
     expect(Bid::query()->where('flight_id', $this->fixture['flight']->id)->count())->toBe(1);
 });

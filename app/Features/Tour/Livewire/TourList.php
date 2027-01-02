@@ -6,6 +6,7 @@ namespace App\Features\Tour\Livewire;
 
 use App\Enums\BundleType;
 use App\Features\Bids\Actions\RemoveBid;
+use App\Features\Bids\Concerns\AnnouncesBidCount;
 use App\Features\Tour\Enums\TourStatus;
 use App\Features\Tour\Models\UserTour;
 use App\Http\Data\TourListItemData;
@@ -32,6 +33,8 @@ use Throwable;
  */
 class TourList extends Component
 {
+    use AnnouncesBidCount;
+
     /** @var array<int, string> The failure to show on a tour's card, keyed by tour id. */
     public array $cancelErrors = [];
 
@@ -118,6 +121,7 @@ class TourList extends Component
         }
 
         unset($this->tours);
+        $this->announceBidCount($this->pilot());
     }
 
     public function render(): View

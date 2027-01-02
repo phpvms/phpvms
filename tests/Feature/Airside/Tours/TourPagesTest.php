@@ -63,7 +63,8 @@ it('cancels the tour through the remove-bid action', function (): void {
     Livewire::actingAs($user)
         ->test(TourList::class)
         ->call('cancelTour', $bundle->id)
-        ->assertSet('cancelErrors', []);
+        ->assertSet('cancelErrors', [])
+        ->assertDispatched('bids-updated', count: 0);
 
     expect(UserTour::query()->where('user_id', $user->id)->value('status'))->toBe(TourStatus::Cancelled)
         ->and(Bid::query()->where('user_id', $user->id)->count())->toBe(0);
