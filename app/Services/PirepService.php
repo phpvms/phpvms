@@ -763,9 +763,22 @@ class PirepService extends Service
         // ended this flight and would watch it linger for five minutes otherwise.
         PirepPosition::where('pirep_id', $pirep->id)->delete();
 
+        $this->releaseSimBrief($pirep);
+
         event(new PirepCancelled($pirep));
 
         return $pirep;
+    }
+
+    /**
+     * The flight did not happen, so its OFP goes back to unused for the pilot to
+     * restart or plan again. Call before PirepCancelled, so the aircraft hold that
+     * releases can pass to this OFP. A filed PIREP's OFP has no flight_id and stays.
+     */
+    public function releaseSimBrief(Pirep $pirep): void
+    {
+        SimBrief::where('pirep_id', $pirep->id)->whereNotNull('flight_id')->get()
+            ->each->update(['pirep_id' => null]);
     }
 
     /**
