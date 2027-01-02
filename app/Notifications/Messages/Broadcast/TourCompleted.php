@@ -30,6 +30,14 @@ class TourCompleted extends Notification
         return ['discord'];
     }
 
+    /**
+     * Checked when the queued post is sent: its pilot may be deleted by then.
+     */
+    public function shouldSend(object $notifiable, string $channel): bool
+    {
+        return $this->tour->user?->isDeletedAccount() === false;
+    }
+
     public function toDiscord(object $notifiable): DiscordMessage
     {
         $user = $this->tour->user;

@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Enums\UserState;
 use App\Events\CronMonthly;
 use App\Events\NewsAdded;
 use App\Events\NewsUpdated;
@@ -18,6 +19,7 @@ use App\Notifications\Notifiables\PublicBroadcast;
 use App\Notifications\Notifiables\StaffBroadcast;
 use Arthurpar06\DiscordNotifier\Embeds\DiscordEmbed;
 use Illuminate\Auth\Events\Verified;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
 
 /**
@@ -108,7 +110,9 @@ it('names the tour and the pilot who completed it', function (): void {
 });
 
 it('shortens a tour name that does not fit the embed title', function (): void {
-    $tour = UserTour::factory()->completed()->create(['name' => str_repeat('a', 255)]);
+    $tour = UserTour::factory()->completed()->create();
+    // Not saved: only SQLite stores a name this long.
+    $tour->name = str_repeat('a', 255);
 
     $message = new Broadcast\TourCompleted($tour)->toDiscord(app(PublicBroadcast::class));
     $message->validate();
@@ -116,15 +120,21 @@ it('shortens a tour name that does not fit the embed title', function (): void {
     expect(discordEmbed($message)['title'])->toEndWith('…');
 });
 
-it('does not post a tour whose pilot is gone', function (): void {
-    Notification::fake();
+it('does not post a tour whose pilot is deleted before the queued post is sent', function (Closure $delete): void {
+    Http::fake();
+    updateSetting('notifications.discord_public_route', 'https://discord.com/api/webhooks/123/abc');
     $tour = UserTour::factory()->completed()->create();
-    $tour->setRelation('user', null);
+    $post = new Broadcast\TourCompleted($tour);
 
-    event(new TourCompleted($tour));
+    $delete($tour->user);
+    $tour->unsetRelation('user');
+    Notification::send([app(PublicBroadcast::class)], $post);
 
-    Notification::assertNotSentTo(app(PublicBroadcast::class), Broadcast\TourCompleted::class);
-});
+    Http::assertNothingSent();
+})->with([
+    'removed'           => [fn (User $user) => $user->delete()],
+    'marked as deleted' => [fn (User $user) => $user->update(['state' => UserState::DELETED])],
+]);
 
 // --- Monthly finances --------------------------------------------------------
 

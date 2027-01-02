@@ -270,11 +270,11 @@ class NotificationsSubscriber
     }
 
     /**
-     * Announce a completed tour, unless its pilot has been deleted since
+     * Announce a completed tour
      */
     public function handleTourCompleted(TourCompleted $event): void
     {
-        if (setting('notifications.discord_tour_completed', true) && $event->tour->user instanceof User) {
+        if (setting('notifications.discord_tour_completed', true)) {
             Notification::send([app(PublicBroadcast::class)], new Messages\Broadcast\TourCompleted($event->tour));
         }
     }
