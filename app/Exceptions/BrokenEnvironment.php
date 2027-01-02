@@ -23,14 +23,19 @@ final class BrokenEnvironment
         };
     }
 
-    public static function page(): string
+    public static function page(string $message): string
     {
-        $locale = 'en';
-        $title = 'phpvms cannot start';
-        $link = [
-            'url'  => 'https://docs.phpvms.net/v8/getting-started/configuration/config-generator',
-            'text' => 'Create a configuration file',
-        ];
+        // extract() rather than locals: Rector cannot see the view reading them, and removes the parameter.
+        extract([
+            'locale'  => 'en',
+            'title'   => 'phpvms cannot start',
+            'message' => $message,
+            'link'    => [
+                'url'  => 'https://docs.phpvms.net/v8/getting-started/configuration/config-generator',
+                'text' => 'Create a configuration file',
+            ],
+        ]);
+
         ob_start();
         require resource_path('views/system/errors/database_error.php');
 
