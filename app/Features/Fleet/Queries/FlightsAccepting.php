@@ -31,12 +31,13 @@ final class FlightsAccepting
     {
         $aircraft ??= Aircraft::query()->whereIn('subfleet_id', $this->ids($subfleets));
         $matching = $this->entries($subfleets, $aircraft);
+        $live = $this->entries(Subfleet::query(), Aircraft::query());
 
         return $flights->where(fn (Builder $either): Builder => $either
-            ->whereIn($either->qualifyColumn('id'), $this->owners($matching, 'flight_id'))
+            ->whereIn($either->qualifyColumn('id'), $this->flightsListing($matching))
             ->orWhere(fn (Builder $inheriting): Builder => $inheriting
-                ->whereIn($inheriting->qualifyColumn('bundle_id'), $this->owners($matching, 'bundle_id'))
-                ->whereNotIn($inheriting->qualifyColumn('id'), $this->withOwnList())));
+                ->whereIn($inheriting->qualifyColumn('bundle_id'), $this->bundlesListing($matching))
+                ->whereNotIn($inheriting->qualifyColumn('id'), $this->flightsListing($live))));
     }
 
     /**
@@ -51,26 +52,43 @@ final class FlightsAccepting
         $live = $this->entries(Subfleet::query(), Aircraft::query());
 
         return $flights
-            ->whereNotIn($flights->qualifyColumn('id'), $this->withOwnList())
+            ->whereNotIn($flights->qualifyColumn('id'), $this->flightsListing($live))
             ->where(fn (Builder $bundle): Builder => $bundle
                 ->whereNull($bundle->qualifyColumn('bundle_id'))
-                ->orWhereNotIn($bundle->qualifyColumn('bundle_id'), $this->owners($live, 'bundle_id')));
+                ->orWhereNotIn($bundle->qualifyColumn('bundle_id'), $this->bundlesListing($live)));
     }
 
     /**
-     * The ids of the flights with a live entry of their own. A list and not a
-     * `not exists` per flight: beside an `or`, PostgreSQL prices that at
-     * millions and spends seconds JIT-compiling it.
+     * The ids of the flights with one of these entries on their own list.
      *
+     * PostgreSQL only hashes a list it reads once and expects to fit in memory.
+     * Otherwise it searches again for each flight, which takes seconds. Hence
+     * no `exists` per flight, and one row per owner instead of one per entry.
+     *
+     * @param  Builder<FleetAssignment> $entries
      * @return Builder<Flight>
      */
-    private function withOwnList(): Builder
+    private function flightsListing(Builder $entries): Builder
     {
         // Deleted flights too: leaving them out is up to the outer query.
         return Flight::withTrashed()
             ->select('flights.id')
-            ->whereExists($this->entries(Subfleet::query(), Aircraft::query())
-                ->whereColumn('fleet_assignments.flight_id', 'flights.id'));
+            ->whereExists($entries->clone()->whereColumn('fleet_assignments.flight_id', 'flights.id'));
+    }
+
+    /**
+     * The ids of the bundles with one of these entries.
+     *
+     * @param  Builder<FleetAssignment> $entries
+     * @return Builder<FleetAssignment>
+     */
+    private function bundlesListing(Builder $entries): Builder
+    {
+        // Every other kind of owner leaves this column null.
+        return $entries->clone()
+            ->select('fleet_assignments.bundle_id')
+            ->whereNotNull('fleet_assignments.bundle_id')
+            ->distinct();
     }
 
     /**
@@ -97,18 +115,6 @@ final class FlightsAccepting
 
         return FleetAssignment::query()->where(fn (Builder $entries): Builder => $naming($entries)
             ->orWhereIn('fleet_assignments.group_id', $groups));
-    }
-
-    /**
-     * @param  Builder<FleetAssignment> $entries
-     * @return Builder<FleetAssignment>
-     */
-    private function owners(Builder $entries, string $owner): Builder
-    {
-        // Every other kind of owner leaves this column null.
-        return $entries->clone()
-            ->select('fleet_assignments.'.$owner)
-            ->whereNotNull('fleet_assignments.'.$owner);
     }
 
     /**

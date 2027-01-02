@@ -305,7 +305,8 @@ it('agrees with the resolver when combined with other conditions', function (): 
     DB::table('subfleets')->where('id', $dead->id)->update(['deleted_at' => now()]);
 
     $accepted = app(FleetResolver::class)->forFlights(Flight::query()->get());
-    $matches = array_filter($labels, fn (string $id): bool => in_array($wanted->id, $accepted[$id]->shownSubfleetIds(), true), ARRAY_FILTER_USE_KEY);
+    $accepting = fn (Subfleet $subfleet): array => array_filter($labels, fn (string $id): bool => in_array($subfleet->id, $accepted[$id]->shownSubfleetIds(), true), ARRAY_FILTER_USE_KEY);
+    $matches = $accepting($wanted);
     $open = array_filter($labels, fn (string $id): bool => $accepted[$id]->isOpen(), ARRAY_FILTER_USE_KEY);
     $found = fn (iterable $ids): array => collect($ids)->map(fn (string $id): string => $labels[$id])->sort()->values()->all();
     $expected = fn (array $flights): array => collect($flights)->sort()->values()->all();
@@ -313,26 +314,38 @@ it('agrees with the resolver when combined with other conditions', function (): 
     expect($matches)->not->toBeEmpty()->and($open)->not->toBeEmpty();
 
     $filters = [
-        fn (Builder $flights): Builder => $flights->scopes(['withSubfleet' => $wanted->id]),
-        fn (Builder $flights): Builder => $flights->scopes(['forTypeRating' => $rating->id]),
-        fn (Builder $flights): Builder => $flights->where(fn (Builder $either): Builder => $either
+        [$matches, fn (Builder $flights): Builder => $flights->scopes(['withSubfleet' => $wanted->id])],
+        [$matches, fn (Builder $flights): Builder => $flights->scopes(['forTypeRating' => $rating->id])],
+        [$matches + $accepting($other), fn (Builder $flights): Builder => $flights->where(fn (Builder $either): Builder => $either
             ->where(fn (Builder $q): Builder => $q->scopes(['withSubfleet' => $wanted->id]))
-            ->orWhere(fn (Builder $q): Builder => $q->scopes(['withSubfleet' => $dead->id]))),
+            ->orWhere(fn (Builder $q): Builder => $q->scopes(['withSubfleet' => $other->id])))],
     ];
 
-    $unmatched = array_key_first(array_diff_key($labels, $matches));
-    $skipped = array_key_first($matches);
+    foreach ($filters as [$expectedFlights, $filter]) {
+        $unmatched = array_key_first(array_diff_key($labels, $expectedFlights));
+        $skipped = array_key_first($expectedFlights);
 
-    foreach ($filters as $filter) {
-        expect($found($filter(Flight::query())->pluck('id')))->toBe($expected($matches))
+        expect($found($filter(Flight::query())->pluck('id')))->toBe($expected($expectedFlights))
             ->and($found(Flight::query()->whereNot(fn (Builder $q): Builder => $filter($q))->pluck('id')))
-            ->toBe($expected(array_diff_key($labels, $matches)))
+            ->toBe($expected(array_diff_key($labels, $expectedFlights)))
             ->and($found($filter(Flight::query()->where('id', '!=', $skipped))->pluck('id')))
-            ->toBe($expected(array_diff_key($matches, [$skipped => true])))
+            ->toBe($expected(array_diff_key($expectedFlights, [$skipped => true])))
             ->and($found($filter(Flight::query())->orWhere('id', $unmatched)->pluck('id')))
-            ->toBe($expected($matches + [$unmatched => $labels[$unmatched]]))
-            ->and($filter(Flight::query())->paginate(5)->total())->toBe(count($matches));
+            ->toBe($expected($expectedFlights + [$unmatched => $labels[$unmatched]]))
+            ->and($filter(Flight::query())->paginate(5)->total())->toBe(count($expectedFlights));
     }
 
     expect($found(app(FlightService::class)->getAccessibleFlightIds($pilot)))->toBe($expected($matches + $open));
 });
+
+it('keeps the own list of a deleted flight above its bundle', function (Closure $find): void {
+    $flight = searchableFlight();
+    putOnList($flight, $this->other);
+    putOnList($flight->bundle, $this->subfleet);
+    $listed = searchableFlight();
+    putOnList($listed, $this->subfleet);
+    DB::table('flights')->whereIn('id', [$flight->id, $listed->id])->update(['deleted_at' => now()]);
+
+    expect(foundIds($find($this->subfleet)->withTrashed()))->toBe([$listed->id])
+        ->and(foundIds(app(FlightsAccepting::class)->applyOpen(Flight::withTrashed())))->toBe([]);
+})->with('filters');
