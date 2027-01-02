@@ -10,9 +10,11 @@ use App\Events\UserBidsChanged;
 use App\Exceptions\BidExistsForAircraft;
 use App\Exceptions\BidExistsForFlight;
 use App\Exceptions\UserBidLimit;
+use App\Features\Fleet\Queries\FleetResolver;
 use App\Features\Hooks\Exceptions\DeniedByHook;
 use App\Features\Hooks\Facades\Hooks;
 use App\Features\Tour\Enums\TourStatus;
+use App\Features\Tour\Exceptions\RefusedByAnotherLeg;
 use App\Features\Tour\Models\UserTour;
 use App\Features\Tour\TourService;
 use App\Hooks\Gates\GatePlacingBid;
@@ -37,6 +39,7 @@ final readonly class PlaceBid
     public function __construct(
         private BidService $bids,
         private TourService $tours,
+        private FleetResolver $fleets,
     ) {}
 
     /**
@@ -44,6 +47,7 @@ final readonly class PlaceBid
      * @throws UserBidLimit
      * @throws BidExistsForFlight
      * @throws BidExistsForAircraft
+     * @throws RefusedByAnotherLeg  when a tour cannot take the aircraft because of a leg's fleet list
      * @throws ValidationException  when an aircraft is required, or not eligible
      */
     public function handle(Flight $flight, User $user, ?Aircraft $aircraft = null): Bid
@@ -151,6 +155,8 @@ final readonly class PlaceBid
      * pilot picked. A leg of a run in progress moves the whole run to it.
      *
      * @throws BidExistsForAircraft
+     * @throws RefusedByAnotherLeg
+     * @throws ValidationException
      */
     private function fillInAircraft(Bid $bid, Flight $flight, User $user, Aircraft $aircraft): void
     {
@@ -162,11 +168,15 @@ final readonly class PlaceBid
                 ->first();
 
         // A tour bid moves the whole run, so check against the leg it is on.
-        $this->bids->assertAircraftMayBeBid(
-            $tour instanceof UserTour ? Flight::query()->find($tour->flight_id) ?? $flight : $flight,
-            $user,
-            $aircraft,
-        );
+        $leg = $tour instanceof UserTour ? Flight::query()->find($tour->flight_id) ?? $flight : $flight;
+
+        try {
+            $this->bids->assertAircraftMayBeBid($leg, $user, $aircraft);
+        } catch (ValidationException $validationException) {
+            throw $leg->is($flight) || $this->fleets->forFlight($leg)->accepts($aircraft)
+                ? $validationException
+                : RefusedByAnotherLeg::withMessages($validationException->errors());
+        }
 
         if ($tour instanceof UserTour) {
             $this->tours->reassignAircraft($tour, $aircraft);

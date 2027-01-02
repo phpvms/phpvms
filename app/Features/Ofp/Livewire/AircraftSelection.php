@@ -9,6 +9,7 @@ use App\Features\Bids\Actions\LoadDispatch;
 use App\Features\Bids\Actions\PlaceBid;
 use App\Features\Bids\Queries\EligibleAircraft;
 use App\Features\Flights\Queries\VisibleFlights;
+use App\Features\Tour\Exceptions\RefusedByAnotherLeg;
 use App\Http\Data\EligibleAircraftData;
 use App\Http\Data\EligibleSubfleetData;
 use App\Models\Aircraft;
@@ -29,7 +30,8 @@ use Livewire\Component;
  *
  * In the bid flow the choice is written to the pilot's bid (the same
  * `PlaceBid` action the bid drawer uses) and planning is revisited with the
- * bid. Otherwise planning is revisited with `?aircraft_id=`.
+ * bid. Otherwise planning is revisited with `?aircraft_id=`: without a bid, or
+ * when the tour cannot take an aircraft that this leg accepts.
  *
  * @property-read Collection<int, EligibleSubfleetData> $subfleets
  * @property-read Collection<int, EligibleAircraftData>  $aircraft
@@ -117,8 +119,10 @@ class AircraftSelection extends Component
             return;
         }
 
+        $withoutBid = route('frontend.ofp.planning', ['flight_id' => $flight->id, 'aircraft_id' => $aircraft->id]);
+
         if ($this->bidId === null) {
-            $this->redirect(route('frontend.ofp.planning', ['flight_id' => $flight->id, 'aircraft_id' => $aircraft->id]));
+            $this->redirect($withoutBid);
 
             return;
         }
@@ -129,6 +133,11 @@ class AircraftSelection extends Component
             app(PlaceBid::class)->handle($flight, $user, $aircraft);
         } catch (AbstractHttpException $exception) {
             $this->failure = $exception->getMessage();
+
+            return;
+        } catch (RefusedByAnotherLeg) {
+            // This leg accepts it, as checked above, so plan only this leg.
+            $this->redirect($withoutBid);
 
             return;
         } catch (ValidationException $exception) {

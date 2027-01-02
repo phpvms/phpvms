@@ -517,6 +517,7 @@ class BidService extends Service
      * Public for the same reason as assertFlightMayBeBid().
      *
      * @throws BidExistsForAircraft when the aircraft is held for someone else
+     * @throws ValidationException  when the aircraft is not eligible
      */
     public function assertAircraftMayBeBid(Flight $flight, User $user, Aircraft $aircraft): void
     {

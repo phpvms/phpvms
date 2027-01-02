@@ -22,6 +22,7 @@ use App\Features\Tour\Events\TourCompleted;
 use App\Features\Tour\Events\TourExpired;
 use App\Features\Tour\Events\TourLegCompleted;
 use App\Features\Tour\Events\TourStarted;
+use App\Features\Tour\Exceptions\RefusedByAnotherLeg;
 use App\Features\Tour\Models\UserTour;
 use App\Models\Aircraft;
 use App\Models\Bid;
@@ -336,7 +337,7 @@ class TourService extends Service
      * hold lapsed, and by the admin reassign.
      *
      * @throws BidExistsForAircraft when the aircraft is held for another pilot
-     * @throws ValidationException  when a leg still to fly does not accept it
+     * @throws RefusedByAnotherLeg  when a leg still to fly does not accept it
      */
     public function reassignAircraft(UserTour $tour, Aircraft $aircraft): void
     {
@@ -596,7 +597,7 @@ class TourService extends Service
      * @param Collection<int, Flight> $legs    by leg number
      * @param string                  $message what to say of the first leg that does not
      *
-     * @throws ValidationException
+     * @throws RefusedByAnotherLeg
      */
     private function assertLegsAccept(Collection $legs, Aircraft $aircraft, string $message): void
     {
@@ -608,7 +609,7 @@ class TourService extends Service
 
         foreach ($legs as $number => $leg) {
             if (!$accepted[(string) $leg->id]->accepts($aircraft)) {
-                throw ValidationException::withMessages([
+                throw RefusedByAnotherLeg::withMessages([
                     'aircraftId' => __($message, ['leg' => $number, 'aircraft' => $aircraft->registration]),
                 ]);
             }
