@@ -4,9 +4,15 @@ namespace App\Filament\Imports;
 
 use App\Enums\FlightType;
 use App\Exceptions\AirportDeleted;
+use App\Features\Fleet\Actions\AssignFleet;
+use App\Features\Fleet\Data\FleetSelection;
+use App\Features\Fleet\Enums\FleetAssignMode;
+use App\Features\Fleet\Enums\FleetOwner;
 use App\Filament\Resources\FlightBundles\Resources\Flight\Schemas\FlightForm;
+use App\Models\Aircraft;
 use App\Models\Airline;
 use App\Models\Fare;
+use App\Models\FleetGroup;
 use App\Models\Flight;
 use App\Models\FlightBundle;
 use App\Models\Subfleet;
@@ -21,13 +27,17 @@ use App\Support\Utils;
 use Closure;
 use Filament\Actions\Imports\Exceptions\RowImportFailedException;
 use Filament\Actions\Imports\ImportColumn;
+use Filament\Actions\Imports\Models\Import;
 use Filament\Forms\Components\Field;
 use Filament\Forms\Components\Select;
+use Filament\Notifications\Notification;
 use Filament\Resources\RelationManagers\RelationManager;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Livewire\Component;
 use Override;
@@ -38,6 +48,15 @@ use Override;
 class FlightImporter extends Importer
 {
     protected static ?string $model = Flight::class;
+
+    /** Names of a skipped aircraft or group shown in the notification; the log has them all. */
+    private const int SHOWN_NAMES = 10;
+
+    /** The aircraft and groups of the current row that exist. */
+    private FleetSelection $fleet;
+
+    /** @var array{aircraft: list<string>, fleet_groups: list<string>} names of the current row that do not */
+    private array $unknownFleet = ['aircraft' => [], 'fleet_groups' => []];
 
     public static function getColumns(): array
     {
@@ -185,6 +204,12 @@ class FlightImporter extends Importer
             ImportColumn::make('subfleets')
                 ->fillRecordUsing(function (): void {}),
 
+            ImportColumn::make('aircraft')
+                ->fillRecordUsing(function (): void {}),
+
+            ImportColumn::make('fleet_groups')
+                ->fillRecordUsing(function (): void {}),
+
             ImportColumn::make('fares')
                 ->fillRecordUsing(function (): void {}),
 
@@ -254,6 +279,8 @@ class FlightImporter extends Importer
         if (blank($this->record->getAttributes()['distance'] ?? null)) {
             $this->record->distance = app(AirportService::class)->calculateDistance($this->record->dpt_airport_id, $this->record->arr_airport_id);
         }
+
+        $this->resolveFleet();
     }
 
     #[Override]
@@ -307,6 +334,8 @@ class FlightImporter extends Importer
             $this->processSubfleets($this->record, $this->data['subfleets']);
         }
 
+        app(AssignFleet::class)->handle(FleetOwner::Flight, [$this->record->id], $this->fleet, FleetAssignMode::Add);
+
         if (array_key_exists('fares', $this->data) && $this->data['fares'] != '') {
             $this->processFares($this->record, $this->data['fares']);
         }
@@ -314,6 +343,112 @@ class FlightImporter extends Importer
         if (array_key_exists('fields', $this->data) && $this->data['fields'] != '') {
             $this->processFields($this->record, $this->data['fields']);
         }
+
+        // Last, so that a row that fails reports only its error.
+        $this->reportUnknownFleet();
+    }
+
+    /**
+     * Finds what the `aircraft` and `fleet_groups` columns name, and refuses a
+     * row whose whole list is unknown: saved without one, the flight would be
+     * open to its bundle's or the whole fleet.
+     */
+    private function resolveFleet(): void
+    {
+        $registrations = Utils::parseNameList($this->data['aircraft'] ?? null);
+        $groupNames = Utils::parseNameList($this->data['fleet_groups'] ?? null);
+
+        // No flight accepts an aircraft of a deleted subfleet.
+        $aircraft = $registrations === [] ? collect() : Aircraft::query()
+            ->has('subfleet')
+            ->whereIn('registration', [...$registrations, ...array_map(Str::upper(...), $registrations)])
+            ->pluck('id', 'registration')
+            ->keyBy(fn (int $id, string $registration): string => Str::lower($registration));
+
+        $groups = $groupNames === [] ? collect() : FleetGroup::query()
+            ->pluck('id', 'name')
+            ->keyBy(fn (int $id, string $name): string => FleetGroup::normalizeName($name))
+            ->only(array_map(FleetGroup::normalizeName(...), $groupNames));
+
+        $this->fleet = new FleetSelection(aircraftIds: $aircraft->values()->all(), groupIds: $groups->values()->all());
+        $this->unknownFleet = [
+            'aircraft'     => array_values(array_filter($registrations, fn (string $name): bool => !$aircraft->has(Str::lower($name)))),
+            'fleet_groups' => array_values(array_filter($groupNames, fn (string $name): bool => !$groups->has(FleetGroup::normalizeName($name)))),
+        ];
+
+        $unknown = array_merge(...array_values($this->unknownFleet));
+
+        // A subfleet that does not exist is created, so naming one is enough.
+        if ($unknown !== [] && $this->fleet->isEmpty() && $this->subfleetTypes($this->data['subfleets'] ?? null) === []) {
+            throw new RowImportFailedException(__('filament.import_errors.fleet_not_found', ['names' => implode(', ', $unknown)]));
+        }
+    }
+
+    /**
+     * A saved row has no message of its own in Filament, so the names wait for
+     * the notification that ends the import. In the cache, because each chunk of
+     * the file is a separate job.
+     */
+    private function reportUnknownFleet(): void
+    {
+        $unknown = array_filter($this->unknownFleet);
+
+        if ($unknown === []) {
+            return;
+        }
+
+        Log::warning('Flight '.$this->record->ident.' was imported without what was not found: '
+            .collect($unknown)->map(fn (array $names, string $column): string => $column.' '.implode(', ', $names))->implode('; '));
+
+        $key = self::unknownFleetKey($this->import);
+        $all = Cache::get($key, []);
+
+        foreach ($unknown as $column => $names) {
+            $all[$column] = array_values(array_unique([...$all[$column] ?? [], ...$names]));
+        }
+
+        Cache::put($key, $all, now()->addDay());
+    }
+
+    private static function unknownFleetKey(Import $import): string
+    {
+        return 'flight-import:'.$import->getKey().':unknown-fleet';
+    }
+
+    /**
+     * What the finished import skipped, as HTML, or null when nothing was.
+     */
+    private static function unknownFleetNotice(Import $import): ?string
+    {
+        // A "delete existing" import that failed was rolled back as a whole.
+        $unknown = $import->successful_rows > 0 ? Cache::get(self::unknownFleetKey($import), []) : [];
+
+        if ($unknown === []) {
+            return null;
+        }
+
+        $labels = ['aircraft' => __('common.aircraft'), 'fleet_groups' => __('filament.fleet_groups.plural_label')];
+        $lines = [__('filament.import_fleet_skipped')];
+
+        foreach ($unknown as $column => $names) {
+            $more = count($names) - self::SHOWN_NAMES;
+            $lines[] = $labels[$column].': '.e(implode(', ', array_slice($names, 0, self::SHOWN_NAMES)))
+                .($more > 0 ? ' '.trans_choice('filament.import_fleet_skipped_more', $more) : '');
+        }
+
+        return implode('<br>', $lines);
+    }
+
+    #[Override]
+    public static function getCompletedNotificationBody(Import $import): string
+    {
+        return implode('<br>', array_filter([parent::getCompletedNotificationBody($import), self::unknownFleetNotice($import)]));
+    }
+
+    #[Override]
+    public static function modifyCompletedNotification(Notification $notification, Import $import): Notification
+    {
+        return self::unknownFleetNotice($import) === null ? $notification : $notification->warning();
     }
 
     private static function setDays(?string $state): int
@@ -354,20 +489,22 @@ class FlightImporter extends Importer
         return Days::getDaysMask($days);
     }
 
+    /**
+     * @return list<string>
+     */
+    private function subfleetTypes(?string $col): array
+    {
+        return collect(Utils::parseMultiColumnValues((string) $col))
+            ->map(fn (mixed $type): string => trim((string) $type))
+            ->reject(fn (string $type): bool => in_array($type, ['', '0'], true))
+            ->values()
+            ->all();
+    }
+
     private function processSubfleets(Flight $flight, string $col): void
     {
         $count = 0;
-        $subfleets = Utils::parseMultiColumnValues($col);
-        foreach ($subfleets as $subfleet_type) {
-            $subfleet_type = trim((string) $subfleet_type);
-            if ($subfleet_type === '') {
-                continue;
-            }
-
-            if ($subfleet_type === '0') {
-                continue;
-            }
-
+        foreach ($this->subfleetTypes($col) as $subfleet_type) {
             $subfleet = Subfleet::firstOrCreate(
                 ['type' => $subfleet_type],
                 [

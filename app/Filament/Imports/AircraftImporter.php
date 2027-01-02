@@ -12,6 +12,7 @@ use App\Support\Units\Fuel;
 use App\Support\Units\Mass;
 use Closure;
 use Filament\Actions\Imports\ImportColumn;
+use Filament\Forms\Components\Field;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Override;
@@ -103,6 +104,12 @@ class AircraftImporter extends Importer
         DB::table('fleet_assignments')->whereNotNull('aircraft_id')->delete();
 
         return parent::deleteExisting($choice);
+    }
+
+    #[Override]
+    protected static function deleteField(): Field
+    {
+        return parent::deleteField()->helperText(__('filament.import_delete_clears_aircraft'));
     }
 
     #[Override]

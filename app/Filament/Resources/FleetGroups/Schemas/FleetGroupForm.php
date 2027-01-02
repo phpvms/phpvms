@@ -39,20 +39,14 @@ class FleetGroupForm
             ]);
     }
 
-    /**
-     * Compared in PHP, because the databases disagree on case: SQLite's lower()
-     * only knows unaccented letters.
-     */
     private static function nameIsFree(?FleetGroup $record): Closure
     {
         return function (string $attribute, mixed $value, Closure $fail) use ($record): void {
-            $normalize = fn (mixed $name): string => Str::lower(Str::trim((string) $name));
-
             $taken = FleetGroup::query()
                 ->whereKeyNot($record?->getKey())
                 ->pluck('name')
-                ->map($normalize)
-                ->contains($normalize($value));
+                ->map(FleetGroup::normalizeName(...))
+                ->contains(FleetGroup::normalizeName((string) $value));
 
             if ($taken) {
                 $fail(__('validation.unique', ['attribute' => Str::lower(__('common.name'))]));

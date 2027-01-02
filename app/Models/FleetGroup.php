@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
 use Spatie\Activitylog\LogOptions;
 use Spatie\Activitylog\Models\Activity;
 use Spatie\Activitylog\Traits\LogsActivity;
@@ -65,6 +66,16 @@ class FleetGroup extends Model
             ->logOnly($this->fillable)
             ->logOnlyDirty()
             ->dontSubmitEmptyLogs();
+    }
+
+    /**
+     * Two groups with the same normalized name are the same to an admin.
+     * Compared in PHP, because the databases disagree on case: SQLite's lower()
+     * only knows unaccented letters.
+     */
+    public static function normalizeName(?string $name): string
+    {
+        return Str::lower(Str::trim((string) $name));
     }
 
     /**

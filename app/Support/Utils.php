@@ -118,6 +118,35 @@ class Utils
     }
 
     /**
+     * Split a cell that lists plain names, such as `A;B`. Unlike
+     * parseMultiColumnValues(), nothing in a name has a meaning, and a name in
+     * quotes may contain the separator.
+     *
+     * @return list<string>
+     */
+    public static function parseNameList(?string $field): array
+    {
+        return array_values(array_filter(
+            array_map(fn (?string $name): string => trim((string) $name), str_getcsv((string) $field, ';', '"', '')),
+            fn (string $name): bool => $name !== '',
+        ));
+    }
+
+    /**
+     * The cell that parseNameList() reads back.
+     *
+     * @param iterable<string> $names
+     */
+    public static function nameListToString(iterable $names): string
+    {
+        return collect($names)
+            ->map(fn (string $name): string => strpbrk($name, ';"') === false
+                ? $name
+                : '"'.str_replace('"', '""', $name).'"')
+            ->implode(';');
+    }
+
+    /**
      * Parse a multi column values field. E.g:
      * Y?price=200&cost=100; F?price=1200
      *    or
