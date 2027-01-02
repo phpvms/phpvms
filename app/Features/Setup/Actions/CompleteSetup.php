@@ -17,8 +17,8 @@ use RuntimeException;
 use Throwable;
 
 /**
- * Saves the setup wizard in one transaction: the first airline, the admin's
- * airline, the settings chosen in the wizard, and the setup_completed flag.
+ * Saves the setup wizard in one transaction: the first airline (or the changes to
+ * the one the admin already has), the admin's airline, the settings chosen in the wizard, and the setup_completed flag.
  * A failure in any part keeps nothing, so the gate stays closed.
  * Returns null when another request already completed setup.
  */
@@ -85,7 +85,14 @@ final readonly class CompleteSetup
     private function save(User $user, array $airline, array $settings): Airline
     {
         return DB::transaction(function () use ($user, $airline, $settings): Airline {
-            $created = $this->airlines->createAirline($airline);
+            // phpvms:create-admin may have made it already.
+            $created = $user->airline;
+
+            if ($created instanceof Airline) {
+                $created->update($airline);
+            } else {
+                $created = $this->airlines->createAirline($airline);
+            }
 
             $user->airline_id = $created->id;
             $user->save();

@@ -8,6 +8,7 @@ use App\Enums\UserState;
 use App\Features\Setup\Support\SetupLock;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\AirlineService;
 use App\Services\SettingService;
 use App\Services\UserService;
 use App\Settings\GeneralSettings;
@@ -19,7 +20,7 @@ use SensitiveParameter;
 use Throwable;
 
 /**
- * Creates the first super admin of a new site, once. Returns null when a user
+ * Creates the first super admin of a new site, once, with their airline if one is given. Returns null when a user
  * already exists (a second visitor won the race) or the setup lock is held.
  */
 final readonly class CreateFirstUser
@@ -30,12 +31,14 @@ final readonly class CreateFirstUser
         private SettingService $settings,
         private SettingsCacheRefresher $refresher,
         private InstallMarker $marker,
+        private AirlineService $airlines,
     ) {}
 
     /**
      * @param array{name?: ?string, email: string, password: string} $input
+     * @param ?array{icao: string, name: string}                     $airline
      */
-    public function handle(#[SensitiveParameter] array $input): ?User
+    public function handle(#[SensitiveParameter] array $input, ?array $airline = null): ?User
     {
         // A file lock, because the cache and sessions tables may not exist on a site this new.
         if (!$this->lock->acquire(5)) {
@@ -44,7 +47,7 @@ final readonly class CreateFirstUser
 
         try {
             try {
-                $user = DB::transaction(function () use ($input): ?User {
+                $user = DB::transaction(function () use ($input, $airline): ?User {
                     if (User::withTrashed()->exists()) {
                         return null;
                     }
@@ -56,6 +59,7 @@ final readonly class CreateFirstUser
                         'opt_in'            => true,
                         'state'             => UserState::ACTIVE,
                         'email_verified_at' => now(),
+                        'airline_id'        => $airline === null ? null : $this->airlines->createAirline($airline)->id,
                     ], [Role::superAdminName()], UserState::ACTIVE);
 
                     // In the transaction so a failure cannot leave a user with the wizard skipped.

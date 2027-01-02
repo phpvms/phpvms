@@ -29,6 +29,8 @@ use Filament\Notifications\Notification;
 use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\Wizard\Step;
 use Illuminate\Support\Arr;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Unique;
 use LogicException;
 use Throwable;
 
@@ -61,7 +63,7 @@ final class OnboardingWizard
                         ->maxLength(8)
                         ->string()
                         ->required()
-                        ->unique('airlines', 'icao'),
+                        ->rule(fn (): Unique => Rule::unique('airlines', 'icao')->ignore(self::adminAirline()?->id)),
 
                     TextInput::make('airline_name')
                         ->rule('max:50')
@@ -122,6 +124,14 @@ final class OnboardingWizard
         }
 
         $values['branding.brand_color'] = app(BrandingSupport::class)->brandColor();
+
+        $airline = self::adminAirline();
+
+        if ($airline instanceof Airline) {
+            $values['airline_icao'] = $airline->icao;
+            $values['airline_name'] = $airline->name;
+            $values['airline_country'] = $airline->country;
+        }
 
         return Arr::undot($values);
     }
@@ -191,6 +201,13 @@ final class OnboardingWizard
     public static function canSave(): bool
     {
         return Settings::canEdit() && Theme::canEdit() && Branding::canEdit();
+    }
+
+    private static function adminAirline(): ?Airline
+    {
+        $user = Filament::auth()->user();
+
+        return $user instanceof User ? $user->airline : null;
     }
 
     /** @return list<string> */
