@@ -509,8 +509,9 @@ class PirepFinanceService extends Service
                 return null;
             }
 
-            $shown = rtrim(rtrim(number_format($quantity, 2, '.', ''), '0'), '.');
-            $memo .= sprintf(': %s %s × %s', $shown, $suffix, number_format($amount, 2, '.', ''));
+            // Enough decimals for the sum to match the amount: whole kilograms, and a multiplied rate
+            $rate = preg_replace('/(\.\d{2}\d*?)0+$/', '$1', number_format($amount, 4, '.', ''));
+            $memo .= sprintf(': %s %s × %s', round($quantity, 3), $suffix, $rate);
             $amount *= $quantity;
         }
 

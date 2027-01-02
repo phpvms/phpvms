@@ -1819,3 +1819,43 @@ test('saving the price editor keeps the unit', function (): void {
     expect((int) $row['debit'])->toBe(78000)
         ->and($row['memo'])->toEndWith('78 t × 10.00');
 });
+
+test('staff can correct the mtow stored with a pirep', function (): void {
+    $this->seed(RolesPermissionsSeeder::class);
+    $this->actingAs(createAdminUser());
+    $pirep = pirepWithRate(ExpenseUnit::TONNE);
+
+    Livewire::test(ViewPirep::class, ['record' => $pirep->id])
+        ->mountAction('editPrices')
+        ->set('mountedActions.0.data.mtow', 70)
+        ->callMountedAction()
+        ->assertHasNoFormErrors();
+
+    expect((int) rateRow($pirep)['debit'])->toBe(45500);
+});
+
+test('the memo of a rate shows the numbers that were charged', function (): void {
+    $pirep = pirepWithRate(ExpenseUnit::TONNE, ['amount' => 9.1, 'multiplier' => true]);
+    $pirep->aircraft->update(['mtow' => Mass::make(79016, 'kg')]);
+    $pirep->aircraft->subfleet->update(['ground_handling_multiplier' => 95]);
+
+    $row = rateRow(fileAgain($pirep));
+
+    // 79.016 × 8.645 = 683.09; with both rounded to cents it would read 683.53
+    expect((int) $row['debit'])->toBe(68309)
+        ->and($row['memo'])->toEndWith('79.016 t × 8.645');
+});
+
+test('the tables only show a unit for a flight expense', function (): void {
+    $this->seed(RolesPermissionsSeeder::class);
+    createAdminUser();
+    $airport = Airport::factory()->create();
+    $on = ['ref_model_type' => Airport::class, 'ref_model_id' => $airport->id];
+    $flight = Expense::factory()->create(['charged_per' => ExpenseUnit::TONNE, ...$on]);
+    $monthly = Expense::factory()->create(['type' => ExpenseType::MONTHLY, ...$on]);
+
+    foreach ([Livewire::test(ManageExpenses::class), Livewire::test(ExpensesRelationManager::class, ['ownerRecord' => $airport, 'pageClass' => EditAirport::class])] as $table) {
+        $table->assertTableColumnStateSet('charged_per', ExpenseUnit::TONNE, $flight)
+            ->assertTableColumnStateSet('charged_per', null, $monthly);
+    }
+});

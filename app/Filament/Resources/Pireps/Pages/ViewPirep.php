@@ -332,6 +332,11 @@ class ViewPirep extends ViewRecord
             }
         }
 
+        // Per-tonne expenses are charged on it
+        if (isset($prices['mtow'])) {
+            $fields[] = $field('mtow', __('aircraft.weights.mtow'))->minValue(0)->suffix('t');
+        }
+
         foreach (['expenses', 'airport_expenses'] as $list) {
             foreach ($prices[$list] ?? [] as $i => $expense) {
                 $unit = ExpenseUnit::tryFrom($expense['charged_per'] ?? '') ?? ExpenseUnit::FLIGHT;
