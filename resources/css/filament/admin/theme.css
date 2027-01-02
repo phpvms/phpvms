@@ -4216,8 +4216,8 @@ html[data-density="comfortable"] .fi-page-content {
   outline-offset: 1px;
 }
 
-/* The package hardcodes its dark card and loader colours under `.dark`, so these
- * need the extra classes to outrank it whichever stylesheet loads last. */
+/* The package hardcodes its dark colours under `.dark`, so these need the extra
+ * classes to outrank it whichever stylesheet loads last. */
 .dashboard-canvas .dashboard-widget > .dashboard-widget-body {
   border: 1px solid var(--line);
   border-radius: 0;
@@ -4226,7 +4226,23 @@ html[data-density="comfortable"] .fi-page-content {
 }
 
 .dashboard-canvas .dashboard-widget-body > .dashboard-widget-loader {
+  border-radius: 0;
   background: color-mix(in srgb, var(--surface) 50%, transparent);
+}
+
+.dashboard-canvas .dashboard-widget .dashboard-widget-title-badge {
+  border-color: var(--line);
+  background: var(--surface);
+  color: var(--ink-2);
+}
+
+.dashboard-canvas .dashboard-widget .dashboard-widget-action {
+  background: var(--surface);
+  color: var(--ink-2);
+}
+
+.dashboard-canvas .dashboard-widget .dashboard-widget-action:hover {
+  color: var(--ink);
 }
 
 .dashboard-widget-body > .fi-wi-widget > .fi-section {
