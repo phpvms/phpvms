@@ -8,10 +8,12 @@ use App\Contracts\Service;
 use App\Exceptions\FileTypeNotAllowed;
 use App\Models\File;
 use Exception;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class FileService extends Service
 {
@@ -50,6 +52,25 @@ class FileService extends Service
         $asset->save();
 
         return $asset;
+    }
+
+    /**
+     * Send a paid file to a pilot who owns it, without giving away a lasting address
+     */
+    public function deliver(File $file): RedirectResponse|StreamedResponse
+    {
+        if (Str::startsWith((string) $file->path, 'http')) {
+            return redirect()->away($file->path);
+        }
+
+        $disk = $file->disk ?: config('filesystems.public_files');
+        $storage = Storage::disk($disk);
+
+        if (config('filesystems.disks.'.$disk.'.driver') !== 'local' && $storage->providesTemporaryUrls()) {
+            return redirect()->away($storage->temporaryUrl($file->path, now()->addMinutes(5)));
+        }
+
+        return $storage->download($file->path, $file->filename);
     }
 
     /**

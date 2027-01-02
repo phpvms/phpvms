@@ -3,14 +3,20 @@
 namespace App\Http\Controllers\Frontend;
 
 use App\Contracts\Controller;
+use App\Enums\PurchaseRefusal;
+use App\Exceptions\PurchaseRefused;
 use App\Features\Addons\AddonRegistry;
 use App\Models\Aircraft;
 use App\Models\Airline;
 use App\Models\Airport;
 use App\Models\File;
 use App\Models\Subfleet;
+use App\Models\User;
+use App\Services\FileService;
+use App\Services\PurchaseService;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -23,6 +29,11 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  */
 class DownloadController extends Controller
 {
+    public function __construct(
+        private readonly FileService $fileSvc,
+        private readonly PurchaseService $purchaseSvc
+    ) {}
+
     /**
      * Models that can own files (the ones using FilesTrait). `ref_model_type`
      * is a stored class name, so never instantiate anything outside this list.
@@ -135,17 +146,31 @@ class DownloadController extends Controller
             return redirect()->back();
         }
 
+        // A priced file is never public
+        $private = !$file->public || $file->isPriced();
+        $user = Auth::user();
+
         // Allowed to download? If not, direct to login
-        if (!$file->public && !Auth::check()) {
+        if ($private && !$user instanceof User) {
             return redirect(config('phpvms.login_redirect'));
         }
 
-        if (!$file->public && $unverified) {
+        if ($private && $unverified) {
             return redirect()->route('verification.notice');
+        }
+
+        if ($file->isPriced() && !$this->purchaseSvc->owns($user, $file)) {
+            Flash::error(__('downloads.not_owned'));
+
+            return redirect()->route('frontend.downloads.index');
         }
 
         $file->download_count++;
         $file->save();
+
+        if ($file->isPriced()) {
+            return $this->fileSvc->deliver($file);
+        }
 
         if (config('filesystems.disks.'.$file->disk.'.driver') === 'local') {
             $storage = Storage::disk($file->disk);
@@ -155,5 +180,36 @@ class DownloadController extends Controller
 
         // TODO: Config for streamed response?
         return redirect()->to($file->url);
+    }
+
+    /**
+     * Buy a file from the pilot's balance
+     */
+    public function purchase(string $id, Request $request): RedirectResponse
+    {
+        $price = (int) $request->validate(['price' => ['required', 'integer', 'min:1']])['price'];
+
+        /** @var User $user */
+        $user = $request->user();
+
+        $file = File::find($id);
+        if (!$file) {
+            Flash::error(__('downloads.file_missing'));
+
+            return redirect()->back();
+        }
+
+        try {
+            $this->purchaseSvc->buy($user, $file, $price);
+            Flash::success(__('downloads.bought', ['name' => e($file->name)]));
+        } catch (PurchaseRefused $purchaseRefused) {
+            Flash::error(__(match ($purchaseRefused->reason) {
+                PurchaseRefusal::Unavailable         => 'downloads.unavailable',
+                PurchaseRefusal::PriceChanged        => 'downloads.price_changed',
+                PurchaseRefusal::InsufficientBalance => 'downloads.too_expensive',
+            }));
+        }
+
+        return redirect()->back();
     }
 }

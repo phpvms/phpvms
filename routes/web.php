@@ -84,6 +84,7 @@ Route::group([
     Route::get('airports/{id}', [AirportController::class, 'show'])->name('airports.show');
 
     Route::get('downloads', [DownloadController::class, 'index'])->name('downloads.index');
+    Route::post('downloads/{id}/purchase', [DownloadController::class, 'purchase'])->name('downloads.purchase');
 
     Route::get('flights/bids', [FlightController::class, 'bids'])->name('flights.bids');
     Route::get('flights/search', [FlightController::class, 'search'])->name('flights.search');
