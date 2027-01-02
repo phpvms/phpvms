@@ -162,6 +162,7 @@ return [
         'block_hour'                => 'Costo per ora di blocco della sottoflotta',
         'pilot_fixed'               => 'Paga fissa del pilota',
         'pilot_rate'                => 'Tariffa oraria del pilota',
+        'per_unit'                  => ':expense (addebitata per: :unit)',
     ],
     'basic_information'                   => 'Informazioni di base',
     'pirep_details'                       => 'Dettagli PIREP',

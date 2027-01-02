@@ -11,6 +11,8 @@ use App\Events\Expenses as ExpensesEvent;
 use App\Features\Finance\PirepFinanceLine;
 use App\Features\Hooks\Facades\Hooks;
 use App\Features\Pireps\Actions\SaveManualPirep;
+use App\Filament\RelationManagers\ExpensesRelationManager;
+use App\Filament\Resources\Airports\Pages\EditAirport;
 use App\Filament\Resources\Expenses\Pages\ManageExpenses;
 use App\Filament\Resources\Pireps\Pages\EditPirep;
 use App\Filament\Resources\Pireps\Pages\ViewPirep;
@@ -45,6 +47,8 @@ use App\Support\Money;
 use App\Support\Units\Mass;
 use Carbon\Carbon;
 use Database\Seeders\RolesPermissionsSeeder;
+use Filament\Actions\Testing\TestAction;
+use Filament\Forms\Components\TextInput;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -1753,4 +1757,65 @@ test('an addon expense can use a rate', function (): void {
 
     expect((int) $rows->firstWhere('memo', 'Expense: Addon: 120 min × 2.00')['debit'])->toBe(24000)
         ->and((int) $rows->firstWhere('memo', 'Expense: Plain')['debit'])->toBe(200);
+});
+
+test('the admin saves a rate and a daily expense goes back to flat', function (): void {
+    $this->seed(RolesPermissionsSeeder::class);
+    createAdminUser();
+
+    $page = Livewire::test(ManageExpenses::class)
+        ->callAction('create', ['name' => 'Landing fee', 'amount' => '6.50', 'type' => ExpenseType::FLIGHT, 'charged_per' => ExpenseUnit::TONNE, 'active' => true])
+        ->assertHasNoFormErrors();
+
+    $expense = Expense::where('name', 'Landing fee')->firstOrFail();
+    expect($expense->charged_per)->toBe(ExpenseUnit::TONNE);
+
+    $page->callAction(TestAction::make('edit')->table($expense), ['type' => ExpenseType::DAILY])
+        ->assertHasNoFormErrors();
+
+    expect($expense->refresh()->type)->toBe(ExpenseType::DAILY)
+        ->and($expense->charged_per)->toBe(ExpenseUnit::FLIGHT);
+});
+
+test('the unit only shows for a flight expense', function (): void {
+    $this->seed(RolesPermissionsSeeder::class);
+    createAdminUser();
+
+    Livewire::test(ManageExpenses::class)
+        ->mountAction('create')
+        ->fillForm(['type' => ExpenseType::FLIGHT])
+        ->assertFormFieldVisible('charged_per')
+        ->fillForm(['type' => ExpenseType::DAILY])
+        ->assertFormFieldHidden('charged_per');
+});
+
+test('an airport expense can have a rate', function (): void {
+    $this->seed(RolesPermissionsSeeder::class);
+    createAdminUser();
+    $airport = Airport::factory()->create();
+
+    Livewire::test(ExpensesRelationManager::class, ['ownerRecord' => $airport, 'pageClass' => EditAirport::class])
+        ->callAction(TestAction::make('create')->table(), ['name' => 'Terminal fee', 'amount' => '12', 'type' => ExpenseType::FLIGHT, 'charged_per' => ExpenseUnit::PASSENGER])
+        ->assertHasNoFormErrors();
+
+    expect($airport->expenses()->firstOrFail()->charged_per)->toBe(ExpenseUnit::PASSENGER);
+});
+
+test('saving the price editor keeps the unit', function (): void {
+    $this->seed(RolesPermissionsSeeder::class);
+    $this->actingAs(createAdminUser());
+    $pirep = pirepWithRate(ExpenseUnit::TONNE);
+    $i = collect(PirepArchive::findOrFail($pirep->id)->finances['expenses'])->search(fn (array $expense): bool => $expense['memo'] === 'Expense: Rate');
+
+    Livewire::test(ViewPirep::class, ['record' => $pirep->id])
+        ->mountAction('editPrices')
+        ->assertFormFieldExists('expenses.'.$i.'.amount', fn (TextInput $field): bool => $field->getLabel() === 'Expense: Rate (charged per: Tonne of MTOW)')
+        ->set('mountedActions.0.data.expenses.'.$i.'.amount', 10)
+        ->callMountedAction()
+        ->assertHasNoFormErrors();
+
+    $row = rateRow($pirep);
+
+    expect((int) $row['debit'])->toBe(78000)
+        ->and($row['memo'])->toEndWith('78 t × 10.00');
 });

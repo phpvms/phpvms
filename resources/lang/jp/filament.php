@@ -162,6 +162,7 @@ return [
         'block_hour'                => 'サブフリートのブロックアワー費用',
         'pilot_fixed'               => 'パイロットの固定給',
         'pilot_rate'                => 'パイロットの時給',
+        'per_unit'                  => ':expense (課金単位: :unit)',
     ],
     'basic_information'                   => '基本情報',
     'pirep_details'                       => 'PIREP詳細',

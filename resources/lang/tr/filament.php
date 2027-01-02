@@ -162,6 +162,7 @@ return [
         'block_hour'                => 'Alt filo blok saat maliyeti',
         'pilot_fixed'               => 'Sabit pilot ücreti',
         'pilot_rate'                => 'Pilot saatlik ücreti',
+        'per_unit'                  => ':expense (ücret birimi: :unit)',
     ],
     'basic_information'                   => 'Temel Bilgiler',
     'pirep_details'                       => 'PIREP Ayrıntıları',

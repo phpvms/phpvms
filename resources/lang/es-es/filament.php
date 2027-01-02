@@ -162,6 +162,7 @@ return [
         'block_hour'                => 'Coste por hora bloque de la subflota',
         'pilot_fixed'               => 'Pago fijo del piloto',
         'pilot_rate'                => 'Tarifa por hora del piloto',
+        'per_unit'                  => ':expense (se cobra por: :unit)',
     ],
     'basic_information'                   => 'Información básica',
     'pirep_details'                       => 'Detalles del PIREP',

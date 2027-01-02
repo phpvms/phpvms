@@ -162,6 +162,7 @@ return [
         'block_hour'                => 'Blockstundenkosten der Teilflotte',
         'pilot_fixed'               => 'Festes Pilotengehalt',
         'pilot_rate'                => 'Pilotenstundensatz',
+        'per_unit'                  => ':expense (berechnet pro: :unit)',
     ],
     'basic_information'                   => 'Grundlegende Informationen',
     'pirep_details'                       => 'PIREP-Details',

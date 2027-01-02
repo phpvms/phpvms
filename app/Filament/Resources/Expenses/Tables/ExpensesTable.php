@@ -34,6 +34,10 @@ class ExpensesTable
                     ->sortable()
                     ->money(setting('units.currency')),
 
+                TextColumn::make('charged_per')
+                    ->label(__('expenses.charged_per'))
+                    ->badge(),
+
                 TextColumn::make('airline.name')
                     ->label(__('common.airline'))
                     ->sortable()

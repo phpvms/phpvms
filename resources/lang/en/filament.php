@@ -162,6 +162,7 @@ return [
         'block_hour'                => 'Subfleet block hour cost',
         'pilot_fixed'               => 'Fixed pilot pay',
         'pilot_rate'                => 'Pilot hourly rate',
+        'per_unit'                  => ':expense (charged per: :unit)',
     ],
     'basic_information'                   => 'Basic Information',
     'pirep_details'                       => 'PIREP Details',

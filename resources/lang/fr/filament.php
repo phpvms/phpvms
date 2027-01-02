@@ -162,6 +162,7 @@ return [
         'block_hour'                => 'Coût de l’heure bloc de la sous-flotte',
         'pilot_fixed'               => 'Paie fixe du pilote',
         'pilot_rate'                => 'Taux horaire du pilote',
+        'per_unit'                  => ':expense (facturé par: :unit)',
     ],
     'basic_information'                   => 'Informations de base',
     'pirep_details'                       => 'Détails du PIREP',
