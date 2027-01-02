@@ -6,38 +6,37 @@ namespace App\Filament\Resources\Fares\Support;
 
 use App\Models\Fare;
 use App\Models\FareOverridePivot;
-use App\Models\Flight;
 use App\Models\Subfleet;
 use App\Support\FareOverride;
+use Illuminate\Database\Eloquent\Collection;
 
 use function Filament\Support\format_money;
 
 /**
  * What an override replaces and what it results in. A subfleet override starts
- * from the fare. A flight override starts from the value each of the flight's
- * subfleets gives the fare, so there can be several answers.
+ * from the fare. A flight override starts from the value each subfleet the
+ * flight can use gives the fare, so there can be several answers.
  */
 final readonly class FareOverridePreview
 {
     /** @param list<array{label: string, old: float, new: float}> $results one per subfleet; a single unnamed one when no subfleet matters */
     private function __construct(private string $field, private array $results) {}
 
-    public static function make(Fare $fare, Flight|Subfleet $owner, string $field, ?FareOverride $override): self
+    /** @param Collection<int, Subfleet>|null $subfleets what the flight can use, with fares; null for a subfleet override */
+    public static function make(Fare $fare, ?Collection $subfleets, string $field, ?FareOverride $override): self
     {
         $pivot = new FareOverridePivot($override instanceof FareOverride
             ? [$field => $override->value, $field.'_type' => $override->type]
             : []);
 
-        if ($owner instanceof Subfleet) {
+        if (!$subfleets instanceof Collection) {
             $trace = FareTrace::resolve($fare, subfleetPivot: $pivot)[$field];
 
             return new self($field, [['label' => '', 'old' => (float) $trace['base'], 'new' => (float) $trace['value']]]);
         }
 
-        $owner->loadMissing('subfleets.fares');
-
         $results = [];
-        foreach ($owner->subfleets as $subfleet) {
+        foreach ($subfleets as $subfleet) {
             $subfleetFare = $subfleet->fares->firstWhere('id', $fare->id);
 
             // Pricing uses the flight's own fares for a subfleet that has none,

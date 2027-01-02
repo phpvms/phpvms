@@ -129,6 +129,16 @@ it('shows what the flight charges for a subfleet without fares', function (): vo
     expect($this->fares->getAllFares($flight->fresh(), $empty)[0]->price)->toBe(100.0);
 });
 
+it('starts from the subfleets a flight inherits from its bundle', function (): void {
+    $subfleet = Subfleet::factory()->create();
+    $this->fares->setForSubfleet($subfleet, $this->fare, ['price' => '100']);
+    $flight = Flight::factory()->create();
+    $flight->bundle->subfleets()->attach($subfleet);
+    $this->fares->setForFlight($flight, $this->fare, ['price' => '50%']);
+
+    faresOf($flight->fresh())->assertTableColumnStateSet('pivot.price', '$100.00 → $50.00', $this->fare);
+});
+
 it('starts from the fare itself when its only subfleet has no fares', function (): void {
     $flight = Flight::factory()->create();
     $flight->subfleets()->attach(Subfleet::factory()->create());

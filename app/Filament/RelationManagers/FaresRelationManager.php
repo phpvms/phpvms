@@ -27,6 +27,7 @@ use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Pivot;
 use Illuminate\Support\HtmlString;
@@ -35,6 +36,9 @@ use Override;
 class FaresRelationManager extends RelationManager
 {
     protected static string $relationship = 'fares';
+
+    /** @var Collection<int, Subfleet>|null loaded once per request */
+    private ?Collection $flightSubfleets = null;
 
     #[Override]
     public function form(Schema $schema): Schema
@@ -110,7 +114,7 @@ class FaresRelationManager extends RelationManager
             ->label($label)
             ->state(function (Fare $record) use ($field): string {
                 $override = FareOverride::fromPivot($record->pivot, $field);
-                $preview = FareOverridePreview::make($record, $this->owner(), $field, $override);
+                $preview = FareOverridePreview::make($record, $this->subfleets(), $field, $override);
 
                 return $override instanceof FareOverride ? $preview->change() : $preview->inherited();
             })
@@ -229,7 +233,7 @@ class FaresRelationManager extends RelationManager
         $isNumber = is_numeric($value) && $value >= 0 && $value <= FareOverride::MAX;
         $override = $isNumber && $type instanceof FareOverrideType ? new FareOverride((float) $value, $type) : null;
 
-        $lines = FareOverridePreview::make($fare, $this->owner(), $field, $override)->lines($override instanceof FareOverride);
+        $lines = FareOverridePreview::make($fare, $this->subfleets(), $field, $override)->lines($override instanceof FareOverride);
 
         $intro = match ($override?->type) {
             null                      => __('common.inherited'),
@@ -244,11 +248,18 @@ class FaresRelationManager extends RelationManager
         return new HtmlString(implode('<br>', array_map(e(...), $intro === null ? $lines : [$intro.':', ...$lines])));
     }
 
-    private function owner(): Flight|Subfleet
+    /**
+     * The subfleets the flight can use, its own or inherited from its bundle or
+     * airline, as pricing resolves them. Null on a subfleet.
+     *
+     * @return Collection<int, Subfleet>|null
+     */
+    private function subfleets(): ?Collection
     {
-        /** @var Flight|Subfleet $owner */
         $owner = $this->getOwnerRecord();
 
-        return $owner;
+        return $owner instanceof Flight
+            ? $this->flightSubfleets ??= $owner->configuredSubfleets(['fares'])
+            : null;
     }
 }
