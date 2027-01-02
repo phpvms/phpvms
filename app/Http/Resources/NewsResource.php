@@ -21,6 +21,8 @@ class NewsResource extends Resource
     public function toArray(Request $request): array
     {
         $res = parent::toArray($request);
+        // API clients show the body as a web page
+        $res['body'] = str($this->body)->sanitizeHtml()->toString();
         $res['user'] = [
             'id'   => $this->user->id,
             'name' => $this->user->name_private,
