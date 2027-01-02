@@ -29,7 +29,7 @@ it('maps every known tag to its category', function (string $tag, FinanceCategor
     ['ground_handling', FinanceCategory::GroundHandling], ['airport', FinanceCategory::AirportFees],
     ['subfleet', FinanceCategory::Fleet], ['aircraft', FinanceCategory::Fleet],
     ['expense', FinanceCategory::Expenses], ['expenses_daily', FinanceCategory::Expenses],
-    ['expenses_monthly', FinanceCategory::Expenses], ['something_else', FinanceCategory::Other],
+    ['expenses_monthly', FinanceCategory::Expenses], ['purchase', FinanceCategory::PilotPurchases], ['something_else', FinanceCategory::Other],
 ]);
 
 it('matches a tag anywhere in a comma-joined list', function (): void {

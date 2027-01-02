@@ -933,6 +933,7 @@ return [
             'ancillary'       => '付帯販売',
             'fuel'            => '燃料',
             'pilot_pay'       => 'パイロット報酬',
+            'pilot_purchases' => 'パイロットの購入',
             'ground_handling' => '地上ハンドリング',
             'airport_fees'    => '空港使用料',
             'fleet'           => '機材費',

@@ -933,6 +933,7 @@ return [
             'ancillary'       => 'Ventas complementarias',
             'fuel'            => 'Combustible',
             'pilot_pay'       => 'Sueldo de pilotos',
+            'pilot_purchases' => 'Compras de pilotos',
             'ground_handling' => 'Asistencia en tierra',
             'airport_fees'    => 'Tasas aeroportuarias',
             'fleet'           => 'Costes de flota',

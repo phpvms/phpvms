@@ -933,6 +933,7 @@ return [
             'ancillary'       => 'Ek hizmet satışları',
             'fuel'            => 'Yakıt',
             'pilot_pay'       => 'Pilot ödemesi',
+            'pilot_purchases' => 'Pilot alımları',
             'ground_handling' => 'Yer hizmetleri',
             'airport_fees'    => 'Havalimanı harçları',
             'fleet'           => 'Filo maliyetleri',

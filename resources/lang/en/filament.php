@@ -933,6 +933,7 @@ return [
             'ancillary'       => 'Ancillary sales',
             'fuel'            => 'Fuel',
             'pilot_pay'       => 'Pilot pay',
+            'pilot_purchases' => 'Pilot purchases',
             'ground_handling' => 'Ground handling',
             'airport_fees'    => 'Airport fees',
             'fleet'           => 'Fleet costs',
