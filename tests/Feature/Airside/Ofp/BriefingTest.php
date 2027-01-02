@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 require_once __DIR__.'/Support.php';
 
+use App\Cron\Hourly\RemoveExpiredLiveFlights;
+use App\Enums\PirepState;
+use App\Events\CronHourly;
 use App\Features\AircraftHolds\Exceptions\AircraftAlreadyHeld;
 use App\Features\Hooks\Facades\Hooks;
 use App\Features\Hooks\Fill;
@@ -13,6 +16,7 @@ use App\Models\Aircraft;
 use App\Models\Pirep;
 use App\Models\SimBrief;
 use App\Models\User;
+use App\Services\PirepService;
 use App\Services\SimBriefService;
 use Illuminate\Support\Facades\View;
 use Livewire\Livewire;
@@ -161,4 +165,28 @@ it('reloads the briefing once the edited OFP is ready', function (): void {
         ->call('syncEdited')
         ->assertReturned(true)
         ->assertRedirect(route('frontend.ofp.briefing', $this->briefing->id));
+});
+
+it('lets the pilot plan again after cancelling the PIREP', function (): void {
+    $pirep = Pirep::factory()->create(['user_id' => $this->fixture['user']->id, 'state' => PirepState::IN_PROGRESS]);
+    $this->briefing->update(['pirep_id' => $pirep->id]);
+
+    app(PirepService::class)->cancel($pirep);
+
+    Livewire::actingAs($this->fixture['user'])
+        ->test(BriefingActions::class, ['briefingId' => (string) $this->briefing->id])
+        ->call('regenerate')
+        ->assertRedirect();
+
+    expect(SimBrief::find($this->briefing->id))->toBeNull();
+});
+
+it('releases the plan of a live flight that expires', function (): void {
+    updateSetting('pireps.tombstone_time', 1);
+    $pirep = Pirep::factory()->create(['user_id' => $this->fixture['user']->id, 'state' => PirepState::IN_PROGRESS, 'updated_at' => now()->subHours(2)]);
+    $this->briefing->update(['pirep_id' => $pirep->id]);
+
+    app(RemoveExpiredLiveFlights::class)->handle(new CronHourly());
+
+    expect($this->briefing->refresh()->pirep_id)->toBeNull();
 });
