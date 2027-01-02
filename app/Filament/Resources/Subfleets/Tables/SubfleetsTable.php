@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Subfleets\Tables;
 
+use App\Filament\Actions\FleetDeleteWarning;
 use App\Filament\Actions\FleetGroupActions;
 use App\Models\Airport;
 use App\Models\File;
@@ -74,8 +75,8 @@ class SubfleetsTable
             ->recordActions([
                 ActionGroup::make([
                     EditAction::make(),
-                    DeleteAction::make(),
-                    ForceDeleteAction::make()->before(function (Subfleet $record): void {
+                    DeleteAction::make()->schema(FleetDeleteWarning::forRecord(...)),
+                    ForceDeleteAction::make()->schema(FleetDeleteWarning::forRecord(...))->before(function (Subfleet $record): void {
                         $record->files()->each(function (File $file): void {
                             app(FileService::class)->removeFile($file);
                         });
@@ -87,8 +88,8 @@ class SubfleetsTable
                 BulkActionGroup::make([
                     FleetGroupActions::add(),
                     FleetGroupActions::remove(),
-                    DeleteBulkAction::make(),
-                    ForceDeleteBulkAction::make()->before(function (Collection $records): void {
+                    DeleteBulkAction::make()->schema(FleetDeleteWarning::forRecords(...)),
+                    ForceDeleteBulkAction::make()->schema(FleetDeleteWarning::forRecords(...))->before(function (Collection $records): void {
                         /** @var Collection<int, Subfleet> $records */
                         $records->each(fn (Subfleet $record) => $record->files()->each(function (File $file): void {
                             app(FileService::class)->removeFile($file);

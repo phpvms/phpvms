@@ -76,12 +76,13 @@ final class FlightsAccepting
     /**
      * The entries that name one of these, themselves or through a group. Soft
      * deletes keep dead ones out, and an aircraft also needs a live subfleet.
+     * They belong to flights, bundles and groups alike.
      *
      * @param  Builder<Subfleet>        $subfleets
      * @param  Builder<Aircraft>        $aircraft
      * @return Builder<FleetAssignment>
      */
-    private function entries(Builder $subfleets, Builder $aircraft): Builder
+    public function entries(Builder $subfleets, Builder $aircraft): Builder
     {
         $naming = fn (Builder $entries): Builder => $entries
             ->whereIn('fleet_assignments.subfleet_id', $this->ids($subfleets))
