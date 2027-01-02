@@ -3,12 +3,14 @@
 namespace App\Filament\Resources\Expenses\Schemas;
 
 use App\Enums\ExpenseType;
+use App\Enums\ExpenseUnit;
 use App\Enums\FlightType;
 use Filafly\Icons\Phosphor\Enums\Phosphor;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Grid;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 
 class ExpenseForm
@@ -30,6 +32,7 @@ class ExpenseForm
                         ->searchable()
                         ->native(false)
                         ->required()
+                        ->live()
                         ->label(__('common.type')),
 
                     Select::make('flight_type')
@@ -57,6 +60,8 @@ class ExpenseForm
                         ->required()
                         ->label(__('common.amount')),
 
+                    self::chargedPerSelect(),
+
                     Toggle::make('multiplier')
                         ->label(__('common.multiplier'))
                         ->columnSpanFull()
@@ -80,5 +85,28 @@ class ExpenseForm
                     ->columnSpanFull()
                     ->columns(2),
             ]);
+    }
+
+    /**
+     * Only a per-flight expense has a unit. Any other type is saved as flat,
+     * so a rate doesn't stay behind when the type changes.
+     */
+    public static function chargedPerSelect(): Select
+    {
+        $isFlight = function (Get $get): bool {
+            $type = $get('type');
+
+            return ($type instanceof ExpenseType ? $type : ExpenseType::tryFrom((string) $type)) === ExpenseType::FLIGHT;
+        };
+
+        return Select::make('charged_per')
+            ->label(__('expenses.charged_per'))
+            ->options(ExpenseUnit::class)
+            ->default(ExpenseUnit::FLIGHT)
+            ->native(false)
+            ->required()
+            ->visible($isFlight)
+            ->dehydratedWhenHidden()
+            ->dehydrateStateUsing(fn (Get $get, mixed $state): mixed => $isFlight($get) ? $state : ExpenseUnit::FLIGHT);
     }
 }

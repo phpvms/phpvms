@@ -20,6 +20,7 @@ use App\Models\Pirep;
  *      'name':         '',
  *      'amount':       [DECIMAL],
  *      'type':         int from ExpenseType enum class
+ *      'charged_per':  ExpenseUnit, # < optional field, a flat amount without it
  *   ]),
  * ]
  *

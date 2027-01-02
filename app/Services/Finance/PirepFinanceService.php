@@ -6,6 +6,8 @@ namespace App\Services\Finance;
 
 use App\Contracts\Service;
 use App\Enums\ExpenseType;
+use App\Enums\ExpenseUnit;
+use App\Enums\FareType;
 use App\Enums\FuelType;
 use App\Enums\PirepPhase;
 use App\Enums\PirepSource;
@@ -98,9 +100,9 @@ class PirepFinanceService extends Service
                 ...$fareCosts,
                 ...$saleCosts,
                 ...$this->getSubfleetLines($pirep, $prices),
-                ...$this->getStoredExpenseLines($prices['expenses']),
-                ...$this->getStoredExpenseLines($prices['airport_expenses']),
-                ...$this->getExpenseEventLines($pirep),
+                ...$this->getStoredExpenseLines($pirep, $prices['expenses'], $prices['mtow'] ?? null),
+                ...$this->getStoredExpenseLines($pirep, $prices['airport_expenses'], $prices['mtow'] ?? null),
+                ...$this->getExpenseEventLines($pirep, $prices),
                 ...$this->getGroundHandlingLines($pirep, $prices),
                 $this->getPilotPayLine($pirep, $prices),
             ];
@@ -140,6 +142,7 @@ class PirepFinanceService extends Service
             'subfleet_type'             => $sf->type,
             'pilot_fixed'               => $fixed,
             'pilot_rate'                => $fixed === null ? $this->getPilotPayRateForPirep($pirep) : null,
+            'mtow'                      => $this->getMtow($pirep),
             'expenses'                  => $this->getExpensePrices($pirep),
             'airport_expenses'          => $this->getAirportExpensePrices($pirep),
         ];
@@ -464,23 +467,75 @@ class PirepFinanceService extends Service
      */
     public function payExpensesForPirep(Pirep $pirep): void
     {
-        $this->postLines($pirep, $this->getStoredExpenseLines($this->readPrices($pirep)['expenses']));
+        $prices = $this->readPrices($pirep);
+
+        $this->postLines($pirep, $this->getStoredExpenseLines($pirep, $prices['expenses'], $prices['mtow'] ?? null));
     }
 
     /**
      * @param  list<array<string, mixed>> $expenses
      * @return list<PirepFinanceLine>
      */
-    private function getStoredExpenseLines(array $expenses): array
+    private function getStoredExpenseLines(Pirep $pirep, array $expenses, ?float $mtow): array
     {
-        return array_map(fn (array $expense): PirepFinanceLine => new PirepFinanceLine(
+        $lines = array_map(fn (array $expense): ?PirepFinanceLine => $this->getExpenseLine($pirep, $expense, $mtow), $expenses);
+
+        return array_values(array_filter($lines));
+    }
+
+    /**
+     * The line for one expense, or null when its unit has nothing to charge.
+     * The quantity is read now, so a corrected PIREP is charged at the stored rate.
+     *
+     * @param array<string, mixed> $expense
+     */
+    private function getExpenseLine(Pirep $pirep, array $expense, ?float $mtow): ?PirepFinanceLine
+    {
+        // Prices stored before rates existed have no unit
+        $unit = ExpenseUnit::tryFrom($expense['charged_per'] ?? '') ?? ExpenseUnit::FLIGHT;
+        $amount = $expense['amount'];
+        $memo = $expense['memo'];
+
+        if ($unit !== ExpenseUnit::FLIGHT) {
+            [$quantity, $suffix] = match ($unit) {
+                ExpenseUnit::TONNE     => [$mtow ?? $this->getMtow($pirep), 't'],
+                ExpenseUnit::PASSENGER => [$this->getFaresForPirep($pirep)->where('type', FareType::PASSENGER)->sum('count'), 'pax'],
+                ExpenseUnit::MINUTE    => [$pirep->flight_time, 'min'],
+            };
+
+            // Whole kilograms, so the sum in the memo is the sum that is charged
+            $quantity = round($quantity ?? 0, 3);
+
+            if ($quantity <= 0) {
+                Log::info('Finance: PIREP: '.$pirep->id.', nothing to charge per '.$unit->value.' for "'.$memo.'", skipping');
+
+                return null;
+            }
+
+            // A multiplied rate can have more than two decimals
+            $rate = preg_replace('/(\.\d{2}\d*?)0+$/', '$1', number_format($amount, 4, '.', ''));
+            $memo .= sprintf(': %s %s × %s', $quantity, $suffix, $rate);
+            $amount *= $quantity;
+        }
+
+        return new PirepFinanceLine(
             $expense['key'],
-            Money::createFromAmount($expense['amount']),
-            $expense['memo'],
+            Money::createFromAmount($amount),
+            $memo,
             $expense['group'],
             $expense['tag'],
             $expense['charge_to_user']
-        ), $expenses);
+        );
+    }
+
+    /**
+     * The aircraft's maximum takeoff weight in metric tonnes, null when it isn't set
+     */
+    private function getMtow(Pirep $pirep): ?float
+    {
+        $kilograms = $pirep->aircraft?->mtow?->toUnit('kg');
+
+        return $kilograms > 0 ? $kilograms / 1000 : null;
     }
 
     /**
@@ -555,11 +610,12 @@ class PirepFinanceService extends Service
             }
 
             $lines[] = [
-                'key'    => 'expense.'.$expense->id,
-                'amount' => $expense->amount,
-                'memo'   => $memo,
-                'group'  => $transaction_group,
-                'tag'    => strtolower($klass),
+                'key'         => 'expense.'.$expense->id,
+                'amount'      => $expense->amount,
+                'charged_per' => ($expense->charged_per ?? ExpenseUnit::FLIGHT)->value,
+                'memo'        => $memo,
+                'group'       => $transaction_group,
+                'tag'         => strtolower($klass),
                 // Only applicable to flight expenses
                 'charge_to_user' => (bool) $expense->charge_to_user,
             ];
@@ -570,7 +626,9 @@ class PirepFinanceService extends Service
 
     public function payAirportExpensesForPirep(Pirep $pirep): void
     {
-        $this->postLines($pirep, $this->getStoredExpenseLines($this->readPrices($pirep)['airport_expenses']));
+        $prices = $this->readPrices($pirep);
+
+        $this->postLines($pirep, $this->getStoredExpenseLines($pirep, $prices['airport_expenses'], $prices['mtow'] ?? null));
     }
 
     /**
@@ -601,6 +659,7 @@ class PirepFinanceService extends Service
             $lines[] = [
                 'key'            => 'airport.'.$expense->id,
                 'amount'         => $expense->amount,
+                'charged_per'    => ($expense->charged_per ?? ExpenseUnit::FLIGHT)->value,
                 'memo'           => $memo,
                 'group'          => $transaction_group,
                 'tag'            => 'airport',
@@ -613,18 +672,19 @@ class PirepFinanceService extends Service
 
     public function payExpensesEventsForPirep(Pirep $pirep): void
     {
-        $this->postLines($pirep, $this->getExpenseEventLines($pirep));
+        $this->postLines($pirep, $this->getExpenseEventLines($pirep, $this->readPrices($pirep)));
     }
 
     /**
      * Collect all of the expenses from the listeners
      *
+     * @param  array<string, mixed>   $prices
      * @return list<PirepFinanceLine>
      *
      * @throws UnexpectedValueException
      * @throws InvalidArgumentException
      */
-    private function getExpenseEventLines(Pirep $pirep): array
+    private function getExpenseEventLines(Pirep $pirep, array $prices): array
     {
         $lines = [];
 
@@ -658,21 +718,20 @@ class PirepFinanceService extends Service
                     continue;
                 }
 
-                $debit = Money::createFromAmount($expense->amount);
-
-                $lines[] = new PirepFinanceLine(
-                    'event_expense.'.$expense->name,
-                    $debit,
-                    'Expense: '.$expense->name,
-                    $expense->transaction_group ?? 'Expenses',
-                    'expense',
+                $lines[] = $this->getExpenseLine($pirep, [
+                    'key'         => 'event_expense.'.$expense->name,
+                    'amount'      => $expense->amount,
+                    'charged_per' => $expense->charged_per?->value,
+                    'memo'        => 'Expense: '.$expense->name,
+                    'group'       => $expense->transaction_group ?? 'Expenses',
+                    'tag'         => 'expense',
                     // A listener-supplied Expense can bill the pilot too
-                    (bool) $expense->charge_to_user
-                );
+                    'charge_to_user' => (bool) $expense->charge_to_user,
+                ], $prices['mtow'] ?? null);
             }
         }
 
-        return $lines;
+        return array_values(array_filter($lines));
     }
 
     public function payGroundHandlingForPirep(Pirep $pirep): void

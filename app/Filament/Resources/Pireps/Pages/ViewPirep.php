@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Pireps\Pages;
 
+use App\Enums\ExpenseUnit;
 use App\Enums\PirepState;
 use App\Features\AdminTabs\AdminTabs;
 use App\Filament\Actions\Drawer;
@@ -331,9 +332,18 @@ class ViewPirep extends ViewRecord
             }
         }
 
+        // Per-tonne expenses are charged on it. Blank means the aircraft's current one.
+        if (array_key_exists('mtow', $prices)) {
+            $fields[] = $field('mtow', __('aircraft.weights.mtow'))->required(false)->minValue(0)->suffix('t');
+        }
+
         foreach (['expenses', 'airport_expenses'] as $list) {
             foreach ($prices[$list] ?? [] as $i => $expense) {
-                $fields[] = $field($list.'.'.$i.'.amount', $expense['memo']);
+                $unit = ExpenseUnit::tryFrom($expense['charged_per'] ?? '') ?? ExpenseUnit::FLIGHT;
+
+                $fields[] = $field($list.'.'.$i.'.amount', $unit === ExpenseUnit::FLIGHT
+                    ? $expense['memo']
+                    : __('filament.finance_prices.per_unit', ['expense' => $expense['memo'], 'unit' => $unit->getLabel()]));
             }
         }
 

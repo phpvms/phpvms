@@ -29,6 +29,7 @@ class ExpenseExporter extends Exporter
             ExportColumn::make('name'),
             ExportColumn::make('amount'),
             ExportColumn::make('type'),
+            ExportColumn::make('charged_per'),
             ExportColumn::make('flight_type')
                 ->state(fn (Expense $record): ?string => $record->flight_type?->pluck('value')->implode(',')),
             // As 0/1: a false from the database would be written blank, which the import refuses.

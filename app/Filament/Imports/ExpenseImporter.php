@@ -3,6 +3,7 @@
 namespace App\Filament\Imports;
 
 use App\Enums\ExpenseType;
+use App\Enums\ExpenseUnit;
 use App\Enums\FlightType;
 use App\Models\Aircraft;
 use App\Models\Airline;
@@ -36,6 +37,9 @@ class ExpenseImporter extends Importer
             ImportColumn::make('type')
                 ->requiredMapping()
                 ->rules(['required', Rule::enum(ExpenseType::class)]),
+            ImportColumn::make('charged_per')
+                ->rules(['nullable', Rule::enum(ExpenseUnit::class)])
+                ->fillRecordUsing(fn (Expense $record, ?string $state): ExpenseUnit => $record->charged_per = ExpenseUnit::tryFrom((string) $state) ?? ExpenseUnit::FLIGHT),
             ImportColumn::make('flight_type')
                 ->fillRecordUsing(function (Expense $record, ?string $state): void {
                     $types = array_values(array_filter(array_map(trim(...), explode(',', (string) $state)), filled(...)));
@@ -113,6 +117,19 @@ class ExpenseImporter extends Importer
         }
 
         $this->data['ref_model_id'] = $obj->id;
+    }
+
+    /**
+     * Checked on the record, because a file without the unit can still change the type
+     */
+    protected function beforeSave(): void
+    {
+        /** @var Expense $expense */
+        $expense = $this->record;
+
+        if ($expense->type !== ExpenseType::FLIGHT && ($expense->charged_per ?? ExpenseUnit::FLIGHT) !== ExpenseUnit::FLIGHT) {
+            throw new RowImportFailedException(__('filament.import_errors.rate_needs_flight'));
+        }
     }
 
     #[Override]

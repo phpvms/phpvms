@@ -3,7 +3,10 @@
 namespace App\Filament\RelationManagers;
 
 use App\Enums\ExpenseType;
+use App\Enums\ExpenseUnit;
+use App\Filament\Resources\Expenses\Schemas\ExpenseForm;
 use App\Models\Aircraft;
+use App\Models\Expense;
 use App\Models\Subfleet;
 use Filafly\Icons\Phosphor\Enums\Phosphor;
 use Filament\Actions\ActionGroup;
@@ -44,9 +47,12 @@ class ExpensesRelationManager extends RelationManager
                     ->label(__('common.amount'))
                     ->required(),
 
+                ExpenseForm::chargedPerSelect(),
+
                 Select::make('type')
                     ->label(__('common.type'))
                     ->options(ExpenseType::class)
+                    ->live()
                     ->required(),
             ]);
     }
@@ -62,6 +68,11 @@ class ExpensesRelationManager extends RelationManager
                 TextColumn::make('amount')
                     ->label(__('common.amount'))
                     ->money(setting('units.currency')),
+
+                TextColumn::make('charged_per')
+                    ->label(__('expenses.charged_per'))
+                    ->state(fn (Expense $record): ?ExpenseUnit => $record->type === ExpenseType::FLIGHT ? $record->charged_per : null)
+                    ->badge(),
 
                 TextColumn::make('type')
                     ->label(__('common.type'))
