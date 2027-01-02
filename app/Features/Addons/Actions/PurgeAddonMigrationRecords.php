@@ -19,9 +19,9 @@ final readonly class PurgeAddonMigrationRecords
      */
     public function handle(Addon $addon, ?string $addonPath = null): void
     {
-        $path = AddonRoots::migrations($addonPath ?? $addon->getPath());
+        $names = $this->migrationNames($addon, $addonPath);
 
-        if (!is_dir($path)) {
+        if ($names === []) {
             return;
         }
 
@@ -29,11 +29,30 @@ final readonly class PurgeAddonMigrationRecords
         $migrator = app('migrator');
         $migrator->setConnection(config('database.default'));
 
-        $names = array_keys($migrator->getMigrationFiles([$path]));
         $repository = $migrator->getRepository();
 
         foreach ($names as $name) {
             $repository->delete((object) ['migration' => $name]);
         }
+    }
+
+    /**
+     * The names of the addon's migrations, as the migrations table stores them.
+     *
+     * @param  string|null  $addonPath where the files are, when moved from `$addon->getPath()`
+     * @return list<string>
+     */
+    public function migrationNames(Addon $addon, ?string $addonPath = null): array
+    {
+        $path = AddonRoots::migrations($addonPath ?? $addon->getPath());
+
+        if (!is_dir($path)) {
+            return [];
+        }
+
+        /** @var Migrator $migrator */
+        $migrator = app('migrator');
+
+        return array_keys($migrator->getMigrationFiles([$path]));
     }
 }

@@ -11,6 +11,7 @@ use App\Filament\Forms\Components\AirportSelect;
 use App\Filament\Resources\Subfleets\Schemas\SubfleetForm;
 use App\Models\Aircraft;
 use App\Models\SimBriefAircraft;
+use App\Models\Subfleet;
 use App\Support\ICAO;
 use App\Support\Units\Mass;
 use Closure;
@@ -26,6 +27,10 @@ use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Relations\Relation;
+use Illuminate\Database\Eloquent\SoftDeletingScope;
+use Illuminate\Database\Query\Builder as QueryBuilder;
+use Illuminate\Validation\Rules\Unique;
 
 class AircraftForm
 {
@@ -79,9 +84,18 @@ class AircraftForm
                             ->validationAttribute('FIN')
                             ->string()
                             ->rule('max:5')
-                            ->unique()
-                            ->validationMessages(['unique' => self::deletedAircraftMessage('fin')])
-                            ->suffixAction(self::generateAction('fin', fn (): string => app(GenerateFin::class)->handle())),
+                            // Two airlines may use the same FIN.
+                            ->unique(modifyRuleUsing: fn (Unique $rule, ?Aircraft $record, object $livewire): Unique => $rule->where(
+                                fn (QueryBuilder $query): QueryBuilder => $query->whereIn(
+                                    'subfleet_id',
+                                    Subfleet::withTrashed()->where('airline_id', self::subfleetOf($record, $livewire)?->airline_id)->select('id'),
+                                ),
+                            ))
+                            ->validationMessages(['unique' => self::deletedAircraftMessage('fin', withinAirline: true)])
+                            ->suffixAction(self::generateAction(
+                                'fin',
+                                fn (?Aircraft $record, object $livewire): string => app(GenerateFin::class)->handle(self::subfleetOf($record, $livewire)?->airline_id),
+                            )),
 
                         TextInput::make('hex_code')
                             ->label(__('aircraft.hex_code'))
@@ -198,21 +212,27 @@ class AircraftForm
     /** The country of the airline that owns the aircraft. */
     private static function countryOf(?Aircraft $record, object $livewire): ?string
     {
-        // A new aircraft has no record yet; its subfleet is the page's parent, or the list's owner.
-        $subfleet = $record->subfleet
-            ?? ($livewire instanceof RelationManager ? $livewire->getOwnerRecord() : $livewire->getParentRecord());
+        return self::subfleetOf($record, $livewire)?->airline?->country;
+    }
 
-        return $subfleet?->airline?->country;
+    /** A new aircraft has no record yet; its subfleet is the page's parent, or the list's owner. */
+    private static function subfleetOf(?Aircraft $record, object $livewire): ?Subfleet
+    {
+        return $record->subfleet
+            ?? ($livewire instanceof RelationManager ? $livewire->getOwnerRecord() : $livewire->getParentRecord());
     }
 
     /**
-     * The unique indexes also count deleted aircraft, which the list hides.
+     * The unique rules also count deleted aircraft, which the list hides.
      * Null keeps Filament's own "already taken" message.
      */
-    private static function deletedAircraftMessage(string $column): Closure
+    private static function deletedAircraftMessage(string $column, bool $withinAirline = false): Closure
     {
-        return function (mixed $state) use ($column): ?string {
-            $aircraft = Aircraft::onlyTrashed()->with('subfleet')->firstWhere($column, $state);
+        return function (mixed $state, ?Aircraft $record, object $livewire) use ($column, $withinAirline): ?string {
+            $aircraft = Aircraft::onlyTrashed()
+                ->when($withinAirline, fn (Builder $query): Builder => $query->inFleetOf(self::subfleetOf($record, $livewire)?->airline_id))
+                ->with(['subfleet' => fn (Relation $query): Relation => $query->withoutGlobalScope(SoftDeletingScope::class)])
+                ->firstWhere($column, $state);
 
             return $aircraft === null ? null : __('aircraft.taken_by_deleted', [
                 'aircraft' => $aircraft->name,

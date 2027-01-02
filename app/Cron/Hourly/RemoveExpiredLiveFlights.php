@@ -8,6 +8,7 @@ use App\Enums\PirepState;
 use App\Events\CronHourly;
 use App\Events\PirepCancelled;
 use App\Models\Pirep;
+use App\Services\PirepService;
 use Carbon\Carbon;
 use Exception;
 use Illuminate\Support\Facades\Log;
@@ -36,6 +37,7 @@ class RemoveExpiredLiveFlights extends Listener
             ->get();
 
         foreach ($pireps as $pirep) {
+            app(PirepService::class)->releaseSimBrief($pirep);
             event(new PirepCancelled($pirep));
             Log::info('Cron: Deleting Expired Live PIREP id='.$pirep->id.', state='.$pirep->state->getLabel());
             $pirep->delete();

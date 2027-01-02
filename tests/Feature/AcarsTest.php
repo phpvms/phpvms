@@ -1118,3 +1118,16 @@ it('upserts a log on a client-supplied id rather than duplicating it', function 
         ->and($events->first()->client_event_id)->toEqual('client-1')
         ->and($events->first()->id)->not->toEqual('client-1');
 });
+
+it('takes the phase of a position from the status 2.x sends', function (): void {
+    $pirep = createPirep();
+    $pirep->save();
+    apiAs($pirep->user);
+
+    $this->post('/api/pireps/'.$pirep->id.'/acars/position', ['positions' => [
+        ['lat' => 1, 'lon' => 1, 'status' => 'TXI'],
+        ['lat' => 2, 'lon' => 2, 'status' => 'TXI', 'phase' => 'ENR'],
+    ]])->assertOk();
+
+    expect(Acars::where('pirep_id', $pirep->id)->orderBy('lat')->pluck('phase')->all())->toBe(['TXI', 'ENR']);
+});

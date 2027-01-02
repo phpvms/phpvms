@@ -24,7 +24,9 @@ return [
     'hold_released' => 'Blocage levé',
     // Shown when a unique value belongs to a soft-deleted aircraft
     'taken_by_deleted' => 'Déjà utilisé par l’avion supprimé ":aircraft". Pour le restaurer ou le supprimer définitivement, ouvrez la sous-flotte ":subfleet" et activez le filtre "Enregistrements supprimés".',
-    'hold_label'       => [
+    // Shown when a subfleet moves to an airline that has one of its FINs
+    'fins_taken' => 'Cette compagnie a déjà des avions avec ces FIN : :fins',
+    'hold_label' => [
         'bid'   => 'Réservation : :flight (:pilot)',
         'ofp'   => 'Plan de vol : :flight (:pilot)',
         'pirep' => 'PIREP : :flight (:pilot)',

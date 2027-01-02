@@ -188,6 +188,23 @@ class Subfleet extends Model
         return $this->hasMany(Aircraft::class, 'subfleet_id');
     }
 
+    /**
+     * The FINs of this subfleet that the airline already has in another one.
+     *
+     * @return \Illuminate\Support\Collection<int, string>
+     */
+    public function finsTakenIn(?int $airlineId): \Illuminate\Support\Collection
+    {
+        $fins = Aircraft::withTrashed()->where('subfleet_id', $this->id)->where('fin', '!=', '')->select('fin');
+
+        return Aircraft::query()
+            ->inFleetOf($airlineId)
+            ->where('subfleet_id', '!=', $this->id)
+            ->whereIn('fin', $fins)
+            ->orderBy('fin')
+            ->pluck('fin');
+    }
+
     public function airline(): BelongsTo
     {
         return $this->belongsTo(Airline::class, 'airline_id');

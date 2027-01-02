@@ -12,6 +12,7 @@ use App\Models\Rank;
 use App\Models\SimBrief;
 use App\Models\Subfleet;
 use App\Models\User;
+use App\Services\PirepService;
 use App\Services\SimBriefService;
 use App\Support\Dto\SimBriefOfp\SimBriefOfpTlr;
 use App\Support\Utils;
@@ -508,4 +509,17 @@ test('check_ofp refuses a request without the static id instead of failing', fun
         ]))
         ->assertUnprocessable()
         ->assertJsonValidationErrors('static_id');
+});
+
+test("planned distance ignores another pilot's plan", function (): void {
+    $other = createUserData();
+    $plan = loadSimBrief($other['user'], $other['aircraft']->first());
+    $flight = Flight::findOrFail($plan->flight_id);
+
+    $pirep = app(PirepService::class)->create(Pirep::factory()->make([
+        'user_id'   => User::factory(),
+        'flight_id' => $flight->id,
+    ]));
+
+    expect($pirep->planned_distance->internal())->toEqual($flight->distance->internal());
 });

@@ -7,6 +7,7 @@ use App\Enums\FuelType;
 use App\Filament\Forms\Components\AirportSelect;
 use App\Models\SimBriefAirframe;
 use App\Models\Subfleet;
+use Closure;
 use Filament\Forms\Components\Field;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
@@ -203,6 +204,13 @@ class SubfleetForm
                 ->preload()
                 ->searchable()
                 ->required()
+                ->rule(fn (?Subfleet $record): Closure => function (string $attribute, mixed $value, Closure $fail) use ($record): void {
+                    $fins = $record?->finsTakenIn((int) $value);
+
+                    if ($fins?->isNotEmpty()) {
+                        $fail(__('aircraft.fins_taken', ['fins' => $fins->implode(', ')]));
+                    }
+                })
                 ->native(false),
 
             TextInput::make('name')
