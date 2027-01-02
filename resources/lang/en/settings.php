@@ -238,6 +238,10 @@ return [
             'label'       => 'Restrict Aircraft by Type Ratings',
             'description' => 'Aircraft restricted to user type ratings',
         ],
+        'restrict_aircraft_to_flight' => [
+            'label'       => "Restrict Aircraft to the Flight's List",
+            'description' => 'Only accept PIREPs flown with an aircraft the flight allows',
+        ],
         'only_aircraft_at_dpt_airport' => [
             'label'       => 'Restrict Aircraft At Departure',
             'description' => 'Only allow aircraft that are at the departure airport',

@@ -24,6 +24,7 @@ use App\Exceptions\AircraftInvalid;
 use App\Exceptions\AircraftNotActive;
 use App\Exceptions\AircraftNotAtAirport;
 use App\Exceptions\AircraftNotAvailable;
+use App\Exceptions\AircraftNotOnFlight;
 use App\Exceptions\AircraftPermissionDenied;
 use App\Exceptions\AirportNotFound;
 use App\Exceptions\PirepCancelNotAllowed;
@@ -32,6 +33,7 @@ use App\Exceptions\UserNotAtAirport;
 use App\Features\AircraftHolds\Actions\HoldAircraft;
 use App\Features\AircraftHolds\Actions\TransferAircraftHold;
 use App\Features\AircraftHolds\Exceptions\AircraftAlreadyHeld;
+use App\Features\Fleet\Queries\FleetResolver;
 use App\Features\Pireps\Actions\ClearPirepReviewFlag;
 use App\Models\Acars;
 use App\Models\Aircraft;
@@ -68,6 +70,7 @@ class PirepService extends Service
     public function __construct(
         private readonly AirportService $airportSvc,
         private readonly FareService $fareSvc,
+        private readonly FleetResolver $fleetResolver,
         private readonly GeoService $geoSvc,
         private readonly PirepArchiveService $pirepArchiveSvc,
         private readonly PirepFinanceService $pirepFinanceSvc,
@@ -175,6 +178,11 @@ class PirepService extends Service
             throw new AircraftNotActive($aircraft);
         }
 
+        // See if the flight accepts this aircraft
+        if (!$this->mayFlyAircraftOn($pirep->flight_id, $user, $aircraft)) {
+            throw new AircraftNotOnFlight($user, $aircraft);
+        }
+
         // See if this aircraft is available for flight
         /** @var ?Aircraft $aircraft */
         $aircraft = Aircraft::where('id', $pirep->aircraft_id)->where('state', AircraftState::PARKED)->first();
@@ -244,6 +252,59 @@ class PirepService extends Service
     }
 
     /**
+     * Whether the flight's list lets the pilot use this aircraft. A bid on the
+     * flight with it still counts after the list drops it. Always true with the
+     * restriction off or without a flight. A deleted flight keeps its list.
+     */
+    public function mayFlyAircraftOn(?string $flightId, User $user, Aircraft $aircraft): bool
+    {
+        if (!setting('operations.restrict_aircraft_to_flight', false) || blank($flightId)) {
+            return true;
+        }
+
+        $flight = Flight::withTrashed()->find($flightId);
+
+        return !$flight instanceof Flight
+            || $this->fleetResolver->forFlight($flight)->accepts($aircraft)
+            || Bid::where([
+                'user_id'     => $user->id,
+                'flight_id'   => $flight->id,
+                'aircraft_id' => $aircraft->id,
+            ])->exists();
+    }
+
+    /**
+     * An update may change the aircraft, the flight or both. Check the pair the
+     * PIREP will have, and only when it differs from the one it has: a list that
+     * changed after prefile must not block the PIREP.
+     *
+     * @param array<string, mixed> $attrs
+     *
+     * @throws AircraftNotOnFlight
+     */
+    private function assertAircraftStaysOnFlight(Pirep $pirep, array $attrs): void
+    {
+        if (!setting('operations.restrict_aircraft_to_flight', false)) {
+            return;
+        }
+
+        $flightId = array_key_exists('flight_id', $attrs) ? $attrs['flight_id'] : $pirep->flight_id;
+        $aircraftId = filled($attrs['aircraft_id'] ?? null) ? $attrs['aircraft_id'] : $pirep->aircraft_id;
+
+        if ((string) $flightId === (string) $pirep->flight_id && (string) $aircraftId === (string) $pirep->aircraft_id) {
+            return;
+        }
+
+        $user = $pirep->user;
+        $aircraft = Aircraft::find($aircraftId);
+
+        if ($user instanceof User && $aircraft instanceof Aircraft
+            && !$this->mayFlyAircraftOn((string) $flightId, $user, $aircraft)) {
+            throw new AircraftNotOnFlight($user, $aircraft);
+        }
+    }
+
+    /**
      * Hold the in-progress PIREP's aircraft for the flight, with no expiry.
      * When the pilot's own bid or flight plan holds it (on whatever flight),
      * that hold is handed over; a hold something else has for the pilot (their
@@ -293,10 +354,12 @@ class PirepService extends Service
      * @param array<string, mixed> $attrs
      * @param Closure(): void      $write
      *
-     * @throws AircraftNotActive|AircraftNotAvailable before anything is written
+     * @throws AircraftNotActive|AircraftNotAvailable|AircraftNotOnFlight before anything is written
      */
     private function writeWithAircraftChange(Pirep $pirep, array $attrs, Closure $write): void
     {
+        $this->assertAircraftStaysOnFlight($pirep, $attrs);
+
         $user = $pirep->user;
         $aircraft = filled($attrs['aircraft_id'] ?? null) && (string) $attrs['aircraft_id'] !== (string) $pirep->aircraft_id
             ? Aircraft::find($attrs['aircraft_id'])

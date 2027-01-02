@@ -196,6 +196,12 @@ final readonly class SaveManualPirep
             throw new PirepFilingDenied(__('pireps.aircraft_not_found'));
         }
 
+        if (!$this->pireps->mayFlyAircraftOn($pirep->flight_id, $user, $aircraft)) {
+            Log::info('Aircraft '.$pirep->aircraft_id.' not allowed on flight '.$pirep->flight_id);
+
+            throw new PirepFilingDenied(__('pireps.aircraft_not_on_flight'));
+        }
+
         if (setting('operations.only_aircraft_at_dpt_airport')
             && $aircraft->airport_id !== $pirep->dpt_airport_id
         ) {
