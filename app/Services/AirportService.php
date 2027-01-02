@@ -30,7 +30,7 @@ class AirportService extends Service
      *
      * @var array<string, list<string>>
      */
-    private const array AIRPORT_ID_COLUMNS = [
+    public const array AIRPORT_ID_COLUMNS = [
         'aircraft'  => ['airport_id', 'hub_id'],
         'flights'   => ['dpt_airport_id', 'arr_airport_id', 'alt_airport_id'],
         'pireps'    => ['dpt_airport_id', 'arr_airport_id', 'alt_airport_id'],
@@ -187,6 +187,9 @@ class AirportService extends Service
      * generated id. Compared through `UPPER()` rather than on the column so
      * the match does not depend on the connection's collation.
      *
+     * A deleted airport is found too, after the active ones: a pilot can still
+     * fly there, and its id is taken.
+     *
      * Public because the paths that only want to *validate* that an airport is
      * already here -- `PirepService::prefile()` with
      * `airports.allow_unadded_airports` off -- need the same id-or-ICAO
@@ -195,7 +198,9 @@ class AirportService extends Service
     public function findAirport(string $value): ?Airport
     {
         return Airport::find($value)
-            ?? Airport::whereRaw('UPPER(icao) = ?', [strtoupper($value)])->first();
+            ?? Airport::whereRaw('UPPER(icao) = ?', [strtoupper($value)])->first()
+            ?? Airport::onlyTrashed()->find($value)
+            ?? Airport::onlyTrashed()->whereRaw('UPPER(icao) = ?', [strtoupper($value)])->first();
     }
 
     public function addAirportFromVacentral(string $icao): ?Airport
@@ -204,6 +209,10 @@ class AirportService extends Service
         $airport = $this->findAirport($icao);
 
         if ($airport instanceof Airport) {
+            if ($airport->trashed()) {
+                $airport->restore();
+            }
+
             return $airport;
         }
 
@@ -220,6 +229,35 @@ class AirportService extends Service
         $airport->save();
 
         return $airport;
+    }
+
+    /**
+     * How many rows use these airports. A row that names them in two columns
+     * counts once.
+     *
+     * @param  list<string>       $airportIds
+     * @return array<string, int> table => rows, only tables with any
+     */
+    public function airportUsage(array $airportIds, bool $withDeletedRows = false): array
+    {
+        $usage = [];
+
+        foreach (self::AIRPORT_ID_COLUMNS as $table => $columns) {
+            $count = DB::table($table)
+                ->unless($withDeletedRows, fn (Builder $query): Builder => $query->whereNull('deleted_at'))
+                ->where(function (Builder $query) use ($columns, $airportIds): void {
+                    foreach ($columns as $column) {
+                        $query->orWhereIn($column, $airportIds);
+                    }
+                })
+                ->count();
+
+            if ($count > 0) {
+                $usage[$table] = $count;
+            }
+        }
+
+        return $usage;
     }
 
     /**

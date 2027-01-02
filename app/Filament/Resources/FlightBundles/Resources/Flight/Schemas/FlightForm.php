@@ -496,7 +496,7 @@ class FlightForm
 
     private static function airport(mixed $airportId): ?Airport
     {
-        return blank($airportId) ? null : Airport::find($airportId);
+        return blank($airportId) ? null : Airport::withTrashed()->find($airportId);
     }
 
     /**
@@ -639,7 +639,7 @@ class FlightForm
             return null;
         }
 
-        $timezone = Airport::whereKey($airportId)->value('timezone');
+        $timezone = Airport::withTrashed()->whereKey($airportId)->value('timezone');
 
         return blank($timezone) ? null : (string) $timezone;
     }

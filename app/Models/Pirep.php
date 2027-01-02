@@ -607,7 +607,7 @@ class Pirep extends Model implements HoldsAircraft
 
     public function arr_airport(): BelongsTo
     {
-        return $this->belongsTo(Airport::class, 'arr_airport_id')->withDefault(function (Airport $model): Airport {
+        return $this->belongsTo(Airport::class, 'arr_airport_id')->withTrashed()->withDefault(function (Airport $model): Airport {
             if (!empty($this->attributes['arr_airport_id'])) {
                 $model->id = $this->attributes['arr_airport_id'];
                 $model->icao = $this->attributes['arr_airport_id'];
@@ -620,12 +620,12 @@ class Pirep extends Model implements HoldsAircraft
 
     public function alt_airport(): BelongsTo
     {
-        return $this->belongsTo(Airport::class, 'alt_airport_id');
+        return $this->belongsTo(Airport::class, 'alt_airport_id')->withTrashed();
     }
 
     public function dpt_airport(): BelongsTo
     {
-        return $this->belongsTo(Airport::class, 'dpt_airport_id')->withDefault(function (Airport $model): Airport {
+        return $this->belongsTo(Airport::class, 'dpt_airport_id')->withTrashed()->withDefault(function (Airport $model): Airport {
             if (!empty($this->attributes['dpt_airport_id'])) {
                 $model->id = $this->attributes['dpt_airport_id'];
                 $model->icao = $this->attributes['dpt_airport_id'];

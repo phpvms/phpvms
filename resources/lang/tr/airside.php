@@ -74,7 +74,6 @@ return [
         'selected_subfleet'        => 'Seçilen filo',
         'eligible_aircraft_count'  => 'Şu anda :count uygun uçak müsait',
         'loading_aircraft'         => 'Uygun uçaklar yükleniyor',
-        'aircraft_unavailable'     => 'Uçak müsait değil',
         'aircraft_load_failed'     => 'Uygun uçaklar yüklenemedi. Başka bir filo seçin veya tekrar deneyin.',
         'try_again'                => 'Tekrar dene',
         'no_eligible_aircraft'     => 'Uygun uçak yok',

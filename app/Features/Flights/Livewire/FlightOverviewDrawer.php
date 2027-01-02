@@ -137,7 +137,7 @@ class FlightOverviewDrawer extends Component
             return null;
         }
 
-        $countries = Airport::query()
+        $countries = Airport::withTrashed()
             ->whereIn('id', array_filter([$flight->departure?->id, $flight->arrival?->id]))
             ->pluck('country', 'id');
 

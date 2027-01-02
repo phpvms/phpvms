@@ -89,7 +89,6 @@ return [
         'selected_subfleet'        => 'Selected subfleet',
         'eligible_aircraft_count'  => ':count eligible aircraft currently available',
         'loading_aircraft'         => 'Loading current eligible aircraft',
-        'aircraft_unavailable'     => 'Aircraft unavailable',
         'aircraft_load_failed'     => 'Eligible aircraft could not be loaded. Choose another subfleet or try again.',
         'try_again'                => 'Try again',
         'no_eligible_aircraft'     => 'No eligible aircraft',

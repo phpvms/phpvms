@@ -130,3 +130,52 @@ describe("changeParams", () => {
     expect(component.error).toBe("failed");
   });
 });
+
+describe("getPage", () => {
+  afterEach(() => {
+    document.body.innerHTML = "";
+  });
+
+  function mount(getPage: (search: string, page: number) => Promise<any>) {
+    const el = document.createElement("select");
+    el.setAttribute("aria-label", "Search aircraft");
+    document.body.appendChild(el);
+    const component: any = infiniteSelect({ getPage, emptyText: "No <match>", errorText: "failed" });
+    component.$refs = { select: el };
+    component.init();
+    const tom = (el as any).tomselect;
+    tom.focus();
+
+    return { component, el, tom };
+  }
+
+  it("pages through the given method and names the search box", async () => {
+    const getPage = vi.fn(async () => ({ options: [{ value: 7, label: "HB-JCA" }], hasMore: false }));
+    const { component, el, tom } = mount(getPage);
+    await vi.waitFor(() => expect(tom.options["7"]).toBeDefined());
+
+    const changed = vi.fn();
+    el.addEventListener("change", changed);
+    tom.setValue("7");
+
+    expect(getPage).toHaveBeenCalledWith("", 1);
+    expect(changed).toHaveBeenCalledOnce();
+    expect(el.value).toBe("7");
+    expect(component.error).toBe("");
+    expect(tom.control_input.getAttribute("aria-label")).toBe("Search aircraft");
+  });
+
+  it("shows the empty text, escaped", async () => {
+    const { tom } = mount(async () => ({ options: [], hasMore: false }));
+
+    await vi.waitFor(() =>
+      expect(tom.dropdown_content.querySelector(".no-results")?.textContent).toBe("No <match>"),
+    );
+  });
+
+  it("says so when the method returns nothing", async () => {
+    const { component } = mount(async () => null);
+
+    await vi.waitFor(() => expect(component.error).toBe("failed"));
+  });
+});

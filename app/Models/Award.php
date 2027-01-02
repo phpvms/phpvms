@@ -6,7 +6,6 @@ use App\Contracts\Model;
 use App\Enums\AwardTrigger;
 use App\Traits\HasAssets;
 use Database\Factories\AwardFactory;
-use Exception;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Collection;
@@ -15,9 +14,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Kyslik\ColumnSortable\Sortable;
 use Override;
+use Throwable;
 
 /**
  * The Award model
@@ -171,7 +172,10 @@ class Award extends Model
 
         try {
             return new $this->ref_model_type($award, $user);
-        } catch (Exception) {
+        } catch (Throwable $throwable) {
+            // Throwable: a class whose addon was removed is an Error, not an Exception
+            Log::warning("Award {$this->id} was skipped: {$throwable->getMessage()}");
+
             return null;
         }
     }

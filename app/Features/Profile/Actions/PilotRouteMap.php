@@ -51,7 +51,7 @@ final class PilotRouteMap
             ->limit(self::LIMIT)
             ->get();
 
-        $airports = Airport::query()
+        $airports = Airport::withTrashed()
             ->whereIn('id', $pairs->pluck('a')->merge($pairs->pluck('b'))->unique()->all())
             ->whereNotNull('lat')
             ->whereNotNull('lon')

@@ -7,6 +7,7 @@ namespace App\Services;
 use App\Contracts\Service;
 use App\Enums\PirepPhase;
 use App\Enums\PirepState;
+use App\Exceptions\AirportDeleted;
 use App\Exceptions\DuplicateFlight;
 use App\Models\Airport;
 use App\Models\Flight;
@@ -52,6 +53,8 @@ class FlightService extends Service
         // under. A caller naming two ICAOs would otherwise miss an existing
         // flight that holds the generated ids those ICAOs resolve to.
         $flightTmp = new Flight($fields);
+        $this->refuseDeletedAirports($flightTmp);
+
         if ($this->isFlightDuplicate($flightTmp)) {
             throw new DuplicateFlight($flightTmp);
         }
@@ -81,6 +84,7 @@ class FlightService extends Service
         // apply the updates here temporarily, don't save
         // the duplicate check uses the in-memory state
         $flight->fill($fields);
+        $this->refuseDeletedAirports($flight);
 
         if ($this->isFlightDuplicate($flight)) {
             throw new DuplicateFlight($flight);
@@ -93,6 +97,27 @@ class FlightService extends Service
         $flight->update($fields);
 
         return $flight->refresh();
+    }
+
+    /**
+     * A flight that already uses a deleted airport keeps it; nothing new is
+     * planned to one.
+     *
+     * @throws AirportDeleted
+     */
+    public function refuseDeletedAirports(Flight $flight): void
+    {
+        foreach (['dpt_airport_id', 'arr_airport_id', 'alt_airport_id'] as $column) {
+            if ($flight->exists && !$flight->isDirty($column)) {
+                continue;
+            }
+
+            $airport = Airport::onlyTrashed()->find($flight->getAttribute($column));
+
+            if ($airport instanceof Airport) {
+                throw new AirportDeleted($airport);
+            }
+        }
     }
 
     /**
