@@ -85,17 +85,21 @@ class BidService extends Service
     }
 
     /**
-     * The booked aircraft's subfleet, holding only that aircraft. Empty when the
-     * flight's or its bundle's list does not show it, or when neither has one.
+     * The booked aircraft's subfleet, holding only that aircraft. It does not
+     * matter whether the list still accepts the aircraft: a pilot whose bid
+     * already holds it may use it after the list changes, so the bid keeps
+     * showing it. Empty when neither the flight nor its bundle has a live list.
      *
      * @return EloquentCollection<int, Subfleet>
      */
     private function bookedSubfleet(Flight $flight, Aircraft $aircraft): EloquentCollection
     {
-        $shown = app(FleetResolver::class)->forFlight($flight)->shownSubfleetIds();
+        if (app(FleetResolver::class)->forFlight($flight)->isOpen()) {
+            return new EloquentCollection();
+        }
 
         $subfleets = Subfleet::query()
-            ->whereKey(array_intersect($shown, [$aircraft->subfleet_id]))
+            ->whereKey($aircraft->subfleet_id)
             ->with([
                 'fares',
                 'aircraft' => fn (Relation $q) => $q->where('id', $aircraft->id),
@@ -103,7 +107,7 @@ class BidService extends Service
             ->get();
 
         // The API has always sent this pivot here. No such row exists when the
-        // subfleet comes from a group, an aircraft or the bundle; the pairing does.
+        // subfleet is not on the flight's own list; the pairing does.
         return $subfleets->each(fn (Subfleet $subfleet) => $subfleet->setRelation('pivot', $flight->subfleets()->newExistingPivot([
             'flight_id'   => $flight->id,
             'subfleet_id' => $subfleet->id,

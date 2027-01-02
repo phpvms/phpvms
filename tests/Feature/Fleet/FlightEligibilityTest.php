@@ -251,10 +251,23 @@ it('returns the bid aircraft subfleet for a locked bid when it comes from a grou
         ->and(array_column($subfleets[0]['aircraft'], 'id'))->toBe([$aircraft->id]);
 })->with(['flight', 'bundle']);
 
-it('returns no subfleet for a locked bid the list does not show', function (bool $listed): void {
-    if ($listed) {
-        $this->flight->subfleets()->attach(subfleetOf(1));
-    }
+it('keeps showing the aircraft of a locked bid after the list drops it', function (string $owner, bool $siblingListed): void {
+    $subfleet = subfleetOf(2);
+    [$listed, $booked] = $subfleet->aircraft->all();
+    $bid = Bid::create(['user_id' => $this->user->id, 'flight_id' => $this->flight->id, 'aircraft_id' => $booked->id]);
+    $this->{$owner}->assignedAircraft()->attach($siblingListed ? $listed : subfleetOf(1)->aircraft->first());
+    apiAs($this->user);
+
+    $subfleets = $this->get('/api/user/bids/'.$bid->id)->assertOk()->json('data.flight.subfleets');
+
+    expect(acceptedIds($this->user, $this->flight))->not->toContain($booked->id)
+        ->and($subfleets)->toHaveCount(1)
+        ->and($subfleets[0]['id'])->toBe($subfleet->id)
+        ->and($subfleets[0]['pivot'])->toBe(['flight_id' => $this->flight->id, 'subfleet_id' => $subfleet->id])
+        ->and(array_column($subfleets[0]['aircraft'], 'id'))->toBe([$booked->id]);
+})->with(['flight', 'bundle'])->with(['only a sibling is listed' => true, 'its subfleet left the list' => false]);
+
+it('returns no subfleet for a locked bid on a fallback flight', function (): void {
     $bid = Bid::create([
         'user_id'     => $this->user->id,
         'flight_id'   => $this->flight->id,
@@ -262,7 +275,7 @@ it('returns no subfleet for a locked bid the list does not show', function (bool
     ]);
 
     expect(app(BidService::class)->getBid($this->user, $bid->id)->flight->subfleets)->toBeEmpty();
-})->with(['another list' => true, 'the fallback' => false]);
+});
 
 it('narrows the loaded aircraft of a partial subfleet', function (Closure $with): void {
     [$partial, $whole] = [subfleetOf(3), subfleetOf(3)];
