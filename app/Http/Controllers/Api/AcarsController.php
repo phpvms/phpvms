@@ -158,6 +158,11 @@ class AcarsController extends Controller
                     $position['pirep_id'] = $id;
                     $position['type'] = AcarsType::FLIGHT_PATH;
 
+                    // ACARS 2.x sends the phase as `status`
+                    if (isset($position['status'])) {
+                        $position['phase'] ??= $position['status'];
+                    }
+
                     if (isset($position['altitude'])) {
                         $position['altitude_agl'] ??= $position['altitude'];
 
