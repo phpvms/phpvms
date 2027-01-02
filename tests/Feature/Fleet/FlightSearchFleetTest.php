@@ -266,3 +266,73 @@ it('agrees with the resolver on every kind of list', function (Closure $flights)
         'flights'
     )],
 ]);
+
+it('agrees with the resolver when combined with other conditions', function (): void {
+    updateSetting('operations.restrict_aircraft_to_rank', true);
+    [$wanted, $other, $dead] = Subfleet::factory()->count(3)->hasAircraft(1, ['icao' => 'ZZ99'])->create()->all();
+    $rating = Typerating::create(['name' => 'Wanted', 'type' => 'WANT']);
+    $rating->subfleets()->attach([$wanted->id, $dead->id]);
+    $rank = Rank::factory()->create();
+    $rank->subfleets()->attach([$wanted->id, $dead->id]);
+    $pilot = User::factory()->create(['rank_id' => $rank->id]);
+
+    $lists = [
+        'none'                  => fn (Flight|FlightBundle $owner): null => null,
+        'subfleet'              => fn (Flight|FlightBundle $owner) => putOnList($owner, $wanted),
+        'aircraft'              => fn (Flight|FlightBundle $owner) => putOnList($owner, $wanted->aircraft->sole()),
+        'group with subfleet'   => fn (Flight|FlightBundle $owner) => putOnList($owner, $wanted, inGroup: true),
+        'group with aircraft'   => fn (Flight|FlightBundle $owner) => putOnList($owner, $wanted->aircraft->sole(), inGroup: true),
+        'empty group'           => fn (Flight|FlightBundle $owner) => $owner->fleetGroups()->attach(FleetGroup::factory()->create()),
+        'dead subfleet'         => fn (Flight|FlightBundle $owner) => putOnList($owner, $dead),
+        'tail of dead subfleet' => fn (Flight|FlightBundle $owner) => putOnList($owner, $dead->aircraft->sole(), inGroup: true),
+        'other subfleet'        => fn (Flight|FlightBundle $owner) => putOnList($owner, $other),
+        'other in group'        => fn (Flight|FlightBundle $owner) => putOnList($owner, $other->aircraft->sole(), inGroup: true),
+    ];
+
+    $labels = [];
+    foreach ($lists as $bundleLabel => $fillBundle) {
+        $bundle = FlightBundle::factory()->create();
+        $fillBundle($bundle);
+
+        foreach ($lists as $ownLabel => $fillFlight) {
+            $flight = searchableFlight(['bundle_id' => $bundle->id]);
+            $fillFlight($flight);
+            $labels[$flight->id] = $ownLabel.' / bundle: '.$bundleLabel;
+        }
+    }
+
+    // Through the query builder, so no observer tidies up the assignments.
+    DB::table('subfleets')->where('id', $dead->id)->update(['deleted_at' => now()]);
+
+    $accepted = app(FleetResolver::class)->forFlights(Flight::query()->get());
+    $matches = array_filter($labels, fn (string $id): bool => in_array($wanted->id, $accepted[$id]->shownSubfleetIds(), true), ARRAY_FILTER_USE_KEY);
+    $open = array_filter($labels, fn (string $id): bool => $accepted[$id]->isOpen(), ARRAY_FILTER_USE_KEY);
+    $found = fn (iterable $ids): array => collect($ids)->map(fn (string $id): string => $labels[$id])->sort()->values()->all();
+    $expected = fn (array $flights): array => collect($flights)->sort()->values()->all();
+
+    expect($matches)->not->toBeEmpty()->and($open)->not->toBeEmpty();
+
+    $filters = [
+        fn (Builder $flights): Builder => $flights->scopes(['withSubfleet' => $wanted->id]),
+        fn (Builder $flights): Builder => $flights->scopes(['forTypeRating' => $rating->id]),
+        fn (Builder $flights): Builder => $flights->where(fn (Builder $either): Builder => $either
+            ->where(fn (Builder $q): Builder => $q->scopes(['withSubfleet' => $wanted->id]))
+            ->orWhere(fn (Builder $q): Builder => $q->scopes(['withSubfleet' => $dead->id]))),
+    ];
+
+    $unmatched = array_key_first(array_diff_key($labels, $matches));
+    $skipped = array_key_first($matches);
+
+    foreach ($filters as $filter) {
+        expect($found($filter(Flight::query())->pluck('id')))->toBe($expected($matches))
+            ->and($found(Flight::query()->whereNot(fn (Builder $q): Builder => $filter($q))->pluck('id')))
+            ->toBe($expected(array_diff_key($labels, $matches)))
+            ->and($found($filter(Flight::query()->where('id', '!=', $skipped))->pluck('id')))
+            ->toBe($expected(array_diff_key($matches, [$skipped => true])))
+            ->and($found($filter(Flight::query())->orWhere('id', $unmatched)->pluck('id')))
+            ->toBe($expected($matches + [$unmatched => $labels[$unmatched]]))
+            ->and($filter(Flight::query())->paginate(5)->total())->toBe(count($matches));
+    }
+
+    expect($found(app(FlightService::class)->getAccessibleFlightIds($pilot)))->toBe($expected($matches + $open));
+});

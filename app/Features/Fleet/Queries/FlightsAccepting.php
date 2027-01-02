@@ -34,8 +34,9 @@ final class FlightsAccepting
 
         return $flights->where(fn (Builder $either): Builder => $either
             ->whereIn($either->qualifyColumn('id'), $this->owners($matching, 'flight_id'))
-            ->orWhere(fn (Builder $inheriting): Builder => $this->withoutLiveEntry($inheriting, 'flight_id', 'id')
-                ->whereIn($inheriting->qualifyColumn('bundle_id'), $this->owners($matching, 'bundle_id'))));
+            ->orWhere(fn (Builder $inheriting): Builder => $inheriting
+                ->whereIn($inheriting->qualifyColumn('bundle_id'), $this->owners($matching, 'bundle_id'))
+                ->whereNotIn($inheriting->qualifyColumn('id'), $this->withOwnList())));
     }
 
     /**
@@ -47,21 +48,29 @@ final class FlightsAccepting
      */
     public function applyOpen(Builder $flights): Builder
     {
-        $this->withoutLiveEntry($flights, 'flight_id', 'id');
+        $live = $this->entries(Subfleet::query(), Aircraft::query());
 
-        return $this->withoutLiveEntry($flights, 'bundle_id', 'bundle_id');
+        return $flights
+            ->whereNotIn($flights->qualifyColumn('id'), $this->withOwnList())
+            ->where(fn (Builder $bundle): Builder => $bundle
+                ->whereNull($bundle->qualifyColumn('bundle_id'))
+                ->orWhereNotIn($bundle->qualifyColumn('bundle_id'), $this->owners($live, 'bundle_id')));
     }
 
     /**
-     * @param  Builder<Flight> $flights
+     * The ids of the flights with a live entry of their own. A list and not a
+     * `not exists` per flight: beside an `or`, PostgreSQL prices that at
+     * millions and spends seconds JIT-compiling it.
+     *
      * @return Builder<Flight>
      */
-    private function withoutLiveEntry(Builder $flights, string $owner, string $flightColumn): Builder
+    private function withOwnList(): Builder
     {
-        return $flights->whereNotExists(
-            $this->entries(Subfleet::query(), Aircraft::query())
-                ->whereColumn('fleet_assignments.'.$owner, $flights->qualifyColumn($flightColumn))
-        );
+        // Deleted flights too: leaving them out is up to the outer query.
+        return Flight::withTrashed()
+            ->select('flights.id')
+            ->whereExists($this->entries(Subfleet::query(), Aircraft::query())
+                ->whereColumn('fleet_assignments.flight_id', 'flights.id'));
     }
 
     /**
