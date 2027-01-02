@@ -101,7 +101,7 @@ class FinanceService extends Service
                 ->forAirline($airline_id);
 
             if ($ref_model_type !== null) {
-                $airlineQuery->forRefModel($ref_model_type);
+                $airlineQuery->forRefModel($ref_model_type, $ref_model_id);
             }
 
             $expenses = $expenses->concat($airlineQuery->get());

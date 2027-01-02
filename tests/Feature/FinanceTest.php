@@ -856,6 +856,24 @@ test('airport expenses', function (): void {
     expect($expenses)->toHaveCount(3);
 });
 
+test('an airline expense on an airport is only charged at that airport', function (): void {
+    $airline = Airline::factory()->create();
+    [$here, $elsewhere] = Airport::factory()->count(2)->create();
+
+    foreach ([$here, $elsewhere] as $airport) {
+        Expense::factory()->create([
+            'airline_id'     => $airline->id,
+            'ref_model_type' => Airport::class,
+            'ref_model_id'   => $airport->id,
+        ]);
+    }
+
+    $expenses = app(FinanceService::class)
+        ->getExpensesForType(ExpenseType::FLIGHT, $airline->id, Airport::class, $here->id);
+
+    expect($expenses->pluck('ref_model_id')->all())->toBe([$here->id]);
+});
+
 test('pirep finances', function (): void {
     $journalQuery = app(JournalTransactionQuery::class);
     $fareSvc = app(FareService::class);
