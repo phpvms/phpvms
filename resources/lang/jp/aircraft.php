@@ -24,7 +24,9 @@ return [
     'hold_released' => 'ホールドを解除しました',
     // Shown when a unique value belongs to a soft-deleted aircraft
     'taken_by_deleted' => '削除済みの機体 ":aircraft" ですでに使用されています。復元または完全に削除するには、機体種 ":subfleet" を開き、「削除済みレコード」フィルターを設定してください。',
-    'hold_label'       => [
+    // Shown when a subfleet moves to an airline that has one of its FINs
+    'fins_taken' => 'この航空会社には、次の FIN の機体がすでにあります: :fins',
+    'hold_label' => [
         'bid'   => '予約: :flight (:pilot)',
         'ofp'   => 'フライトプラン: :flight (:pilot)',
         'pirep' => 'PIREP: :flight (:pilot)',

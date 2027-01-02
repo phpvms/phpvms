@@ -27,6 +27,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Kyslik\ColumnSortable\Sortable;
 use Override;
 use Spatie\Activitylog\LogOptions;
@@ -325,6 +326,17 @@ class Aircraft extends Model
     protected function allowedFor(Builder $query, User $user, ?Flight $flight = null): Builder
     {
         return new SubfleetAccessPolicy($user, $flight)->applyToAircraft($query);
+    }
+
+    /**
+     * Restrict to the airline's aircraft, the ones a FIN is unique among. Deleted aircraft
+     * and those of deleted subfleets count, because they can be restored.
+     */
+    #[Scope]
+    protected function inFleetOf(Builder $query, ?int $airlineId): Builder
+    {
+        return $query->withoutGlobalScope(SoftDeletingScope::class)
+            ->whereIn('subfleet_id', Subfleet::withTrashed()->where('airline_id', $airlineId)->select('id'));
     }
 
     /**
