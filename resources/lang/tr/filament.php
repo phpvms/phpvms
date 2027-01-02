@@ -1106,6 +1106,22 @@ return [
     ],
     'files_description' => 'Pilotların indirebileceği belgeler.',
 
+    'files' => [
+        'price'          => 'Fiyat',
+        'price_help'     => 'Dosyanın ücretsiz olması için boş bırak. Pilotlar bakiyelerinden bir kez öder.',
+        'free'           => 'Ücretsiz',
+        'keep_file'      => 'Mevcut dosyayı korumak için boş bırak.',
+        'link_warning'   => 'Bu dosyayı satın alan herkes bağlantıyı paylaşabilir. Korumak için dosyayı yükle.',
+        'move_failed'    => 'Dosya özel depolamaya taşınamadı, bu yüzden fiyat kaydedilmedi. Dosyanın hâlâ var olduğunu kontrol et.',
+        'buyers'         => 'Satın alanlar',
+        'bought_at'      => 'Satın alma tarihi',
+        'paid'           => 'Ödenen',
+        'refund'         => 'İade et',
+        'refund_confirm' => ':amount, :pilot adlı pilota iade edilsin mi? Dosyaya erişimini kaybedecek.',
+        'refunded'       => 'Satın alma iade edildi.',
+        'delete_bought'  => '{1} :count pilot bunu satın aldı. Dosyayı kaybedecek ve iade almayacak.|[2,*] :count pilot bunu satın aldı. Dosyayı kaybedecekler ve iade almayacaklar.',
+    ],
+
     'import_queue_not_running' => 'Kuyruğu işleyen bir şey yok: cron son 12 saatte çalışmadı. İçe aktarma, cron çalışana kadar bekleyecek.',
     'import_units_aircraft'    => 'Bu sitede ayarlandığı gibi ağırlıklar :weight, yakıt ise :fuel cinsinden olmalıdır.',
     'import_units_flights'     => 'Bu sitede ayarlandığı gibi mesafeler :distance cinsinden olmalıdır.',

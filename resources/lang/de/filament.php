@@ -1106,6 +1106,22 @@ return [
     ],
     'files_description' => 'Dokumente, die Piloten herunterladen können.',
 
+    'files' => [
+        'price'          => 'Preis',
+        'price_help'     => 'Leer lassen, um die Datei kostenlos anzubieten. Piloten zahlen einmal aus ihrem Guthaben.',
+        'free'           => 'Kostenlos',
+        'keep_file'      => 'Leer lassen, um die aktuelle Datei zu behalten.',
+        'link_warning'   => 'Wer diese Datei kauft, kann den Link weitergeben. Lade die Datei stattdessen hoch, um sie zu schützen.',
+        'move_failed'    => 'Die Datei konnte nicht in den privaten Speicher verschoben werden, daher wurde der Preis nicht gespeichert. Prüfe, ob die Datei noch existiert.',
+        'buyers'         => 'Käufer',
+        'bought_at'      => 'Gekauft am',
+        'paid'           => 'Bezahlt',
+        'refund'         => 'Erstatten',
+        'refund_confirm' => ':amount an :pilot zurückgeben? Der Zugriff auf die Datei geht verloren.',
+        'refunded'       => 'Kauf erstattet.',
+        'delete_bought'  => '{1} :count Pilot hat dies gekauft. Die Datei geht verloren und wird nicht erstattet.|[2,*] :count Piloten haben dies gekauft. Sie verlieren die Datei und erhalten keine Erstattung.',
+    ],
+
     'import_queue_not_running' => 'Die Warteschlange wird nicht verarbeitet: Der Cron ist in den letzten 12 Stunden nicht gelaufen. Der Import wartet, bis er läuft.',
     'import_units_aircraft'    => 'Gewichte müssen in :weight und Kraftstoff in :fuel angegeben werden, wie für diese Website festgelegt.',
     'import_units_flights'     => 'Distanzen müssen in :distance angegeben werden, wie für diese Website festgelegt.',

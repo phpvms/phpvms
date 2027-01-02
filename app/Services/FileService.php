@@ -13,6 +13,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use RuntimeException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class FileService extends Service
@@ -55,6 +56,60 @@ class FileService extends Service
     }
 
     /**
+     * Change a file in place, so pilots who bought it keep it. A new `path` (with its
+     * `disk`) replaces the stored file; a price moves it out of the web folder.
+     *
+     * @param array{name?: string, description?: string|null, price?: int|null, path?: string, disk?: string|null} $attrs
+     *
+     * @throws RuntimeException When the file cannot be made private
+     */
+    public function update(File $file, array $attrs): File
+    {
+        $oldPath = (string) $file->path;
+        $oldDisk = $this->diskOf($file);
+        $replaced = isset($attrs['path']) && $attrs['path'] !== $oldPath;
+
+        if (!$replaced && !empty($attrs['price'])) {
+            $this->makePrivate($file);
+        }
+
+        $file->update($attrs);
+
+        if ($replaced && $oldPath !== '' && !Str::startsWith($oldPath, 'http')) {
+            Storage::disk($oldDisk)->delete($oldPath);
+        }
+
+        return $file;
+    }
+
+    /**
+     * Move an upload that the web server can reach to the private disk. Links and cloud
+     * files stay where they are.
+     *
+     * @throws RuntimeException When the file cannot be copied
+     */
+    public function makePrivate(File $file): void
+    {
+        $disk = $this->diskOf($file);
+        $path = (string) $file->path;
+
+        if (Str::startsWith($path, 'http') || $disk === 'local' || config('filesystems.disks.'.$disk.'.driver') !== 'local') {
+            return;
+        }
+
+        $private = Storage::disk('local');
+        $newPath = $private->exists($path) ? 'files/'.$file->id.'/'.basename($path) : $path;
+
+        $stream = Storage::disk($disk)->readStream($path);
+        if (!is_resource($stream) || !$private->writeStream($newPath, $stream)) {
+            throw new RuntimeException('Could not move file '.$file->id.' to private storage');
+        }
+
+        $file->update(['disk' => 'local', 'path' => $newPath]);
+        Storage::disk($disk)->delete($path);
+    }
+
+    /**
      * Send a paid file to a pilot who owns it, without giving away a lasting address
      */
     public function deliver(File $file): RedirectResponse|StreamedResponse
@@ -63,7 +118,7 @@ class FileService extends Service
             return redirect()->away($file->path);
         }
 
-        $disk = $file->disk ?: config('filesystems.public_files');
+        $disk = $this->diskOf($file);
         $storage = Storage::disk($disk);
 
         if (config('filesystems.disks.'.$disk.'.driver') !== 'local' && $storage->providesTemporaryUrls()) {
@@ -82,10 +137,18 @@ class FileService extends Service
     public function removeFile(File $file): void
     {
         if (!Str::startsWith($file->path, 'http')) {
-            Storage::disk($file->disk ?: config('filesystems.public_files'))
+            Storage::disk($this->diskOf($file))
                 ->delete($file->path);
         }
 
         $file->delete();
+    }
+
+    /**
+     * Older uploads have no disk stored: they are on the public files disk
+     */
+    private function diskOf(File $file): string
+    {
+        return $file->disk ?: (string) config('filesystems.public_files');
     }
 }

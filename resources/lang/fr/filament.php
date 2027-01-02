@@ -1106,6 +1106,22 @@ return [
     ],
     'files_description' => 'Documents que les pilotes peuvent télécharger.',
 
+    'files' => [
+        'price'          => 'Prix',
+        'price_help'     => 'Laissez vide pour que le fichier soit gratuit. Les pilotes paient une seule fois, avec leur solde.',
+        'free'           => 'Gratuit',
+        'keep_file'      => 'Laissez vide pour garder le fichier actuel.',
+        'link_warning'   => 'Toute personne qui achète ce fichier peut partager le lien. Téléversez plutôt le fichier pour le protéger.',
+        'move_failed'    => 'Le fichier n’a pas pu être déplacé vers le stockage privé, le prix n’a donc pas été enregistré. Vérifiez que le fichier existe toujours.',
+        'buyers'         => 'Acheteurs',
+        'bought_at'      => 'Acheté le',
+        'paid'           => 'Payé',
+        'refund'         => 'Rembourser',
+        'refund_confirm' => 'Rendre :amount à :pilot ? Cette personne perdra l’accès au fichier.',
+        'refunded'       => 'Achat remboursé.',
+        'delete_bought'  => '{1} :count pilote a acheté ceci. Le fichier sera perdu, sans remboursement.|[2,*] :count pilotes ont acheté ceci. Ils perdront le fichier, sans remboursement.',
+    ],
+
     'import_queue_not_running' => 'Rien ne traite la file d’attente : le cron n’a pas été exécuté depuis 12 heures. L’importation attendra qu’il le soit.',
     'import_units_aircraft'    => 'Les masses doivent être en :weight et le carburant en :fuel, comme défini pour ce site.',
     'import_units_flights'     => 'Les distances doivent être en :distance, comme défini pour ce site.',
