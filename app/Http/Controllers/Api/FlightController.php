@@ -224,12 +224,13 @@ class FlightController extends Controller
     /**
      * Output the flight briefing from simbrief or whatever other format
      *
-     * @param string $id The flight ID
+     * @param string $id The flight ID, or the SimBrief ID (ACARS 2.x)
      */
     public function briefing(string $id): ResponseFactory|Response
     {
         /** @var ?SimBrief $simbrief */
-        $simbrief = SimBrief::where(['flight_id' => $id, 'user_id' => Auth::id()])->first();
+        $simbrief = SimBrief::where(['flight_id' => $id, 'user_id' => Auth::id()])->first()
+            ?? SimBrief::where(['id' => $id, 'user_id' => Auth::id()])->first();
 
         if ($simbrief === null) {
             throw new AssetNotFound(new Exception('Flight briefing not found'));
