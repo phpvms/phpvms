@@ -28,14 +28,14 @@ use Illuminate\Database\Eloquent\Relations\Relation;
  * Departure is at offset 0. Fixes carry their OFP elapsed time, and the arrival
  * the OFP's time enroute; without an OFP the rows after departure have none.
  *
- * Only the pilot's own OFP is used. The alternate comes from the flight, and
+ * Only the pilot's own OFP is used (the OFP briefing page passes the one it shows). The alternate comes from the flight, and
  * from the OFP when the flight has none.
  */
 final readonly class BuildFlightBriefing
 {
     public function __construct(private SimBriefPlanningService $simBrief) {}
 
-    public function handle(Flight $flight, User $user): FlightBriefingData
+    public function handle(Flight $flight, User $user, ?SimBrief $briefing = null): FlightBriefingData
     {
         $flight->loadMissing([
             'dpt_airport' => fn (Relation $query) => $query->withTrashed(),
@@ -43,7 +43,7 @@ final readonly class BuildFlightBriefing
             'alt_airport' => fn (Relation $query) => $query->withTrashed(),
         ]);
 
-        $briefing = $this->simBrief->existingBriefingFor($user, $flight);
+        $briefing ??= $this->simBrief->existingBriefingFor($user, $flight);
         $ofp = $briefing?->ofp;
 
         $items = [

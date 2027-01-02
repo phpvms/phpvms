@@ -30,7 +30,7 @@
     $title = strtr(e($line['title']), $bold);
 @endphp
 
-<x-ts-card bordered shadowless round="xl" @class(['vms-inbox-card relative', 'bg-primary-50/60 dark:bg-primary-500/10' => $unread])>
+<x-ts-card scope="airside.widget" @class(['vms-inbox-card relative pt-5.5', 'bg-primary-50/60 dark:bg-primary-500/10' => $unread])>
     <div class="flex items-start gap-3">
         @if ($actor)
             <span class="vms-inbox-media relative shrink-0">
@@ -49,7 +49,7 @@
             <div class="flex items-start gap-3">
                 <p class="m-0 min-w-0 flex-1 text-sm leading-6 text-pretty wrap-anywhere">
                     <a href="{{ $line['url'] }}" @class([
-                        'vms-inbox-title outline-hidden after:absolute after:inset-0 after:rounded-xl focus-visible:after:ring-2 focus-visible:after:ring-primary-500 focus-visible:after:ring-inset',
+                        'vms-inbox-title outline-hidden after:absolute after:inset-0 after:rounded-(--vms-radius-lg) focus-visible:after:ring-2 focus-visible:after:ring-primary-500 focus-visible:after:ring-inset',
                         'font-semibold text-dark-900 dark:text-dark-50' => $unread,
                         'text-dark-600 dark:text-dark-300' => ! $unread,
                     ])>{!! $title !!}</a>

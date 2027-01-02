@@ -365,6 +365,7 @@ return [
         'no_map_description' => 'Bu havalimanının koordinatı yok.',
     ],
     'dashboard' => [
+        'back_to_dashboard'       => 'Panele dön',
         'status_unavailable'      => 'Durum bilgisi yok',
         'rank_target_unavailable' => 'Rütbe hedefi bilgisi yok',
         'highest_rank'            => 'En yüksek rütbeye ulaşıldı',

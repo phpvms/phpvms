@@ -10,6 +10,7 @@ use App\Enums\FlightType;
 use App\Exceptions\AssetNotFound;
 use App\Features\Addons\AddonRegistry;
 use App\Features\AircraftHolds\Exceptions\AircraftAlreadyHeld;
+use App\Features\Flights\Actions\BuildFlightBriefing;
 use App\Hooks\Slots\SlotBriefingActions;
 use App\Http\Data\EligibleSubfleetData;
 use App\Http\Data\FlightDetailData;
@@ -49,6 +50,7 @@ class SimBriefController
         private readonly SimBriefPlanningService $simBriefPlanningService,
         private readonly BidService $bidService,
         private readonly SimBriefEmbedCapabilityService $simBriefEmbedCapability,
+        private readonly BuildFlightBriefing $buildFlightBriefing,
     ) {}
 
     /**
@@ -646,7 +648,12 @@ class SimBriefController
         return response()->themed(
             'Ofp/Simbrief/Briefing',
             'ofp.briefing',
-            spa: fn (): array => ['briefing' => $briefingData()],
+            // The timeline first: it loads the flight's airports with the deleted ones.
+            spa: fn (): array => [
+                'flightBriefing' => $this->buildFlightBriefing->handle($briefing->flight, $user, $briefing),
+                'reports'        => SimBriefBriefingData::reports($briefing->ofp),
+                'briefing'       => $briefingData(),
+            ],
             renderHooks: fn (): array => [
                 new SlotBriefingActions(
                     $briefingData()->flight,

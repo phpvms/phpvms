@@ -102,3 +102,28 @@ it('builds the detail url from the slug', function (): void {
     expect($news->slug)->toBe('slug-url-item')
         ->and(route('frontend.news.show', $news))->toBe(url('/news/slug-url-item'));
 });
+
+it('links back to the dashboard for members and to the home page for guests', function (): void {
+    useNewsTheme('airside');
+
+    $news = News::factory()->create(['public' => true, 'published_at' => now()->subDay()]);
+
+    $this->get(route('frontend.news.show', $news))
+        ->assertSee('href="'.route('frontend.home').'"', false)
+        ->assertDontSee(__('airside.dashboard.back_to_dashboard'));
+
+    $this->actingAs(User::factory()->create())
+        ->get(route('frontend.news.show', $news))
+        ->assertSee(__('airside.dashboard.back_to_dashboard'));
+});
+
+it('dates a news item by when it was published, not when it was written', function (): void {
+    useNewsTheme('airside');
+
+    $news = News::factory()->create(['public' => true, 'published_at' => now()->subDay()]);
+    $news->forceFill(['created_at' => now()->subYear()])->save();
+
+    $this->get(route('frontend.news.show', $news))
+        ->assertSee(show_datetime($news->published_at))
+        ->assertDontSee(show_datetime($news->created_at));
+});

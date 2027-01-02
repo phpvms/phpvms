@@ -365,6 +365,7 @@ return [
         'no_map_description' => 'Este aeroporto não tem coordenadas.',
     ],
     'dashboard' => [
+        'back_to_dashboard'       => 'Voltar ao painel',
         'status_unavailable'      => 'Status indisponível',
         'rank_target_unavailable' => 'Meta de patente indisponível',
         'highest_rank'            => 'Patente mais alta alcançada',

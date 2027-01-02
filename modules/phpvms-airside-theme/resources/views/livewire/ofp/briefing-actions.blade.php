@@ -3,7 +3,7 @@
     $briefing = $this->briefing;
     $prefileLinks = array_filter($briefing->prefileLinks);
 @endphp
-<x-ts-card :header="__('airside.ofp.actions')" class="min-w-0" :aria-label="__('airside.ofp.actions')">
+<x-ts-card scope="airside.widget" :header="__('airside.ofp.actions')" class="min-w-0" :aria-label="__('airside.ofp.actions')">
     <div class="grid content-start gap-3">
         @if ($failure)
             <x-ts-alert color="red" light shadowless role="alert">{{ $failure }}</x-ts-alert>
@@ -86,10 +86,12 @@
         </div>
 
         @if (count($prefileLinks))
-            <p>{{ __('airside.ofp.network_prefile') }}</p>
-            @foreach ($prefileLinks as $name => $url)
-                <a class="text-sm hover:underline" href="{{ $url }}" target="_blank" rel="noopener">{{ $name }}</a>
-            @endforeach
+            <h3 class="m-0 mt-2 text-[13px] font-bold">{{ __('airside.ofp.network_prefile') }}</h3>
+            <div class="grid grid-cols-2 gap-2">
+                @foreach ($prefileLinks as $name => $url)
+                    <x-ts-button :href="$url" target="_blank" rel="noopener" color="slate" light class="w-full">{{ ['ivao' => 'IVAO', 'pilotEdge' => 'PilotEdge', 'poscon' => 'POSCON', 'vatsim' => 'VATSIM'][$name] ?? $name }}</x-ts-button>
+                @endforeach
+            </div>
         @endif
     </div>
 </x-ts-card>

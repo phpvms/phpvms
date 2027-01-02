@@ -796,6 +796,8 @@
     /* A page with a title has its own spacing; only line the text up with the title. */
     .vms-content-page :is(.vms-landing-news, .vms-landing-copy) {
         padding: 0 0.375rem;
+        /* A code block or table must not stretch the page grid. */
+        min-width: 0;
     }
 
     .vms-content-page .vms-page-header + .vms-landing-copy .vms-prose > :first-child {
@@ -830,10 +832,13 @@
         max-width: 46rem;
         font-size: 16px;
         line-height: 1.7;
+        overflow-wrap: break-word;
+        text-wrap: pretty;
         @apply text-dark-600 dark:text-dark-300;
     }
 
-    .vms-prose > * + * {
+    .vms-prose > * + *,
+    .vms-prose :is(blockquote, li, th, td) > * + * {
         margin-top: 1em;
     }
 
@@ -847,7 +852,12 @@
         font-weight: 700;
         line-height: 1.25;
         letter-spacing: -0.02em;
+        text-wrap: balance;
         @apply text-dark-900 dark:text-dark-50;
+    }
+
+    .vms-prose > :is(h1, h2, h3, h4, h5, h6):first-child {
+        margin-top: 0;
     }
 
     .vms-prose h1 {
@@ -911,8 +921,56 @@
         font-style: italic;
     }
 
+    /* Inline, so the editor's alignment on the paragraph also moves the image. */
     .vms-prose img {
-        border-radius: var(--vms-radius-lg);
+        display: inline-block;
+        border-radius: var(--vms-radius-md);
+        @apply outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10;
+    }
+
+    /* A wide table scrolls by itself instead of widening the page. */
+    .vms-prose table {
+        display: block;
+        width: fit-content;
+        max-width: 100%;
+        overflow-x: auto;
+        border-collapse: collapse;
+        font-size: 0.875em;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .vms-prose :is(th, td) {
+        min-width: 6em;
+        padding: 0.5em 0.875em;
+        text-align: start;
+        vertical-align: top;
+        @apply border border-gray-200 dark:border-dark-700;
+    }
+
+    .vms-prose th {
+        font-weight: 700;
+        @apply bg-gray-50 text-dark-900 dark:bg-dark-900 dark:text-dark-50;
+    }
+
+    .vms-prose code {
+        border-radius: 6px;
+        padding: 0.15em 0.4em;
+        font-size: 0.875em;
+        @apply bg-gray-100 text-dark-900 dark:bg-dark-900 dark:text-dark-50;
+    }
+
+    .vms-prose pre {
+        overflow-x: auto;
+        border-radius: var(--vms-radius-md);
+        padding: 1em 1.25em;
+        font-size: 0.875em;
+        @apply border border-gray-200 bg-gray-100 text-dark-900 dark:border-dark-700 dark:bg-dark-900 dark:text-dark-50;
+    }
+
+    .vms-prose pre code {
+        padding: 0;
+        font-size: inherit;
+        background: none;
     }
 
     .vms-prose hr {

@@ -365,6 +365,7 @@ return [
         'no_map_description' => 'この空港には座標がありません。',
     ],
     'dashboard' => [
+        'back_to_dashboard'       => 'ダッシュボードに戻る',
         'status_unavailable'      => '状態を取得できません',
         'rank_target_unavailable' => '目標ランクを取得できません',
         'highest_rank'            => '最高ランクに到達しました',

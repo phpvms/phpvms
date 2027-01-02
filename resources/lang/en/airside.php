@@ -380,6 +380,7 @@ return [
         'no_map_description' => 'This airport has no coordinates.',
     ],
     'dashboard' => [
+        'back_to_dashboard'       => 'Back to dashboard',
         'status_unavailable'      => 'Status unavailable',
         'rank_target_unavailable' => 'Rank target unavailable',
         'highest_rank'            => 'Highest rank reached',
