@@ -4,6 +4,7 @@ namespace App\Filament\Exports;
 
 use App\Models\Flight;
 use App\Support\Days;
+use App\Support\FareOverride;
 use App\Support\Utils;
 use Filament\Actions\Exports\Exporter;
 use Filament\Actions\Exports\Models\Export;
@@ -128,16 +129,11 @@ class FlightExporter extends Exporter
         // Sorted so the same flight always exports the same text.
         foreach ($flight->fares->sortBy('id') as $fare) {
             $fare_export = [];
-            if ($fare->pivot->price) {
-                $fare_export['price'] = $fare->pivot->price;
-            }
-
-            if ($fare->pivot->cost) {
-                $fare_export['cost'] = $fare->pivot->cost;
-            }
-
-            if ($fare->pivot->capacity) {
-                $fare_export['capacity'] = $fare->pivot->capacity;
+            foreach (FareOverride::FIELDS as $field) {
+                $override = FareOverride::fromPivot($fare->pivot, $field);
+                if ($override instanceof FareOverride) {
+                    $fare_export[$field] = (string) $override;
+                }
             }
 
             $fares[$fare->code] = $fare_export;

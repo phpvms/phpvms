@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Http\Requests\RouteForge\CommitRequest;
 use App\Jobs\RecomputeBundleVisibility;
 use App\Models\Airline;
 use App\Models\Airport;
@@ -9,12 +10,14 @@ use App\Models\Fare;
 use App\Models\Flight;
 use App\Models\FlightBundle;
 use App\Models\Subfleet;
+use App\Services\FareService;
 use App\Services\RouteForge\CommitInput;
 use App\Services\RouteForge\Exceptions\LintFailedException;
 use App\Services\RouteForge\LintRunner;
 use App\Services\RouteForge\RouteForgeService;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Validator;
 
 /*
  * Full RouteForgeService::commit pipeline coverage. Hits DB via SQLite
@@ -202,12 +205,12 @@ it('appends to an existing bundle without persisting a new one in attach-existin
         ->and($properties['count'] ?? null)->toBe(2);
 });
 
-it('stamps the fare multiplier verbatim onto flight_fare pivot rows for each subfleet fare', function (): void {
+it('stores the fare multiplier as a percentage for each subfleet fare', function (string $multiplier, float $percent, float $price): void {
     $airline = Airline::factory()->create();
     $subfleet = Subfleet::factory()->create(['airline_id' => $airline->id]);
 
     // Attach 2 fares to the subfleet.
-    $fares = Fare::factory()->count(2)->create();
+    $fares = Fare::factory()->count(2)->create(['price' => 200]);
     foreach ($fares as $fare) {
         $subfleet->fares()->attach($fare->id);
     }
@@ -218,20 +221,39 @@ it('stamps the fare multiplier verbatim onto flight_fare pivot rows for each sub
     $input = makeCommitInput($airline, $subfleet, [
         svcRow(100, $airline, $sfo->id, $jfk->id),
         svcRow(101, $airline, $jfk->id, $sfo->id),
-    ], fareMultiplier: '+10%');
+    ], fareMultiplier: $multiplier);
 
     $result = svc()->commit($input);
 
-    // 2 flights × 2 fares = 4 flight_fare rows, all priced "+10%".
+    // 2 flights × 2 fares = 4 flight_fare rows.
     $rows = DB::table('flight_fare')
         ->whereIn('flight_id', $result->flightIds)
         ->get();
 
     expect($rows)->toHaveCount(4);
     foreach ($rows as $row) {
-        expect($row->price)->toBe('+10%');
+        expect((float) $row->price)->toBe($percent)
+            ->and($row->price_type)->toBe('percent');
     }
-});
+
+    $charged = app(FareService::class)->getAllFares(Flight::findOrFail($result->flightIds[0]), $subfleet);
+    expect($charged[0]->price)->toEqualWithDelta($price, 0.0001);
+})->with([
+    'increase' => ['+10%', 110.0, 220.0],
+    'decrease' => ['-5%', 95.0, 190.0],
+    'share'    => ['20%', 20.0, 40.0],
+]);
+
+it('refuses a fare multiplier that makes the price negative', function (string $multiplier, bool $passes): void {
+    $rule = new CommitRequest()->rules()['bundle.fare_multiplier'];
+
+    expect(Validator::make(['m' => $multiplier], ['m' => $rule])->passes())->toBe($passes);
+})->with([
+    ['+10%', true],
+    ['-100%', true],
+    ['-150%', false],
+    ['10', false],
+]);
 
 it('routes departure_time/arrival_time payload keys to the structured Flight columns (legacy strings stay NULL)', function (): void {
     $airline = Airline::factory()->create();

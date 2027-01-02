@@ -10,7 +10,7 @@ use App\Models\Flight;
 use App\Models\Pirep;
 use App\Models\PirepFare;
 use App\Models\Subfleet;
-use App\Support\Math;
+use App\Support\FareOverride;
 use App\Support\Units\Distance;
 use Exception;
 use Illuminate\Database\Eloquent\Relations\Pivot;
@@ -233,28 +233,20 @@ class FareService extends Service
      */
     public function getFareWithPivot(Fare $fare, Pivot $pivot): Fare
     {
-        if (filled($pivot->price)) {
-            if (str_contains(substr($pivot->price, -1), '%')) {
-                $fare->price = Math::getPercent($fare->price, $pivot->price);
-            } else {
-                $fare->price = $pivot->price;
-            }
+        $price = FareOverride::fromPivot($pivot, 'price');
+        if ($price instanceof FareOverride) {
+            $fare->price = $price->applyTo((float) $fare->price);
         }
 
-        if (filled($pivot->cost)) {
-            if (str_contains(substr($pivot->cost, -1), '%')) {
-                $fare->cost = Math::getPercent($fare->cost, $pivot->cost);
-            } else {
-                $fare->cost = $pivot->cost;
-            }
+        $cost = FareOverride::fromPivot($pivot, 'cost');
+        if ($cost instanceof FareOverride) {
+            $fare->cost = $cost->applyTo((float) $fare->cost);
         }
 
-        if (filled($pivot->capacity)) {
-            if (str_contains(substr($pivot->capacity, -1), '%')) {
-                $fare->capacity = (int) floor(Math::getPercent($fare->capacity, $pivot->capacity));
-            } else {
-                $fare->capacity = (int) floor((float) $pivot->capacity);
-            }
+        // Rounded first: 115% of 200 seats is 229.99999999999997 in floating point.
+        $capacity = FareOverride::fromPivot($pivot, 'capacity');
+        if ($capacity instanceof FareOverride) {
+            $fare->capacity = (int) floor(round($capacity->applyTo((float) $fare->capacity), 4));
         }
 
         // Auto-price inputs are absolute values only (no percentage overrides).
@@ -344,7 +336,9 @@ class FareService extends Service
     }
 
     /**
-     * Attach a fare to an flight
+     * Attach a fare to a flight
+     *
+     * @param array<string, mixed> $override price, cost and capacity take a number or text such as "50%"
      */
     public function setForFlight(Flight $flight, Fare $fare, array $override = []): Flight
     {
@@ -354,7 +348,7 @@ class FareService extends Service
 
         // modify any pivot values?
         if ($override !== []) {
-            $flight->fares()->updateExistingPivot($fare->id, $override);
+            $flight->fares()->updateExistingPivot($fare->id, FareOverride::toColumns($override));
         }
 
         $flight->save();
@@ -375,6 +369,8 @@ class FareService extends Service
 
     /**
      * Attach a fare to a subfleet
+     *
+     * @param array<string, mixed> $override price, cost and capacity take a number or text such as "50%"
      */
     public function setForSubfleet(Subfleet $subfleet, Fare $fare, array $override = []): Subfleet
     {
@@ -384,7 +380,7 @@ class FareService extends Service
 
         // modify any pivot values?
         if ($override !== []) {
-            $subfleet->fares()->updateExistingPivot($fare->id, $override);
+            $subfleet->fares()->updateExistingPivot($fare->id, FareOverride::toColumns($override));
         }
 
         $subfleet->save();

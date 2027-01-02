@@ -8,6 +8,7 @@
 --}}
 @php
     use App\Filament\Resources\Fares\Support\FareTrace;
+    use App\Support\FareOverride;
 
     $currency = setting('units.currency');
 
@@ -64,7 +65,7 @@
                             <span class="fare-map__chip">
                                 {{ $chipLabels[$field] }}
                                 <b>{{ $trace[$field]['subfleet']['raw'] }}</b>
-                                @if (str_ends_with($trace[$field]['subfleet']['raw'], '%'))
+                                @if ($trace[$field]['subfleet']['percent'])
                                     <i>→ {{ $trace[$field]['subfleet']['value'] }}</i>
                                 @endif
                             </span>
@@ -96,8 +97,9 @@
                 </div>
                 <div class="fare-map__chips">
                     @foreach (FareTrace::FIELDS as $field)
-                        @if (filled($flight->pivot->{$field}))
-                            <span class="fare-map__chip">{{ $chipLabels[$field] }} <b>{{ $flight->pivot->{$field} }}</b></span>
+                        @php $override = FareOverride::fromPivot($flight->pivot, $field); @endphp
+                        @if ($override !== null)
+                            <span class="fare-map__chip">{{ $chipLabels[$field] }} <b>{{ $override }}</b></span>
                         @endif
                     @endforeach
                 </div>

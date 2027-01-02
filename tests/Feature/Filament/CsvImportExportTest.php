@@ -68,6 +68,30 @@ it('imports its own export back to the same data', function (string $model, stri
     'subfleets' => [Subfleet::class, SubfleetExporter::class, SubfleetImporter::class, []],
 ]);
 
+it('keeps percentages and zeros in fare overrides, and refuses other text', function (): void {
+    $subfleet = Subfleet::factory()->create();
+    $fare = Fare::factory()->create(['code' => 'Y']);
+    app(FareService::class)->setForSubfleet($subfleet, $fare, ['price' => '50%', 'cost' => '0', 'capacity' => '+10%']);
+
+    $file = exportCsv(SubfleetExporter::class, Subfleet::all());
+    $csv = file_get_contents($file);
+    expect($csv)->toContain('Y?price=50%&cost=0&capacity=110%');
+
+    $subfleet->fares()->detach();
+    expect(importCsv(SubfleetImporter::class, $file)['errors'])->toBe([])
+        ->and(file_get_contents(exportCsv(SubfleetExporter::class, Subfleet::all())))->toBe($csv);
+
+    file_put_contents($file, str_replace('price=50%', 'price=cheap', $csv));
+    expect(importCsv(SubfleetImporter::class, $file)['errors'])->toBe([__('filament.import_errors.fare_override', ['fare' => 'Y'])]);
+});
+
+it('exports a zero fare override on a flight', function (): void {
+    $flight = Flight::factory()->create();
+    app(FareService::class)->setForFlight($flight, Fare::factory()->create(['code' => 'Y']), ['price' => 0]);
+
+    expect(file_get_contents(exportCsv(FlightExporter::class, Flight::all())))->toContain('Y?price=0');
+});
+
 it('keeps the same schedule in two bundles apart', function (array $options): void {
     $first = Flight::factory()->create();
     $second = $first->replicate();

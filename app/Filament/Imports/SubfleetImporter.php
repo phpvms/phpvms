@@ -118,7 +118,7 @@ class SubfleetImporter extends Importer
             }
 
             $fare = Fare::firstOrCreate(['code' => $fare_code], ['name' => $fare_code]);
-            app(FareService::class)->setForSubfleet($subfleet, $fare, $fare_attributes);
+            app(FareService::class)->setForSubfleet($subfleet, $fare, $this->fareColumns((string) $fare_code, $fare_attributes));
             $fare->save();
         }
     }

@@ -4,26 +4,28 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\Fares\Support;
 
+use App\Enums\FareOverrideType;
 use App\Models\Fare;
 use App\Services\FareService;
+use App\Support\FareOverride;
 use Illuminate\Database\Eloquent\Relations\Pivot;
 
 /**
  * Provenance for one fare through the override cascade (base → subfleet
  * pivot → flight pivot, flight wins). The math is delegated to
- * FareService::getFareWithPivot on replicated fares — percentage strings,
+ * FareService::getFareWithPivot on replicated fares — percentages,
  * capacity flooring and the flight pivot's missing auto-price columns all
  * behave exactly as they do when a pilot is charged, so the trace cannot
  * disagree with production pricing.
  */
 final class FareTrace
 {
-    public const array FIELDS = ['price', 'cost', 'capacity'];
+    public const array FIELDS = FareOverride::FIELDS;
 
     public const array AUTO_FIELDS = ['base_price', 'per_nm', 'multiplier'];
 
     /**
-     * @return array<string, array{base: mixed, subfleet: array{raw: string, value: mixed}|null, flight: array{raw: string, value: mixed}|null, value: mixed, source: 'base'|'subfleet'|'flight'}>
+     * @return array<string, array{base: mixed, subfleet: array{raw: string, percent: bool, value: mixed}|null, flight: array{raw: string, percent: bool, value: mixed}|null, value: mixed, source: 'base'|'subfleet'|'flight'}>
      */
     public static function resolve(Fare $fare, ?Pivot $subfleetPivot = null, ?Pivot $flightPivot = null): array
     {
@@ -42,15 +44,15 @@ final class FareTrace
         $trace = [];
 
         foreach (self::FIELDS as $field) {
-            $subfleetRaw = $subfleetPivot?->{$field};
-            $flightRaw = $flightPivot?->{$field};
+            $subfleet = $subfleetPivot instanceof Pivot ? FareOverride::fromPivot($subfleetPivot, $field) : null;
+            $flight = $flightPivot instanceof Pivot ? FareOverride::fromPivot($flightPivot, $field) : null;
 
             $trace[$field] = [
                 'base'     => $fare->{$field},
-                'subfleet' => filled($subfleetRaw) ? ['raw' => (string) $subfleetRaw, 'value' => $afterSubfleet->{$field}] : null,
-                'flight'   => filled($flightRaw) ? ['raw' => (string) $flightRaw, 'value' => $afterFlight->{$field}] : null,
+                'subfleet' => self::layer($subfleet, $afterSubfleet->{$field}),
+                'flight'   => self::layer($flight, $afterFlight->{$field}),
                 'value'    => $afterFlight->{$field},
-                'source'   => filled($flightRaw) ? 'flight' : (filled($subfleetRaw) ? 'subfleet' : 'base'),
+                'source'   => $flight instanceof FareOverride ? 'flight' : ($subfleet instanceof FareOverride ? 'subfleet' : 'base'),
             ];
         }
 
@@ -61,7 +63,7 @@ final class FareTrace
 
             $trace[$field] = [
                 'base'     => $fare->{$field},
-                'subfleet' => filled($raw) ? ['raw' => (string) $raw, 'value' => $afterSubfleet->{$field}] : null,
+                'subfleet' => filled($raw) ? ['raw' => (string) $raw, 'percent' => false, 'value' => $afterSubfleet->{$field}] : null,
                 'flight'   => null,
                 'value'    => $afterSubfleet->{$field},
                 'source'   => filled($raw) ? 'subfleet' : 'base',
@@ -69,6 +71,16 @@ final class FareTrace
         }
 
         return $trace;
+    }
+
+    /** @return array{raw: string, percent: bool, value: mixed}|null */
+    private static function layer(?FareOverride $override, mixed $value): ?array
+    {
+        if (!$override instanceof FareOverride) {
+            return null;
+        }
+
+        return ['raw' => (string) $override, 'percent' => $override->type === FareOverrideType::Percent, 'value' => $value];
     }
 
     /** Whether a pivot row actually changes anything, or is a bare attachment. */

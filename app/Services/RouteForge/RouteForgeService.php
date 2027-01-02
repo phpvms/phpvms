@@ -10,6 +10,7 @@ use App\Models\Flight;
 use App\Models\FlightBundle;
 use App\Models\User;
 use App\Services\RouteForge\Exceptions\LintFailedException;
+use App\Support\FareOverride;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -249,22 +250,22 @@ final readonly class RouteForgeService
 
     /**
      * Build the cartesian product of flight ids × deduped inherited fare ids
-     * for the `flight_fare` pivot table, stamping the verbatim multiplier
-     * string into the `price` column. FareService::getFareWithPivot parses
-     * the %-suffix syntax on read; no arithmetic happens at commit time.
+     * for the `flight_fare` pivot table, with the multiplier as a percentage
+     * ("+10%" is stored as 110 percent). FareService applies it on read; no
+     * arithmetic on the fare itself happens at commit time.
      *
      * Fare ids are deduped across the selected subfleets because the pivot
      * has a composite primary key on (flight_id, fare_id); the same fare
      * inherited from two different subfleets would otherwise produce a
      * duplicate-key violation.
      *
-     * @param  list<array<string, mixed>>                                                                          $flightAttrs
-     * @return list<array{flight_id: string, fare_id: int, price: string, created_at: string, updated_at: string}>
+     * @param  list<array<string, mixed>>                                                                                             $flightAttrs
+     * @return list<array{flight_id: string, fare_id: int, price: float, price_type: string, created_at: string, updated_at: string}>
      */
     private function buildFarePivotRows(array $flightAttrs, CommitInput $input): array
     {
-        $multiplier = $input->fareMultiplier;
-        if ($flightAttrs === [] || $multiplier === null || $multiplier === '') {
+        $multiplier = FareOverride::parse($input->fareMultiplier);
+        if ($flightAttrs === [] || !$multiplier instanceof FareOverride) {
             return [];
         }
 
@@ -286,7 +287,8 @@ final readonly class RouteForgeService
                 $rows[] = [
                     'flight_id'  => (string) $attrs['id'],
                     'fare_id'    => $fareId,
-                    'price'      => $multiplier,
+                    'price'      => $multiplier->value,
+                    'price_type' => $multiplier->type->value,
                     'created_at' => $now,
                     'updated_at' => $now,
                 ];

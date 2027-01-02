@@ -348,6 +348,17 @@ The seven layout is essentially identical but now loads assets via
   other scripts) move to private storage and are only served as a download; direct
   `/storage/files/…` links to them stop working. Logos are not affected.
 
+- Fare overrides on flights and subfleets (`flight_fare`, `subfleet_fare`) store a
+  number and a type: `price` and `price_type` (`amount` or `percent`), and the same
+  for `cost` and `capacity`. Addons that read these columns must use both, or call
+  `App\Support\FareOverride::fromPivot()`. `FareService::setForFlight()` and
+  `setForSubfleet()`, and CSV files, still take `50%`.
+- **Prices can change**: a signed percentage in a fare override is now a change.
+  `+10%` charges 110% of the fare and `-5%` charges 95%. Before, they charged 10%
+  and minus 5%. Flights created by RouteForge with a fare adjustment are affected.
+  `20%` still charges 20% of the fare. Overrides that are not a number, or that make
+  the value negative, are written to the log and removed, so the value is inherited.
+
 ### 3.11 Classic importer removed
 
 The importer for phpvms classic (`php artisan phpvms:importer`) is gone in 8.0.

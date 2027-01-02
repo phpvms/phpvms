@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\RouteForge;
 
+use App\Support\FareOverride;
+use Closure;
 use Illuminate\Validation\Rule;
+use InvalidArgumentException;
 use Override;
 
 /**
@@ -13,7 +16,7 @@ use Override;
  * Layers the commit-only fields onto the shared batch envelope:
  *
  *   - bundle.fare_multiplier: percent-string ("+10%", "-5%", "20%") stamped
- *     into flight_fare.price for each inherited subfleet fare. Empty / null
+ *     as a percentage into flight_fare for each inherited subfleet fare. Empty / null
  *     means pure subfleet inheritance (no flight_fare rows created). Regex
  *     matches Decision 9.
  *   - on_conflict: reserved for the v1 "skip vs abort" path; the current
@@ -27,8 +30,21 @@ final class CommitRequest extends BaseRouteForgeBatchRequest
     public function rules(): array
     {
         return array_merge(parent::rules(), [
-            'bundle.fare_multiplier' => ['nullable', 'string', 'regex:/^[+-]?\d+(\.\d+)?%$/'],
-            'on_conflict'            => ['sometimes', 'string', Rule::in(['skip', 'abort'])],
+            'bundle.fare_multiplier' => [
+                'nullable',
+                'string',
+                'bail',
+                'regex:/^[+-]?\d+(\.\d+)?%$/',
+                // "-150%" looks right but would make the price negative.
+                function (string $attribute, mixed $value, Closure $fail): void {
+                    try {
+                        FareOverride::parse($value);
+                    } catch (InvalidArgumentException) {
+                        $fail('filament.routeforge.validation.fare_multiplier_format')->translate();
+                    }
+                },
+            ],
+            'on_conflict' => ['sometimes', 'string', Rule::in(['skip', 'abort'])],
         ]);
     }
 

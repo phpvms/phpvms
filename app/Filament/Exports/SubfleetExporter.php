@@ -3,6 +3,7 @@
 namespace App\Filament\Exports;
 
 use App\Models\Subfleet;
+use App\Support\FareOverride;
 use App\Support\Utils;
 use Filament\Actions\Exports\Exporter;
 use Filament\Actions\Exports\Models\Export;
@@ -61,16 +62,11 @@ class SubfleetExporter extends Exporter
         $fares = [];
         foreach ($subfleet->fares as $fare) {
             $fare_export = [];
-            if ($fare->pivot->price !== null) {
-                $fare_export['price'] = $fare->pivot->price;
-            }
-
-            if ($fare->pivot->cost !== null) {
-                $fare_export['cost'] = $fare->pivot->cost;
-            }
-
-            if ($fare->pivot->capacity !== null) {
-                $fare_export['capacity'] = $fare->pivot->capacity;
+            foreach (FareOverride::FIELDS as $field) {
+                $override = FareOverride::fromPivot($fare->pivot, $field);
+                if ($override instanceof FareOverride) {
+                    $fare_export[$field] = (string) $override;
+                }
             }
 
             $fares[$fare->code] = $fare_export;

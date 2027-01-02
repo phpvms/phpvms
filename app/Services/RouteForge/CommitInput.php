@@ -42,7 +42,7 @@ final readonly class CommitInput
      * @param Collection<int, Subfleet>        $selectedSubfleets Eager-loaded with `aircraft` + `fares` for lint and fare attach.
      * @param Event|null                       $event             Optional event association; null when no event picked.
      * @param list<int>                        $subfleetIds       Subfleet IDs to attach to every created flight via `flight_subfleet`.
-     * @param string|null                      $fareMultiplier    Percent-string ("+10%", "-5%", "20%") stamped into `flight_fare.price` for each inherited subfleet fare. Null/empty = pure subfleet inheritance, no flight_fare rows created.
+     * @param string|null                      $fareMultiplier    Percent-string ("+10%", "-5%", "20%") stored as a percentage in `flight_fare` for each inherited subfleet fare. Null/empty = pure subfleet inheritance, no flight_fare rows created.
      * @param FlightType|null                  $flightType        Batch-wide flight type (mirrors $rows[*]['flight_type']).
      * @param array<string, mixed>             $airlineStats      L1 snapshot: existing_active_flights_count, hub_airports, home_airport.
      * @param int|null                         $causerId          User id stamped onto the activity log entry as `causer_id`. Resolved by the controller from the authenticated request; null when no user context (e.g. system commits, tests bypassing auth).

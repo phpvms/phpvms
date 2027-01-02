@@ -109,13 +109,16 @@ it('offers no auto-price overrides on flight fares and limits the others', funct
         $onFlight->assertTableColumnHidden($column);
     }
 
-    // flight_fare holds 10 characters.
-    $onFlight->call('updateTableColumnState', 'pivot.price', (string) $fare->id, '12345678901');
-    expect($flight->fares()->first()->pivot->price)->not->toBe('12345678901');
+    $onFlight->mountTableAction('edit', $fare)
+        ->assertSchemaComponentHidden('per_nm')
+        ->setTableActionData(['price' => '-1'])
+        ->callMountedTableAction()
+        ->assertHasTableActionErrors(['price']);
 
-    $onSubfleet = Livewire::test(FaresRelationManager::class, ['ownerRecord' => $subfleet, 'pageClass' => EditSubfleet::class])
-        ->assertTableColumnVisible('pivot.base_price');
-    $onSubfleet->call('updateTableColumnState', 'pivot.per_nm', (string) $fare->id, '-1');
+    Livewire::test(FaresRelationManager::class, ['ownerRecord' => $subfleet, 'pageClass' => EditSubfleet::class])
+        ->assertTableColumnVisible('pivot.base_price')
+        ->callTableAction('edit', $fare, ['per_nm' => '-1'])
+        ->assertHasTableActionErrors(['per_nm']);
 
     expect($subfleet->fares()->first()->pivot->per_nm)->toBeNull();
 });
