@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Filament\Resources\Subfleets\Pages\EditSubfleet;
 use App\Filament\Resources\Subfleets\Resources\Aircraft\Pages\EditAircraft;
+use App\Filament\Resources\Subfleets\Resources\Aircraft\Schemas\AircraftForm;
 use App\Models\Aircraft;
 use App\Models\SimBriefAircraft;
 use App\Models\SimBriefAirframe;
@@ -83,6 +84,21 @@ it('opens the aircraft airframe list on the ICAO picked in the form, before it i
     expect($options)->toHaveKey('a3')
         ->and($options)->not->toHaveKey('a1');
 });
+
+it('drops the chosen airframe when the ICAO changes to another type', function (string $airframe, string $icao, string $expected): void {
+    $aircraft = Aircraft::factory()->create(['icao' => 'A320', 'simbrief_type' => $airframe]);
+
+    Livewire::test(EditAircraft::class, [
+        'record'       => $aircraft->getRouteKey(),
+        'parentRecord' => $aircraft->subfleet,
+    ])
+        ->set('data.icao', $icao)
+        ->assertSchemaStateSet(['simbrief_type' => $expected]);
+})->with([
+    'airframe of the old type'        => ['a3', 'B738', AircraftForm::USE_SUBFLEET],
+    'airframe of the new type'        => ['a1', 'B738', 'a1'],
+    'airframe SimBrief does not list' => ['custom_1', 'B738', 'custom_1'],
+]);
 
 it('falls back to a general list when the type matches no airframe', function (): void {
     $subfleet = Subfleet::factory()->create(['type' => 'ZZZZ']);

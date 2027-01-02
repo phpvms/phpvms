@@ -11,6 +11,7 @@ use App\Filament\Forms\Components\AirportSelect;
 use App\Filament\Resources\Subfleets\Schemas\SubfleetForm;
 use App\Models\Aircraft;
 use App\Models\SimBriefAircraft;
+use App\Models\SimBriefAirframe;
 use App\Models\Subfleet;
 use App\Support\ICAO;
 use App\Support\Units\Mass;
@@ -72,9 +73,17 @@ class AircraftForm
                                 return filled($name) ? $value.' - '.$name : $value;
                             })
                             ->live()
-                            ->afterStateUpdated(function (Set $set, ?string $state): void {
+                            ->afterStateUpdated(function (Get $get, Set $set, ?string $state): void {
                                 foreach (app(AirframeWeights::class)->handle($state) as $field => $weight) {
                                     $set($field, $weight);
+                                }
+
+                                // An airframe of the old type would go to SimBrief with the new ICAO.
+                                // One SimBrief does not list is the admin's own, so it stays.
+                                $airframeTypes = SimBriefAirframe::where('airframe_id', $get('simbrief_type'))->pluck('icao');
+
+                                if (filled($state) && $airframeTypes->isNotEmpty() && !$airframeTypes->contains($state)) {
+                                    $set('simbrief_type', self::USE_SUBFLEET);
                                 }
                             }),
 
