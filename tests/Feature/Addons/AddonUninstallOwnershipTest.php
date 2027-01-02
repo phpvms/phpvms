@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Features\Addons\Actions\DropAddonTables;
+use App\Features\Addons\AddonDeleteOutcome;
 use App\Features\Addons\AddonRegistry;
 use App\Features\Addons\Sources\ZipSource;
 use App\Features\Addons\Support\CoreTables;
@@ -11,6 +12,7 @@ use Composer\Autoload\ClassLoader;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Config;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
@@ -62,6 +64,19 @@ beforeEach(function (): void {
         ]);
 
         return $dir;
+    };
+
+    // Makes the next statement matching the pattern fail, once.
+    $this->failOnce = function (string $pattern): void {
+        $failed = false;
+
+        DB::connection()->beforeExecuting(function (string $query) use ($pattern, &$failed): void {
+            if (!$failed && preg_match($pattern, $query) === 1) {
+                $failed = true;
+
+                throw new RuntimeException('statement failed');
+            }
+        });
     };
 });
 
@@ -115,6 +130,87 @@ it('puts the files back and keeps the addon when dropping the tables fails', fun
 
     expect(is_file($dir.'/manifest.json'))->toBeTrue()
         ->and(array_map(basename(...), File::directories($this->root)))->toBe(['acme-ownership'])
+        ->and(Addon::query()->where('name', 'Ownership')->exists())->toBeTrue();
+});
+
+it('puts the files back when the first table cannot be dropped', function (): void {
+    $dir = ($this->installFixture)();
+    ($this->failOnce)('/^drop table .*own_widget_tags/i');
+
+    expect(fn () => app(AddonRegistry::class)->delete('Ownership', true))->toThrow(RuntimeException::class, 'statement failed');
+
+    expect(is_file($dir.'/manifest.json'))->toBeTrue()
+        ->and(Schema::hasTable('own_widgets'))->toBeTrue()
+        ->and(Schema::hasTable('own_widget_tags'))->toBeTrue()
+        ->and(Addon::query()->where('name', 'Ownership')->exists())->toBeTrue();
+});
+
+it('finishes the uninstall and logs the leftover tables when a later table cannot be dropped', function (): void {
+    // Dropped in reverse order: own_plain_widgets goes, own_widget_tags fails, own_widgets
+    // is still attempted.
+    $dir = ($this->installFixture)(['database' => ['tables' => ['own_widget_tags', 'own_plain_widgets']]]);
+    Schema::create('own_plain_widgets', function (Blueprint $table): void {
+        $table->id();
+    });
+    Log::spy();
+    ($this->failOnce)('/^drop table .*own_widget_tags/i');
+
+    expect(app(AddonRegistry::class)->delete('Ownership', true))->toBe(AddonDeleteOutcome::Removed);
+
+    expect(Schema::hasTable('own_plain_widgets'))->toBeFalse()
+        ->and(Schema::hasTable('own_widget_tags'))->toBeTrue()
+        ->and(Schema::hasTable('own_widgets'))->toBeFalse()
+        ->and(is_dir($dir))->toBeFalse()
+        ->and(File::directories($this->root))->toBe([])
+        ->and(Addon::query()->where('name', 'Ownership')->exists())->toBeFalse()
+        ->and(DB::table('migrations')->where('migration', '2026_01_01_000000_create_own_tables')->exists())->toBeFalse();
+    Log::shouldHaveReceived('error')
+        ->withArgs(fn (string $message, array $context): bool => str_contains($message, 'Ownership')
+            && $context['dropped'] === ['own_plain_widgets', 'own_widgets']
+            && $context['not_dropped'] === ['own_widget_tags'])
+        ->once();
+});
+
+it('finishes the uninstall when the migration records cannot be purged after the tables are dropped', function (): void {
+    $dir = ($this->installFixture)();
+    Log::spy();
+    ($this->failOnce)('/^delete from .*migrations/i');
+
+    expect(app(AddonRegistry::class)->delete('Ownership', true))->toBe(AddonDeleteOutcome::Removed);
+
+    expect(Schema::hasTable('own_widgets'))->toBeFalse()
+        ->and(is_dir($dir))->toBeFalse()
+        ->and(Addon::query()->where('name', 'Ownership')->exists())->toBeFalse();
+    Log::shouldHaveReceived('error')
+        ->withArgs(fn (string $message, array $context): bool => str_contains($message, 'migration records') && str_contains($message, 'Ownership')
+            && $context['migrations'] === ['2026_01_01_000000_create_own_tables'])
+        ->once();
+});
+
+it('does not put the files back when logging a failure after a dropped table fails too', function (string $failingStatement): void {
+    $dir = ($this->installFixture)();
+    Log::spy();
+    Log::shouldReceive('error')->andThrow(new RuntimeException('disk full'));
+    ($this->failOnce)($failingStatement);
+
+    expect(app(AddonRegistry::class)->delete('Ownership', true))->toBe(AddonDeleteOutcome::Removed);
+
+    expect(is_dir($dir))->toBeFalse()
+        ->and(Addon::query()->where('name', 'Ownership')->exists())->toBeFalse();
+})->with([
+    'a later table' => '/^drop table .*own_widgets/i',
+    'the purge'     => '/^delete from .*migrations/i',
+]);
+
+it('puts the files back when the migration records cannot be purged and no table was dropped', function (): void {
+    $dir = ($this->installFixture)();
+    Schema::drop('own_widgets');
+    Schema::drop('own_widget_tags');
+    ($this->failOnce)('/^delete from .*migrations/i');
+
+    expect(fn () => app(AddonRegistry::class)->delete('Ownership', true))->toThrow(RuntimeException::class, 'statement failed');
+
+    expect(is_file($dir.'/manifest.json'))->toBeTrue()
         ->and(Addon::query()->where('name', 'Ownership')->exists())->toBeTrue();
 });
 

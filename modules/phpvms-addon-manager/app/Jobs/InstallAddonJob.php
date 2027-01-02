@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\AddonManager\Jobs;
 
 use App\Exceptions\AddonInstallException;
+use App\Exceptions\AddonTablesPartlyDroppedException;
 use App\Features\Addons\Actions\DropAddonTables;
 use App\Features\Addons\Actions\PurgeAddonMigrationRecords;
 use App\Features\Addons\Actions\RunAddonSetup;
@@ -27,6 +28,7 @@ use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Modules\AddonManager\Services\RegistryClient;
@@ -319,16 +321,17 @@ class InstallAddonJob implements ShouldQueue
             return;
         }
 
-        // Snapshot the schema before migrations so rollback can drop ONLY the
-        // tables this install actually created — never a pre-existing core table
-        // a (publisher-authored) manifest might wrongly declare as its own.
-        $tablesBefore = Schema::getTableListing();
+        // Checked before the migrations so rollback can drop ONLY tables this
+        // install created — never a pre-existing core table a
+        // (publisher-authored) manifest might wrongly declare as its own.
+        $declared = app(ManifestParser::class)->parse($addon->getPath())->tables ?? [];
+        $newTables = array_values(array_filter($declared, fn (string $table): bool => !Schema::hasTable($table)));
 
         try {
             InstallProgress::set($this->registryId, 'migrating', 85, __('addon-manager::addons.running_migrations'));
             $this->runAddonSetup($addon);
         } catch (Throwable $throwable) {
-            $this->rollbackFreshInstall($registry, $addon, $tablesBefore);
+            $this->rollbackFreshInstall($registry, $addon, $newTables);
 
             throw new AddonInstallException(__('addon-manager::addons.migration_failed', ['error' => $throwable->getMessage()]), (int) $throwable->getCode(), $throwable);
         }
@@ -336,26 +339,39 @@ class InstallAddonJob implements ShouldQueue
 
     /**
      * Roll back a failed fresh install in dependency-safe order: drop only the
-     * tables the addon actually created (its declared tables intersected with
-     * the tables that newly appeared), purge its migration records, delete the
-     * row, then remove the files. Bounding the drop to newly-created tables
-     * enforces the design's safety premise — a fresh install's tables did not
-     * exist before — so a manifest naming a core table can never drop it.
+     * declared tables that did not exist before it, purge its migration
+     * records, delete the row, then remove the files. Bounding the drop to new
+     * tables enforces the design's safety premise — a fresh install's tables did
+     * not exist before — so a manifest naming a core table can never drop it.
+     * Once a table is dropped, what cannot be removed is logged and the rollback
+     * finishes.
      *
-     * @param list<string> $tablesBefore table names present before migrations
+     * @param list<string> $newTables declared tables that did not exist before migrations
      */
-    private function rollbackFreshInstall(AddonRegistry $registry, Addon $addon, array $tablesBefore): void
+    private function rollbackFreshInstall(AddonRegistry $registry, Addon $addon, array $newTables): void
     {
         $path = $addon->getPath();
-        $declared = app(ManifestParser::class)->parse($path)?->tables ?? [];
-        $created = array_diff(Schema::getTableListing(), $tablesBefore);
-        $toDrop = array_values(array_intersect($declared, $created));
 
-        if ($toDrop !== []) {
-            app(DropAddonTables::class)->handle($toDrop);
+        try {
+            app(DropAddonTables::class)->handle($newTables);
+        } catch (AddonTablesPartlyDroppedException $addonTablesPartlyDroppedException) {
+            rescue(fn () => Log::error(sprintf('InstallAddonJob: the failed install of "%s" was only partly rolled back; drop the remaining tables by hand.', $addon->getName()), [
+                'dropped'     => $addonTablesPartlyDroppedException->dropped,
+                'not_dropped' => $addonTablesPartlyDroppedException->notDropped,
+                'exception'   => $addonTablesPartlyDroppedException,
+            ]), report: false);
         }
 
-        app(PurgeAddonMigrationRecords::class)->handle($addon);
+        $purge = app(PurgeAddonMigrationRecords::class);
+
+        try {
+            $purge->handle($addon);
+        } catch (Throwable $throwable) {
+            rescue(fn () => Log::error(sprintf('InstallAddonJob: the migration records of "%s" could not be purged after its failed install; delete them by hand before installing it again.', $addon->getName()), [
+                'migrations' => $purge->migrationNames($addon),
+                'exception'  => $throwable,
+            ]), report: false);
+        }
 
         // removeTables:false — we already dropped exactly the new tables above;
         // delete() only removes the row + asset links here.

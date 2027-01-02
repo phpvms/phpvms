@@ -9,6 +9,7 @@ use App\Events\AddonInstalled;
 use App\Events\AddonUpdated;
 use App\Exceptions\AddonInstallException;
 use App\Exceptions\AddonNotFoundException;
+use App\Exceptions\AddonTablesPartlyDroppedException;
 use App\Features\Addons\Actions\DropAddonTables;
 use App\Features\Addons\Actions\PurgeAddonMigrationRecords;
 use App\Features\Addons\Actions\RollbackAddonMigrations;
@@ -210,10 +211,10 @@ class AddonRegistry
 
         // Stage the files: one atomic rename takes the addon out of discovery
         // while its migration files stay on disk for a rollback. A failure
-        // before the tables are dropped renames them back, so the addon is
-        // never left half removed. Once the tables are gone it cannot be put
-        // back: the staged files then stay where they are, out of discovery,
-        // and the removal finishes without them.
+        // before the first table is dropped renames them back, so the addon is
+        // never left half removed. Once a table is gone it cannot be put back:
+        // removeAddonTables() then logs what it could not remove instead of
+        // throwing, and the removal finishes.
         $original = rtrim(realpath($addon->getPath()) ?: $addon->getPath(), '/');
         $staged = $this->stageAddonFiles($addon);
         $dataRemoved = false;
@@ -329,6 +330,12 @@ class AddonRegistry
      * addon declares. When the addon owns no tables, falls back to rolling back
      * its migrations (running their down() methods).
      *
+     * Throws only while every owned table is still there. Once one is dropped, a
+     * failure is logged with what is left behind, so the caller does not restore
+     * the addon over partly dropped data. The migration records are purged even
+     * then: kept, they would make a reinstall skip creating the dropped tables.
+     * A log that cannot be written is ignored for the same reason.
+     *
      * @param list<string> $tables    the addon's owned tables, read before its files moved
      * @param string       $addonPath where the addon's files are now
      */
@@ -348,8 +355,33 @@ class AddonRegistry
                 $droppable[] = $table;
             }
 
-            app(DropAddonTables::class)->handle($droppable);
-            app(PurgeAddonMigrationRecords::class)->handle($addon, $addonPath);
+            try {
+                $dropped = app(DropAddonTables::class)->handle($droppable);
+            } catch (AddonTablesPartlyDroppedException $exception) {
+                $dropped = $exception->dropped;
+
+                rescue(fn () => Log::error(sprintf('AddonRegistry: the data of the "%s" addon was only partly removed; drop the remaining tables by hand.', $addon->getName()), [
+                    'dropped'     => $exception->dropped,
+                    'not_dropped' => $exception->notDropped,
+                    'exception'   => $exception,
+                ]), report: false);
+            }
+
+            $purge = app(PurgeAddonMigrationRecords::class);
+
+            try {
+                $purge->handle($addon, $addonPath);
+            } catch (Throwable $throwable) {
+                if ($dropped === []) {
+                    throw $throwable;
+                }
+
+                rescue(fn () => Log::error(sprintf('AddonRegistry: the migration records of the "%s" addon could not be purged after its tables were dropped; a reinstall will not recreate them until the records are deleted.', $addon->getName()), [
+                    'dropped'    => $dropped,
+                    'migrations' => $purge->migrationNames($addon, $addonPath),
+                    'exception'  => $throwable,
+                ]), report: false);
+            }
 
             return;
         }
