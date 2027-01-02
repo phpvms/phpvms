@@ -11,6 +11,7 @@ use App\Models\User;
 use Database\Seeders\RolesPermissionsSeeder;
 use Filament\Facades\Filament;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
@@ -182,6 +183,23 @@ it('leaves a file free when the public copy cannot be removed', function (): voi
 
     expect($file->refresh()->only('disk', 'path', 'price'))->toBe(['disk' => 'public', 'path' => 'files/old.zip', 'price' => null])
         ->and(Storage::disk('local')->allFiles())->toBe([]);
+});
+
+it('keeps the public copy when the new location cannot be saved', function (): void {
+    $file = airlineFile(['disk' => 'public']);
+    DB::beforeExecuting(function (string $query): void {
+        if (preg_match('/^update .files./i', $query) === 1) {
+            throw new RuntimeException('The database is gone');
+        }
+    });
+
+    filesManager()
+        ->callTableAction('edit', $file, ['price' => '800'])
+        ->assertHasTableActionErrors(['price']);
+
+    expect($file->refresh()->only('disk', 'path', 'price'))->toBe(['disk' => 'public', 'path' => 'files/old.zip', 'price' => null])
+        ->and(Storage::disk('local')->allFiles())->toBe([]);
+    Storage::disk('public')->assertExists('files/old.zip');
 });
 
 it('keeps files that share the same upload working', function (): void {

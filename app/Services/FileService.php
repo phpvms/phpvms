@@ -11,11 +11,13 @@ use Exception;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use RuntimeException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
+use Throwable;
 
 class FileService extends Service
 {
@@ -111,15 +113,24 @@ class FileService extends Service
             fclose($stream);
         }
 
-        // The disks return false instead of throwing. A copy left in the web folder
-        // would still be open to anyone, so that counts as a failure too.
-        if (!$copied || !Storage::disk($disk)->delete($path)) {
+        $failed = new RuntimeException('Could not move file '.$file->id.' to private storage');
+
+        try {
+            throw_unless($copied, $failed);
+
+            // The public copy goes last, so a failed write leaves the old location working.
+            // The disks return false instead of throwing, and a copy left in the web folder
+            // would still be open to anyone, so that undoes the move too.
+            DB::transaction(function () use ($disk, $path, $newPath, $failed): void {
+                $this->sharing($disk, $path)->update(['disk' => 'local', 'path' => $newPath]);
+                throw_unless(Storage::disk($disk)->delete($path), $failed);
+            });
+        } catch (Throwable $throwable) {
             $private->delete($newPath);
 
-            throw new RuntimeException('Could not move file '.$file->id.' to private storage');
+            throw $throwable;
         }
 
-        $this->sharing($disk, $path)->update(['disk' => 'local', 'path' => $newPath]);
         $file->refresh();
     }
 
