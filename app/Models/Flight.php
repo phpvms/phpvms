@@ -8,6 +8,7 @@ use App\Enums\FlightType;
 use App\Features\Fleet\Data\FleetAcceptance;
 use App\Features\Fleet\Enums\FleetSource;
 use App\Features\Fleet\Queries\FleetResolver;
+use App\Features\Fleet\Queries\FlightsAccepting;
 use App\Observers\FlightObserver;
 use App\Support\Days;
 use App\Traits\HasAirportCodes;
@@ -885,48 +886,42 @@ class Flight extends Model
         return $query->where('flight_time', '<=', $minutes);
     }
 
+    /**
+     * Filter to flights whose list accepts the subfleet or some of its
+     * aircraft. Like the two filters below, it follows the list that applies,
+     * the flight's own or else its bundle's, and leaves out flights with none.
+     */
     #[Scope]
     protected function withSubfleet(Builder $query, int $subfleetId): Builder
     {
-        return $query->whereHas(
-            'subfleets',
-            fn (Builder $sq) => $sq->where('subfleets.id', $subfleetId)
-        );
+        return app(FlightsAccepting::class)->apply($query, Subfleet::query()->whereKey($subfleetId));
     }
 
     /**
-     * Filter to flights whose subfleets are part of the given type rating.
+     * Filter to flights that accept a subfleet of the given type rating, or
+     * some of its aircraft.
      */
     #[Scope]
     protected function forTypeRating(Builder $query, int $typeRatingId): Builder
     {
-        $subfleetIds = Typerating::with('subfleets')
-            ->where('id', $typeRatingId)
-            ->first()
-            ?->subfleets
-            ->pluck('id')
-            ->all() ?? [];
-
-        return $query->whereHas(
-            'subfleets',
-            fn (Builder $sq) => $sq->whereIn('subfleets.id', $subfleetIds)
+        return app(FlightsAccepting::class)->apply(
+            $query,
+            Subfleet::query()->whereRelation('typeratings', 'typeratings.id', $typeRatingId)
         );
     }
 
     /**
-     * Filter to flights flown by aircraft of a given ICAO type code.
+     * Filter to flights that accept an aircraft of the given ICAO type code.
      */
     #[Scope]
     protected function withIcaoType(Builder $query, string $icao): Builder
     {
-        $subfleetIds = Aircraft::where('icao', strtoupper(trim($icao)))
-            ->groupBy('subfleet_id')
-            ->pluck('subfleet_id')
-            ->all();
+        $aircraft = Aircraft::query()->where('icao', strtoupper(trim($icao)));
 
-        return $query->whereHas(
-            'subfleets',
-            fn (Builder $sq) => $sq->whereIn('subfleets.id', $subfleetIds)
+        return app(FlightsAccepting::class)->apply(
+            $query,
+            Subfleet::query()->whereIn('id', $aircraft->clone()->select('subfleet_id')),
+            $aircraft
         );
     }
 

@@ -9,6 +9,7 @@ use App\Enums\PirepPhase;
 use App\Enums\PirepState;
 use App\Exceptions\AirportDeleted;
 use App\Exceptions\DuplicateFlight;
+use App\Features\Fleet\Queries\FlightsAccepting;
 use App\Models\Airport;
 use App\Models\Flight;
 use App\Models\FlightFieldValue;
@@ -195,28 +196,20 @@ class FlightService extends Service
 
     /**
      * Return flight IDs a user may see when aircraft restrictions are active.
-     * Includes flights with at least one allowed subfleet and true open flights.
+     * Includes flights whose list accepts something the user may fly, and
+     * flights without a list unless they belong to a user.
      *
      * @return list<string>
      */
     public function getAccessibleFlightIds(User $user): array
     {
-        $userSubfleets = $user->allowedSubfleets()->pluck('id')->all();
+        $accepting = app(FlightsAccepting::class);
 
-        $userFlights = Flight::query()
-            ->whereHas('subfleets', static function (Builder $query) use ($userSubfleets): void {
-                $query->whereIn('subfleets.id', $userSubfleets);
-            })
+        return Flight::query()
+            ->where(fn (Builder $flyable): Builder => $accepting->apply($flyable, $user->allowedSubfleets()))
+            ->orWhere(fn (Builder $open): Builder => $accepting->applyOpen($open)->whereNull('user_id'))
             ->pluck('id')
             ->all();
-
-        $openFlights = Flight::query()
-            ->whereNull('user_id')
-            ->doesntHave('subfleets')
-            ->pluck('id')
-            ->all();
-
-        return array_values(array_unique(array_merge($userFlights, $openFlights)));
     }
 
     /**

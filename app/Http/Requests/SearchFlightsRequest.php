@@ -37,9 +37,11 @@ use Override;
  *   dlt              distance <= dlt
  *   tgt              flight_time >= tgt (minutes)
  *   tlt              flight_time <= tlt
- *   subfleet_id      Filter via subfleets relation
- *   type_rating_id   Filter via Typerating -> subfleets relation
- *   icao_type        Filter via Aircraft -> subfleets relation
+ *   subfleet_id      Accepts the subfleet or some of its aircraft. This and
+ *                    the next two follow the list that applies, the flight's
+ *                    or else its bundle's; flights without one never match
+ *   type_rating_id   Accepts a subfleet of the type rating, as above
+ *   icao_type        Accepts an aircraft of the ICAO type
  *
  * Pagination + sort:
  *   search    Free-text or `field:value[;field:value...]` (max 255 chars)
