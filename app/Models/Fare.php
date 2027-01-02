@@ -107,12 +107,16 @@ class Fare extends Model
      */
     public function subfleets(): BelongsToMany
     {
-        return $this->belongsToMany(Subfleet::class, 'subfleet_fare')->withPivot('price', 'cost', 'capacity', 'base_price', 'per_nm', 'multiplier');
+        return $this->belongsToMany(Subfleet::class, 'subfleet_fare')
+            ->using(FareOverridePivot::class)
+            ->withPivot([...FareOverridePivot::COLUMNS, ...FareOverridePivot::AUTO_PRICE_COLUMNS]);
     }
 
     public function flights(): BelongsToMany
     {
-        return $this->belongsToMany(Flight::class, 'flight_fare')->withPivot('price', 'cost', 'capacity');
+        return $this->belongsToMany(Flight::class, 'flight_fare')
+            ->using(FareOverridePivot::class)
+            ->withPivot(FareOverridePivot::COLUMNS);
     }
 
     #[Override]

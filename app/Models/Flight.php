@@ -546,7 +546,9 @@ class Flight extends Model
 
     public function fares(): BelongsToMany
     {
-        return $this->belongsToMany(Fare::class, 'flight_fare')->withPivot('price', 'cost', 'capacity');
+        return $this->belongsToMany(Fare::class, 'flight_fare')
+            ->using(FareOverridePivot::class)
+            ->withPivot(FareOverridePivot::COLUMNS);
     }
 
     public function field_values(): HasMany

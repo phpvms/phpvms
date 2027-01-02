@@ -25,6 +25,7 @@ use App\Models\Subfleet;
 use App\Models\Typerating;
 use App\Services\FareService;
 use App\Support\Days;
+use App\Support\FareOverride;
 use Filament\Actions\Exports\Models\Export;
 use Filament\Actions\Imports\Models\Import;
 use Illuminate\Support\Facades\DB;
@@ -522,7 +523,7 @@ test('subfleet importer', function (): void {
     expect($busi->price)->toEqual($fare_business->price)
         ->and($busi->capacity)->toEqual($fare_business->capacity)
         ->and($busi->cost)->toEqual($fare_business->cost)
-        ->and($busi->pivot->price)->toEqual('500%')
+        ->and((string) FareOverride::fromPivot($busi->pivot, 'price'))->toBe('500%')
         ->and($busi->pivot->capacity)->toEqual(100)
         ->and($busi->pivot->cost)->toEqual(null);
 

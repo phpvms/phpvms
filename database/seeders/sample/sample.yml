@@ -384,7 +384,8 @@ subfleet_fare:
     updated_at: null
   - subfleet_id: 1
     fare_id: 2
-    price: 120%
+    price: 120
+    price_type: percent
     cost: null
     capacity: null
     created_at: null
@@ -393,7 +394,8 @@ subfleet_fare:
     fare_id: 3
     price: "1000"
     cost: null
-    capacity: 110%
+    capacity: 110
+    capacity_type: percent
     created_at: null
     updated_at: null
   - subfleet_id: 2

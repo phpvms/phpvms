@@ -416,7 +416,8 @@ test('subfleet fare override as percent', function (): void {
     $percent_200 = '200%';
 
     $new_price = Math::getPercent($fare->price, $percent_incr);
-    $new_cost = Math::getPercent($fare->cost, $percent_decr);
+    // A signed percentage is a change: 20% less, so 80% of the cost.
+    $new_cost = Math::getPercent($fare->cost, 80);
     $new_capacity = Math::getPercent($fare->capacity, $percent_200);
 
     $fareSvc = app(FareService::class);

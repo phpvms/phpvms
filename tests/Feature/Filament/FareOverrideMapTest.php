@@ -5,8 +5,10 @@ declare(strict_types=1);
 use App\Filament\Resources\Fares\Pages\ListFares;
 use App\Filament\Resources\Fares\Support\FareTrace;
 use App\Models\Fare;
+use App\Models\FareOverridePivot;
 use App\Models\Flight;
 use App\Models\Subfleet;
+use App\Support\FareOverride;
 use Database\Seeders\RolesPermissionsSeeder;
 use Filament\Actions\Testing\TestAction;
 use Livewire\Livewire;
@@ -28,13 +30,13 @@ function traceFixture(array $subfleetPivot = [], array $flightPivot = []): array
     $subfleet = null;
     if ($subfleetPivot !== []) {
         $subfleet = Subfleet::factory()->create();
-        $subfleet->fares()->attach($fare->id, $subfleetPivot);
+        $subfleet->fares()->attach($fare->id, FareOverride::toColumns($subfleetPivot));
     }
 
     $flight = null;
     if ($flightPivot !== []) {
         $flight = Flight::factory()->create();
-        $flight->fares()->attach($fare->id, $flightPivot);
+        $flight->fares()->attach($fare->id, FareOverride::toColumns($flightPivot));
     }
 
     return FareTrace::resolve(
@@ -78,6 +80,13 @@ it('floors percentage capacity overrides to whole seats', function (): void {
         ->and($trace['capacity']['source'])->toBe('subfleet');
 });
 
+it('does not lose a seat to floating point', function (): void {
+    $fare = Fare::factory()->make(['capacity' => 200]);
+    $pivot = new FareOverridePivot(FareOverride::toColumns(['capacity' => '+15%']));
+
+    expect(FareTrace::resolve($fare, $pivot)['capacity']['value'])->toBe(230);
+});
+
 it('keeps auto-price inputs out of reach of flight pivots', function (): void {
     $trace = traceFixture(['per_nm' => '0.25'], ['price' => '200']);
 
@@ -93,7 +102,7 @@ it('tells bare attachments apart from real overrides', function (): void {
 
     expect(FareTrace::pivotOverrides($subfleet->fares()->first()->pivot))->toBeFalse();
 
-    $subfleet->fares()->updateExistingPivot($fare->id, ['price' => '+10%']);
+    $subfleet->fares()->updateExistingPivot($fare->id, FareOverride::toColumns(['price' => '+10%']));
 
     expect(FareTrace::pivotOverrides($subfleet->fares()->first()->pivot))->toBeTrue();
 });
@@ -101,9 +110,9 @@ it('tells bare attachments apart from real overrides', function (): void {
 it('renders the override map blade with both layers', function (): void {
     $fare = Fare::factory()->create(['price' => 100, 'cost' => 40, 'capacity' => 180]);
     $subfleet = Subfleet::factory()->create(['name' => 'Mainline 738']);
-    $subfleet->fares()->attach($fare->id, ['cost' => '110%']);
+    $subfleet->fares()->attach($fare->id, FareOverride::toColumns(['cost' => '110%']));
     $flight = Flight::factory()->create();
-    $flight->fares()->attach($fare->id, ['price' => '125%']);
+    $flight->fares()->attach($fare->id, FareOverride::toColumns(['price' => '125%']));
 
     $html = view('filament.fares.override-map', [
         'fare' => $fare->load(['subfleets', 'flights']),
@@ -118,10 +127,10 @@ it('renders the override map blade with both layers', function (): void {
 it('renders the probe results blade with provenance badges', function (): void {
     $fare = Fare::factory()->create(['price' => 100, 'cost' => 40, 'capacity' => 180]);
     $subfleet = Subfleet::factory()->create();
-    $subfleet->fares()->attach($fare->id, ['price' => '120']);
+    $subfleet->fares()->attach($fare->id, FareOverride::toColumns(['price' => '120']));
     $flight = Flight::factory()->create();
     $flight->subfleets()->attach($subfleet->id);
-    $flight->fares()->attach($fare->id, ['capacity' => '160']);
+    $flight->fares()->attach($fare->id, FareOverride::toColumns(['capacity' => '160']));
 
     $html = view('filament.fares.probe-results', [
         'flight' => $flight->load(['subfleets.fares', 'fares', 'airline']),

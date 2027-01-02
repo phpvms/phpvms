@@ -9,6 +9,7 @@ use App\Models\Airport;
 use App\Models\Subfleet;
 use App\Services\AirportService;
 use App\Services\CronService;
+use App\Support\FareOverride;
 use Closure;
 use Filament\Actions\Imports\Exceptions\RowImportFailedException;
 use Filament\Actions\Imports\Importer as FilamentImporter;
@@ -24,6 +25,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Lang;
 use Illuminate\Support\Number;
 use Illuminate\Validation\ValidationException;
+use InvalidArgumentException;
 use Override;
 use Throwable;
 
@@ -63,6 +65,21 @@ abstract class Importer extends FilamentImporter
             $message = $e instanceof QueryException ? ($e->errorInfo[2] ?? null) : $e->getMessage();
 
             throw new RowImportFailedException($message ?: __('filament.import_errors.unexpected_type', ['type' => $e::class]), previous: $e);
+        }
+    }
+
+    /**
+     * The fare overrides of a row ("50" or "50%") as columns.
+     *
+     * @param  array<string, mixed> $overrides
+     * @return array<string, mixed>
+     */
+    protected function fareColumns(string $fareCode, array $overrides): array
+    {
+        try {
+            return FareOverride::toColumns($overrides);
+        } catch (InvalidArgumentException $invalidArgumentException) {
+            throw new RowImportFailedException(__('filament.import_errors.fare_override', ['fare' => $fareCode]), previous: $invalidArgumentException);
         }
     }
 

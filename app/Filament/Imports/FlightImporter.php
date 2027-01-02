@@ -394,7 +394,7 @@ class FlightImporter extends Importer
             }
 
             $fare = Fare::firstOrCreate(['code' => $fare_code], ['name' => $fare_code]);
-            app(FareService::class)->setForFlight($flight, $fare, $fare_attributes);
+            app(FareService::class)->setForFlight($flight, $fare, $this->fareColumns((string) $fare_code, $fare_attributes));
             $fare->save();
         }
     }
