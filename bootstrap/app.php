@@ -1,7 +1,9 @@
 <?php
 
+use App\Bootstrap\LoadEnvironmentVariables;
 use App\Exceptions\AbstractHttpException;
 use App\Exceptions\AssetNotFound;
+use App\Exceptions\BrokenEnvironment;
 use App\Exceptions\Converters\GenericExceptionAbstract;
 use App\Exceptions\Converters\SymfonyException;
 use App\Exceptions\Converters\ValidationException;
@@ -24,13 +26,16 @@ use App\Http\Middleware\SetupGate;
 use App\Support\PublicPath;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Encryption\MissingAppKeyException;
 use Illuminate\Foundation\Application;
+use Illuminate\Foundation\Bootstrap\LoadEnvironmentVariables as LaravelLoadEnvironmentVariables;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Foundation\Http\Middleware\PreventRequestsDuringMaintenance;
 use Illuminate\Http\Middleware\TrustProxies;
 use Illuminate\Http\Request;
 use Illuminate\Session\TokenMismatchException;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException as IlluminateValidationException;
 use Spatie\Permission\Middleware\PermissionMiddleware;
 use Spatie\Permission\Middleware\RoleMiddleware;
@@ -143,8 +148,23 @@ $app = Application::configure(basePath: dirname(__DIR__))
             TokenMismatchException::class,
         ]);
 
+        $exceptions->report(function (MissingAppKeyException $exception): bool {
+            Log::critical('phpvms cannot start: '.BrokenEnvironment::missingKeyReason());
+
+            return false;
+        });
+
         //  Custom Rendering Logic
         $exceptions->render(function (Throwable $exception, Request $request) {
+
+            if ($exception instanceof MissingAppKeyException) {
+                // terminate() would build the cookie middleware again and throw a second time.
+                app()->instance('middleware.disable', true);
+
+                if (!$request->is('api/*')) {
+                    return response(BrokenEnvironment::page(BrokenEnvironment::missingKeyReason()), 503);
+                }
+            }
 
             // Handle API Errors. Laravel has already reported (logged) the reportable ones.
             if ($request->is('api/*')) {
@@ -202,6 +222,8 @@ $app = Application::configure(basePath: dirname(__DIR__))
         __DIR__.'/../app/Listeners',
     ])
     ->create();
+
+$app->bind(LaravelLoadEnvironmentVariables::class, LoadEnvironmentVariables::class);
 
 PublicPath::apply($app);
 
