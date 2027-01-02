@@ -2,19 +2,46 @@
 
 declare(strict_types=1);
 
+use App\Events\CronMonthly;
 use App\Events\NewsAdded;
 use App\Events\NewsUpdated;
 use App\Features\Tour\Events\TourCompleted;
 use App\Features\Tour\Models\UserTour;
+use App\Models\Airline;
 use App\Models\News;
 use App\Models\User;
 use App\Models\UserIdentity;
 use App\Notifications\Messages\Broadcast;
+use App\Notifications\Messages\Broadcast\MonthlyFinances;
 use App\Notifications\Messages\Broadcast\UserRegistered;
 use App\Notifications\Notifiables\PublicBroadcast;
 use App\Notifications\Notifiables\StaffBroadcast;
+use Arthurpar06\DiscordNotifier\Embeds\DiscordEmbed;
 use Illuminate\Auth\Events\Verified;
 use Illuminate\Support\Facades\Notification;
+
+/**
+ * The description of the finance report the staff channel was sent.
+ */
+function sentFinanceReport(): string
+{
+    $description = '';
+
+    Notification::assertSentTo(
+        app(StaffBroadcast::class),
+        MonthlyFinances::class,
+        function (MonthlyFinances $notification) use (&$description): bool {
+            $message = $notification->toDiscord(app(StaffBroadcast::class));
+            $message->validate();
+
+            $description = discordEmbed($message)['description'];
+
+            return true;
+        },
+    );
+
+    return $description;
+}
 
 // --- News and new pilots -----------------------------------------------------
 
@@ -88,4 +115,87 @@ it('does not post a tour whose pilot is gone', function (): void {
     event(new TourCompleted($tour));
 
     Notification::assertNotSentTo(app(PublicBroadcast::class), Broadcast\TourCompleted::class);
+});
+
+// --- Monthly finances --------------------------------------------------------
+
+it('keeps the finance report off by default', function (): void {
+    Notification::fake();
+    financeTx(Airline::factory()->create()->journal, ['credit' => 1000, 'post_date' => now()->subMonthNoOverflow()->toDateString()]);
+
+    event(new CronMonthly());
+
+    Notification::assertNothingSentTo(app(StaffBroadcast::class));
+});
+
+it('reports last month for each airline to the staff channel only', function (): void {
+    Notification::fake();
+    updateSetting('notifications.discord_monthly_finances', true);
+    $this->travelTo('2026-03-31 00:00:00');
+
+    $profit = Airline::factory()->create(['icao' => 'AAA', 'name' => 'Alpha']);
+    $loss = Airline::factory()->create(['icao' => 'BBB', 'name' => 'Bravo']);
+    Airline::factory()->create(['icao' => 'CCC', 'name' => 'Idle']);
+
+    financeTx($profit->journal, ['credit' => 150000, 'post_date' => '2026-02-01']);
+    financeTx($profit->journal, ['debit' => 50000, 'post_date' => '2026-02-28']);
+    financeTx($profit->journal, ['credit' => 999900, 'post_date' => '2026-01-31']);
+    financeTx($profit->journal, ['credit' => 999900, 'post_date' => '2026-03-01']);
+    financeTx($loss->journal, ['credit' => 10000, 'post_date' => '2026-02-10']);
+    financeTx($loss->journal, ['debit' => 30000, 'post_date' => '2026-02-10']);
+
+    event(new CronMonthly());
+
+    $lines = explode("\n", sentFinanceReport());
+
+    expect($lines)->toHaveCount(2)
+        ->and($lines[0])->toContain('Alpha', '$1,500.00', '$500.00', '$1,000.00')
+        ->and($lines[1])->toContain('Bravo', '$100.00', '$300.00', '-$200.00');
+    Notification::assertNotSentTo(app(PublicBroadcast::class), MonthlyFinances::class);
+});
+
+it('keeps currencies apart and includes airlines deleted since', function (): void {
+    Notification::fake();
+    updateSetting('notifications.discord_monthly_finances', true);
+    $day = now()->subMonthNoOverflow()->toDateString();
+
+    $airline = Airline::factory()->create();
+    financeTx($airline->journal, ['credit' => 10000, 'post_date' => $day]);
+    financeTx($airline->journal, ['credit' => 20000, 'currency' => 'EUR', 'post_date' => $day]);
+    $airline->delete();
+
+    event(new CronMonthly());
+
+    expect(sentFinanceReport())->toContain('$100.00', '€200,00');
+});
+
+it('sends no finance report for a month without transactions', function (): void {
+    Notification::fake();
+    updateSetting('notifications.discord_monthly_finances', true);
+    Airline::factory()->create();
+
+    event(new CronMonthly());
+
+    Notification::assertNothingSentTo(app(StaffBroadcast::class));
+});
+
+it('titles the finance report with the month', function (): void {
+    $message = new MonthlyFinances('2026-02', [
+        ['airline' => 'Alpha', 'currency' => 'USD', 'credits' => 1, 'debits' => 0, 'net' => 1],
+    ])->toDiscord(app(StaffBroadcast::class));
+
+    expect(discordEmbed($message)['title'])->toContain('February 2026');
+});
+
+it('drops whole lines when the finance report is over the embed limit', function (): void {
+    $rows = array_fill(0, 200, ['airline' => str_repeat('Long name ', 5), 'currency' => 'USD', 'credits' => 1, 'debits' => 0, 'net' => 1]);
+
+    $message = new MonthlyFinances('2026-02', $rows)->toDiscord(app(StaffBroadcast::class));
+    $message->validate();
+
+    $lines = explode("\n", (string) discordEmbed($message)['description']);
+
+    expect(mb_strlen(implode("\n", $lines)))->toBeLessThanOrEqual(DiscordEmbed::MAX_DESCRIPTION)
+        ->and(array_pop($lines))->toBe('…')
+        ->and(array_unique($lines))->toHaveCount(1);
 });

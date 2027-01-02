@@ -412,7 +412,7 @@ return [
         ],
         'discord_color_success' => [
             'label'       => 'Discordの色(成功)',
-            'description' => 'PIREPの提出、アワード、ランク変更、ツアー完了、ニュース、新規ユーザーのメッセージ',
+            'description' => 'PIREPの提出、アワード、ランク変更、ツアー完了、月次財務、ニュース、新規ユーザーのメッセージ',
         ],
         'discord_color_warning' => [
             'label'       => 'Discordの色(進行中)',
@@ -469,6 +469,10 @@ return [
         'discord_user_registered' => [
             'label'       => 'Discordの新規ユーザー通知(非公開)',
             'description' => '新規ユーザーが登録してメールアドレスを確認したときに、スタッフ用チャンネルに通知します',
+        ],
+        'discord_monthly_finances' => [
+            'label'       => 'Discordの月次財務(非公開)',
+            'description' => '毎月1日に、各航空会社の前月の収入、支出、収支をスタッフ用チャンネルに送信します',
         ],
     ],
     'fares' => [

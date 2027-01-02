@@ -412,7 +412,7 @@ return [
         ],
         'discord_color_success' => [
             'label'       => 'Discord Success Color',
-            'description' => 'Embeds for filed PIREPs, awards, rank changes, completed tours, news and new users',
+            'description' => 'Embeds for filed PIREPs, awards, rank changes, completed tours, monthly finances, news and new users',
         ],
         'discord_color_warning' => [
             'label'       => 'Discord In Progress Color',
@@ -469,6 +469,10 @@ return [
         'discord_user_registered' => [
             'label'       => 'Discord New User (Private)',
             'description' => 'Send out a discord notification to the staff channel when a new user has registered and verified their email',
+        ],
+        'discord_monthly_finances' => [
+            'label'       => 'Discord Monthly Finances (Private)',
+            'description' => "On the 1st of each month, send last month's income, expenses and net result of each airline to the staff channel",
         ],
     ],
     'fares' => [

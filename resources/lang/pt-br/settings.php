@@ -412,7 +412,7 @@ return [
         ],
         'discord_color_success' => [
             'label'       => 'Cor do Discord: sucesso',
-            'description' => 'Mensagens de PIREPs enviados, prêmios, mudanças de rank, tours concluídos, notícias e novos usuários',
+            'description' => 'Mensagens de PIREPs enviados, prêmios, mudanças de rank, tours concluídos, finanças mensais, notícias e novos usuários',
         ],
         'discord_color_warning' => [
             'label'       => 'Cor do Discord: em andamento',
@@ -469,6 +469,10 @@ return [
         'discord_user_registered' => [
             'label'       => 'Novo usuário no Discord (privado)',
             'description' => 'Enviar uma notificação no Discord ao canal da equipe quando um novo usuário se registrar e verificar o e-mail',
+        ],
+        'discord_monthly_finances' => [
+            'label'       => 'Finanças mensais no Discord (privado)',
+            'description' => 'No dia 1º de cada mês, enviar ao canal da equipe as receitas, despesas e o resultado de cada companhia no mês anterior',
         ],
     ],
     'fares' => [
